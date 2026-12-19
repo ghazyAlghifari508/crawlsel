@@ -1,0 +1,14 @@
+node_modules/
+.output/
+.nitro/
+.vinxi/
+dist/
+coverage/
+.data/
+*.tsbuildinfo
+*.log
+.env
+.env.*
+!.env.example
+.DS_Store
+Thumbs.db
