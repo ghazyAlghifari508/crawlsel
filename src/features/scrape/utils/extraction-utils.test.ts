@@ -10,7 +10,7 @@ import {
   httpStatusMessage,
   isTimeoutError,
 } from "~/features/scrape/utils/html-capture-assessment";
-import { hasApplicableCrawlDelay, robotsAllows } from "~/features/scrape/utils/robots";
+import { crawlDelaySeconds, robotsAllows } from "~/features/scrape/utils/robots";
 import { ExtractionError } from "~/lib/errors";
 
 describe("robots policy", () => {
@@ -23,11 +23,13 @@ describe("robots policy", () => {
     expect(robotsAllows("User-agent: otherbot\nDisallow: /\n", "/anything")).toBe(true);
   });
 
-  it("detects applicable crawl delay only for matching groups", () => {
-    expect(hasApplicableCrawlDelay("User-agent: *\nCrawl-delay: 5\n")).toBe(true);
-    expect(hasApplicableCrawlDelay("User-agent: crawlsel\nCrawl-delay: 2\n")).toBe(true);
-    expect(hasApplicableCrawlDelay("User-agent: otherbot\nCrawl-delay: 5\n")).toBe(false);
-    expect(hasApplicableCrawlDelay("User-agent: *\nDisallow: /\n")).toBe(false);
+  it("reads the crawl delay only from matching groups", () => {
+    expect(crawlDelaySeconds("User-agent: *\nCrawl-delay: 5\n")).toBe(5);
+    expect(crawlDelaySeconds("User-agent: crawlsel\nCrawl-delay: 2\n")).toBe(2);
+    expect(crawlDelaySeconds("User-agent: otherbot\nCrawl-delay: 5\n")).toBe(0);
+    expect(crawlDelaySeconds("User-agent: *\nDisallow: /\n")).toBe(0);
+    expect(crawlDelaySeconds("User-agent: *\nCrawl-delay: 1.5\n")).toBe(1.5);
+    expect(crawlDelaySeconds("User-agent: *\nCrawl-delay: abc\n")).toBe(0);
   });
 });
 

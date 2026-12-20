@@ -80,10 +80,3 @@ export function crawlDelaySeconds(
   }
   return delay;
 }
-
-export function hasApplicableCrawlDelay(
-  content: string,
-  token: string = ROBOTS_USER_AGENT_TOKEN,
-): boolean {
-  return crawlDelaySeconds(content, token) > 0;
-}
