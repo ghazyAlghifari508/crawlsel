@@ -19,23 +19,35 @@ afterAll(async () => {
 });
 
 describe("PostgreSQL auth schema", () => {
-  it("creates only the core Better Auth tables", async () => {
+  it("preserves the core Better Auth tables and adds extraction tables only", async () => {
     const result = await connection.pool.query<{ table_name: string }>(
       "select table_name from information_schema.tables where table_schema = 'public'",
     );
     const tables = result.rows.map((row) => row.table_name);
 
     expect(tables).toEqual(
-      expect.arrayContaining(["users", "sessions", "accounts", "verifications"]),
+      expect.arrayContaining([
+        "users",
+        "sessions",
+        "accounts",
+        "verifications",
+        "scrapes",
+        "scrape_pages",
+        "scrape_images",
+        "scrape_documents",
+        "scrape_artifacts",
+        "scrape_artifact_deletions",
+        "rate_limits",
+      ]),
     );
     for (const forbidden of [
-      "scrapes",
-      "scrape_pages",
-      "scrape_images",
-      "scrape_documents",
       "subscriptions",
       "billing_accounts",
+      "credit_operations",
+      "product_trials",
+      "usage_metering",
       "admins",
+      "api_keys",
     ]) {
       expect(tables).not.toContain(forbidden);
     }
