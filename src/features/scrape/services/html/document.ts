@@ -52,7 +52,7 @@ const NAMED_HTML_ENTITIES: Record<string, string> = {
   rsquo: "\u2019",
 };
 
-function decodeHtmlEntities(value: string): string {
+export function decodeHtmlEntities(value: string): string {
   return value.replace(/&(#\d+|#x[0-9a-fA-F]+|[a-zA-Z][a-zA-Z0-9]+);/g, (match, body: string) => {
     if (body[0] === "#") {
       const code =

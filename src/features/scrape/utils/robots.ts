@@ -49,12 +49,13 @@ export function robotsAllows(
   return matched[0]?.allow ?? true;
 }
 
-export function hasApplicableCrawlDelay(
+export function crawlDelaySeconds(
   content: string,
   token: string = ROBOTS_USER_AGENT_TOKEN,
-): boolean {
+): number {
   let applies = false;
   let inRules = false;
+  let delay = 0;
   for (const raw of content.split(/\r?\n/)) {
     const line = raw.replace(/#.*$/, "").trim();
     const separator = line.indexOf(":");
@@ -71,10 +72,18 @@ export function hasApplicableCrawlDelay(
       inRules = true;
     } else if (key === "crawl-delay") {
       inRules = true;
-      if (applies && Number(value) > 0) {
-        return true;
+      const parsed = Number(value);
+      if (applies && Number.isFinite(parsed) && parsed > 0) {
+        delay = Math.max(delay, parsed);
       }
     }
   }
-  return false;
+  return delay;
+}
+
+export function hasApplicableCrawlDelay(
+  content: string,
+  token: string = ROBOTS_USER_AGENT_TOKEN,
+): boolean {
+  return crawlDelaySeconds(content, token) > 0;
 }

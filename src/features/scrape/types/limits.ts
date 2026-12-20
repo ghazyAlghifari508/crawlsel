@@ -48,6 +48,28 @@ export const SCRAPE_ARTIFACT_LIMITS = {
 
 export const SCRAPE_ARTIFACT_CAPABILITY_TTL_MS = 60 * 60 * 1000;
 
+/** Crawl pacing and bounded page content extraction. */
+export const CRAWL_REQUEST_GAP_MS = 1_000;
+export const CRAWL_CONTENT_LIMITS = {
+  urlChars: 4096,
+  descriptionChars: 2_000,
+  headingChars: 500,
+  headings: 100,
+  sectionTextChars: 8_000,
+  sections: 50,
+  totalSectionChars: 32_000,
+  textChars: 12_000,
+  links: 200,
+  internalLinks: 100,
+  externalLinks: 100,
+  images: 50,
+  blueprintDescriptionChars: 240,
+  blueprintSectionSentenceMinChars: 240,
+  blueprintDigitLadderMinTokens: 6,
+  blueprintDigitCycleMinTokens: 20,
+  blueprintListMaxItems: 50,
+} as const;
+
 /** Design synthesis output budget, derived from the response schema limits. */
 export const DESIGN_SYNTHESIS_DETAIL_MAX_CHARS = 500;
 export const DESIGN_SYNTHESIS_PAYLOAD_MAX_CHARS = 60_000;
