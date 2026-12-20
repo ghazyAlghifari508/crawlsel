@@ -94,6 +94,26 @@ describe("server environment validation", () => {
     expect(captureEnvError({ ...validEnv, LOG_LEVEL: "verbose" }).message).toContain("LOG_LEVEL");
   });
 
+  it("reads optional 9Router AI configuration without requiring it", () => {
+    const defaults = parseServerEnv(validEnv);
+    expect(defaults).toMatchObject({
+      NINE_ROUTER_URL: "",
+      NINE_ROUTER_API_KEY: "",
+      SCRAPE_AI_MODEL: "",
+    });
+    const configured = parseServerEnv({
+      ...validEnv,
+      NINE_ROUTER_URL: "http://localhost:20128",
+      NINE_ROUTER_API_KEY: "local-key",
+      SCRAPE_AI_MODEL: "approved-model",
+    });
+    expect(configured).toMatchObject({
+      NINE_ROUTER_URL: "http://localhost:20128",
+      NINE_ROUTER_API_KEY: "local-key",
+      SCRAPE_AI_MODEL: "approved-model",
+    });
+  });
+
   it("accepts Google credentials only when both values are set", () => {
     const configured = parseServerEnv({
       ...validEnv,

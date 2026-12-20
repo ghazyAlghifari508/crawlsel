@@ -19,12 +19,14 @@
     "worker": "node --env-file-if-exists=.env --import tsx src/worker/scrape-worker.ts"
   },
   "dependencies": {
+    "@ai-sdk/openai": "4.0.20",
     "@better-auth/drizzle-adapter": "1.7.31",
     "@fontsource/fraunces": "5.3.2",
     "@fontsource/geist": "5.3.1",
     "@phosphor-icons/react": "2.1.10",
     "@tanstack/react-router": "1.171.0",
     "@tanstack/react-start": "1.170.1",
+    "ai": "7.0.37",
     "aws4fetch": "1.0.20",
     "better-auth": "1.7.31",
     "drizzle-orm": "0.45.4",

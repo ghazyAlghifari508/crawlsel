@@ -14,6 +14,8 @@ interface ExtractionJobContext {
   readonly updater: ScrapeJobUpdater;
   readonly artifacts: ArtifactStore;
   readonly acquireBrowser: () => Promise<BrowserLease>;
+  /** Absolute worker deadline (epoch ms) when available, used for bounded AI work. */
+  readonly deadlineAt?: number;
   readonly log: (message: string, context?: Record<string, unknown>) => void;
 }
 

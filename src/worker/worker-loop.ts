@@ -95,6 +95,7 @@ export function startWorkerLoop(options: WorkerLoopOptions): WorkerLoopHandle {
         });
     }, heartbeatMs);
     heartbeat.unref?.();
+    const deadlineAt = Date.now() + jobTimeoutMs;
     const timeout = setTimeout(() => {
       controller.abort();
     }, jobTimeoutMs);
@@ -119,6 +120,7 @@ export function startWorkerLoop(options: WorkerLoopOptions): WorkerLoopHandle {
         updater,
         artifacts: options.artifacts,
         acquireBrowser,
+        deadlineAt,
         log: (message, context) => logger.info(message, context),
       });
       const status = updater.status();

@@ -14,6 +14,49 @@ export interface SaveScrapeDocumentInput {
   claim?: ScrapeJobClaim;
 }
 
+export type AppendScrapeDocumentInput = Omit<SaveScrapeDocumentInput, "claim">;
+
+type DocumentExecutor = Pick<Database, "select" | "insert">;
+
+/**
+ * Appends a new immutable document version inside the caller's transaction.
+ * The caller owns the owner-scope lock; this only enforces content bounds and
+ * monotonic version numbering.
+ */
+export async function appendScrapeDocumentVersion(
+  executor: DocumentExecutor,
+  input: AppendScrapeDocumentInput,
+): Promise<ScrapeDocumentRow> {
+  if (!input.designMd || input.designMd.trim().length === 0) {
+    throw new ExtractionError("INVALID_REQUEST", "DESIGN.md document is empty.");
+  }
+  if (Buffer.byteLength(input.designMd, "utf8") > MAX_DESIGN_DOCUMENT_BYTES) {
+    throw new ExtractionError(
+      "ARTIFACT_TOO_LARGE",
+      "DESIGN.md document exceeds the allowed size limit.",
+    );
+  }
+  const [versionRow] = await executor
+    .select({ version: sql<number>`coalesce(max(${scrapeDocuments.version}), 0)` })
+    .from(scrapeDocuments)
+    .where(eq(scrapeDocuments.scrapeId, input.scrapeId));
+  const nextVersion = Number(versionRow?.version ?? 0) + 1;
+  const [document] = await executor
+    .insert(scrapeDocuments)
+    .values({
+      scrapeId: input.scrapeId,
+      userId: input.userId,
+      version: nextVersion,
+      designMd: input.designMd,
+      modelVersion: input.modelVersion ?? null,
+    })
+    .returning();
+  if (!document) {
+    throw new ExtractionError("STORAGE_FAILED");
+  }
+  return document;
+}
+
 export async function saveScrapeDocument(
   db: Database,
   input: SaveScrapeDocumentInput,
@@ -53,24 +96,6 @@ export async function saveScrapeDocument(
         input.claim ? { failureReason: "lease-lost" } : {},
       );
     }
-    const [versionRow] = await tx
-      .select({ version: sql<number>`coalesce(max(${scrapeDocuments.version}), 0)` })
-      .from(scrapeDocuments)
-      .where(eq(scrapeDocuments.scrapeId, input.scrapeId));
-    const nextVersion = Number(versionRow?.version ?? 0) + 1;
-    const [document] = await tx
-      .insert(scrapeDocuments)
-      .values({
-        scrapeId: input.scrapeId,
-        userId: input.userId,
-        version: nextVersion,
-        designMd: input.designMd,
-        modelVersion: input.modelVersion ?? null,
-      })
-      .returning();
-    if (!document) {
-      throw new ExtractionError("STORAGE_FAILED");
-    }
-    return document;
+    return appendScrapeDocumentVersion(tx, input);
   });
 }

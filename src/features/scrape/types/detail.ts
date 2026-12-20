@@ -42,6 +42,7 @@ const scrapeStatusSnapshotSchema = z.object({
       id: z.string(),
       version: z.number().int().positive(),
       modelVersion: z.number().int().nullable(),
+      designMd: z.string().min(1),
       createdAt: z.string(),
     })
     .nullable()

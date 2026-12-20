@@ -112,6 +112,9 @@ const serverEnvSchema = z
     ARTIFACT_CAPABILITY_SECRET: z.string(),
     SCRAPE_WORKER_CONCURRENCY: z.string(),
     SCRAPE_WORKER_JOB_TIMEOUT_MS: z.string(),
+    NINE_ROUTER_URL: z.string(),
+    NINE_ROUTER_API_KEY: z.string(),
+    SCRAPE_AI_MODEL: z.string(),
   })
   .superRefine((env, ctx) => {
     const hasClientId = env.GOOGLE_CLIENT_ID.length > 0;
@@ -214,6 +217,9 @@ export function parseServerEnv(raw: Record<string, string | undefined>): ServerE
     ARTIFACT_CAPABILITY_SECRET: readString(raw, "ARTIFACT_CAPABILITY_SECRET"),
     SCRAPE_WORKER_CONCURRENCY: readString(raw, "SCRAPE_WORKER_CONCURRENCY") || "1",
     SCRAPE_WORKER_JOB_TIMEOUT_MS: readString(raw, "SCRAPE_WORKER_JOB_TIMEOUT_MS") || "180000",
+    NINE_ROUTER_URL: readString(raw, "NINE_ROUTER_URL"),
+    NINE_ROUTER_API_KEY: readString(raw, "NINE_ROUTER_API_KEY"),
+    SCRAPE_AI_MODEL: readString(raw, "SCRAPE_AI_MODEL"),
   });
 
   if (!result.success) {

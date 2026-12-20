@@ -23,6 +23,7 @@ interface ScrapeDetailDocument {
   id: string;
   version: number;
   modelVersion: number | null;
+  designMd: string;
   createdAt: string;
 }
 
@@ -90,6 +91,7 @@ export async function readScrapeDetail(
         id: scrapeDocuments.id,
         version: scrapeDocuments.version,
         modelVersion: scrapeDocuments.modelVersion,
+        designMd: scrapeDocuments.designMd,
         createdAt: scrapeDocuments.createdAt,
       })
       .from(scrapeDocuments)

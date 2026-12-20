@@ -12,7 +12,7 @@ import {
   uniqueIndex,
 } from "drizzle-orm/pg-core";
 import type { ValidatedVisualEvidence } from "~/features/scrape/types/design-evidence";
-import type { ScrapeRequest } from "~/features/scrape/types/request";
+import type { DesignSettings, ScrapeRequest } from "~/features/scrape/types/request";
 import type { ACTIVE_SCRAPE_STATUSES } from "~/features/scrape/types/status";
 import { SCRAPE_MODES, SCRAPE_STATUSES } from "~/features/scrape/types/status";
 import type {
@@ -51,6 +51,7 @@ export interface ScrapeMetadata {
   iframesInlined?: number;
   iframesSkipped?: number;
   visualEvidence?: ValidatedVisualEvidence;
+  designSettings?: DesignSettings;
   htmlArtifactId?: string;
   previewHtmlArtifactId?: string;
   screenshotArtifactId?: string;
@@ -66,6 +67,16 @@ export interface ScrapeMetadata {
   idempotencyKey?: string;
   designModelVersion?: number;
   designDocumentVersion?: number;
+  /** Actual outcome of optional AI enrichment; never inferred from a document. */
+  aiEnrichment?: "applied" | "unavailable";
+  aiEnrichmentDetail?: string;
+  aiEnrichmentCause?: string;
+  /** Bounded AI-only retry state, persisted for cross-process coordination. */
+  aiEnrichmentAttempts?: number;
+  aiEnrichmentState?: "idle" | "running";
+  aiEnrichmentToken?: string;
+  aiEnrichmentLeaseExpiresAt?: string;
+  aiEnrichmentUpdatedAt?: string;
   visitedPages?: number;
   discoveredPages?: number;
   completedPages?: number;
