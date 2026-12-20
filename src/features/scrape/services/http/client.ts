@@ -77,3 +77,18 @@ export async function retryScrapeEnrichment(scrapeId: string): Promise<unknown> 
   });
   return readJson(response);
 }
+
+export async function fetchCrawlPage(scrapeId: string, pageId: string): Promise<unknown> {
+  const response = await fetch(
+    `/api/scrape/${encodeURIComponent(scrapeId)}/page/${encodeURIComponent(pageId)}`,
+    { headers: { Accept: "application/json" } },
+  );
+  return readJson(response);
+}
+
+export async function fetchCrawlPages(scrapeId: string): Promise<unknown> {
+  const response = await fetch(`/api/scrape/${encodeURIComponent(scrapeId)}/pages`, {
+    headers: { Accept: "application/json" },
+  });
+  return readJson(response);
+}

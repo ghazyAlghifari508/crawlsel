@@ -8,8 +8,12 @@ import {
   scrapeImages,
   scrapes,
 } from "~/db/schema";
+import type { CrawlScopeInfo } from "~/features/scrape/types/crawl";
 import type { ScrapeImageDetail, ScrapeStatusSnapshot } from "~/features/scrape/types/detail";
+import { scrapeRequestSchema } from "~/features/scrape/types/request";
+import type { ScrapeMode } from "~/features/scrape/types/status";
 import { ExtractionError } from "~/lib/errors";
+import { readCrawlPageSummaries } from "./crawl";
 
 interface ScrapeDetailArtifact {
   id: string;
@@ -36,6 +40,19 @@ export interface ScrapeDetail
   document: ScrapeDetailDocument | null;
 }
 
+function crawlScopeFromStoredRequest(mode: ScrapeMode, raw: unknown): CrawlScopeInfo | null {
+  if (mode !== "crawl" || raw === null || raw === undefined) return null;
+  const parsed = scrapeRequestSchema.safeParse(raw);
+  if (!parsed.success || parsed.data.mode !== "crawl") return null;
+  const settings = parsed.data.settings;
+  return {
+    maxPages: settings.maxPages,
+    maxDepth: settings.maxDepth,
+    followSubdomains: settings.followSubdomains,
+    urlRegex: settings.urlRegex,
+  };
+}
+
 /**
  * Owner-scoped detail read. A foreign, missing or soft-deleted id is reported as
  * not found with the same error, so the route cannot be used to probe other
@@ -53,6 +70,7 @@ export async function readScrapeDetail(
       title: scrapes.title,
       mode: scrapes.mode,
       status: scrapes.status,
+      request: scrapes.request,
       metadata: scrapes.metadata,
       createdAt: scrapes.createdAt,
       updatedAt: scrapes.updatedAt,
@@ -69,7 +87,9 @@ export async function readScrapeDetail(
   if (!row) {
     throw new ExtractionError("INVALID_REQUEST", "Scrape not found.");
   }
-  const [artifacts, documents, images] = await Promise.all([
+  const crawlScope = crawlScopeFromStoredRequest(row.mode, row.request);
+  const includeRelations = row.status === "completed" || row.status === "failed";
+  const [artifacts, documents, images, pages] = await Promise.all([
     db
       .select({
         id: scrapeArtifacts.id,
@@ -134,11 +154,21 @@ export async function readScrapeDetail(
           )
           .orderBy(asc(scrapeImages.url))
       : Promise.resolve([]),
+    row.mode === "crawl"
+      ? readCrawlPageSummaries(db, {
+          userId: input.userId,
+          scrapeId: input.scrapeId,
+          includeRelations,
+        })
+      : Promise.resolve([]),
   ]);
+  const { request: _storedRequest, ...rowFields } = row;
   return {
-    ...row,
+    ...rowFields,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
+    crawlScope,
+    pages,
     artifacts: artifacts.map((artifact) => ({
       ...artifact,
       createdAt: artifact.createdAt.toISOString(),

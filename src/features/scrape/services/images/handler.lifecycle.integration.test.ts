@@ -217,19 +217,19 @@ describe("Scrape Images worker lifecycle", () => {
     expect(failedDetail.images.every((image) => image.status === "failed")).toBe(true);
   }, 120_000);
 
-  it("registers images without enabling crawl", async () => {
+  it("registers images together with the other production handlers", async () => {
     const registry = createProductionHandlerRegistry();
     expect(registry.has("images")).toBe(true);
-    expect(registry.has("crawl")).toBe(false);
+    expect(registry.has("crawl")).toBe(true);
+    expect(registry.get("crawl")).toBeTypeOf("function");
     const userId = await owner();
-    await expect(
-      submitScrapeJob({
-        db: connection.db,
-        registry,
-        userId,
-        body: { url: "https://images.fixture.crawlsel.test/page", mode: "crawl" },
-      }),
-    ).rejects.toMatchObject({ code: "UNSUPPORTED_MODE" });
+    const crawl = await submitScrapeJob({
+      db: connection.db,
+      registry,
+      userId,
+      body: { url: "https://images.fixture.crawlsel.test/page", mode: "crawl" },
+    });
+    expect(crawl).toMatchObject({ mode: "crawl", status: "queued" });
     expect(
       imageWorkerFixture.assetRequests().every((url) => {
         const parsed = new URL(url);

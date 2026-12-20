@@ -28,12 +28,13 @@ const fixture = createHtmlWorkerFixture();
 const { connection } = fixture;
 
 describe("production HTML handler registration", () => {
-  it("keeps Scrape HTML available with Generate DESIGN.md and Scrape Images and rejects unfinished modes", async () => {
+  it("keeps Scrape HTML available together with every other production mode", async () => {
     const registry = createProductionHandlerRegistry();
     expect(registry.has("html")).toBe(true);
     expect(registry.has("design")).toBe(true);
     expect(registry.has("images")).toBe(true);
-    expect(registry.has("crawl")).toBe(false);
+    expect(registry.has("crawl")).toBe(true);
+    expect(registry.get("crawl")).toBeTypeOf("function");
     const modes = describeScrapeModes(
       (["design", "html", "crawl", "images"] as const).map((mode) => ({
         mode,
@@ -45,7 +46,7 @@ describe("production HTML handler registration", () => {
         .filter((mode) => mode.available)
         .map((mode) => mode.mode)
         .sort(),
-    ).toEqual(["design", "html", "images"]);
+    ).toEqual(["crawl", "design", "html", "images"]);
 
     const userId = await fixture.owner();
     const submitted = await submitScrapeJob({
@@ -62,16 +63,6 @@ describe("production HTML handler registration", () => {
       body: { url: "https://other.example/", mode: "design" },
     });
     expect(design).toMatchObject({ mode: "design", status: "queued" });
-    for (const mode of ["crawl"] as const) {
-      await expect(
-        submitScrapeJob({
-          db: connection.db,
-          registry,
-          userId,
-          body: { url: "https://other.example/", mode },
-        }),
-      ).rejects.toMatchObject({ code: "UNSUPPORTED_MODE" });
-    }
   });
 });
 

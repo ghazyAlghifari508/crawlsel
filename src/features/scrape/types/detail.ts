@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { ScrapeMetadata } from "~/db/schema";
+import { crawlPageSummarySchema, crawlScopeSchema } from "~/features/scrape/types/crawl";
 import { artifactKindSchema } from "~/features/scrape/types/results";
 import {
   isTerminalScrapeStatus,
@@ -64,6 +65,8 @@ const scrapeStatusSnapshotSchema = z.object({
   updatedAt: z.string(),
   artifacts: z.array(artifactSchema).default([]),
   images: z.array(scrapeImageDetailSchema).default([]),
+  pages: z.array(crawlPageSummarySchema).default([]),
+  crawlScope: crawlScopeSchema.default(null),
   document: z
     .object({
       id: z.string(),

@@ -82,19 +82,20 @@ function viewFor(options: CaptureSessionOptions): CaptureSessionResult {
 }
 
 describe("Generate DESIGN.md production registration", () => {
-  it("registers design, html and images while crawl remains unavailable", async () => {
+  it("registers all four production handlers", async () => {
     const registry = createProductionHandlerRegistry();
     expect(registry.has("design")).toBe(true);
     expect(registry.has("html")).toBe(true);
     expect(registry.has("images")).toBe(true);
-    expect(registry.has("crawl")).toBe(false);
+    expect(registry.has("crawl")).toBe(true);
+    expect(registry.get("crawl")).toBeTypeOf("function");
     const modes = describeScrapeModes(registeredModeRegistrations(registry));
     expect(
       modes
         .filter((mode) => mode.available)
         .map((mode) => mode.mode)
         .sort(),
-    ).toEqual(["design", "html", "images"]);
+    ).toEqual(["crawl", "design", "html", "images"]);
 
     const userId = await fixture.owner();
     const design = await submitScrapeJob({
@@ -111,16 +112,6 @@ describe("Generate DESIGN.md production registration", () => {
       body: { url: "https://sample.example/html", mode: "html" },
     });
     expect(html).toMatchObject({ mode: "html", status: "queued" });
-    for (const mode of ["crawl"] as const) {
-      await expect(
-        submitScrapeJob({
-          db: connection.db,
-          registry,
-          userId,
-          body: { url: "https://other.example/", mode },
-        }),
-      ).rejects.toMatchObject({ code: "UNSUPPORTED_MODE" });
-    }
   });
 });
 
