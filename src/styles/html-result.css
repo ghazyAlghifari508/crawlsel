@@ -1,0 +1,290 @@
+.html-result {
+  display: grid;
+  gap: var(--spacing-16);
+}
+
+.html-result__meta {
+  margin: 0;
+  color: var(--color-muted-gray);
+  font-size: var(--text-caption);
+  overflow-wrap: anywhere;
+}
+
+.html-result__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-8);
+  padding-bottom: var(--spacing-12);
+  border-bottom: 1px solid var(--color-rule);
+}
+
+.html-result__tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-8);
+}
+
+.html-result__tab {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-8);
+  padding: 6px 12px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-buttons);
+  background: none;
+  color: var(--color-muted);
+  font-family: var(--font-geist);
+  font-size: var(--text-body-sm);
+  line-height: var(--leading-body-sm);
+  font-weight: var(--font-weight-medium);
+  cursor: pointer;
+}
+
+.html-result__tab[aria-selected="true"] {
+  border-color: var(--color-ink);
+  background-color: var(--color-lime-sprint);
+  color: var(--color-ink);
+}
+
+.html-result__tab:hover {
+  color: var(--color-ink);
+}
+
+.html-result__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-4);
+  margin-left: auto;
+}
+
+.result-icon-button {
+  display: inline-flex;
+  width: 32px;
+  height: 32px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid transparent;
+  border-radius: var(--radius-buttons);
+  background-color: transparent;
+  color: var(--color-muted);
+  cursor: pointer;
+  transition:
+    border-color 120ms ease,
+    box-shadow 120ms ease,
+    color 120ms ease;
+}
+
+.result-icon-button:hover,
+.result-icon-button:focus-visible {
+  border-color: var(--color-ink);
+  color: var(--color-ink);
+  box-shadow: var(--shadow-subtle-2);
+}
+
+.result-icon-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+  box-shadow: none;
+}
+
+.html-result__notice {
+  margin: 0;
+  padding: var(--spacing-8) var(--spacing-12);
+  border: 1px solid var(--color-ink);
+  border-radius: var(--radius-cards);
+  background-color: var(--surface-paper-canvas);
+  font-size: var(--text-caption);
+}
+
+.html-preview {
+  display: grid;
+  gap: var(--spacing-12);
+}
+
+.html-preview__state {
+  display: flex;
+  min-height: 240px;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-8);
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-cards);
+  background-color: var(--surface-paper-canvas);
+  color: var(--color-muted);
+  font-size: var(--text-body-sm);
+}
+
+.html-preview__modes {
+  display: flex;
+  gap: var(--spacing-4);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.html-preview__mode {
+  padding: 4px 10px;
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-buttons);
+  background-color: var(--surface-paper-canvas);
+  color: var(--color-muted);
+  font-family: var(--font-geist);
+  font-size: var(--text-caption);
+  font-weight: var(--font-weight-medium);
+  cursor: pointer;
+}
+
+.html-preview__mode[aria-pressed="true"] {
+  border-color: var(--color-ink);
+  color: var(--color-ink);
+  box-shadow: var(--shadow-subtle-2);
+}
+
+.html-preview__frame {
+  display: block;
+  width: 100%;
+  height: 560px;
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-cards);
+  background-color: var(--surface-paper-canvas);
+}
+
+.html-preview__screenshot-scroll {
+  max-height: 760px;
+  overflow: auto;
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-cards);
+  background-color: var(--surface-paper-canvas);
+}
+
+.html-preview__screenshot {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+}
+
+.html-preview__note {
+  margin: 0;
+  color: var(--color-muted-gray);
+  font-size: var(--text-caption);
+}
+
+.html-preview__error {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-8);
+  margin: 0;
+  color: var(--color-muted);
+  font-size: var(--text-caption);
+}
+
+.html-preview__notice-title {
+  display: block;
+  color: var(--color-ink);
+  font-weight: var(--font-weight-semibold);
+}
+
+.html-preview__notice-detail {
+  display: block;
+  margin-top: var(--spacing-4);
+  color: var(--color-muted);
+}
+
+.html-preview__actions {
+  display: flex;
+  gap: var(--spacing-8);
+}
+
+.html-source-panel {
+  display: grid;
+  gap: var(--spacing-12);
+}
+
+.html-source-panel__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-12);
+  color: var(--color-muted-gray);
+  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-size: 12px;
+}
+
+.html-source-panel__body {
+  overflow: auto;
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-cards);
+  background-color: var(--surface-paper-canvas);
+}
+
+.html-source-panel__rows {
+  display: flex;
+  width: max-content;
+  min-width: 100%;
+  padding-block: var(--spacing-8);
+  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-size: 12px;
+  line-height: 20px;
+}
+
+.html-source-panel__numbers {
+  position: sticky;
+  left: 0;
+  flex: none;
+  padding-inline: var(--spacing-8);
+  border-right: 1px solid var(--color-rule);
+  background-color: var(--surface-cream-sheet);
+  color: var(--color-muted-gray);
+  text-align: right;
+  user-select: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.html-source-panel__code {
+  min-width: 0;
+  padding-inline: var(--spacing-12);
+  color: var(--color-ink);
+  white-space: pre;
+}
+
+.html-source-panel__line {
+  min-height: 20px;
+  height: 20px;
+  white-space: pre;
+}
+
+.html-source__token--tag {
+  color: var(--color-ink);
+  font-weight: var(--font-weight-semibold);
+}
+
+.html-source__token--attr {
+  color: var(--color-depth);
+  font-weight: var(--font-weight-medium);
+}
+
+.html-source__token--value {
+  color: var(--color-muted);
+}
+
+.html-source__token--comment {
+  color: var(--color-muted-gray);
+  font-style: italic;
+}
+
+.html-source__token--doctype {
+  color: var(--color-muted);
+}
+
+.html-source__token--entity {
+  color: var(--color-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .result-icon-button {
+    transition: none;
+  }
+}

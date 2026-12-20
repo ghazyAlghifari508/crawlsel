@@ -92,4 +92,35 @@ export const copy = {
     artifacts: "Stored artifacts",
     download: "Download",
   },
+  htmlResult: {
+    sectionLabel: "HTML result",
+    tabListLabel: "HTML result view",
+    visualTab: "Visual",
+    sourceTab: "HTML Source",
+    copy: "Copy HTML",
+    copied: "HTML copied",
+    copyFailed: "Copy failed. Clipboard access may be blocked.",
+    downloadHtml: "Download HTML",
+    downloadScreenshot: "Download screenshot",
+    retry: "Retry",
+    preparingPreview: "Preparing preview…",
+    loadingSource: "Loading HTML source…",
+    previewUnavailable: "No visual preview is available for this extraction.",
+    previewUnavailableBody:
+      "A safe preview could not be prepared. The extracted HTML source is still available in the HTML Source tab.",
+    previewFailedWithScreenshot:
+      "Interactive preview could not be loaded. Showing the static screenshot instead.",
+    previewFailureBody: "The safe preview could not be loaded. Retry or inspect the HTML source.",
+    previewNote:
+      "Preview disables scripts, forms and network requests. Use the screenshot for an exact visual reference.",
+    screenshotOnlyNote: "Static screenshot of the captured page.",
+    visualModeLabel: "Visual mode",
+    domMode: "DOM",
+    screenshotMode: "Screenshot",
+    sourceUnavailable: "The extracted HTML source could not be loaded.",
+    sourceEmpty: "This extraction does not include an HTML source artifact.",
+    truncationNotice:
+      "Showing a bounded preview. Copy and download always use the complete artifact.",
+    sourceLanguage: "HTML",
+  },
 } as const;

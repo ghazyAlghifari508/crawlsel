@@ -1,9 +1,10 @@
 import type { ScrapeDetail } from "~/features/scrape/services/read/detail";
+import { HtmlResultView } from "../results/html/html-result-view";
 
 /**
- * Where mode-specific result views attach. Each mode's result component is
- * implemented by its own phase; until then this renders only what actually
- * exists - the stored artifact listing - and never a fabricated result.
+ * Where mode-specific result views attach. Scrape HTML is implemented here;
+ * the remaining modes render only what actually exists - the stored artifact
+ * listing - and never a fabricated result.
  */
 export function ResultBoundary({
   detail,
@@ -13,6 +14,9 @@ export function ResultBoundary({
   downloadHref: (artifactId: string) => string;
 }) {
   if (detail.status !== "completed") return null;
+  if (detail.mode === "html") {
+    return <HtmlResultView detail={detail} />;
+  }
   return (
     <section className="result" aria-labelledby="result-title">
       <h2 id="result-title" className="result__title">
