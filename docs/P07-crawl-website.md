@@ -91,7 +91,7 @@ Atomic implementation commits on `main`:
 - `2de1285c527ed7ffaac85e55d147054f8990689e` — `feat(crawl): add crawl result, page explorer, and visual sitemap`
 - `1f6aad05bdf2a50051c08c7c5315475725568554` — `refactor(robots): keep one crawl-delay reader`
 
-A documentation commit records this report. `docs/prompts/p3.md` remains a pre-existing uncommitted user change and is excluded from all commits. Confirmed remote: `origin/main` at `1f6aad05bdf2a50051c08c7c5315475725568554` before the final documentation commit; that commit is pushed immediately after and the resulting remote SHA is reported in the delivery response.
+The documentation commits for this report are `b0552007af3f8376c410ca28ae776f020fef91fb` and `1b1a1482ee823dda2ce035eb64ff388381eed160`. `docs/prompts/p3.md` remains a pre-existing uncommitted user change and is excluded from all commits. Confirmed remote: `origin/main` at `1b1a1482ee823dda2ce035eb64ff388381eed160` (pushed).
 
 ## K. Phase 08 Readiness
 
