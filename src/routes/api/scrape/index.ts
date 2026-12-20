@@ -3,6 +3,7 @@ import { getDb } from "~/db/index.server";
 import {
   apiErrorResponse,
   apiJsonResponse,
+  methodNotAllowedResponse,
   readJsonBody,
 } from "~/features/scrape/services/http/errors";
 import { createProductionHandlerRegistry } from "~/features/scrape/services/server/production-registry";
@@ -32,6 +33,7 @@ export const Route = createFileRoute("/api/scrape/")({
           return apiErrorResponse(error);
         }
       },
+      ANY: () => methodNotAllowedResponse("POST"),
     },
   },
 });

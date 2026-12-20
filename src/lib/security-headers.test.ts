@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { buildSecurityHeaders, resolveSecurityPolicy } from "~/lib/security-headers";
+import {
+  buildSecurityHeaders,
+  resolveSecurityPolicy,
+  scrapeRouteSecurityPolicies,
+} from "~/lib/security-headers";
 
 describe("security headers", () => {
   it("sets baseline protection headers for production responses", () => {
@@ -67,5 +71,39 @@ describe("security headers", () => {
     const otherPolicy = resolveSecurityPolicy("/scrape", { isProduction: true, routePolicies });
     expect(otherPolicy.contentSecurityPolicy).toContain("default-src 'self'");
     expect(otherPolicy.frameAncestors).toBe("none");
+  });
+
+  it("scopes preview and artifact routes to sandboxed policies without weakening other paths", () => {
+    const previewHeaders = buildSecurityHeaders("/api/scrape/scrape-1/preview", {
+      isProduction: true,
+      routePolicies: scrapeRouteSecurityPolicies("/api/scrape/scrape-1/preview"),
+    });
+    const previewCsp = previewHeaders.get("Content-Security-Policy") ?? "";
+    expect(previewCsp).toContain("sandbox;");
+    expect(previewCsp).toContain("default-src 'none'");
+    expect(previewCsp).toContain("connect-src 'none'");
+    expect(previewCsp).toContain("form-action 'none'");
+    expect(previewCsp).toContain("frame-ancestors 'self'");
+    expect(previewCsp).not.toContain("default-src 'self'");
+    expect(previewHeaders.get("X-Frame-Options")).toBe("SAMEORIGIN");
+    expect(previewHeaders.get("Referrer-Policy")).toBe("no-referrer");
+
+    const artifactHeaders = buildSecurityHeaders("/api/scrape/scrape-1/artifact/artifact-1", {
+      isProduction: true,
+      routePolicies: scrapeRouteSecurityPolicies("/api/scrape/scrape-1/artifact/artifact-1"),
+    });
+    expect(artifactHeaders.get("Content-Security-Policy")).toContain("sandbox; default-src 'none'");
+    expect(artifactHeaders.get("Frame-Ancestors")).toBeNull();
+    expect(artifactHeaders.get("Content-Security-Policy")).toContain("frame-ancestors 'none'");
+    expect(artifactHeaders.get("X-Frame-Options")).toBe("DENY");
+
+    expect(scrapeRouteSecurityPolicies("/api/scrape/scrape-1")).toEqual([]);
+    expect(scrapeRouteSecurityPolicies("/scrape/abc")).toEqual([]);
+    const normalHeaders = buildSecurityHeaders("/api/scrape", {
+      isProduction: true,
+      routePolicies: scrapeRouteSecurityPolicies("/api/scrape"),
+    });
+    expect(normalHeaders.get("Content-Security-Policy")).toContain("default-src 'self'");
+    expect(normalHeaders.get("X-Frame-Options")).toBe("DENY");
   });
 });

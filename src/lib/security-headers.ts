@@ -19,6 +19,47 @@ export interface SecurityHeaderOptions {
   routePolicies?: readonly RouteSecurityPolicy[];
 }
 
+export const SCRAPE_PREVIEW_META_CSP =
+  "default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; media-src data:; connect-src 'none'; frame-src 'none'; child-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'";
+
+export const SCRAPE_PREVIEW_HEADER_CSP = `sandbox; ${SCRAPE_PREVIEW_META_CSP}`;
+
+export const SCRAPE_ARTIFACT_HEADER_CSP = "sandbox; default-src 'none'";
+
+const SCRAPE_PREVIEW_PATH = /^\/api\/scrape\/[^/]+\/preview$/;
+const SCRAPE_ARTIFACT_PATH = /^\/api\/scrape\/[^/]+\/artifact\/[^/]+$/;
+
+/**
+ * Route-scoped policies for stored scrape artifacts. The preview document is
+ * framed only by the application origin and runs under a sandboxed CSP; all
+ * other artifact exports are strictly non-renderable downloads.
+ */
+export function scrapeRouteSecurityPolicies(pathname: string): RouteSecurityPolicy[] {
+  if (SCRAPE_PREVIEW_PATH.test(pathname)) {
+    return [
+      {
+        pathPrefix: pathname,
+        contentSecurityPolicy: SCRAPE_PREVIEW_HEADER_CSP,
+        frameAncestors: "self",
+        xFrameOptions: "SAMEORIGIN",
+        referrerPolicy: "no-referrer",
+      },
+    ];
+  }
+  if (SCRAPE_ARTIFACT_PATH.test(pathname)) {
+    return [
+      {
+        pathPrefix: pathname,
+        contentSecurityPolicy: SCRAPE_ARTIFACT_HEADER_CSP,
+        frameAncestors: "none",
+        xFrameOptions: "DENY",
+        referrerPolicy: "no-referrer",
+      },
+    ];
+  }
+  return [];
+}
+
 function buildContentSecurityPolicy(isProduction: boolean): string {
   const directives = [
     "default-src 'self'",

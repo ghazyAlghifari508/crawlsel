@@ -32,6 +32,17 @@ export function apiJsonResponse(body: unknown, status = 200): Response {
   return Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
 }
 
+/** Rejects unsupported methods without rendering pages or running mutations. */
+export function methodNotAllowedResponse(allow: string): Response {
+  return Response.json(
+    { error: "Method not allowed.", code: "METHOD_NOT_ALLOWED" } satisfies ApiErrorBody,
+    {
+      status: 405,
+      headers: { Allow: allow, "Cache-Control": "no-store" },
+    },
+  );
+}
+
 /** Reads a JSON body with the shared request byte cap; oversized input is rejected. */
 export async function readJsonBody(request: Request, maxBytes: number): Promise<unknown> {
   const declared = Number(request.headers.get("content-length") ?? "0");

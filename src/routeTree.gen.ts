@@ -17,6 +17,7 @@ import { Route as ScrapeHistoryRouteImport } from './routes/scrape/history'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiScrapeIndexRouteImport } from './routes/api/scrape/index'
 import { Route as ApiScrapeIdRouteImport } from './routes/api/scrape/$id'
+import { Route as ApiScrapeIdPreviewRouteImport } from './routes/api/scrape/$id.preview'
 import { Route as ApiScrapeIdRetryRouteImport } from './routes/api/scrape/$id.retry'
 import { Route as ApiScrapeIdArtifactArtifactIdRouteImport } from './routes/api/scrape/$id.artifact.$artifactId'
 
@@ -60,6 +61,11 @@ const ApiScrapeIdRoute = ApiScrapeIdRouteImport.update({
   path: '/api/scrape/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiScrapeIdPreviewRoute = ApiScrapeIdPreviewRouteImport.update({
+  id: '/preview',
+  path: '/preview',
+  getParentRoute: () => ApiScrapeIdRoute,
+} as any)
 const ApiScrapeIdRetryRoute = ApiScrapeIdRetryRouteImport.update({
   id: '/retry',
   path: '/retry',
@@ -81,6 +87,7 @@ export interface FileRoutesByFullPath {
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/scrape/$id': typeof ApiScrapeIdRouteWithChildren
   '/api/scrape/': typeof ApiScrapeIndexRoute
+  '/api/scrape/$id/preview': typeof ApiScrapeIdPreviewRoute
   '/api/scrape/$id/retry': typeof ApiScrapeIdRetryRoute
   '/api/scrape/$id/artifact/$artifactId': typeof ApiScrapeIdArtifactArtifactIdRoute
 }
@@ -93,6 +100,7 @@ export interface FileRoutesByTo {
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/scrape/$id': typeof ApiScrapeIdRouteWithChildren
   '/api/scrape': typeof ApiScrapeIndexRoute
+  '/api/scrape/$id/preview': typeof ApiScrapeIdPreviewRoute
   '/api/scrape/$id/retry': typeof ApiScrapeIdRetryRoute
   '/api/scrape/$id/artifact/$artifactId': typeof ApiScrapeIdArtifactArtifactIdRoute
 }
@@ -106,6 +114,7 @@ export interface FileRoutesById {
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/scrape/$id': typeof ApiScrapeIdRouteWithChildren
   '/api/scrape/': typeof ApiScrapeIndexRoute
+  '/api/scrape/$id/preview': typeof ApiScrapeIdPreviewRoute
   '/api/scrape/$id/retry': typeof ApiScrapeIdRetryRoute
   '/api/scrape/$id/artifact/$artifactId': typeof ApiScrapeIdArtifactArtifactIdRoute
 }
@@ -120,6 +129,7 @@ export interface FileRouteTypes {
     | '/api/auth/$'
     | '/api/scrape/$id'
     | '/api/scrape/'
+    | '/api/scrape/$id/preview'
     | '/api/scrape/$id/retry'
     | '/api/scrape/$id/artifact/$artifactId'
   fileRoutesByTo: FileRoutesByTo
@@ -132,6 +142,7 @@ export interface FileRouteTypes {
     | '/api/auth/$'
     | '/api/scrape/$id'
     | '/api/scrape'
+    | '/api/scrape/$id/preview'
     | '/api/scrape/$id/retry'
     | '/api/scrape/$id/artifact/$artifactId'
   id:
@@ -144,6 +155,7 @@ export interface FileRouteTypes {
     | '/api/auth/$'
     | '/api/scrape/$id'
     | '/api/scrape/'
+    | '/api/scrape/$id/preview'
     | '/api/scrape/$id/retry'
     | '/api/scrape/$id/artifact/$artifactId'
   fileRoutesById: FileRoutesById
@@ -217,6 +229,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiScrapeIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/scrape/$id/preview': {
+      id: '/api/scrape/$id/preview'
+      path: '/preview'
+      fullPath: '/api/scrape/$id/preview'
+      preLoaderRoute: typeof ApiScrapeIdPreviewRouteImport
+      parentRoute: typeof ApiScrapeIdRoute
+    }
     '/api/scrape/$id/retry': {
       id: '/api/scrape/$id/retry'
       path: '/retry'
@@ -235,11 +254,13 @@ declare module '@tanstack/react-router' {
 }
 
 interface ApiScrapeIdRouteChildren {
+  ApiScrapeIdPreviewRoute: typeof ApiScrapeIdPreviewRoute
   ApiScrapeIdRetryRoute: typeof ApiScrapeIdRetryRoute
   ApiScrapeIdArtifactArtifactIdRoute: typeof ApiScrapeIdArtifactArtifactIdRoute
 }
 
 const ApiScrapeIdRouteChildren: ApiScrapeIdRouteChildren = {
+  ApiScrapeIdPreviewRoute: ApiScrapeIdPreviewRoute,
   ApiScrapeIdRetryRoute: ApiScrapeIdRetryRoute,
   ApiScrapeIdArtifactArtifactIdRoute: ApiScrapeIdArtifactArtifactIdRoute,
 }

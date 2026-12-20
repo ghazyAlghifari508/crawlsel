@@ -1,6 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { getDb } from "~/db/index.server";
-import { apiErrorResponse, apiJsonResponse } from "~/features/scrape/services/http/errors";
+import {
+  apiErrorResponse,
+  apiJsonResponse,
+  methodNotAllowedResponse,
+} from "~/features/scrape/services/http/errors";
 import { retryScrapeJob } from "~/features/scrape/services/jobs/retry";
 import { requireRequestUser } from "~/features/scrape/services/server/session";
 
@@ -20,6 +24,7 @@ export const Route = createFileRoute("/api/scrape/$id/retry")({
           return apiErrorResponse(error);
         }
       },
+      ANY: () => methodNotAllowedResponse("POST"),
     },
   },
 });
