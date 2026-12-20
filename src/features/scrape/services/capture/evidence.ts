@@ -1,212 +1,234 @@
 import type { Page } from "playwright";
-import type { DesignEvidenceLimits } from "~/features/scrape/types/design-evidence";
-import {
-  parseVisualEvidence,
-  type ValidatedVisualEvidence,
+import type {
+  DesignEvidenceLimits,
+  ValidatedVisualEvidence,
 } from "~/features/scrape/types/design-evidence";
+import { parseVisualEvidence } from "~/features/scrape/types/design-evidence";
 import { ExtractionError } from "~/lib/errors";
 
 interface RawEvidence {
+  viewport: { width: number; height: number };
   elements: ValidatedVisualEvidence["elements"];
   fonts: ValidatedVisualEvidence["fonts"];
   limitations: string[];
   truncated: boolean;
 }
 
+type CollectedFont = ValidatedVisualEvidence["fonts"][number];
+
 /**
- * Runs inside the page. Kept self-contained because Playwright serializes the
- * function source; it must not close over module scope.
+ * Runs inside the rendered page. Kept self-contained because Playwright
+ * serializes the function source; it must not close over module scope.
+ *
+ * This is the audited visual evidence sampler: it skips hidden/inert elements,
+ * samples a bounded set of visible elements, and reads only computed values
+ * that the design model can trace back to the rendered interface.
  */
 function collectEvidenceInPage(limits: DesignEvidenceLimits): RawEvidence {
   const properties = [
-    "display",
-    "position",
-    "color",
     "background-color",
     "background-image",
+    "color",
+    "border-top-color",
+    "border-top-width",
+    "border-top-style",
     "font-family",
     "font-size",
     "font-weight",
     "line-height",
     "letter-spacing",
+    "font-style",
     "text-transform",
-    "border-radius",
-    "border-color",
-    "border-width",
-    "box-shadow",
     "padding",
     "margin",
     "gap",
+    "border-radius",
+    "box-shadow",
     "max-width",
-    "opacity",
-    "flex-direction",
+    "display",
     "grid-template-columns",
-    "justify-content",
-    "align-items",
-  ] as const;
-  const maxValue = 2_000;
+  ];
 
-  const clip = (value: string | null | undefined, max: number): string =>
-    (value ?? "").replace(/\s+/g, " ").trim().slice(0, max);
+  const candidates: Element[] = [];
+  const idCounts = new Map<string, number>();
+  for (const node of Array.from(document.querySelectorAll("[id]"))) {
+    idCounts.set(node.id, (idCounts.get(node.id) ?? 0) + 1);
+  }
+  if (document.documentElement) candidates.push(document.documentElement);
 
-  const selectorFor = (element: Element): string => {
-    const parts: string[] = [];
-    let current: Element | null = element;
-    let depth = 0;
-    while (current && current !== document.documentElement && depth < 6) {
-      const tag = current.tagName.toLowerCase();
-      if (current.id) {
-        parts.unshift(`${tag}#${CSS.escape(current.id)}`);
+  let scanned = 0;
+  const walker = document.createTreeWalker(document.documentElement, NodeFilter.SHOW_ELEMENT);
+  while (walker.nextNode() && scanned < limits.scanElements) {
+    scanned += 1;
+    const node = walker.currentNode;
+    if (node instanceof Element) candidates.push(node);
+  }
+
+  // Semantic elements are sampled first so the bounded element budget keeps
+  // the structures readers care about even on very large documents.
+  const prioritySelector =
+    "body, header, nav, main, h1, h2, h3, p, button, a, input, select, textarea, section, footer";
+  candidates.sort(
+    (left, right) =>
+      Number(right.matches(prioritySelector)) - Number(left.matches(prioritySelector)),
+  );
+
+  const elements: ValidatedVisualEvidence["elements"] = [];
+  for (const element of candidates) {
+    if (elements.length >= limits.elements) break;
+    const style = getComputedStyle(element);
+    const rect = element.getBoundingClientRect();
+    if (
+      !rect.width ||
+      !rect.height ||
+      style.visibility !== "visible" ||
+      style.display === "none" ||
+      Number(style.opacity) === 0 ||
+      element.closest("[hidden], [inert], [aria-hidden='true']")
+    )
+      continue;
+    let ancestor = element.parentElement;
+    let hidden = false;
+    while (ancestor) {
+      const parentStyle = getComputedStyle(ancestor);
+      if (Number(parentStyle.opacity) === 0 || parentStyle.visibility !== "visible") {
+        hidden = true;
         break;
       }
-      const parent: Element | null = current.parentElement;
-      const siblings = parent
-        ? Array.from(parent.children).filter((child) => child.tagName === current?.tagName)
-        : [];
-      const index = siblings.indexOf(current) + 1;
-      parts.unshift(siblings.length > 1 ? `${tag}:nth-of-type(${index})` : tag);
-      current = parent;
-      depth += 1;
+      ancestor = ancestor.parentElement;
     }
-    return parts.join(" > ").slice(0, 4_000);
-  };
+    if (hidden) continue;
 
-  const roleFor = (element: Element): string => {
-    const explicit = element.getAttribute("role");
-    if (explicit) return explicit.slice(0, 40);
     const tag = element.tagName.toLowerCase();
-    if (/^h[1-6]$/.test(tag)) return "heading";
-    if (tag === "button") return "button";
-    if (tag === "a") return "link";
-    if (tag === "img") return "image";
-    if (tag === "nav") return "navigation";
-    if (tag === "header") return "banner";
-    if (tag === "footer") return "contentinfo";
-    if (tag === "main") return "main";
-    if (tag === "section") return "region";
-    if (tag === "input" || tag === "select" || tag === "textarea") return "input";
-    if (tag === "ul" || tag === "ol") return "list";
-    if (tag === "li") return "listitem";
-    if (tag === "form") return "form";
-    return tag;
-  };
+    const role = element.matches("input, select, textarea")
+      ? "input"
+      : element.matches(
+            "button, [role='button'], a[class*='button'], a[class*='btn'], a[class*='cta']",
+          )
+        ? "cta"
+        : element.closest("nav")
+          ? "nav"
+          : /^h[1-6]$/.test(tag)
+            ? tag
+            : tag === "body" || tag === "html"
+              ? "canvas"
+              : tag === "p"
+                ? "body"
+                : element.matches("header, main, section, article, footer")
+                  ? tag
+                  : "element";
 
-  const all = Array.from(document.body ? document.body.querySelectorAll("*") : []);
-  const scanned = all.slice(0, limits.scanElements);
-  const candidates: Array<{ element: Element; rect: DOMRect; area: number }> = [];
-  for (const element of scanned) {
-    if (
-      element.tagName === "SCRIPT" ||
-      element.tagName === "STYLE" ||
-      element.tagName === "NOSCRIPT"
-    ) {
-      continue;
-    }
-    const rect = element.getBoundingClientRect();
-    const area = Math.round(rect.width) * Math.round(rect.height);
-    if (rect.width < 1 || rect.height < 1 || area < 16) continue;
-    candidates.push({ element, rect, area });
-  }
-  candidates.sort((a, b) => b.area - a.area);
-  const selected = candidates.slice(0, limits.elements);
-
-  const elements = selected.map(({ element, rect }) => {
-    const style = window.getComputedStyle(element);
-    const collected: Record<string, string> = {};
+    const values: Record<string, string> = {};
     for (const property of properties) {
-      const value = clip(style.getPropertyValue(property), maxValue);
-      if (value) collected[property] = value;
+      values[property] = style.getPropertyValue(property).trim().slice(0, limits.valueChars);
     }
+
     const variables: Record<string, string> = {};
     let variableCount = 0;
     for (let index = 0; index < style.length && variableCount < limits.variables; index += 1) {
-      const name = style.item(index);
-      if (!name.startsWith("--")) continue;
-      const value = clip(style.getPropertyValue(name), maxValue);
-      if (value) {
-        variables[name] = value;
-        variableCount += 1;
-      }
+      const property = style.item(index);
+      if (!/^--[\w-]+$/.test(property)) continue;
+      const value = style.getPropertyValue(property).trim().slice(0, limits.valueChars);
+      if (!value) continue;
+      variables[property] = value;
+      variableCount += 1;
     }
+
+    const path: string[] = [];
+    let current: Element | null = element;
+    while (current && path.join(" > ").length < limits.selectorChars - 100) {
+      const siblings = current.parentElement
+        ? Array.from(current.parentElement.children)
+        : [current];
+      path.unshift(`${current.tagName.toLowerCase()}:nth-child(${siblings.indexOf(current) + 1})`);
+      current = current.parentElement;
+    }
+
     const elementId = element.getAttribute("id");
     const directText = Array.from(element.childNodes)
       .filter((node) => node.nodeType === Node.TEXT_NODE)
       .map((node) => node.textContent ?? "")
-      .join(" ")
-      .trim();
-    return {
-      selector: selectorFor(element),
-      role: roleFor(element),
-      text: clip(element.textContent, 120),
-      ...(directText ? { directText: clip(directText, 120) } : {}),
-      ...(elementId ? { elementId: clip(elementId, maxValue) } : {}),
-      width: Math.round(rect.width),
-      height: Math.round(rect.height),
-      properties: collected,
-      ...(Object.keys(variables).length > 0 ? { variables } : {}),
-    };
-  });
+      .join("")
+      .replace(/\s+/g, " ")
+      .slice(0, 120);
+    let text: string;
+    if (element instanceof HTMLElement) {
+      // biome-ignore lint/performance/useDomNodeTextContent: innerText reflects rendered text and excludes script/hidden descendants.
+      const rendered = element.innerText ?? "";
+      text = rendered.replace(/\s+/g, " ").slice(0, 120);
+    } else {
+      text = (element.textContent ?? "").replace(/\s+/g, " ").slice(0, 120);
+    }
 
-  const fontSet = new Set<string>();
-  const fonts: RawEvidence["fonts"] = [];
-  for (const font of Array.from(document.fonts ?? [])) {
-    if (fonts.length >= limits.fonts) break;
-    const key = `${font.family}|${font.weight}|${font.status}`;
-    if (fontSet.has(key)) continue;
-    fontSet.add(key);
-    fonts.push({
-      family: clip(font.family, 500),
-      weight: clip(font.weight, 100),
-      status: (font.status === "loaded" || font.status === "loading" || font.status === "error"
-        ? font.status
-        : "unloaded") as "loaded" | "loading" | "error" | "unloaded",
+    elements.push({
+      selector: path.join(" > "),
+      role,
+      text,
+      directText,
+      ...(role === "input" &&
+      elementId &&
+      elementId.length <= limits.valueChars &&
+      idCounts.get(elementId) === 1
+        ? { elementId }
+        : {}),
+      width: rect.width,
+      height: rect.height,
+      properties: values,
+      variables,
     });
   }
 
-  const limitations: string[] = [];
-  if (all.length > limits.scanElements) {
-    limitations.push(`Only the first ${limits.scanElements} elements were scanned.`);
+  const fonts: CollectedFont[] = [];
+  for (const font of Array.from(document.fonts).slice(0, limits.fonts)) {
+    const status: CollectedFont["status"] =
+      font.status === "loaded" || font.status === "loading" || font.status === "error"
+        ? font.status
+        : "unloaded";
+    fonts.push({ family: font.family, weight: font.weight, status });
   }
-  if (candidates.length > limits.elements) {
-    limitations.push(`Visual evidence was limited to ${limits.elements} elements.`);
-  }
-  if (document.querySelectorAll("iframe").length > 0) {
-    limitations.push("Content inside iframes is not included in computed-style evidence.");
-  }
-  const shadowHosts = Array.from(document.querySelectorAll("*")).filter(
-    (element) => element.shadowRoot,
-  );
-  if (shadowHosts.length > 0) {
-    limitations.push("Shadow DOM content is not included in computed-style evidence.");
-  }
+
+  const limitations = [
+    "Only selected viewport sizes are measured; intermediate widths and interaction states are not verified.",
+    "Computed font-family is a stack; selected glyph font is not verified.",
+    "Pseudo-elements, third-party overlays and glyph-level font selection are not verified.",
+    ...(scanned >= limits.scanElements || elements.length >= limits.elements
+      ? [
+          "Only the sampled portion of the DOM was measured; content beyond the sampling limit may contain styles this document does not describe.",
+        ]
+      : []),
+  ];
+
   return {
+    viewport: { width: window.innerWidth, height: window.innerHeight },
     elements,
     fonts,
     limitations,
-    truncated: candidates.length > limits.elements || all.length > limits.scanElements,
+    truncated: scanned >= limits.scanElements || elements.length >= limits.elements,
   };
 }
 
 export interface CollectedEvidence {
-  evidence: ValidatedVisualEvidence["elements"];
-  fonts: ValidatedVisualEvidence["fonts"];
-  limitations: string[];
+  visualEvidence: ValidatedVisualEvidence;
   truncated: boolean;
 }
 
+/**
+ * Collects validated computed-style evidence from the current rendered page.
+ * The raw browser data passes the strict visual-evidence schema before it can
+ * leave the capture boundary.
+ */
 export async function collectVisualEvidence(
   page: Page,
   limits: DesignEvidenceLimits,
+  colorScheme: "auto" | "light" | "dark" = "auto",
 ): Promise<CollectedEvidence> {
   const raw = await page.evaluate(collectEvidenceInPage, limits);
   const parsed = parseVisualEvidence({
     version: 1,
     sourceUrl: page.url(),
     capturedAt: new Date().toISOString(),
-    viewport: {
-      width: await page.evaluate(() => window.innerWidth),
-      height: await page.evaluate(() => window.innerHeight),
-    },
+    viewport: raw.viewport,
+    colorScheme,
     elements: raw.elements,
     fonts: raw.fonts,
     limitations: raw.limitations,
@@ -217,10 +239,5 @@ export async function collectVisualEvidence(
       "Computed-style evidence did not match the validated contract.",
     );
   }
-  return {
-    evidence: parsed.elements,
-    fonts: parsed.fonts,
-    limitations: parsed.limitations,
-    truncated: raw.truncated,
-  };
+  return { visualEvidence: parsed, truncated: raw.truncated };
 }

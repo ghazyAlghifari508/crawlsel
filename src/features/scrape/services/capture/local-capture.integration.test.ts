@@ -155,12 +155,16 @@ describe("local Chromium capture against controlled fixture", () => {
       expect(result.stats.requests).toBeGreaterThanOrEqual(4);
       expect(result.stats.bytes).toBeGreaterThan(100);
       expect(result.stats.blockedRequests).toBe(0);
-      expect(result.evidence?.evidence.length ?? 0).toBeGreaterThan(0);
-      const heading = result.evidence?.evidence.find((item) => item.role === "heading");
+      expect(result.evidence?.elements.length ?? 0).toBeGreaterThan(0);
+      const heading = result.evidence?.elements.find((item) => item.role === "h1");
       expect(heading).toBeDefined();
       expect(heading?.text).toContain("Controlled Fixture Heading");
-      expect(heading?.selector).toContain("#top");
+      expect(heading?.selector).toContain("h1:nth-child(1)");
       expect(heading?.properties["font-size"]).toBe("32px");
+      expect(heading?.variables?.["--brand-accent"]).toBe("#123456");
+      expect(result.evidence?.limitations).toContain(
+        "Computed font-family is a stack; selected glyph font is not verified.",
+      );
       expect(requestedUrls).toContain(`${origin}/styles.css`);
       await lease.release();
     } finally {

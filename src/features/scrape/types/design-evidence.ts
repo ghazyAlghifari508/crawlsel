@@ -64,7 +64,7 @@ const visualViewSchema = z.strictObject({
   colorScheme: z.enum(["auto", "light", "dark"]).optional(),
 });
 
-const visualEvidenceSchema = visualViewSchema.extend({
+export const visualEvidenceSchema = visualViewSchema.extend({
   settings: designSettingsSchema.optional(),
   additionalViews: z
     .array(visualViewSchema)
@@ -73,6 +73,16 @@ const visualEvidenceSchema = visualViewSchema.extend({
 });
 
 export type ValidatedVisualEvidence = z.infer<typeof visualEvidenceSchema>;
+
+/** One measured element from the rendered page. */
+export type VisualElementEvidence = ValidatedVisualEvidence["elements"][number];
+
+/**
+ * The audited visual evidence shape used by model normalization. The validated
+ * schema type is a strict superset of this view, so model builders accept both
+ * captured single-view evidence and merged multi-view evidence.
+ */
+export type VisualEvidence = ValidatedVisualEvidence;
 
 export function parseVisualEvidence(value: unknown): ValidatedVisualEvidence | null {
   const result = visualEvidenceSchema.safeParse(value);

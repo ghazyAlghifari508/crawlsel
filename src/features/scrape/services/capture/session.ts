@@ -3,6 +3,7 @@ import {
   DESIGN_DETAILED_EVIDENCE_LIMITS,
   DESIGN_EVIDENCE_LIMITS,
   type DesignEvidenceLimits,
+  type ValidatedVisualEvidence,
 } from "~/features/scrape/types/design-evidence";
 import {
   SCRAPE_ARTIFACT_LIMITS,
@@ -16,7 +17,7 @@ import {
   htmlCaptureFailureMessage,
 } from "~/features/scrape/utils/html-capture-assessment";
 import { ExtractionError } from "~/lib/errors";
-import { type CollectedEvidence, collectVisualEvidence } from "./evidence";
+import { collectVisualEvidence } from "./evidence";
 import {
   type GuardedContextOptions,
   type GuardedContextStats,
@@ -51,7 +52,7 @@ export interface CaptureSessionResult {
   html: string;
   screenshot?: Buffer;
   screenshotHeight?: number;
-  evidence?: CollectedEvidence;
+  evidence?: ValidatedVisualEvidence;
   iframesInlined?: number;
   iframesSkipped?: number;
   stats: GuardedContextStats;
@@ -185,7 +186,15 @@ async function assembleCapture(
   }
   const title = (await page.title().catch(() => "")).trim();
   const evidence = options.evidence
-    ? await collectVisualEvidence(page, evidenceLimitsFor(options.evidence === "detailed"))
+    ? (
+        await collectVisualEvidence(
+          page,
+          evidenceLimitsFor(options.evidence === "detailed"),
+          options.colorScheme === "light" || options.colorScheme === "dark"
+            ? options.colorScheme
+            : "auto",
+        )
+      ).visualEvidence
     : undefined;
   let screenshot: { body: Buffer; height: number } | undefined;
   if (options.screenshot) {

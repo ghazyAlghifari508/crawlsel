@@ -23,6 +23,7 @@ export const SCRAPE_LIMITS = {
 
 export const SCRAPE_DESKTOP_WIDTH = 1440;
 export const SCRAPE_DESKTOP_HEIGHT = 900;
+export const SCRAPE_MOBILE_VIEWPORT = { width: 390, height: 844 } as const;
 export const SCRAPE_SCREENSHOT_FULL_PAGE_MAX_HEIGHT = 6_000;
 
 export const SCRAPE_NAVIGATION_TIMEOUT_MS = 35_000;
@@ -46,3 +47,23 @@ export const SCRAPE_ARTIFACT_LIMITS = {
 } as const;
 
 export const SCRAPE_ARTIFACT_CAPABILITY_TTL_MS = 60 * 60 * 1000;
+
+/** Design synthesis output budget, derived from the response schema limits. */
+export const DESIGN_SYNTHESIS_DETAIL_MAX_CHARS = 500;
+export const DESIGN_SYNTHESIS_PAYLOAD_MAX_CHARS = 60_000;
+export const DESIGN_SYNTHESIS_MAX_COLORS = 40;
+export const DESIGN_SYNTHESIS_MAX_TYPOGRAPHY = 20;
+export const DESIGN_SYNTHESIS_MAX_SPACING = 30;
+export const DESIGN_SYNTHESIS_MAX_RADII = 20;
+export const DESIGN_SYNTHESIS_MAX_OBSERVED_COMPONENTS = 12;
+
+/** AI transport bounds. The worker job signal still caps total execution. */
+export const AI_STREAM_STALL_TIMEOUT_MS = 45_000;
+export const AI_SYNTHESIS_TOTAL_TIMEOUT_MS = 120_000;
+export const AI_SYNTHESIS_MAX_ATTEMPTS = 2;
+export const AI_SYNTHESIS_RESPONSE_MAX_CHARS = 120_000;
+
+/** AI-only enrichment retry bounds (persisted in scrape metadata). */
+export const DESIGN_ENRICHMENT_MAX_ATTEMPTS = 2;
+export const DESIGN_ENRICHMENT_LEASE_MS = 3 * 60 * 1000;
+export const DESIGN_AI_BUDGET_SAFETY_MS = 5_000;

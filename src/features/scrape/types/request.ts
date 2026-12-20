@@ -148,6 +148,8 @@ export const designSettingsSchema = z.strictObject({
   codeReference: z.enum(["css", "tailwind-v4", "both"]).default("both"),
 });
 
+export type DesignSettings = z.infer<typeof designSettingsSchema>;
+
 export const scrapeRequestSchema = z.preprocess(
   (value) => {
     if (typeof value === "object" && value !== null && !("mode" in value)) {
