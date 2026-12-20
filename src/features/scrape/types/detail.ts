@@ -1,0 +1,56 @@
+import { z } from "zod";
+import type { ScrapeMetadata } from "~/db/schema";
+import { artifactKindSchema } from "~/features/scrape/types/results";
+import {
+  isTerminalScrapeStatus,
+  SCRAPE_MODES,
+  SCRAPE_STATUSES,
+} from "~/features/scrape/types/status";
+
+export const SCRAPE_POLL_INTERVAL_MS = 1500;
+
+export function shouldContinuePolling(status: string): boolean {
+  return !isTerminalScrapeStatus(status);
+}
+
+const artifactSchema = z.object({
+  id: z.string(),
+  kind: artifactKindSchema,
+  contentType: z.string(),
+  byteLength: z.number().int().positive(),
+  sha256: z.string(),
+  createdAt: z.string(),
+});
+
+/**
+ * Wire shape of one owner-scoped detail response. Validated at the network
+ * boundary so the UI never trusts a field the server did not promise.
+ */
+const scrapeStatusSnapshotSchema = z.object({
+  id: z.string(),
+  sourceUrl: z.string(),
+  domain: z.string(),
+  title: z.string().nullable(),
+  mode: z.enum(SCRAPE_MODES),
+  status: z.enum(SCRAPE_STATUSES),
+  metadata: z.custom<ScrapeMetadata>((value) => typeof value === "object" && value !== null),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+  artifacts: z.array(artifactSchema).default([]),
+  document: z
+    .object({
+      id: z.string(),
+      version: z.number().int().positive(),
+      modelVersion: z.number().int().nullable(),
+      createdAt: z.string(),
+    })
+    .nullable()
+    .default(null),
+});
+
+export type ScrapeStatusSnapshot = z.infer<typeof scrapeStatusSnapshotSchema>;
+
+export function parseScrapeStatusResponse(raw: unknown): ScrapeStatusSnapshot | null {
+  const parsed = z.object({ scrape: scrapeStatusSnapshotSchema }).safeParse(raw);
+  return parsed.success ? parsed.data.scrape : null;
+}

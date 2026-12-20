@@ -1,8 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Topographic } from "~/components/brand/topographic";
-import { Callout } from "~/components/ui/callout";
-import { PageContainer } from "~/components/ui/page-container";
 import { copy } from "~/config/copy";
+import { WorkspaceView } from "~/features/scrape/components/workspace/workspace-view";
+import { useWorkspaceMode } from "~/features/scrape/hooks/use-workspace-mode";
+import { loadWorkspaceModes } from "~/features/scrape/services/server/workspace";
+import { ADVANCED_PARAMETER_GROUPS } from "~/features/scrape/services/workspace/parameter-groups";
+import { SCRAPE_LIMITS } from "~/features/scrape/types/limits";
+import { isModeAvailable } from "~/features/scrape/types/modes";
 
 export const Route = createFileRoute("/scrape/")({
   head: () => ({
@@ -11,29 +14,21 @@ export const Route = createFileRoute("/scrape/")({
       { name: "description", content: copy.workspace.metaDescription },
     ],
   }),
+  loader: async () => loadWorkspaceModes(),
   component: WorkspacePage,
 });
 
 function WorkspacePage() {
+  const { mode, setMode } = useWorkspaceMode();
+  const modes = Route.useLoaderData();
   return (
-    <section className="workspace-hero">
-      <Topographic />
-      <PageContainer>
-        <div className="workspace-hero__content">
-          <p className="eyebrow">{copy.workspace.eyebrow}</p>
-          <h1 className="type-heading-lg">
-            {copy.workspace.headingLead}{" "}
-            <em className="type-emphasis">{copy.workspace.headingEmphasis}</em>{" "}
-            {copy.workspace.headingTail}
-          </h1>
-          <p className="type-body workspace-hero__lead">{copy.workspace.lead}</p>
-        </div>
-        <div className="workspace-hero__notice">
-          <Callout title={copy.workspace.placeholderTitle}>
-            {copy.workspace.placeholderBody}
-          </Callout>
-        </div>
-      </PageContainer>
-    </section>
+    <WorkspaceView
+      modes={modes}
+      mode={mode}
+      onModeChange={setMode}
+      groups={ADVANCED_PARAMETER_GROUPS[mode]}
+      available={isModeAvailable(mode, modes)}
+      maxDesignViews={SCRAPE_LIMITS.designViews}
+    />
   );
 }

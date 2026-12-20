@@ -4,7 +4,7 @@ const ARTIFACT_KINDS = ["html", "preview_html", "screenshot", "image"] as const;
 
 export type ArtifactKind = (typeof ARTIFACT_KINDS)[number];
 
-const artifactKindSchema = z.enum(ARTIFACT_KINDS);
+export const artifactKindSchema = z.enum(ARTIFACT_KINDS);
 
 export const artifactReferenceSchema = z.strictObject({
   id: z.string().min(1).max(64),

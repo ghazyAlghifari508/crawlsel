@@ -119,7 +119,7 @@ const urlRegex = z
   }, "Invalid URL regex")
   .default("");
 
-const crawlSettingsSchema = z.strictObject({
+export const crawlSettingsSchema = z.strictObject({
   maxPages: z.number().int().min(1).max(SCRAPE_LIMITS.maxPages).default(10),
   maxDepth: z.number().int().min(0).max(SCRAPE_LIMITS.maxDepth).default(2),
   urlRegex,
@@ -129,12 +129,12 @@ const crawlSettingsSchema = z.strictObject({
   includeImages: z.boolean().default(true),
 });
 
-const htmlSettingsSchema = z.strictObject({
+export const htmlSettingsSchema = z.strictObject({
   waitMs,
   includeIframes: z.boolean().default(false),
 });
 
-const imagesSettingsSchema = z.strictObject({
+export const imagesSettingsSchema = z.strictObject({
   waitMs,
   measureResolution: z.boolean().default(true),
   classifyType: z.boolean().default(true),

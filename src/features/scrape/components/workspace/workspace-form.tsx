@@ -1,0 +1,253 @@
+import { ArrowRightIcon, CircleNotchIcon } from "@phosphor-icons/react";
+import { useNavigate } from "@tanstack/react-router";
+import type { ReactNode } from "react";
+import { type FormEvent, useRef, useState } from "react";
+import { copy } from "~/config/copy";
+import { ScrapeApiError, submitScrape } from "~/features/scrape/services/http/client";
+import { SCRAPE_LIMITS } from "~/features/scrape/types/limits";
+import {
+  type AdvancedParameterGroup,
+  type AnySettings,
+  designViewIssue,
+  type NumericParameterSpec,
+  type ToggleParameterSpec,
+  validateParameterGroup,
+} from "~/features/scrape/types/parameter-spec";
+import { defaultSettingsForMode } from "~/features/scrape/types/settings";
+import type { ScrapeMode } from "~/features/scrape/types/status";
+import { scrapeSubmissionResponseSchema } from "~/features/scrape/types/submission";
+import { Notice } from "../shared/notice";
+import { AdvancedPanel } from "./advanced-panel";
+
+function defaultSettingsByMode(): Record<ScrapeMode, AnySettings> {
+  return {
+    design: { ...defaultSettingsForMode("design") },
+    html: { ...defaultSettingsForMode("html") },
+    crawl: { ...defaultSettingsForMode("crawl") },
+    images: { ...defaultSettingsForMode("images") },
+  };
+}
+
+/** Splits a pasted URL into its scheme and the rest, like the reference input. */
+function splitUrlInput(raw: string): { protocol: string; rest: string } {
+  const match = /^(https?:\/\/)(.*)$/i.exec(raw.trim());
+  return match
+    ? { protocol: match[1].toLowerCase(), rest: match[2] }
+    : { protocol: "https://", rest: raw };
+}
+
+function joinUrlInput(protocol: string, rest: string): string {
+  return /^[a-z][a-z\d+.-]*:/i.test(rest.trim()) && !/^[^/]+:\d+(?:\/|$)/.test(rest.trim())
+    ? rest.trim()
+    : `${protocol}${rest.trim()}`;
+}
+
+/**
+ * One form for every mode. Only the active mode's settings object is ever read
+ * or written, so a parameter cannot leak between modes; the settings reset to
+ * schema defaults when the mode changes.
+ */
+export function WorkspaceForm({
+  mode,
+  groups,
+  available,
+  maxDesignViews,
+  header,
+}: {
+  mode: ScrapeMode;
+  groups: ReadonlyArray<AdvancedParameterGroup>;
+  available: boolean;
+  maxDesignViews: number;
+  header: ReactNode;
+}) {
+  const navigate = useNavigate();
+  const [settingsByMode, setSettingsByMode] =
+    useState<Record<ScrapeMode, AnySettings>>(defaultSettingsByMode);
+  const [urlText, setUrlText] = useState("");
+  const [protocol, setProtocol] = useState("https://");
+  const [advancedOpen, setAdvancedOpen] = useState(false);
+  const [disclosureMode, setDisclosureMode] = useState(mode);
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [fieldIssues, setFieldIssues] = useState<Record<string, string>>({});
+  const submitting = useRef(false);
+  const requestKey = useRef<{ body: string; key: string } | null>(null);
+
+  if (disclosureMode !== mode) {
+    setDisclosureMode(mode);
+    setAdvancedOpen(false);
+    setFieldIssues({});
+  }
+
+  const settings = settingsByMode[mode];
+
+  function updateSettings(patch: AnySettings) {
+    setSettingsByMode((current) => ({ ...current, [mode]: { ...current[mode], ...patch } }));
+    setError(null);
+  }
+
+  function resetSettings() {
+    setSettingsByMode((current) => ({ ...current, [mode]: defaultSettingsByMode()[mode] }));
+    setFieldIssues({});
+    setError(null);
+  }
+
+  function onUrlChange(value: string) {
+    const split = splitUrlInput(value);
+    if (/^https?:\/\//i.test(value.trim())) {
+      setProtocol(split.protocol);
+      setUrlText(split.rest);
+    } else {
+      setUrlText(value);
+    }
+    setError(null);
+  }
+
+  function onNumberChange(key: NumericParameterSpec["key"], displayValue: number) {
+    updateSettings({ [key]: displayValue });
+  }
+
+  function onToggleChange(key: ToggleParameterSpec["key"], value: boolean) {
+    updateSettings({ [key]: value });
+  }
+
+  function onSelectChange(key: string, value: string) {
+    updateSettings({ [key]: value });
+  }
+
+  function validate(): Record<string, string> {
+    const issues = groups
+      .flatMap((group) => validateParameterGroup(group, settings))
+      .reduce<Record<string, string>>((accumulator, issue) => {
+        accumulator[issue.key] = issue.message;
+        return accumulator;
+      }, {});
+    if (mode === "design") {
+      const viewIssue = designViewIssue(
+        String(settings.viewport ?? "desktop"),
+        String(settings.theme ?? "auto"),
+        maxDesignViews,
+      );
+      if (viewIssue) issues[viewIssue.key] = viewIssue.message;
+    }
+    if (mode === "crawl") {
+      const regex = String(settings.urlRegex ?? "");
+      if (regex.length > SCRAPE_LIMITS.regexChars) {
+        issues.urlRegex = `The URL filter is limited to ${SCRAPE_LIMITS.regexChars} characters.`;
+      } else if (regex.length > 0) {
+        try {
+          new RegExp(regex);
+        } catch {
+          issues.urlRegex = "The URL filter is not a valid regular expression.";
+        }
+      }
+    }
+    return issues;
+  }
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    if (submitting.current || !available) return;
+    const issues = validate();
+    setFieldIssues(issues);
+    if (Object.keys(issues).length > 0) {
+      setError("Fix the highlighted parameters before starting.");
+      return;
+    }
+    const body = { url: joinUrlInput(protocol, urlText), mode, settings };
+    submitting.current = true;
+    setPending(true);
+    setError(null);
+    const serialized = JSON.stringify(body);
+    if (requestKey.current?.body !== serialized) {
+      requestKey.current = { body: serialized, key: crypto.randomUUID() };
+    }
+    try {
+      const response = await submitScrape(
+        body as Parameters<typeof submitScrape>[0],
+        requestKey.current.key,
+      );
+      const parsed = scrapeSubmissionResponseSchema.safeParse(response);
+      if (!parsed.success) {
+        setError("The server returned an unexpected response.");
+        return;
+      }
+      await navigate({
+        to: "/scrape/$id",
+        params: { id: parsed.data.scrape.id },
+        search: { mode },
+      });
+    } catch (cause) {
+      setError(
+        cause instanceof ScrapeApiError
+          ? cause.message
+          : "The extraction could not be started. Check your connection and try again.",
+      );
+    } finally {
+      submitting.current = false;
+      setPending(false);
+    }
+  }
+
+  return (
+    <form className="workspace-form" onSubmit={(event) => void submit(event)}>
+      {header}
+      <fieldset disabled={pending || !available} className="workspace-form__fieldset">
+        <div className="url-field">
+          <span className="url-field__protocol" aria-hidden="true">
+            {protocol}
+          </span>
+          <label htmlFor="scrape-url" className="visually-hidden">
+            {copy.workspace.form.urlLabel}
+          </label>
+          <input
+            id="scrape-url"
+            name="url"
+            inputMode="url"
+            autoComplete="url"
+            required
+            maxLength={SCRAPE_LIMITS.urlChars}
+            placeholder={copy.workspace.form.urlPlaceholder}
+            value={urlText}
+            onChange={(event) => onUrlChange(event.currentTarget.value)}
+            aria-invalid={Boolean(error)}
+            className="url-field__input"
+          />
+          <button
+            type="submit"
+            className="button-primary url-field__submit"
+            disabled={pending || !available || urlText.trim().length === 0}
+          >
+            {pending ? (
+              <CircleNotchIcon size={16} weight="bold" aria-hidden="true" className="spin" />
+            ) : (
+              <ArrowRightIcon size={16} weight="bold" aria-hidden="true" />
+            )}
+            <span>{pending ? copy.workspace.form.submitting : copy.workspace.form.submit}</span>
+          </button>
+        </div>
+        {!available ? (
+          <Notice title={copy.workspace.form.unavailable}>
+            {copy.workspace.form.unavailableHint}
+          </Notice>
+        ) : null}
+        {groups.length > 0 ? (
+          <AdvancedPanel
+            open={advancedOpen}
+            onToggle={() => setAdvancedOpen((open) => !open)}
+            groups={groups}
+            settings={settings}
+            issues={fieldIssues}
+            urlRegex={String(settings.urlRegex ?? "")}
+            onUrlRegexChange={(value) => updateSettings({ urlRegex: value })}
+            onNumberChange={onNumberChange}
+            onToggleChange={onToggleChange}
+            onSelectChange={onSelectChange}
+            onReset={resetSettings}
+          />
+        ) : null}
+      </fieldset>
+      {error ? <Notice tone="error">{error}</Notice> : null}
+    </form>
+  );
+}

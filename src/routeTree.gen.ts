@@ -12,7 +12,13 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
 import { Route as ScrapeIndexRouteImport } from './routes/scrape/index'
+import { Route as ScrapeIdRouteImport } from './routes/scrape/$id'
+import { Route as ScrapeHistoryRouteImport } from './routes/scrape/history'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
+import { Route as ApiScrapeIndexRouteImport } from './routes/api/scrape/index'
+import { Route as ApiScrapeIdRouteImport } from './routes/api/scrape/$id'
+import { Route as ApiScrapeIdRetryRouteImport } from './routes/api/scrape/$id.retry'
+import { Route as ApiScrapeIdArtifactArtifactIdRouteImport } from './routes/api/scrape/$id.artifact.$artifactId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -29,44 +35,128 @@ const ScrapeIndexRoute = ScrapeIndexRouteImport.update({
   path: '/scrape/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ScrapeIdRoute = ScrapeIdRouteImport.update({
+  id: '/scrape/$id',
+  path: '/scrape/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ScrapeHistoryRoute = ScrapeHistoryRouteImport.update({
+  id: '/scrape/history',
+  path: '/scrape/history',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/api/auth/$',
   path: '/api/auth/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiScrapeIndexRoute = ApiScrapeIndexRouteImport.update({
+  id: '/api/scrape/',
+  path: '/api/scrape/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiScrapeIdRoute = ApiScrapeIdRouteImport.update({
+  id: '/api/scrape/$id',
+  path: '/api/scrape/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiScrapeIdRetryRoute = ApiScrapeIdRetryRouteImport.update({
+  id: '/retry',
+  path: '/retry',
+  getParentRoute: () => ApiScrapeIdRoute,
+} as any)
+const ApiScrapeIdArtifactArtifactIdRoute =
+  ApiScrapeIdArtifactArtifactIdRouteImport.update({
+    id: '/artifact/$artifactId',
+    path: '/artifact/$artifactId',
+    getParentRoute: () => ApiScrapeIdRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/api/health': typeof ApiHealthRoute
+  '/scrape/$id': typeof ScrapeIdRoute
+  '/scrape/history': typeof ScrapeHistoryRoute
   '/scrape/': typeof ScrapeIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/scrape/$id': typeof ApiScrapeIdRouteWithChildren
+  '/api/scrape/': typeof ApiScrapeIndexRoute
+  '/api/scrape/$id/retry': typeof ApiScrapeIdRetryRoute
+  '/api/scrape/$id/artifact/$artifactId': typeof ApiScrapeIdArtifactArtifactIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/api/health': typeof ApiHealthRoute
+  '/scrape/$id': typeof ScrapeIdRoute
+  '/scrape/history': typeof ScrapeHistoryRoute
   '/scrape': typeof ScrapeIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/scrape/$id': typeof ApiScrapeIdRouteWithChildren
+  '/api/scrape': typeof ApiScrapeIndexRoute
+  '/api/scrape/$id/retry': typeof ApiScrapeIdRetryRoute
+  '/api/scrape/$id/artifact/$artifactId': typeof ApiScrapeIdArtifactArtifactIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/api/health': typeof ApiHealthRoute
+  '/scrape/$id': typeof ScrapeIdRoute
+  '/scrape/history': typeof ScrapeHistoryRoute
   '/scrape/': typeof ScrapeIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/scrape/$id': typeof ApiScrapeIdRouteWithChildren
+  '/api/scrape/': typeof ApiScrapeIndexRoute
+  '/api/scrape/$id/retry': typeof ApiScrapeIdRetryRoute
+  '/api/scrape/$id/artifact/$artifactId': typeof ApiScrapeIdArtifactArtifactIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/api/health' | '/scrape/' | '/api/auth/$'
+  fullPaths:
+    | '/'
+    | '/api/health'
+    | '/scrape/$id'
+    | '/scrape/history'
+    | '/scrape/'
+    | '/api/auth/$'
+    | '/api/scrape/$id'
+    | '/api/scrape/'
+    | '/api/scrape/$id/retry'
+    | '/api/scrape/$id/artifact/$artifactId'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/api/health' | '/scrape' | '/api/auth/$'
-  id: '__root__' | '/' | '/api/health' | '/scrape/' | '/api/auth/$'
+  to:
+    | '/'
+    | '/api/health'
+    | '/scrape/$id'
+    | '/scrape/history'
+    | '/scrape'
+    | '/api/auth/$'
+    | '/api/scrape/$id'
+    | '/api/scrape'
+    | '/api/scrape/$id/retry'
+    | '/api/scrape/$id/artifact/$artifactId'
+  id:
+    | '__root__'
+    | '/'
+    | '/api/health'
+    | '/scrape/$id'
+    | '/scrape/history'
+    | '/scrape/'
+    | '/api/auth/$'
+    | '/api/scrape/$id'
+    | '/api/scrape/'
+    | '/api/scrape/$id/retry'
+    | '/api/scrape/$id/artifact/$artifactId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ApiHealthRoute: typeof ApiHealthRoute
+  ScrapeIdRoute: typeof ScrapeIdRoute
+  ScrapeHistoryRoute: typeof ScrapeHistoryRoute
   ScrapeIndexRoute: typeof ScrapeIndexRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
+  ApiScrapeIdRoute: typeof ApiScrapeIdRouteWithChildren
+  ApiScrapeIndexRoute: typeof ApiScrapeIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -92,6 +182,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ScrapeIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/scrape/$id': {
+      id: '/scrape/$id'
+      path: '/scrape/$id'
+      fullPath: '/scrape/$id'
+      preLoaderRoute: typeof ScrapeIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/scrape/history': {
+      id: '/scrape/history'
+      path: '/scrape/history'
+      fullPath: '/scrape/history'
+      preLoaderRoute: typeof ScrapeHistoryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/auth/$': {
       id: '/api/auth/$'
       path: '/api/auth/$'
@@ -99,14 +203,60 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAuthSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/scrape/': {
+      id: '/api/scrape/'
+      path: '/api/scrape'
+      fullPath: '/api/scrape/'
+      preLoaderRoute: typeof ApiScrapeIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/scrape/$id': {
+      id: '/api/scrape/$id'
+      path: '/api/scrape/$id'
+      fullPath: '/api/scrape/$id'
+      preLoaderRoute: typeof ApiScrapeIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/scrape/$id/retry': {
+      id: '/api/scrape/$id/retry'
+      path: '/retry'
+      fullPath: '/api/scrape/$id/retry'
+      preLoaderRoute: typeof ApiScrapeIdRetryRouteImport
+      parentRoute: typeof ApiScrapeIdRoute
+    }
+    '/api/scrape/$id/artifact/$artifactId': {
+      id: '/api/scrape/$id/artifact/$artifactId'
+      path: '/artifact/$artifactId'
+      fullPath: '/api/scrape/$id/artifact/$artifactId'
+      preLoaderRoute: typeof ApiScrapeIdArtifactArtifactIdRouteImport
+      parentRoute: typeof ApiScrapeIdRoute
+    }
   }
 }
+
+interface ApiScrapeIdRouteChildren {
+  ApiScrapeIdRetryRoute: typeof ApiScrapeIdRetryRoute
+  ApiScrapeIdArtifactArtifactIdRoute: typeof ApiScrapeIdArtifactArtifactIdRoute
+}
+
+const ApiScrapeIdRouteChildren: ApiScrapeIdRouteChildren = {
+  ApiScrapeIdRetryRoute: ApiScrapeIdRetryRoute,
+  ApiScrapeIdArtifactArtifactIdRoute: ApiScrapeIdArtifactArtifactIdRoute,
+}
+
+const ApiScrapeIdRouteWithChildren = ApiScrapeIdRoute._addFileChildren(
+  ApiScrapeIdRouteChildren,
+)
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ApiHealthRoute: ApiHealthRoute,
+  ScrapeIdRoute: ScrapeIdRoute,
+  ScrapeHistoryRoute: ScrapeHistoryRoute,
   ScrapeIndexRoute: ScrapeIndexRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
+  ApiScrapeIdRoute: ApiScrapeIdRouteWithChildren,
+  ApiScrapeIndexRoute: ApiScrapeIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
