@@ -1,21 +1,27 @@
 import type { ScrapeDetail } from "~/features/scrape/services/read/detail";
+import { DesignResultView } from "../results/design/design-result-view";
 import { HtmlResultView } from "../results/html/html-result-view";
 
 /**
- * Where mode-specific result views attach. Scrape HTML is implemented here;
- * the remaining modes render only what actually exists - the stored artifact
- * listing - and never a fabricated result.
+ * Where mode-specific result views attach. Generate DESIGN.md and Scrape HTML
+ * are implemented here; the remaining modes render only what actually exists -
+ * the stored artifact listing - and never a fabricated result.
  */
 export function ResultBoundary({
   detail,
   downloadHref,
+  onRefresh,
 }: {
   detail: ScrapeDetail;
   downloadHref: (artifactId: string) => string;
+  onRefresh?: () => Promise<unknown>;
 }) {
   if (detail.status !== "completed") return null;
   if (detail.mode === "html") {
     return <HtmlResultView detail={detail} />;
+  }
+  if (detail.mode === "design") {
+    return <DesignResultView detail={detail} onRefresh={onRefresh} />;
   }
   return (
     <section className="result" aria-labelledby="result-title">

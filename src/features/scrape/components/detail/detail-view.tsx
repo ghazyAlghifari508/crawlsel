@@ -67,7 +67,7 @@ export function DetailView({ initial }: { initial: ScrapeDetail }) {
           {retryError}
         </p>
       ) : null}
-      <ResultBoundary detail={current} downloadHref={downloadHref} />
+      <ResultBoundary detail={current} downloadHref={downloadHref} onRefresh={refresh} />
     </section>
   );
 }

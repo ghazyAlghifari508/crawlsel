@@ -1,6 +1,10 @@
 @import "tailwindcss";
 @import "./tokens.css";
 @import "./html-result.css";
+@import "./design-result.css";
+@import "./design-inspector.css";
+@import "./design-inspector-details.css";
+@import "./design-markdown.css";
 
 @layer base {
   :root {

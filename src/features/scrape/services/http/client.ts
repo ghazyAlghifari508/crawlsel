@@ -70,3 +70,10 @@ export async function retryScrape(scrapeId: string): Promise<unknown> {
   });
   return readJson(response);
 }
+
+export async function retryScrapeEnrichment(scrapeId: string): Promise<unknown> {
+  const response = await fetch(`/api/scrape/${encodeURIComponent(scrapeId)}/enrich`, {
+    method: "POST",
+  });
+  return readJson(response);
+}
