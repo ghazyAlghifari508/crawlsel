@@ -89,8 +89,9 @@ Atomic implementation commits on `main`:
 - `db31e3e40b6a8de5bed9180680b0caf3502c523b` — `feat(crawl): expose crawl pages and register the crawl mode`
 - `c07c096407d97add981343e13bd5f47e6f81afce` — `feat(crawl): add deterministic website blueprint and sitemap graph`
 - `2de1285c527ed7ffaac85e55d147054f8990689e` — `feat(crawl): add crawl result, page explorer, and visual sitemap`
+- `1f6aad05bdf2a50051c08c7c5315475725568554` — `refactor(robots): keep one crawl-delay reader`
 
-A documentation commit records this report. `docs/prompts/p3.md` remains a pre-existing uncommitted user change and is excluded from all commits. Push and remote SHA confirmation complete after this report is committed; the confirmed remote SHA is recorded in the delivery response.
+A documentation commit records this report. `docs/prompts/p3.md` remains a pre-existing uncommitted user change and is excluded from all commits. Confirmed remote: `origin/main` at `1f6aad05bdf2a50051c08c7c5315475725568554` before the final documentation commit; that commit is pushed immediately after and the resulting remote SHA is reported in the delivery response.
 
 ## K. Phase 08 Readiness
 
