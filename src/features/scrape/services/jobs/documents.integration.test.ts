@@ -5,6 +5,7 @@ import { saveScrapeDocument } from "~/features/scrape/services/documents";
 import { claimScrapeJob } from "~/features/scrape/services/jobs/claim";
 import { createScrapeJob } from "~/features/scrape/services/jobs/create";
 import type { ScrapeJobClaim } from "~/features/scrape/services/jobs/lease";
+import { createQueueTestFixture, htmlRequest } from "~/features/scrape/tests/queue-fixture";
 
 const { connection, owner } = createQueueTestFixture();
 

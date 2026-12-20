@@ -1,3 +1,4 @@
+import { hasApplicableCrawlDelay, robotsAllows } from "~/features/scrape/utils/robots";
 import { ROBOTS_MAX_BYTES } from "~/lib/constants";
 import {
   ExtractionError,

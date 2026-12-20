@@ -92,6 +92,26 @@ const serverEnvSchema = z
     }),
     GOOGLE_CLIENT_ID: z.string(),
     GOOGLE_CLIENT_SECRET: z.string(),
+    LOG_LEVEL: z.enum(["debug", "info", "warn", "error"]),
+    SCRAPE_BROWSER_MODE: z.enum(["local", "cloudflare"]),
+    CF_ACCOUNT_ID: z.string(),
+    CF_BROWSER_RUN_API_TOKEN: z.string(),
+    SCRAPE_ARTIFACT_STORE: z.enum(["fs", "r2"]),
+    SCRAPE_ARTIFACT_DIR: z.string().superRefine((value, ctx) => {
+      if (value.length === 0) {
+        ctx.addIssue({
+          code: "custom",
+          message: "SCRAPE_ARTIFACT_DIR is required for the fs store",
+        });
+      }
+    }),
+    R2_ENDPOINT: z.string(),
+    R2_BUCKET_NAME: z.string(),
+    R2_ACCESS_KEY_ID: z.string(),
+    R2_SECRET_ACCESS_KEY: z.string(),
+    ARTIFACT_CAPABILITY_SECRET: z.string(),
+    SCRAPE_WORKER_CONCURRENCY: z.string(),
+    SCRAPE_WORKER_JOB_TIMEOUT_MS: z.string(),
   })
   .superRefine((env, ctx) => {
     const hasClientId = env.GOOGLE_CLIENT_ID.length > 0;

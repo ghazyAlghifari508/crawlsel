@@ -1,5 +1,6 @@
 import type { BrowserContext, Route, WebSocketRoute } from "playwright";
 import { SCRAPE_LIMITS } from "~/features/scrape/types/limits";
+import { type FetchAssetOptions, type FetchedAsset, fetchAsset } from "~/lib/fetch-html";
 import { isBlockedRequestUrl } from "~/lib/url-validator";
 
 const DEFAULT_BLOCKED_RESOURCE_TYPES: ReadonlySet<string> = new Set(["media"]);

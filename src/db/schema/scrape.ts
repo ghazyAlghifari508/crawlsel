@@ -23,6 +23,7 @@ import type {
 import { users } from "./auth";
 
 export type { ScrapeMode, ScrapeStatus } from "~/features/scrape/types/status";
+
 import type { ScrapeMode, ScrapeStatus } from "~/features/scrape/types/status";
 
 export type ScrapeImageDiscovery = "found" | "none" | "capture-failed" | "discovery-failed";

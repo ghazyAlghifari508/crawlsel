@@ -79,6 +79,15 @@ describe("server environment validation", () => {
         R2_ENDPOINT: "http://insecure.example",
       }).message,
     ).toContain("R2_ENDPOINT must use https");
+    expect(captureEnvError({ ...validEnv, R2_ENDPOINT: "https://only.example" }).message).toContain(
+      "R2 configuration must be complete",
+    );
+    expect(captureEnvError({ ...validEnv, ARTIFACT_CAPABILITY_SECRET: "short" }).message).toContain(
+      "ARTIFACT_CAPABILITY_SECRET",
+    );
+    expect(captureEnvError({ ...validEnv, SCRAPE_WORKER_CONCURRENCY: "0" }).message).toContain(
+      "SCRAPE_WORKER_CONCURRENCY",
+    );
     expect(
       captureEnvError({ ...validEnv, SCRAPE_WORKER_JOB_TIMEOUT_MS: "9999999" }).message,
     ).toContain("SCRAPE_WORKER_JOB_TIMEOUT_MS");

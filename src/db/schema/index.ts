@@ -30,5 +30,10 @@ export {
   type ScrapePageRow,
   type ScrapeRow,
   type ScrapeStatus,
+  scrapeArtifactDeletions,
+  scrapeArtifacts,
+  scrapeDocuments,
+  scrapeImages,
+  scrapePages,
   scrapes,
 } from "./scrape";

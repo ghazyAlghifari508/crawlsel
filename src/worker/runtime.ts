@@ -1,7 +1,10 @@
 import { getServerEnv, type ServerEnv } from "~/config/env.server";
 import type { Database } from "~/db/index.server";
+import { getDb } from "~/db/index.server";
+import { resolveArtifactCapabilitySecret } from "~/features/scrape/services/artifacts/secret";
 import {
   type BrowserProvider,
+  createBrowserProvider,
   resolveBrowserProviderConfig,
 } from "~/features/scrape/services/capture/provider-factory";
 import {
@@ -9,6 +12,8 @@ import {
   type ExtractionHandlerRegistry,
 } from "~/features/scrape/services/jobs/handlers";
 import { createLogger, type Logger } from "~/lib/logger";
+import type { ArtifactStore } from "~/lib/storage/artifact-store";
+import { createArtifactStore, resolveArtifactStoreConfig } from "~/lib/storage/create-store";
 import { startWorkerLoop, type WorkerLoopHandle } from "./worker-loop";
 
 export interface WorkerRuntimeConfig {

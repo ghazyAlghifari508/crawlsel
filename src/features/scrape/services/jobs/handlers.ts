@@ -1,6 +1,7 @@
 import type { Database } from "~/db/index.server";
 import type { ScrapeRow } from "~/db/schema";
 import type { BrowserLease } from "~/features/scrape/services/capture/provider";
+import type { ArtifactStore } from "~/lib/storage/artifact-store";
 import type { ScrapeJobClaim } from "./lease";
 import type { ScrapeJobUpdater } from "./update";
 

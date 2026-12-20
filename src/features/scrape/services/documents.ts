@@ -1,5 +1,6 @@
 import { and, eq, isNull, sql } from "drizzle-orm";
 import type { Database } from "~/db/index.server";
+import { type ScrapeDocumentRow, scrapeDocuments, scrapes } from "~/db/schema";
 import { ExtractionError } from "~/lib/errors";
 import { type ScrapeJobClaim, scrapeClaimPredicate } from "./jobs/lease";
 
