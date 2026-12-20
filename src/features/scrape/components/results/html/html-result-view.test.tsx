@@ -34,6 +34,8 @@ function detail(artifacts: ScrapeDetail["artifacts"]): ScrapeDetail {
     createdAt: "2026-12-20T00:00:00.000Z",
     updatedAt: "2026-12-20T00:00:01.000Z",
     artifacts,
+    pages: [],
+    crawlScope: null,
     document: null,
   };
 }

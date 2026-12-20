@@ -1,7 +1,9 @@
 import { publicConfig } from "~/config/public";
+import { crawlCopy } from "./copy-crawl";
 
 export const copy = {
   skipToContent: "Skip to content",
+  ...crawlCopy,
   navigation: {
     label: "Primary",
     home: "Home",

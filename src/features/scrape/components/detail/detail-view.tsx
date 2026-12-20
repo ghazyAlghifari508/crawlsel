@@ -23,8 +23,6 @@ export function DetailView({ initial }: { initial: ScrapeDetail }) {
   const current = snapshot ?? initial;
   const terminal = isTerminalScrapeStatus(current.status);
   const now = useNow(!terminal);
-  const downloadHref = (artifactId: string) =>
-    `/api/scrape/${encodeURIComponent(initial.id)}/artifact/${encodeURIComponent(artifactId)}`;
 
   async function retry() {
     setRetrying(true);
@@ -67,7 +65,7 @@ export function DetailView({ initial }: { initial: ScrapeDetail }) {
           {retryError}
         </p>
       ) : null}
-      <ResultBoundary detail={current} downloadHref={downloadHref} onRefresh={refresh} />
+      <ResultBoundary detail={current} onRefresh={refresh} />
     </section>
   );
 }

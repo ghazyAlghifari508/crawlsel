@@ -41,6 +41,8 @@ function detail(
     metadata: { mode: "images", imageOutcome: outcome },
     createdAt: "2026-12-21T00:00:00.000Z",
     updatedAt: "2026-12-21T00:00:00.000Z",
+    pages: [],
+    crawlScope: null,
     document: null,
     artifacts: images.flatMap((item, index) => {
       if (item.status !== "completed" || !item.artifactId) return [];

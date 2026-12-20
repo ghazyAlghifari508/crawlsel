@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { copy } from "~/config/copy";
 import type { ScrapeDetail } from "~/features/scrape/services/read/detail";
+import type { CrawlPageSummary } from "~/features/scrape/types/crawl";
 import type { ScrapeImageDetail } from "~/features/scrape/types/detail";
 import { ResultBoundary } from "./result-boundary";
 
@@ -52,6 +53,8 @@ function detail(status: ScrapeDetail["status"], images: ScrapeImageDetail[]): Sc
         : [],
     ),
     images,
+    pages: [],
+    crawlScope: null,
     document: null,
   };
 }
@@ -59,7 +62,7 @@ function detail(status: ScrapeDetail["status"], images: ScrapeImageDetail[]): Sc
 describe("ResultBoundary image outcomes", () => {
   it("renders the gallery for a completed image result", () => {
     const { container } = render(
-      <ResultBoundary detail={detail("completed", [image("completed")])} downloadHref={vi.fn()} />,
+      <ResultBoundary detail={detail("completed", [image("completed")])} />,
     );
     expect(container.querySelector("img")?.getAttribute("src")).toBe(
       "/api/scrape/scrape-1/artifact/artifact-1",
@@ -68,9 +71,7 @@ describe("ResultBoundary image outcomes", () => {
   });
 
   it("keeps failed image evidence visible without showing a broken thumbnail", () => {
-    const { container } = render(
-      <ResultBoundary detail={detail("failed", [image("failed")])} downloadHref={vi.fn()} />,
-    );
+    const { container } = render(<ResultBoundary detail={detail("failed", [image("failed")])} />);
     expect(container.querySelector("img")).toBeNull();
     expect(container.textContent).not.toContain(image("failed").url);
     fireEvent.click(screen.getByRole("button", { name: copy.imagesResult.failureDetailsShow }));
@@ -81,10 +82,53 @@ describe("ResultBoundary image outcomes", () => {
   });
 
   it("does not render a failed run with no persisted image evidence", () => {
-    const { container } = render(
-      <ResultBoundary detail={detail("failed", [])} downloadHref={vi.fn()} />,
-    );
+    const { container } = render(<ResultBoundary detail={detail("failed", [])} />);
     expect(container.childElementCount).toBe(0);
     expect(screen.queryByRole("region")).toBeNull();
+  });
+});
+
+function crawlPage(status: CrawlPageSummary["status"]): CrawlPageSummary {
+  return {
+    id: "page-1",
+    url: "https://example.com/",
+    parentUrl: null,
+    depth: 0,
+    status,
+    title: "Example",
+    httpStatus: status === "completed" ? 200 : status === "failed" ? 500 : null,
+    error: status === "failed" ? "HTTP 500" : null,
+    failureCode: status === "failed" ? "WEBSITE_SERVER_ERROR" : null,
+    outgoingPages: [],
+    updatedAt: "2026-12-21T00:00:05.000Z",
+  };
+}
+
+function crawlDetail(status: ScrapeDetail["status"], pages: CrawlPageSummary[]): ScrapeDetail {
+  return {
+    ...detail("completed", []),
+    mode: "crawl",
+    status,
+    metadata: { mode: "crawl", stage: status === "failed" ? "failed" : "completed" },
+    pages,
+    crawlScope: null,
+  };
+}
+
+describe("ResultBoundary crawl outcomes", () => {
+  it("renders completed and partial failed crawl evidence with real pages", () => {
+    const { rerender } = render(
+      <ResultBoundary detail={crawlDetail("completed", [crawlPage("skipped")])} />,
+    );
+    expect(screen.getByText(copy.crawlResult.title)).toBeDefined();
+    expect(screen.getByRole("region", { name: copy.crawlResult.inventoryTitle })).toBeDefined();
+    rerender(<ResultBoundary detail={crawlDetail("failed", [crawlPage("failed")])} />);
+    expect(screen.getByText(copy.crawlResult.allFailedNotice)).toBeDefined();
+    expect(screen.getAllByText("HTTP 500").length).toBeGreaterThanOrEqual(1);
+  });
+
+  it("does not render a failed crawl without persisted page evidence", () => {
+    const { container } = render(<ResultBoundary detail={crawlDetail("failed", [])} />);
+    expect(container.childElementCount).toBe(0);
   });
 });

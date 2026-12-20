@@ -8,6 +8,9 @@
 @import "./images-result.css";
 @import "./image-card.css";
 @import "./images-failures.css";
+@import "./crawl-result.css";
+@import "./crawl-explorer.css";
+@import "./crawl-sitemap.css";
 
 @layer base {
   :root {
