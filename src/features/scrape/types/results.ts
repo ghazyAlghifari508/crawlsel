@@ -35,7 +35,7 @@ const htmlResultSchema = z.strictObject({
   httpStatus: z.number().int().min(100).max(599).optional(),
   artifacts: z.strictObject({
     html: artifactReferenceSchema,
-    previewHtml: artifactReferenceSchema,
+    previewHtml: artifactReferenceSchema.optional(),
     screenshot: artifactReferenceSchema.optional(),
   }),
 });

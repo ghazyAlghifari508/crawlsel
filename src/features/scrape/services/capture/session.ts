@@ -1,15 +1,20 @@
-import type { Browser, Page } from "playwright";
+import type { Browser, BrowserContext, Page } from "playwright";
 import {
   DESIGN_DETAILED_EVIDENCE_LIMITS,
   DESIGN_EVIDENCE_LIMITS,
   type DesignEvidenceLimits,
 } from "~/features/scrape/types/design-evidence";
 import {
+  SCRAPE_ARTIFACT_LIMITS,
   SCRAPE_DESKTOP_HEIGHT,
   SCRAPE_DESKTOP_WIDTH,
   SCRAPE_SCREENSHOT_FULL_PAGE_MAX_HEIGHT,
 } from "~/features/scrape/types/limits";
-import { assessHtmlCapture } from "~/features/scrape/utils/html-capture-assessment";
+import {
+  assessHtmlCapture,
+  classifyEmptyCapture,
+  htmlCaptureFailureMessage,
+} from "~/features/scrape/utils/html-capture-assessment";
 import { ExtractionError } from "~/lib/errors";
 import { type CollectedEvidence, collectVisualEvidence } from "./evidence";
 import {
@@ -18,8 +23,9 @@ import {
   guardBrowserContext,
 } from "./guard-context";
 import { type NavigationResult, navigateAndSettle } from "./navigation";
+import { inlineIframes, prepareRenderedDom } from "./render-page-helpers";
 
-const MAX_DOM_BYTES = 10_000_000;
+const MAX_DOM_BYTES = SCRAPE_ARTIFACT_LIMITS.html;
 
 export interface CaptureSessionOptions {
   url: string;
@@ -31,6 +37,10 @@ export interface CaptureSessionOptions {
   screenshot?: boolean;
   evidence?: "standard" | "detailed";
   scrollForLazyContent?: boolean;
+  /** Serialize live CSSOM, canvas and form state before reading the DOM. */
+  prepareDom?: boolean;
+  /** Inline permitted same-origin iframe content as `srcdoc`. */
+  includeIframes?: boolean;
 }
 
 export interface CaptureSessionResult {
@@ -42,6 +52,8 @@ export interface CaptureSessionResult {
   screenshot?: Buffer;
   screenshotHeight?: number;
   evidence?: CollectedEvidence;
+  iframesInlined?: number;
+  iframesSkipped?: number;
   stats: GuardedContextStats;
   viewport: { width: number; height: number };
   durationMs: number;
@@ -49,6 +61,10 @@ export interface CaptureSessionResult {
 
 function evidenceLimitsFor(detailed: boolean): DesignEvidenceLimits {
   return detailed ? DESIGN_DETAILED_EVIDENCE_LIMITS : DESIGN_EVIDENCE_LIMITS;
+}
+
+function abortCheck(signal?: AbortSignal): void {
+  if (signal?.aborted) throw new ExtractionError("JOB_TIMEOUT");
 }
 
 export async function capturePage(
@@ -60,24 +76,49 @@ export async function capturePage(
     width: SCRAPE_DESKTOP_WIDTH,
     height: SCRAPE_DESKTOP_HEIGHT,
   };
-  if (options.signal?.aborted) {
-    throw new ExtractionError("JOB_TIMEOUT");
-  }
+  abortCheck(options.signal);
 
-  const context = await browser.newContext({
-    viewport,
-    colorScheme: options.colorScheme ?? "no-preference",
-    serviceWorkers: "block",
-    acceptDownloads: false,
-    ignoreHTTPSErrors: false,
-  });
+  let context: BrowserContext;
+  try {
+    context = await browser.newContext({
+      viewport,
+      colorScheme: options.colorScheme ?? "no-preference",
+      serviceWorkers: "block",
+      acceptDownloads: false,
+      ignoreHTTPSErrors: false,
+    });
+  } catch (error) {
+    abortCheck(options.signal);
+    throw new ExtractionError("CAPTURE_FAILED", "The browser context could not be created.", {
+      cause: error,
+      failureReason: "browser-init",
+    });
+  }
+  const abortContext = () => {
+    void context.close().catch(() => undefined);
+  };
+  options.signal?.addEventListener("abort", abortContext, { once: true });
   const guarded = await guardBrowserContext(context, {
     ...options.guard,
     ...(options.signal ? { signal: options.signal } : {}),
+  }).catch(async (error: unknown) => {
+    options.signal?.removeEventListener("abort", abortContext);
+    await context.close().catch(() => undefined);
+    abortCheck(options.signal);
+    throw error;
   });
 
   try {
-    const page = await context.newPage();
+    let page: Page;
+    try {
+      page = await context.newPage();
+    } catch (error) {
+      abortCheck(options.signal);
+      throw new ExtractionError("CAPTURE_FAILED", "The capture page could not be opened.", {
+        cause: error,
+        failureReason: "browser-init",
+      });
+    }
     const navigation = await navigateAndSettle(page, {
       url: options.url,
       ...(options.signal ? { signal: options.signal } : {}),
@@ -86,8 +127,10 @@ export async function capturePage(
         ? {}
         : { scrollForLazyContent: options.scrollForLazyContent }),
     });
+    abortCheck(options.signal);
     return await assembleCapture(page, navigation, guarded.stats, viewport, options, startedAt);
   } finally {
+    options.signal?.removeEventListener("abort", abortContext);
     await guarded.dispose();
   }
 }
@@ -100,16 +143,27 @@ async function assembleCapture(
   options: CaptureSessionOptions,
   startedAt: number,
 ): Promise<CaptureSessionResult> {
-  const html = await page.content();
-  const assessment = assessHtmlCapture(html);
-  if (!assessment.hasMeaningfulContent) {
-    throw new ExtractionError(
-      "NO_ANALYZABLE_CONTENT",
-      "The rendered page did not contain analyzable content.",
-      {
-        failureReason: assessment.reason === "too-small" ? "too-small" : "no-meaningful-content",
-      },
-    );
+  if (options.prepareDom) {
+    await prepareRenderedDom(page);
+  }
+  abortCheck(options.signal);
+  let html: string;
+  try {
+    html = await page.content();
+  } catch (error) {
+    abortCheck(options.signal);
+    throw new ExtractionError("CAPTURE_FAILED", "The rendered DOM could not be read.", {
+      cause: error,
+      failureReason: "page-content",
+    });
+  }
+  let iframesInlined: number | undefined;
+  let iframesSkipped: number | undefined;
+  if (options.includeIframes) {
+    const iframeResult = await inlineIframes(page, html, { includeIframes: true });
+    html = iframeResult.html;
+    iframesInlined = iframeResult.inlined;
+    iframesSkipped = iframeResult.skipped;
   }
   if (Buffer.byteLength(html, "utf8") > MAX_DOM_BYTES) {
     throw new ExtractionError(
@@ -118,11 +172,31 @@ async function assembleCapture(
       { failureReason: "artifact-too-large" },
     );
   }
+  const assessment = assessHtmlCapture(html);
+  if (!assessment.hasMeaningfulContent) {
+    const classification = classifyEmptyCapture({
+      reason: assessment.reason,
+      resourceLoadTimedOut: navigation.resourceLoadTimedOut,
+      captureAssetFailures: stats.assetFailures,
+    });
+    throw new ExtractionError(classification.code, htmlCaptureFailureMessage(assessment), {
+      failureReason: classification.failureReason,
+    });
+  }
   const title = (await page.title().catch(() => "")).trim();
   const evidence = options.evidence
     ? await collectVisualEvidence(page, evidenceLimitsFor(options.evidence === "detailed"))
     : undefined;
-  const screenshot = options.screenshot ? await captureScreenshot(page) : undefined;
+  let screenshot: { body: Buffer; height: number } | undefined;
+  if (options.screenshot) {
+    try {
+      screenshot = await captureScreenshot(page, viewport);
+    } catch (error) {
+      abortCheck(options.signal);
+      void error;
+      // Best-effort optional evidence: a failed snapshot never fails a capture.
+    }
+  }
   return {
     finalUrl: navigation.finalUrl,
     title,
@@ -131,28 +205,33 @@ async function assembleCapture(
     html,
     ...(screenshot ? { screenshot: screenshot.body, screenshotHeight: screenshot.height } : {}),
     ...(evidence ? { evidence } : {}),
+    ...(iframesInlined === undefined ? {} : { iframesInlined }),
+    ...(iframesSkipped === undefined ? {} : { iframesSkipped }),
     stats,
     viewport,
     durationMs: Date.now() - startedAt,
   };
 }
 
-async function captureScreenshot(page: Page): Promise<{ body: Buffer; height: number }> {
+async function captureScreenshot(
+  page: Page,
+  viewport: { width: number; height: number },
+): Promise<{ body: Buffer; height: number }> {
+  const pageHeight = await page
+    .evaluate(() =>
+      Math.ceil(Math.max(document.documentElement.scrollHeight, document.body?.scrollHeight ?? 0)),
+    )
+    .catch(() => 0);
+  const fullPage =
+    pageHeight > viewport.height && pageHeight <= SCRAPE_SCREENSHOT_FULL_PAGE_MAX_HEIGHT;
   const height = Math.min(
-    Math.max(
-      await page.evaluate(() =>
-        Math.ceil(
-          Math.max(document.body?.scrollHeight ?? 0, document.documentElement.scrollHeight),
-        ),
-      ),
-      SCRAPE_DESKTOP_HEIGHT,
-    ),
+    Math.max(pageHeight || viewport.height, viewport.height),
     SCRAPE_SCREENSHOT_FULL_PAGE_MAX_HEIGHT,
   );
   const body = await page.screenshot({
     type: "jpeg",
-    quality: 80,
-    fullPage: height > SCRAPE_DESKTOP_HEIGHT,
+    quality: fullPage ? 80 : 85,
+    ...(fullPage ? { fullPage: true } : {}),
     animations: "disabled",
     caret: "hide",
   });

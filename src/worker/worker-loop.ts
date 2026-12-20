@@ -240,8 +240,9 @@ function waitForStop(
       listeners.delete(done);
       resolve();
     };
+    // The idle poll timer must keep the worker process alive; an unref'd timer
+    // lets Node exit once the database pool goes idle.
     const timer = setTimeout(done, delayMs);
-    timer.unref?.();
     listeners.add(done);
   });
 }

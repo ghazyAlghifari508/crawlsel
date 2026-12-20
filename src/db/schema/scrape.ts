@@ -48,6 +48,8 @@ export interface ScrapeMetadata {
   httpStatus?: number;
   resourceLoadTimedOut?: boolean;
   assetFetchFailures?: number;
+  iframesInlined?: number;
+  iframesSkipped?: number;
   visualEvidence?: ValidatedVisualEvidence;
   htmlArtifactId?: string;
   previewHtmlArtifactId?: string;

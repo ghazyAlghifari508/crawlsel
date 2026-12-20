@@ -1,10 +1,11 @@
+import { htmlExtractionHandler } from "~/features/scrape/services/html/handler";
 import { createHandlerRegistry } from "~/features/scrape/services/jobs/handlers";
 
 /**
- * The production handler registry. Mode handlers are registered by their own
- * phases (HTML, DESIGN.md, images, crawl); until one exists a mode is reported
- * as unavailable and its submission is rejected with UNSUPPORTED_MODE.
+ * The production handler registry. Scrape HTML is enabled through Phase 04;
+ * the other modes stay unavailable until their own phases register real
+ * handlers, so submission rejects them with UNSUPPORTED_MODE.
  */
 export function createProductionHandlerRegistry() {
-  return createHandlerRegistry({});
+  return createHandlerRegistry({ html: htmlExtractionHandler });
 }

@@ -32,18 +32,41 @@ function abortIfNeeded(signal?: AbortSignal): void {
   }
 }
 
-async function boundedIdleWait(page: Page, timeoutMs: number): Promise<boolean> {
+async function waitWithSignal(page: Page, waitMs: number, signal?: AbortSignal): Promise<void> {
+  if (waitMs <= 0) return;
+  abortIfNeeded(signal);
+  if (!signal) {
+    await page.waitForTimeout(waitMs);
+    return;
+  }
+  const { promise: aborted, reject } = Promise.withResolvers<never>();
+  const onAbort = () => reject(new ExtractionError("JOB_TIMEOUT"));
+  signal.addEventListener("abort", onAbort, { once: true });
+  try {
+    await Promise.race([page.waitForTimeout(waitMs), aborted]);
+  } finally {
+    signal.removeEventListener("abort", onAbort);
+  }
+  abortIfNeeded(signal);
+}
+
+async function boundedIdleWait(
+  page: Page,
+  timeoutMs: number,
+  signal?: AbortSignal,
+): Promise<boolean> {
   try {
     await page.waitForLoadState("networkidle", { timeout: timeoutMs });
     return false;
   } catch (error) {
+    if (signal?.aborted) throw new ExtractionError("JOB_TIMEOUT");
     return isTimeoutError(error);
   }
 }
 
-async function scrollForLazyContent(page: Page): Promise<void> {
-  await page
-    .evaluate(async () => {
+async function scrollForLazyContent(page: Page, signal?: AbortSignal): Promise<void> {
+  try {
+    await page.evaluate(async () => {
       const step = Math.max(320, Math.floor(window.innerHeight * 0.8));
       const maxScrolls = 24;
       let scrolled = 0;
@@ -55,8 +78,11 @@ async function scrollForLazyContent(page: Page): Promise<void> {
         if (window.scrollY === before) break;
       }
       window.scrollTo(0, 0);
-    })
-    .catch(() => undefined);
+    });
+  } catch {
+    if (signal?.aborted) throw new ExtractionError("JOB_TIMEOUT");
+  }
+  abortIfNeeded(signal);
 }
 
 export async function navigateAndSettle(
@@ -72,6 +98,9 @@ export async function navigateAndSettle(
       timeout: options.navigationTimeoutMs ?? SCRAPE_NAVIGATION_TIMEOUT_MS,
     });
   } catch (error) {
+    if (options.signal?.aborted) {
+      throw new ExtractionError("JOB_TIMEOUT");
+    }
     if (isTimeoutError(error)) {
       throw new ExtractionError("WEBSITE_NAVIGATION_TIMEOUT", undefined, { cause: error });
     }
@@ -91,19 +120,22 @@ export async function navigateAndSettle(
   resourceLoadTimedOut = await boundedIdleWait(
     page,
     options.networkIdleTimeoutMs ?? SCRAPE_NETWORK_IDLE_TIMEOUT_MS,
+    options.signal,
   );
   abortIfNeeded(options.signal);
 
   if (options.scrollForLazyContent ?? true) {
-    await scrollForLazyContent(page);
-    const scrolledTimeout = await boundedIdleWait(page, SCRAPE_POST_SCROLL_IDLE_TIMEOUT_MS);
+    await scrollForLazyContent(page, options.signal);
+    const scrolledTimeout = await boundedIdleWait(
+      page,
+      SCRAPE_POST_SCROLL_IDLE_TIMEOUT_MS,
+      options.signal,
+    );
     resourceLoadTimedOut ||= scrolledTimeout;
   }
-  await page.waitForTimeout(SCRAPE_SETTLE_MS);
+  await waitWithSignal(page, SCRAPE_SETTLE_MS, options.signal);
   const waitMs = Math.min(Math.max(options.waitMs ?? 0, 0), 10_000);
-  if (waitMs > 0) {
-    await page.waitForTimeout(waitMs);
-  }
+  await waitWithSignal(page, waitMs, options.signal);
   abortIfNeeded(options.signal);
 
   return {

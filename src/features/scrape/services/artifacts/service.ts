@@ -8,6 +8,7 @@ import {
   scrapeArtifacts,
   scrapes,
 } from "~/db/schema";
+import { type ScrapeJobClaim, scrapeClaimPredicate } from "~/features/scrape/services/jobs/lease";
 import { SCRAPE_ARTIFACT_LIMITS } from "~/features/scrape/types/limits";
 import type { ArtifactKind } from "~/features/scrape/types/results";
 import { ExtractionError } from "~/lib/errors";
@@ -45,7 +46,8 @@ export interface WriteArtifactInput {
   kind: ArtifactKind;
   contentType: string;
   body: Uint8Array;
-  jobToken?: string;
+  /** When provided, the write is fenced to this live worker lease. */
+  claim?: ScrapeJobClaim;
 }
 
 function normalizeContentType(contentType: string): string {
@@ -133,19 +135,30 @@ export async function writeArtifact(
   if (!extension) {
     throw new ExtractionError("ARTIFACT_INVALID", "Artifact content type is unsupported.");
   }
+  if (input.claim && (input.claim.id !== input.scrapeId || input.claim.userId !== input.userId)) {
+    throw new ExtractionError("STORAGE_FAILED", "Job lease is no longer valid.", {
+      failureReason: "lease-lost",
+    });
+  }
   const [owner] = await db
     .select({ id: scrapes.id })
     .from(scrapes)
     .where(
-      and(
-        eq(scrapes.id, input.scrapeId),
-        eq(scrapes.userId, input.userId),
-        isNull(scrapes.deletedAt),
-      ),
+      input.claim
+        ? scrapeClaimPredicate(input.claim)
+        : and(
+            eq(scrapes.id, input.scrapeId),
+            eq(scrapes.userId, input.userId),
+            isNull(scrapes.deletedAt),
+          ),
     )
     .limit(1);
   if (!owner) {
-    throw new ExtractionError("STORAGE_FAILED", "Scrape not found for this owner.");
+    throw new ExtractionError(
+      "STORAGE_FAILED",
+      input.claim ? "Job lease is no longer valid." : "Scrape not found for this owner.",
+      input.claim ? { failureReason: "lease-lost" } : {},
+    );
   }
   await assertQuota(db, input.userId, input.scrapeId, input.body.byteLength);
 
@@ -182,6 +195,25 @@ export async function writeArtifact(
     throw new ExtractionError("STORAGE_FAILED", "Artifact could not be written.", {
       cause: error,
     });
+  }
+
+  if (input.claim) {
+    const [current] = await db
+      .select({ id: scrapes.id })
+      .from(scrapes)
+      .where(scrapeClaimPredicate(input.claim))
+      .limit(1);
+    if (!current) {
+      await store.delete(key).catch(() => undefined);
+      await db
+        .update(scrapeArtifacts)
+        .set({ status: "failed", failureReason: "lease-lost" })
+        .where(and(eq(scrapeArtifacts.id, artifactId), eq(scrapeArtifacts.status, "pending")));
+      await enqueueDeletion(db, pending, "failed-write");
+      throw new ExtractionError("STORAGE_FAILED", "Job lease is no longer valid.", {
+        failureReason: "lease-lost",
+      });
+    }
   }
 
   const [active] = await db
@@ -225,6 +257,13 @@ export async function readArtifact(
     .limit(1);
   if (!row) {
     throw new ExtractionError("STORAGE_FAILED", "Artifact not found.");
+  }
+  if (!CONTENT_TYPE_BY_KIND[row.kind].includes(normalizeContentType(row.contentType))) {
+    throw new ExtractionError(
+      "ARTIFACT_INVALID",
+      "Stored artifact metadata has an unsupported content type.",
+      { failureReason: "artifact-invalid" },
+    );
   }
   const stored = await store.get(row.storageKey);
   if (!stored) {

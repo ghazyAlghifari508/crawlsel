@@ -7,10 +7,8 @@ import {
   createBrowserProvider,
   resolveBrowserProviderConfig,
 } from "~/features/scrape/services/capture/provider-factory";
-import {
-  createHandlerRegistry,
-  type ExtractionHandlerRegistry,
-} from "~/features/scrape/services/jobs/handlers";
+import type { ExtractionHandlerRegistry } from "~/features/scrape/services/jobs/handlers";
+import { createProductionHandlerRegistry } from "~/features/scrape/services/server/production-registry";
 import { createLogger, type Logger } from "~/lib/logger";
 import type { ArtifactStore } from "~/lib/storage/artifact-store";
 import { createArtifactStore, resolveArtifactStoreConfig } from "~/lib/storage/create-store";
@@ -68,7 +66,7 @@ function createWorkerRuntimeDependencies(
     );
   return {
     db: options.db ?? getDb(),
-    registry: options.registry ?? createHandlerRegistry({}),
+    registry: options.registry ?? createProductionHandlerRegistry(),
     artifacts: options.artifacts ?? createArtifactStore(resolveArtifactStoreConfig(env)),
     provider,
     logger,
