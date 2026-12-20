@@ -2,6 +2,25 @@ import { createHash } from "node:crypto";
 import { SCRAPE_MAX_ASSET_BYTES } from "~/features/scrape/types/limits";
 import { ExtractionError } from "~/lib/errors";
 
+export type ImageAssetFailureCode = "INVALID_IMAGE" | "UNSAFE_SVG" | "IMAGE_TOO_LARGE";
+
+/**
+ * Validation failure carrying the deterministic image-specific failure code
+ * that is persisted on the scrape_images row. The base code still maps to the
+ * shared artifact error contract.
+ */
+export class ImageValidationError extends ExtractionError {
+  readonly assetCode: ImageAssetFailureCode;
+
+  constructor(assetCode: ImageAssetFailureCode, message: string) {
+    super(assetCode === "IMAGE_TOO_LARGE" ? "ARTIFACT_TOO_LARGE" : "ARTIFACT_INVALID", message, {
+      failureReason: assetCode === "IMAGE_TOO_LARGE" ? "artifact-too-large" : "artifact-invalid",
+    });
+    this.name = "ImageValidationError";
+    this.assetCode = assetCode;
+  }
+}
+
 function hasCompletePngChunks(body: Buffer): boolean {
   let offset = 8;
   let hasData = false;
@@ -44,10 +63,9 @@ const UNSAFE_SVG_URI_PATTERN =
 
 function invalidImage(
   message = "Image content does not match an allowed format.",
-): ExtractionError {
-  return new ExtractionError("ARTIFACT_INVALID", message, {
-    failureReason: "artifact-invalid",
-  });
+  assetCode: ImageAssetFailureCode = "INVALID_IMAGE",
+): ImageValidationError {
+  return new ImageValidationError(assetCode, message);
 }
 
 function validateSafeSvg(body: Buffer): void {
@@ -56,7 +74,10 @@ function validateSafeSvg(body: Buffer): void {
     throw invalidImage();
   }
   if (/<!(?:doctype|entity)\b/i.test(raw)) {
-    throw invalidImage("SVG is rejected because DOCTYPE/ENTITY declarations are not allowed.");
+    throw invalidImage(
+      "SVG is rejected because DOCTYPE/ENTITY declarations are not allowed.",
+      "UNSAFE_SVG",
+    );
   }
   const withoutComments = raw
     .replace(/^\ufeff/, "")
@@ -70,7 +91,10 @@ function validateSafeSvg(body: Buffer): void {
     UNSAFE_SVG_PATTERN.test(withoutComments) ||
     UNSAFE_SVG_URI_PATTERN.test(decodeNumericEntities(withoutComments).replace(/\s+/g, " "))
   ) {
-    throw invalidImage("SVG is rejected because it contains unsafe elements or attributes.");
+    throw invalidImage(
+      "SVG is rejected because it contains unsafe elements or attributes.",
+      "UNSAFE_SVG",
+    );
   }
 }
 
@@ -82,9 +106,7 @@ export interface ValidatedImage {
 
 export function validateStoredImage(body: Buffer, declaredMime: string): ValidatedImage {
   if (body.length > SCRAPE_MAX_ASSET_BYTES) {
-    throw new ExtractionError("ARTIFACT_TOO_LARGE", "Image exceeds the allowed size limit.", {
-      failureReason: "artifact-too-large",
-    });
+    throw new ImageValidationError("IMAGE_TOO_LARGE", "Image exceeds the allowed size limit.");
   }
   const mime = declaredMime.split(";")[0]?.trim().toLowerCase() ?? "";
   const looksLikeSvg =

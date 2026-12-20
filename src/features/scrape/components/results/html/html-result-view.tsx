@@ -9,11 +9,11 @@ import {
 import { useCallback, useEffect, useRef, useState } from "react";
 import { copy } from "~/config/copy";
 import {
-  artifactUrl,
   fetchPreviewDocument,
   fetchSourceDocument,
 } from "~/features/scrape/services/html/result-client";
 import type { ScrapeDetail } from "~/features/scrape/services/read/detail";
+import { artifactUrl } from "~/features/scrape/utils/artifact-url";
 import { safeScrapeFilename } from "~/features/scrape/utils/filename";
 import { HtmlPreviewPanel, type HtmlVisualMode, type PreviewLoadState } from "./html-preview-panel";
 import { HtmlSourcePanel } from "./html-source-panel";

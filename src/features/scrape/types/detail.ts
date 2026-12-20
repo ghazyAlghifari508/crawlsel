@@ -22,6 +22,32 @@ const artifactSchema = z.object({
   createdAt: z.string(),
 });
 
+const imageEvidenceSchema = z.object({
+  sources: z.array(z.string().max(40)).max(20),
+  alt: z.string().max(500).nullable(),
+  classificationReason: z.string().max(200).optional(),
+  dimensionError: z.string().max(200).optional(),
+});
+
+/** Owner-scoped image row plus its verified metadata and status. */
+export const scrapeImageDetailSchema = z.object({
+  id: z.string(),
+  url: z.string().max(4096),
+  pageUrl: z.string().max(4096),
+  artifactId: z.string().max(64).nullable(),
+  failureCode: z.string().max(100).nullable(),
+  httpStatus: z.number().int().min(100).max(599).nullable(),
+  format: z.string().max(20).nullable(),
+  width: z.number().int().positive().nullable(),
+  height: z.number().int().positive().nullable(),
+  classification: z.enum(["logo", "icon", "illustration", "photograph", "screenshot"]).nullable(),
+  evidence: imageEvidenceSchema,
+  status: z.enum(["queued", "completed", "failed"]),
+  error: z.string().max(300).nullable(),
+});
+
+export type ScrapeImageDetail = z.infer<typeof scrapeImageDetailSchema>;
+
 /**
  * Wire shape of one owner-scoped detail response. Validated at the network
  * boundary so the UI never trusts a field the server did not promise.
@@ -37,6 +63,7 @@ const scrapeStatusSnapshotSchema = z.object({
   createdAt: z.string(),
   updatedAt: z.string(),
   artifacts: z.array(artifactSchema).default([]),
+  images: z.array(scrapeImageDetailSchema).default([]),
   document: z
     .object({
       id: z.string(),

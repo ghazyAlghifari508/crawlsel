@@ -1,4 +1,5 @@
 import type { Database } from "~/db/index.server";
+import { validateStoredImage } from "~/features/scrape/services/images/validate-image";
 import type { ArtifactDownload } from "~/features/scrape/services/read/artifact";
 import { readOwnedArtifact } from "~/features/scrape/services/read/artifact";
 import { readScrapeDetail } from "~/features/scrape/services/read/detail";
@@ -33,9 +34,9 @@ export interface ArtifactHttpDependencies {
 
 /**
  * Builds the response for a stored artifact. Source HTML is always served as a
- * download with a sandboxed, non-executable policy; only raster/vector images
- * may be displayed inline, and only when an explicit download was not asked
- * for. Every access runs through the owner-scoped artifact service.
+ * download with a sandboxed, non-executable policy; screenshots and validated
+ * stored images may be displayed inline, and only when an explicit download was
+ * not asked for. Every access runs through the owner-scoped artifact service.
  */
 export function buildArtifactResponse(
   download: ArtifactDownload,
@@ -55,8 +56,24 @@ export function buildArtifactResponse(
       { status: 415, headers: { "Cache-Control": "no-store" } },
     );
   }
+  if (download.kind === "image") {
+    try {
+      const body = Buffer.from(
+        download.body.buffer,
+        download.body.byteOffset,
+        download.body.byteLength,
+      );
+      validateStoredImage(body, contentType);
+    } catch {
+      return Response.json(
+        { error: "Stored image content is not valid.", code: "ARTIFACT_INVALID" },
+        { status: 415, headers: { "Cache-Control": "no-store" } },
+      );
+    }
+  }
   const isImage = INLINE_IMAGE_TYPES[contentType] === true;
-  const inline = isImage && !options.download && download.kind === "screenshot";
+  const inline =
+    isImage && !options.download && (download.kind === "screenshot" || download.kind === "image");
   const disposition = inline ? "inline" : "attachment";
   const headers = new Headers({
     "Content-Type": contentType === "text/html" ? "text/html; charset=utf-8" : contentType,

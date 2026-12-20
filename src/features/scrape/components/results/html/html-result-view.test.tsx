@@ -18,6 +18,7 @@ function artifact(kind: ArtifactKind, id: string, contentType: string) {
 
 function detail(artifacts: ScrapeDetail["artifacts"]): ScrapeDetail {
   return {
+    images: [],
     id: "s1",
     sourceUrl: "https://example.com/page",
     domain: "example.com",

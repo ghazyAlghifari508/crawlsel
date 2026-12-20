@@ -1,13 +1,14 @@
-import { and, desc, eq, inArray, isNull } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull } from "drizzle-orm";
 import type { Database } from "~/db/index.server";
 import {
   type ScrapeArtifactRow,
   type ScrapeRow,
   scrapeArtifacts,
   scrapeDocuments,
+  scrapeImages,
   scrapes,
 } from "~/db/schema";
-import type { ScrapeStatusSnapshot } from "~/features/scrape/types/detail";
+import type { ScrapeImageDetail, ScrapeStatusSnapshot } from "~/features/scrape/types/detail";
 import { ExtractionError } from "~/lib/errors";
 
 interface ScrapeDetailArtifact {
@@ -28,9 +29,10 @@ interface ScrapeDetailDocument {
 }
 
 export interface ScrapeDetail
-  extends Omit<ScrapeStatusSnapshot, "artifacts" | "document" | "metadata"> {
+  extends Omit<ScrapeStatusSnapshot, "artifacts" | "document" | "metadata" | "images"> {
   metadata: ScrapeRow["metadata"];
   artifacts: ScrapeDetailArtifact[];
+  images: ScrapeImageDetail[];
   document: ScrapeDetailDocument | null;
 }
 
@@ -67,7 +69,7 @@ export async function readScrapeDetail(
   if (!row) {
     throw new ExtractionError("INVALID_REQUEST", "Scrape not found.");
   }
-  const [artifacts, documents] = await Promise.all([
+  const [artifacts, documents, images] = await Promise.all([
     db
       .select({
         id: scrapeArtifacts.id,
@@ -100,6 +102,38 @@ export async function readScrapeDetail(
       )
       .orderBy(desc(scrapeDocuments.version))
       .limit(1),
+    row.mode === "images"
+      ? db
+          .select({
+            id: scrapeImages.id,
+            url: scrapeImages.url,
+            pageUrl: scrapeImages.pageUrl,
+            artifactId: scrapeArtifacts.id,
+            failureCode: scrapeImages.failureCode,
+            httpStatus: scrapeImages.httpStatus,
+            format: scrapeImages.format,
+            width: scrapeImages.width,
+            height: scrapeImages.height,
+            classification: scrapeImages.classification,
+            evidence: scrapeImages.evidence,
+            status: scrapeImages.status,
+            error: scrapeImages.error,
+          })
+          .from(scrapeImages)
+          .leftJoin(
+            scrapeArtifacts,
+            and(
+              eq(scrapeImages.artifactId, scrapeArtifacts.id),
+              eq(scrapeArtifacts.userId, scrapeImages.userId),
+              eq(scrapeArtifacts.scrapeId, scrapeImages.scrapeId),
+              eq(scrapeArtifacts.status, "active"),
+            ),
+          )
+          .where(
+            and(eq(scrapeImages.userId, input.userId), eq(scrapeImages.scrapeId, input.scrapeId)),
+          )
+          .orderBy(asc(scrapeImages.url))
+      : Promise.resolve([]),
   ]);
   return {
     ...row,
@@ -109,6 +143,7 @@ export async function readScrapeDetail(
       ...artifact,
       createdAt: artifact.createdAt.toISOString(),
     })),
+    images,
     document: documents[0]
       ? { ...documents[0], createdAt: documents[0].createdAt.toISOString() }
       : null,

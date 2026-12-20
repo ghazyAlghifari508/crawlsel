@@ -53,6 +53,7 @@ function makeDetail(
     createdAt: "2026-12-20T00:00:00.000Z",
     updatedAt: "2026-12-20T00:00:01.000Z",
     artifacts: [],
+    images: [],
     document,
   };
 }

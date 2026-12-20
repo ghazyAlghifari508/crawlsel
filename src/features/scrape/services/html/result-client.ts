@@ -1,16 +1,9 @@
+import { artifactUrl } from "~/features/scrape/utils/artifact-url";
+
 /**
  * Browser-side loaders for the owner-scoped HTML result artifacts. Every
  * response is checked for status and MIME type before its text is trusted.
  */
-
-export function artifactUrl(
-  scrapeId: string,
-  artifactId: string,
-  options: { download?: boolean } = {},
-): string {
-  const base = `/api/scrape/${encodeURIComponent(scrapeId)}/artifact/${encodeURIComponent(artifactId)}`;
-  return options.download ? `${base}?download=1` : base;
-}
 
 function previewDocumentUrl(scrapeId: string): string {
   return `/api/scrape/${encodeURIComponent(scrapeId)}/preview`;

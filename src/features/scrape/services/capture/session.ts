@@ -16,6 +16,7 @@ import {
   classifyEmptyCapture,
   htmlCaptureFailureMessage,
 } from "~/features/scrape/utils/html-capture-assessment";
+import type { RenderedImage } from "~/features/scrape/utils/images/candidates";
 import { ExtractionError } from "~/lib/errors";
 import { collectVisualEvidence } from "./evidence";
 import {
@@ -23,6 +24,7 @@ import {
   type GuardedContextStats,
   guardBrowserContext,
 } from "./guard-context";
+import { collectPageImages } from "./image-discovery";
 import { type NavigationResult, navigateAndSettle } from "./navigation";
 import { inlineIframes, prepareRenderedDom } from "./render-page-helpers";
 
@@ -42,6 +44,8 @@ export interface CaptureSessionOptions {
   prepareDom?: boolean;
   /** Inline permitted same-origin iframe content as `srcdoc`. */
   includeIframes?: boolean;
+  /** Collect bounded image candidates from the rendered page. */
+  collectImages?: { measureResolution: boolean };
 }
 
 export interface CaptureSessionResult {
@@ -55,6 +59,7 @@ export interface CaptureSessionResult {
   evidence?: ValidatedVisualEvidence;
   iframesInlined?: number;
   iframesSkipped?: number;
+  images?: RenderedImage[];
   stats: GuardedContextStats;
   viewport: { width: number; height: number };
   durationMs: number;
@@ -185,6 +190,12 @@ async function assembleCapture(
     });
   }
   const title = (await page.title().catch(() => "")).trim();
+  const images = options.collectImages
+    ? await collectPageImages(page, {
+        measureResolution: options.collectImages.measureResolution,
+        ...(options.signal ? { signal: options.signal } : {}),
+      })
+    : undefined;
   const evidence = options.evidence
     ? (
         await collectVisualEvidence(
@@ -216,6 +227,7 @@ async function assembleCapture(
     ...(evidence ? { evidence } : {}),
     ...(iframesInlined === undefined ? {} : { iframesInlined }),
     ...(iframesSkipped === undefined ? {} : { iframesSkipped }),
+    ...(images === undefined ? {} : { images }),
     stats,
     viewport,
     durationMs: Date.now() - startedAt,

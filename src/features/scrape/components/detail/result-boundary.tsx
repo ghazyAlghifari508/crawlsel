@@ -1,11 +1,12 @@
 import type { ScrapeDetail } from "~/features/scrape/services/read/detail";
 import { DesignResultView } from "../results/design/design-result-view";
 import { HtmlResultView } from "../results/html/html-result-view";
+import { ImagesResultView } from "../results/images/images-result-view";
 
 /**
- * Where mode-specific result views attach. Generate DESIGN.md and Scrape HTML
- * are implemented here; the remaining modes render only what actually exists -
- * the stored artifact listing - and never a fabricated result.
+ * Where mode-specific result views attach. Generate DESIGN.md, Scrape HTML and
+ * Scrape Images are implemented here; stored partial image rows stay visible
+ * for failed image runs so genuine failure evidence and metrics are shown.
  */
 export function ResultBoundary({
   detail,
@@ -16,6 +17,12 @@ export function ResultBoundary({
   downloadHref: (artifactId: string) => string;
   onRefresh?: () => Promise<unknown>;
 }) {
+  if (
+    detail.mode === "images" &&
+    (detail.status === "completed" || (detail.status === "failed" && detail.images.length > 0))
+  ) {
+    return <ImagesResultView detail={detail} />;
+  }
   if (detail.status !== "completed") return null;
   if (detail.mode === "html") {
     return <HtmlResultView detail={detail} />;

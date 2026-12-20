@@ -1,0 +1,231 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { copy } from "~/config/copy";
+import type { ScrapeDetail } from "~/features/scrape/services/read/detail";
+import type { ScrapeImageDetail } from "~/features/scrape/types/detail";
+import { ImageCard } from "./image-card";
+import { ImagesResultView, LOAD_MORE_BATCH_SIZE } from "./images-result-view";
+
+function image(index: number, overrides: Partial<ScrapeImageDetail> = {}): ScrapeImageDetail {
+  const format = index % 2 === 0 ? "png" : "jpg";
+  return {
+    id: `image-${index}`,
+    url: `https://images.example.com/${index}.${format}`,
+    pageUrl: "https://example.com/gallery",
+    artifactId: `artifact-${index}`,
+    failureCode: null,
+    httpStatus: null,
+    format,
+    width: 320 + index,
+    height: 200 + index,
+    classification: "logo",
+    evidence: { sources: ["img"], alt: `Example image ${index}` },
+    status: "completed",
+    error: null,
+    ...overrides,
+  };
+}
+
+function detail(
+  images: ScrapeImageDetail[],
+  outcome: "complete" | "partial" | "empty" = "complete",
+): ScrapeDetail {
+  return {
+    id: "scrape-1",
+    sourceUrl: "https://example.com/gallery",
+    domain: "example.com",
+    title: "Gallery",
+    mode: "images",
+    status: "completed",
+    metadata: { mode: "images", imageOutcome: outcome },
+    createdAt: "2026-12-21T00:00:00.000Z",
+    updatedAt: "2026-12-21T00:00:00.000Z",
+    document: null,
+    artifacts: images.flatMap((item, index) => {
+      if (item.status !== "completed" || !item.artifactId) return [];
+      return [
+        {
+          id: item.artifactId,
+          kind: "image" as const,
+          contentType: item.format === "png" ? "image/png" : "image/jpeg",
+          byteLength: 1024 + index,
+          sha256: `${index + 1}`.padStart(64, "0"),
+          createdAt: "2026-12-21T00:00:00.000Z",
+        },
+      ];
+    }),
+    images,
+  };
+}
+
+const fetchMock = vi.fn(async () => new Response(new Uint8Array([1, 2, 3]), { status: 200 }));
+const writeText = vi.fn(async () => undefined);
+
+beforeEach(() => {
+  vi.stubGlobal("fetch", fetchMock);
+  Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
+  Object.defineProperty(URL, "createObjectURL", {
+    configurable: true,
+    value: vi.fn(() => "blob:test-image"),
+  });
+  Object.defineProperty(URL, "revokeObjectURL", { configurable: true, value: vi.fn() });
+  fetchMock.mockClear();
+  writeText.mockClear();
+});
+
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+
+describe("ImagesResultView", () => {
+  it("renders actual stored artifacts and only verified metadata", () => {
+    const { container } = render(
+      <ImagesResultView
+        detail={detail([
+          image(1),
+          image(2, { format: null, width: null, height: null, classification: null }),
+        ])}
+      />,
+    );
+    const images = container.querySelectorAll("img");
+    expect(images).toHaveLength(2);
+    expect(images[0]?.getAttribute("src")).toBe("/api/scrape/scrape-1/artifact/artifact-1");
+    expect(images[0]?.getAttribute("loading")).toBe("lazy");
+    expect(images[0]?.getAttribute("alt")).toBe("Example image 1");
+    expect(container.textContent).toContain("jpg · 321 × 201 · logo · 1.0 KB");
+    expect(container.textContent).not.toContain("322 × 202");
+    expect(
+      screen
+        .getAllByRole("link", { name: copy.imagesResult.openOriginal })[0]
+        ?.getAttribute("href"),
+    ).toBe("https://images.example.com/1.jpg");
+  });
+
+  it("shows unavailable metadata only when no verified fields exist", () => {
+    render(
+      <ImageCard
+        image={image(1, { format: null, width: null, height: null, classification: null })}
+        src="/api/scrape/scrape-1/artifact/artifact-1"
+        byteLength={null}
+        copied={false}
+        downloading={false}
+        onCopy={vi.fn()}
+        onDownload={vi.fn()}
+      />,
+    );
+    expect(document.body.textContent).toContain(copy.imagesResult.metadataUnavailable);
+  });
+
+  it("filters by verified format and classification and resets both filters", () => {
+    const { container } = render(
+      <ImagesResultView detail={detail([image(1), image(2), image(3)])} />,
+    );
+    fireEvent.change(screen.getByLabelText(copy.imagesResult.formatFilter), {
+      target: { value: "png" },
+    });
+    expect(container.querySelectorAll("img")).toHaveLength(1);
+    expect(container.querySelector("img")?.getAttribute("alt")).toBe("Example image 2");
+    fireEvent.change(screen.getByLabelText(copy.imagesResult.typeFilter), {
+      target: { value: "logo" },
+    });
+    expect(container.querySelectorAll("img")).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: copy.imagesResult.resetFilters }));
+    expect(container.querySelectorAll("img")).toHaveLength(3);
+    expect((screen.getByLabelText(copy.imagesResult.formatFilter) as HTMLSelectElement).value).toBe(
+      "",
+    );
+    expect((screen.getByLabelText(copy.imagesResult.typeFilter) as HTMLSelectElement).value).toBe(
+      "",
+    );
+  });
+
+  it("loads exactly one batch of twelve at a time using real result data", () => {
+    const { container } = render(
+      <ImagesResultView detail={detail(Array.from({ length: 25 }, (_, i) => image(i + 1)))} />,
+    );
+    expect(container.querySelectorAll("img")).toHaveLength(LOAD_MORE_BATCH_SIZE);
+    expect(screen.getByRole("progressbar").getAttribute("aria-valuenow")).toBe("12");
+    expect(screen.getByRole("progressbar").getAttribute("aria-valuemax")).toBe("25");
+    fireEvent.click(screen.getByRole("button", { name: copy.imagesResult.loadMore(12) }));
+    expect(container.querySelectorAll("img")).toHaveLength(24);
+    fireEvent.click(screen.getByRole("button", { name: copy.imagesResult.loadMore(1) }));
+    expect(container.querySelectorAll("img")).toHaveLength(25);
+    expect(screen.queryByRole("button", { name: /Load .* more image/ })).toBeNull();
+    expect(screen.getByRole("progressbar").getAttribute("aria-valuenow")).toBe("25");
+  });
+
+  it("copies the original URL and downloads through the authorized artifact boundary", async () => {
+    const anchorClick = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    render(<ImagesResultView detail={detail([image(1)])} />);
+    fireEvent.click(screen.getByRole("button", { name: copy.imagesResult.copyUrl }));
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith("https://images.example.com/1.jpg"));
+    expect(await screen.findByRole("button", { name: copy.imagesResult.copiedUrl })).not.toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: copy.imagesResult.download }));
+    await waitFor(() => expect(anchorClick).toHaveBeenCalled());
+    expect(fetchMock).toHaveBeenCalledWith("/api/scrape/scrape-1/artifact/artifact-1?download=1", {
+      headers: { Accept: "image/*" },
+    });
+  });
+
+  it("shows truthful empty and partial states without fabricating thumbnails", () => {
+    const { container, rerender } = render(<ImagesResultView detail={detail([], "empty")} />);
+    expect(container.textContent).toContain(copy.imagesResult.emptyTitle);
+    expect(container.querySelector("img")).toBeNull();
+
+    rerender(
+      <ImagesResultView
+        detail={detail(
+          [
+            image(1),
+            image(2, {
+              artifactId: null,
+              format: "png",
+              width: null,
+              height: null,
+              classification: null,
+              status: "failed",
+              failureCode: "INVALID_IMAGE",
+              error: "Image content is invalid.",
+            }),
+          ],
+          "partial",
+        )}
+      />,
+    );
+    expect(container.textContent).toContain(copy.imagesResult.partialNotice(1));
+    expect(container.querySelectorAll("img")).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: copy.imagesResult.failureDetailsShow }));
+    expect(container.textContent).toContain("https://images.example.com/2.png");
+  });
+
+  it("reports clipboard and artifact download failures honestly", async () => {
+    writeText.mockRejectedValueOnce(new Error("denied"));
+    const { rerender } = render(<ImagesResultView detail={detail([image(1)])} />);
+    fireEvent.click(screen.getByRole("button", { name: copy.imagesResult.copyUrl }));
+    expect((await screen.findByRole("alert")).textContent).toBe(copy.imagesResult.copyFailed);
+
+    fetchMock.mockResolvedValueOnce(
+      new Response(JSON.stringify({ code: "UNAUTHENTICATED", error: "Authentication required" }), {
+        status: 401,
+        headers: { "Content-Type": "application/json" },
+      }),
+    );
+    rerender(<ImagesResultView detail={detail([image(1)])} />);
+    fireEvent.click(screen.getByRole("button", { name: copy.imagesResult.download }));
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      copy.imagesResult.downloadUnauthenticated,
+    );
+  });
+
+  it("does not eagerly fetch artifact bytes when cards render", () => {
+    const { container } = render(<ImagesResultView detail={detail([image(1)])} />);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(container.querySelector("img")?.getAttribute("src")).toBe(
+      "/api/scrape/scrape-1/artifact/artifact-1",
+    );
+  });
+});

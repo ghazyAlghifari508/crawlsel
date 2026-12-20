@@ -1,3 +1,4 @@
+import { copy } from "~/config/copy";
 import type { ScrapeStatusSnapshot } from "~/features/scrape/types/detail";
 import { buildStageViews, elapsedLabel, progressPercent } from "~/features/scrape/types/progress";
 import { StageList } from "./stage-list";
@@ -14,6 +15,16 @@ export function ProgressView({ current, now }: { current: ScrapeStatusSnapshot; 
   const terminal = current.status === "completed" || current.status === "failed";
   const elapsed = elapsedLabel(metadata.stageStartedAt, now, terminal ? current.updatedAt : null);
   const percent = progressPercent(current.status, current.mode);
+  const imageCounters =
+    current.mode === "images"
+      ? [
+          { label: copy.imagesProgress.discovered, value: metadata.discoveredImages },
+          { label: copy.imagesProgress.processed, value: metadata.processedImages },
+          { label: copy.imagesProgress.stored, value: metadata.savedImages },
+          { label: copy.imagesProgress.failed, value: metadata.failedResources },
+          { label: copy.imagesProgress.pending, value: metadata.pendingImages },
+        ].filter((entry) => entry.value !== undefined)
+      : [];
   return (
     <section className="progress" aria-label="Extraction progress">
       <div className="progress__head">
@@ -37,6 +48,16 @@ export function ProgressView({ current, now }: { current: ScrapeStatusSnapshot; 
         </div>
       )}
       <StageList stages={stages} />
+      {imageCounters.length > 0 ? (
+        <dl className="progress__counters" aria-label={copy.imagesProgress.label}>
+          {imageCounters.map((entry) => (
+            <div key={entry.label} className="progress__counter">
+              <dt>{entry.label}</dt>
+              <dd>{entry.value}</dd>
+            </div>
+          ))}
+        </dl>
+      ) : null}
     </section>
   );
 }

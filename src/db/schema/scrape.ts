@@ -86,6 +86,7 @@ export interface ScrapeMetadata {
   processedImages?: number;
   savedImages?: number;
   pendingImages?: number;
+  duplicateCandidates?: number;
   imageDiscovery?: ScrapeImageDiscovery;
   imageOutcome?: ScrapeImageOutcome;
 }

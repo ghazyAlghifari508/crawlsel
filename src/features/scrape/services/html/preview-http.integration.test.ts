@@ -267,6 +267,26 @@ describe("artifact HTTP boundary", () => {
     expect(await scrape.fs.get(scrape.html.storageKey)).toBeNull();
   });
 
+  it("does not serve stored image bytes that fail image validation", async () => {
+    const userId = await fixture.owner();
+    const scrape = await completedScrape(userId);
+    const unsafeSvg = Buffer.from("<svg><script>alert(1)</script></svg>");
+    const image = await writeArtifact(connection.db, scrape.fs, {
+      userId,
+      scrapeId: scrape.scrapeId,
+      kind: "image",
+      contentType: "image/svg+xml",
+      body: unsafeSvg,
+    });
+    const response = await handleArtifactRequest(
+      { id: scrape.scrapeId, artifactId: image.id },
+      new Request("http://localhost/api/scrape/x/artifact/y"),
+      depsFor(userId, scrape.fs),
+    );
+    expect(response.status).toBe(415);
+    expect(await response.text()).not.toContain(unsafeSvg.toString());
+  });
+
   it("rejects mismatched artifact MIME types when building a response", () => {
     const download: ArtifactDownload = {
       kind: "screenshot",
