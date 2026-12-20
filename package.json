@@ -13,7 +13,10 @@
     "test": "vitest run",
     "knip": "knip",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "bun src/db/migrate.ts"
+    "db:migrate": "bun src/db/migrate.ts",
+    "dev:worker": "node --env-file-if-exists=.env --import tsx src/worker/scrape-worker.ts",
+    "dev:all": "node scripts/dev-all.mjs",
+    "worker": "node --env-file-if-exists=.env --import tsx src/worker/scrape-worker.ts"
   },
   "dependencies": {
     "@better-auth/drizzle-adapter": "1.7.31",

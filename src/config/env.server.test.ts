@@ -37,6 +37,54 @@ describe("server environment validation", () => {
     expect(env.GOOGLE_CLIENT_SECRET).toBe("");
   });
 
+  it("applies worker defaults and validates provider-specific requirements", () => {
+    const defaults = parseServerEnv(validEnv);
+    expect(defaults).toMatchObject({
+      LOG_LEVEL: "info",
+      SCRAPE_BROWSER_MODE: "local",
+      SCRAPE_ARTIFACT_STORE: "fs",
+      SCRAPE_ARTIFACT_DIR: ".data/artifacts",
+      SCRAPE_WORKER_CONCURRENCY: "1",
+      SCRAPE_WORKER_JOB_TIMEOUT_MS: "180000",
+    });
+
+    const cloudflare = captureEnvError({ ...validEnv, SCRAPE_BROWSER_MODE: "cloudflare" });
+    expect(cloudflare.message).toContain("CF_ACCOUNT_ID and CF_BROWSER_RUN_API_TOKEN");
+    expect(
+      parseServerEnv({
+        ...validEnv,
+        SCRAPE_BROWSER_MODE: "cloudflare",
+        CF_ACCOUNT_ID: "account",
+        CF_BROWSER_RUN_API_TOKEN: "token",
+      }).SCRAPE_BROWSER_MODE,
+    ).toBe("cloudflare");
+
+    expect(captureEnvError({ ...validEnv, SCRAPE_ARTIFACT_STORE: "r2" }).message).toContain(
+      "R2_ENDPOINT, R2_BUCKET_NAME, R2_ACCESS_KEY_ID and R2_SECRET_ACCESS_KEY",
+    );
+    const r2 = {
+      R2_ENDPOINT: "https://account.r2.cloudflarestorage.com",
+      R2_BUCKET_NAME: "bucket",
+      R2_ACCESS_KEY_ID: "key",
+      R2_SECRET_ACCESS_KEY: "secret",
+    };
+    expect(parseServerEnv({ ...validEnv, ...r2, SCRAPE_ARTIFACT_STORE: "r2" }).R2_BUCKET_NAME).toBe(
+      "bucket",
+    );
+    expect(
+      captureEnvError({
+        ...validEnv,
+        ...r2,
+        SCRAPE_ARTIFACT_STORE: "r2",
+        R2_ENDPOINT: "http://insecure.example",
+      }).message,
+    ).toContain("R2_ENDPOINT must use https");
+    expect(
+      captureEnvError({ ...validEnv, SCRAPE_WORKER_JOB_TIMEOUT_MS: "9999999" }).message,
+    ).toContain("SCRAPE_WORKER_JOB_TIMEOUT_MS");
+    expect(captureEnvError({ ...validEnv, LOG_LEVEL: "verbose" }).message).toContain("LOG_LEVEL");
+  });
+
   it("accepts Google credentials only when both values are set", () => {
     const configured = parseServerEnv({
       ...validEnv,

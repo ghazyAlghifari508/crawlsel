@@ -103,6 +103,68 @@ const serverEnvSchema = z
         message: "GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET must both be set or both be empty",
       });
     }
+    if (env.SCRAPE_BROWSER_MODE === "cloudflare") {
+      if (env.CF_ACCOUNT_ID.length === 0 || env.CF_BROWSER_RUN_API_TOKEN.length === 0) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["CF_ACCOUNT_ID"],
+          message:
+            "CF_ACCOUNT_ID and CF_BROWSER_RUN_API_TOKEN are required when SCRAPE_BROWSER_MODE=cloudflare",
+        });
+      }
+    }
+    const r2Values = [
+      env.R2_ENDPOINT,
+      env.R2_BUCKET_NAME,
+      env.R2_ACCESS_KEY_ID,
+      env.R2_SECRET_ACCESS_KEY,
+    ];
+    const hasAnyR2 = r2Values.some((value) => value.length > 0);
+    if (env.SCRAPE_ARTIFACT_STORE === "r2") {
+      if (r2Values.some((value) => value.length === 0)) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["R2_ENDPOINT"],
+          message:
+            "R2_ENDPOINT, R2_BUCKET_NAME, R2_ACCESS_KEY_ID and R2_SECRET_ACCESS_KEY are required when SCRAPE_ARTIFACT_STORE=r2",
+        });
+      } else if (!env.R2_ENDPOINT.startsWith("https://")) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["R2_ENDPOINT"],
+          message: "R2_ENDPOINT must use https",
+        });
+      }
+    } else if (hasAnyR2 && r2Values.some((value) => value.length === 0)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["R2_ENDPOINT"],
+        message: "R2 configuration must be complete or entirely empty",
+      });
+    }
+    if (env.ARTIFACT_CAPABILITY_SECRET.length > 0 && env.ARTIFACT_CAPABILITY_SECRET.length < 32) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["ARTIFACT_CAPABILITY_SECRET"],
+        message: "ARTIFACT_CAPABILITY_SECRET must be at least 32 characters when set",
+      });
+    }
+    const concurrency = Number(env.SCRAPE_WORKER_CONCURRENCY);
+    if (!Number.isInteger(concurrency) || concurrency < 1 || concurrency > 8) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["SCRAPE_WORKER_CONCURRENCY"],
+        message: "SCRAPE_WORKER_CONCURRENCY must be an integer between 1 and 8",
+      });
+    }
+    const jobTimeout = Number(env.SCRAPE_WORKER_JOB_TIMEOUT_MS);
+    if (!Number.isInteger(jobTimeout) || jobTimeout < 5_000 || jobTimeout > 900_000) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["SCRAPE_WORKER_JOB_TIMEOUT_MS"],
+        message: "SCRAPE_WORKER_JOB_TIMEOUT_MS must be an integer between 5000 and 900000",
+      });
+    }
   })
   .transform((env) => ({
     ...env,
@@ -119,6 +181,19 @@ export function parseServerEnv(raw: Record<string, string | undefined>): ServerE
     BETTER_AUTH_SECRET: readString(raw, "BETTER_AUTH_SECRET"),
     GOOGLE_CLIENT_ID: readString(raw, "GOOGLE_CLIENT_ID"),
     GOOGLE_CLIENT_SECRET: readString(raw, "GOOGLE_CLIENT_SECRET"),
+    LOG_LEVEL: readString(raw, "LOG_LEVEL") || "info",
+    SCRAPE_BROWSER_MODE: readString(raw, "SCRAPE_BROWSER_MODE") || "local",
+    CF_ACCOUNT_ID: readString(raw, "CF_ACCOUNT_ID"),
+    CF_BROWSER_RUN_API_TOKEN: readString(raw, "CF_BROWSER_RUN_API_TOKEN"),
+    SCRAPE_ARTIFACT_STORE: readString(raw, "SCRAPE_ARTIFACT_STORE") || "fs",
+    SCRAPE_ARTIFACT_DIR: readString(raw, "SCRAPE_ARTIFACT_DIR") || ".data/artifacts",
+    R2_ENDPOINT: readString(raw, "R2_ENDPOINT"),
+    R2_BUCKET_NAME: readString(raw, "R2_BUCKET_NAME"),
+    R2_ACCESS_KEY_ID: readString(raw, "R2_ACCESS_KEY_ID"),
+    R2_SECRET_ACCESS_KEY: readString(raw, "R2_SECRET_ACCESS_KEY"),
+    ARTIFACT_CAPABILITY_SECRET: readString(raw, "ARTIFACT_CAPABILITY_SECRET"),
+    SCRAPE_WORKER_CONCURRENCY: readString(raw, "SCRAPE_WORKER_CONCURRENCY") || "1",
+    SCRAPE_WORKER_JOB_TIMEOUT_MS: readString(raw, "SCRAPE_WORKER_JOB_TIMEOUT_MS") || "180000",
   });
 
   if (!result.success) {

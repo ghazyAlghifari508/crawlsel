@@ -17,6 +17,9 @@ export default defineConfig(({ mode }) => {
     test: {
       environment: "node",
       include: ["src/**/*.test.{ts,tsx}"],
+      // Integration tests share one PostgreSQL database and the job queue is
+      // global, so files must not claim or drain each other's rows.
+      fileParallelism: false,
       env: testEnv,
     },
   };
