@@ -1,3 +1,4 @@
+import { PaymentError } from "~/features/payments/types";
 import {
   AuthenticationError,
   ExtractionError,
@@ -26,6 +27,12 @@ export function apiErrorResponse(error: unknown): Response {
   if (error instanceof ForbiddenError) {
     return Response.json({ error: error.message, code: error.code } satisfies ApiErrorBody, {
       status: 403,
+      headers: { "Cache-Control": "no-store" },
+    });
+  }
+  if (error instanceof PaymentError) {
+    return Response.json({ error: error.message, code: error.code } satisfies ApiErrorBody, {
+      status: error.status,
       headers: { "Cache-Control": "no-store" },
     });
   }

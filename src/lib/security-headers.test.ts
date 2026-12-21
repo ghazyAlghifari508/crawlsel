@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   buildSecurityHeaders,
+  paymentRouteSecurityPolicies,
   resolveDefaultCacheControl,
   resolveSecurityPolicy,
   scrapeRouteSecurityPolicies,
@@ -109,5 +110,29 @@ describe("security headers", () => {
     expect(resolveDefaultCacheControl("/api/auth/get-session")).toBe("private, no-store");
     expect(resolveDefaultCacheControl("/scrape/history")).toBe("private, no-store");
     expect(resolveDefaultCacheControl("/assets/main.js")).toBeNull();
+  });
+
+  it("allows configured Snap origins only on pricing and account routes", () => {
+    const pricingHeaders = buildSecurityHeaders("/pricing", {
+      isProduction: true,
+      routePolicies: paymentRouteSecurityPolicies("/pricing", {
+        isProduction: true,
+        snapOrigin: "https://app.sandbox.midtrans.com",
+        coreApiOrigin: "https://api.sandbox.midtrans.com",
+      }),
+    });
+    const pricingCsp = pricingHeaders.get("Content-Security-Policy") ?? "";
+    expect(pricingCsp).toContain("https://app.sandbox.midtrans.com");
+    expect(pricingCsp).toContain("frame-src 'self' https://app.sandbox.midtrans.com");
+
+    const scrapeHeaders = buildSecurityHeaders("/scrape", {
+      isProduction: true,
+      routePolicies: paymentRouteSecurityPolicies("/scrape", {
+        isProduction: true,
+        snapOrigin: "https://app.sandbox.midtrans.com",
+        coreApiOrigin: "https://api.sandbox.midtrans.com",
+      }),
+    });
+    expect(scrapeHeaders.get("Content-Security-Policy")).not.toContain("midtrans.com");
   });
 });

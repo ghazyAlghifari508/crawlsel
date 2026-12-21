@@ -1,6 +1,13 @@
 import { getServerEnv, type ServerEnv } from "~/config/env.server";
 import type { Database } from "~/db/index.server";
 import { getDb } from "~/db/index.server";
+import { reconcileDueBillingPeriods } from "~/features/billing/services/periods";
+import { type MidtransConfig, resolveMidtransConfig } from "~/features/payments/config";
+import {
+  createMidtransClient,
+  type MidtransClient,
+} from "~/features/payments/services/midtrans-api";
+import { reconcilePendingPayments } from "~/features/payments/services/reconcile";
 import { resolveArtifactCapabilitySecret } from "~/features/scrape/services/artifacts/secret";
 import {
   type BrowserProvider,
@@ -39,6 +46,8 @@ export interface WorkerRuntimeDependencies {
   provider: BrowserProvider;
   logger: Logger;
   capabilitySecret: string;
+  midtransConfig: MidtransConfig;
+  midtransClient: MidtransClient;
 }
 
 function createWorkerRuntimeDependencies(
@@ -64,6 +73,7 @@ function createWorkerRuntimeDependencies(
         apiToken: env.CF_BROWSER_RUN_API_TOKEN,
       }),
     );
+  const midtransConfig = resolveMidtransConfig(env);
   return {
     db: options.db ?? getDb(),
     registry: options.registry ?? createProductionHandlerRegistry(),
@@ -71,6 +81,8 @@ function createWorkerRuntimeDependencies(
     provider,
     logger,
     capabilitySecret: resolveArtifactCapabilitySecret(env),
+    midtransConfig,
+    midtransClient: createMidtransClient(midtransConfig),
   };
 }
 
@@ -89,6 +101,13 @@ export function startWorker(
     acquireBrowser: () => dependencies.provider.acquire(),
     logger: dependencies.logger,
     signal: options.signal,
+    onMaintenanceTick: async () => {
+      await reconcileDueBillingPeriods(dependencies.db);
+      await reconcilePendingPayments(dependencies.db, {
+        midtransConfig: dependencies.midtransConfig,
+        midtransClient: dependencies.midtransClient,
+      });
+    },
     ...(options.concurrency === undefined ? {} : { concurrency: options.concurrency }),
     ...(options.jobTimeoutMs === undefined ? {} : { jobTimeoutMs: options.jobTimeoutMs }),
   });

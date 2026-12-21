@@ -36,6 +36,8 @@ export interface WorkerLoopOptions {
   heartbeatMs?: number;
   pollMs?: number;
   maxAttempts?: number;
+  maintenanceIntervalMs?: number;
+  onMaintenanceTick?: () => Promise<void>;
 }
 
 interface WorkerLoopStats {
@@ -59,6 +61,8 @@ export function startWorkerLoop(options: WorkerLoopOptions): WorkerLoopHandle {
   const leaseMs = options.leaseMs ?? SCRAPE_JOB_LEASE_MS;
   const heartbeatMs = Math.min(options.heartbeatMs ?? SCRAPE_JOB_HEARTBEAT_MS, leaseMs / 2);
   const pollMs = options.pollMs ?? SCRAPE_WORKER_POLL_MS;
+  const maintenanceIntervalMs = options.maintenanceIntervalMs ?? 60_000;
+  let lastMaintenanceAt = 0;
   const logger = options.logger.child({ component: "worker-loop" });
   const pool = createBoundedPool(concurrency);
   const inFlight = new Set<AbortController>();
@@ -194,6 +198,12 @@ export function startWorkerLoop(options: WorkerLoopOptions): WorkerLoopHandle {
 
   const done = (async (): Promise<WorkerLoopStats> => {
     while (!stopping) {
+      if (options.onMaintenanceTick && Date.now() - lastMaintenanceAt >= maintenanceIntervalMs) {
+        lastMaintenanceAt = Date.now();
+        await options.onMaintenanceTick().catch((error: unknown) => {
+          logger.warn("worker maintenance tick failed", { error });
+        });
+      }
       if (pool.active >= concurrency) {
         await waitForStop(stopListeners, Math.min(pollMs, 50), () => stopping);
         continue;

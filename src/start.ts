@@ -1,16 +1,31 @@
 import { createMiddleware, createStart } from "@tanstack/react-start";
+import { getServerEnv } from "~/config/env.server";
+import { resolveMidtransConfig } from "~/features/payments/config";
 import {
   buildSecurityHeaders,
+  paymentRouteSecurityPolicies,
   resolveDefaultCacheControl,
   scrapeRouteSecurityPolicies,
 } from "~/lib/security-headers";
 
 const securityHeadersMiddleware = createMiddleware().server(async ({ next, pathname, request }) => {
   const result = await next();
+  const isProduction = process.env.NODE_ENV === "production";
+  const midtrans = resolveMidtransConfig(getServerEnv());
+  const routePolicies = [
+    ...scrapeRouteSecurityPolicies(pathname),
+    ...(midtrans.configured
+      ? paymentRouteSecurityPolicies(pathname, {
+          isProduction,
+          snapOrigin: midtrans.snapBaseUrl,
+          coreApiOrigin: midtrans.coreApiBaseUrl,
+        })
+      : []),
+  ];
   const headers = buildSecurityHeaders(pathname, {
-    isProduction: process.env.NODE_ENV === "production",
+    isProduction,
     requestUrl: request.url,
-    routePolicies: scrapeRouteSecurityPolicies(pathname),
+    routePolicies,
   });
 
   for (const [name, value] of headers) {

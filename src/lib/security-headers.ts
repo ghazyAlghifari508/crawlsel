@@ -60,6 +60,51 @@ export function scrapeRouteSecurityPolicies(pathname: string): RouteSecurityPoli
   return [];
 }
 
+export function paymentRouteSecurityPolicies(
+  pathname: string,
+  options: {
+    isProduction: boolean;
+    snapOrigin?: string;
+    coreApiOrigin?: string;
+  },
+): RouteSecurityPolicy[] {
+  if (!options.snapOrigin) {
+    return [];
+  }
+  const normalized =
+    pathname.endsWith("/") && pathname.length > 1 ? pathname.slice(0, -1) : pathname;
+  if (normalized !== "/pricing" && normalized !== "/account") {
+    return [];
+  }
+  const origins = [options.snapOrigin, options.coreApiOrigin].filter(Boolean).join(" ");
+  const directives = [
+    "default-src 'self'",
+    options.isProduction
+      ? `script-src 'self' 'unsafe-inline' ${options.snapOrigin}`
+      : `script-src 'self' 'unsafe-inline' 'unsafe-eval' ${options.snapOrigin}`,
+    "style-src 'self' 'unsafe-inline'",
+    `img-src 'self' data: blob: ${options.snapOrigin}`,
+    "font-src 'self' data:",
+    options.isProduction
+      ? `connect-src 'self' ${origins}`
+      : `connect-src 'self' ws: wss: ${origins}`,
+    `frame-src 'self' ${options.snapOrigin}`,
+    "object-src 'none'",
+    "base-uri 'self'",
+    `form-action 'self' ${options.snapOrigin}`,
+    options.isProduction ? "upgrade-insecure-requests" : "",
+  ];
+  return [
+    {
+      pathPrefix: normalized,
+      contentSecurityPolicy: directives.filter(Boolean).join("; "),
+      frameAncestors: "none",
+      xFrameOptions: "DENY",
+      referrerPolicy: "strict-origin-when-cross-origin",
+    },
+  ];
+}
+
 function buildContentSecurityPolicy(isProduction: boolean): string {
   const directives = [
     "default-src 'self'",

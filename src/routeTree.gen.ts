@@ -17,12 +17,15 @@ import { Route as ScrapeIndexRouteImport } from './routes/scrape/index'
 import { Route as ScrapeIdRouteImport } from './routes/scrape/$id'
 import { Route as ScrapeHistoryRouteImport } from './routes/scrape/history'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
+import { Route as ApiPaymentsCheckoutRouteImport } from './routes/api/payments/checkout'
 import { Route as ApiScrapeIndexRouteImport } from './routes/api/scrape/index'
 import { Route as ApiScrapeIdRouteImport } from './routes/api/scrape/$id'
+import { Route as ApiPaymentsMidtransWebhookRouteImport } from './routes/api/payments/midtrans/webhook'
 import { Route as ApiScrapeIdEnrichRouteImport } from './routes/api/scrape/$id.enrich'
 import { Route as ApiScrapeIdPagesRouteImport } from './routes/api/scrape/$id.pages'
 import { Route as ApiScrapeIdPreviewRouteImport } from './routes/api/scrape/$id.preview'
 import { Route as ApiScrapeIdRetryRouteImport } from './routes/api/scrape/$id.retry'
+import { Route as ApiPaymentsOrdersOrderIdSyncRouteImport } from './routes/api/payments/orders/$orderId.sync'
 import { Route as ApiScrapeIdArtifactArtifactIdRouteImport } from './routes/api/scrape/$id.artifact.$artifactId'
 import { Route as ApiScrapeIdPagePageIdRouteImport } from './routes/api/scrape/$id.page.$pageId'
 
@@ -66,6 +69,11 @@ const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   path: '/api/auth/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPaymentsCheckoutRoute = ApiPaymentsCheckoutRouteImport.update({
+  id: '/api/payments/checkout',
+  path: '/api/payments/checkout',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiScrapeIndexRoute = ApiScrapeIndexRouteImport.update({
   id: '/api/scrape/',
   path: '/api/scrape/',
@@ -76,6 +84,12 @@ const ApiScrapeIdRoute = ApiScrapeIdRouteImport.update({
   path: '/api/scrape/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPaymentsMidtransWebhookRoute =
+  ApiPaymentsMidtransWebhookRouteImport.update({
+    id: '/api/payments/midtrans/webhook',
+    path: '/api/payments/midtrans/webhook',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiScrapeIdEnrichRoute = ApiScrapeIdEnrichRouteImport.update({
   id: '/enrich',
   path: '/enrich',
@@ -96,6 +110,12 @@ const ApiScrapeIdRetryRoute = ApiScrapeIdRetryRouteImport.update({
   path: '/retry',
   getParentRoute: () => ApiScrapeIdRoute,
 } as any)
+const ApiPaymentsOrdersOrderIdSyncRoute =
+  ApiPaymentsOrdersOrderIdSyncRouteImport.update({
+    id: '/api/payments/orders/$orderId/sync',
+    path: '/api/payments/orders/$orderId/sync',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiScrapeIdArtifactArtifactIdRoute =
   ApiScrapeIdArtifactArtifactIdRouteImport.update({
     id: '/artifact/$artifactId',
@@ -117,12 +137,15 @@ export interface FileRoutesByFullPath {
   '/scrape/history': typeof ScrapeHistoryRoute
   '/scrape/': typeof ScrapeIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/payments/checkout': typeof ApiPaymentsCheckoutRoute
   '/api/scrape/$id': typeof ApiScrapeIdRouteWithChildren
   '/api/scrape/': typeof ApiScrapeIndexRoute
+  '/api/payments/midtrans/webhook': typeof ApiPaymentsMidtransWebhookRoute
   '/api/scrape/$id/enrich': typeof ApiScrapeIdEnrichRoute
   '/api/scrape/$id/pages': typeof ApiScrapeIdPagesRoute
   '/api/scrape/$id/preview': typeof ApiScrapeIdPreviewRoute
   '/api/scrape/$id/retry': typeof ApiScrapeIdRetryRoute
+  '/api/payments/orders/$orderId/sync': typeof ApiPaymentsOrdersOrderIdSyncRoute
   '/api/scrape/$id/artifact/$artifactId': typeof ApiScrapeIdArtifactArtifactIdRoute
   '/api/scrape/$id/page/$pageId': typeof ApiScrapeIdPagePageIdRoute
 }
@@ -135,12 +158,15 @@ export interface FileRoutesByTo {
   '/scrape/history': typeof ScrapeHistoryRoute
   '/scrape': typeof ScrapeIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/payments/checkout': typeof ApiPaymentsCheckoutRoute
   '/api/scrape/$id': typeof ApiScrapeIdRouteWithChildren
   '/api/scrape': typeof ApiScrapeIndexRoute
+  '/api/payments/midtrans/webhook': typeof ApiPaymentsMidtransWebhookRoute
   '/api/scrape/$id/enrich': typeof ApiScrapeIdEnrichRoute
   '/api/scrape/$id/pages': typeof ApiScrapeIdPagesRoute
   '/api/scrape/$id/preview': typeof ApiScrapeIdPreviewRoute
   '/api/scrape/$id/retry': typeof ApiScrapeIdRetryRoute
+  '/api/payments/orders/$orderId/sync': typeof ApiPaymentsOrdersOrderIdSyncRoute
   '/api/scrape/$id/artifact/$artifactId': typeof ApiScrapeIdArtifactArtifactIdRoute
   '/api/scrape/$id/page/$pageId': typeof ApiScrapeIdPagePageIdRoute
 }
@@ -154,12 +180,15 @@ export interface FileRoutesById {
   '/scrape/history': typeof ScrapeHistoryRoute
   '/scrape/': typeof ScrapeIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/payments/checkout': typeof ApiPaymentsCheckoutRoute
   '/api/scrape/$id': typeof ApiScrapeIdRouteWithChildren
   '/api/scrape/': typeof ApiScrapeIndexRoute
+  '/api/payments/midtrans/webhook': typeof ApiPaymentsMidtransWebhookRoute
   '/api/scrape/$id/enrich': typeof ApiScrapeIdEnrichRoute
   '/api/scrape/$id/pages': typeof ApiScrapeIdPagesRoute
   '/api/scrape/$id/preview': typeof ApiScrapeIdPreviewRoute
   '/api/scrape/$id/retry': typeof ApiScrapeIdRetryRoute
+  '/api/payments/orders/$orderId/sync': typeof ApiPaymentsOrdersOrderIdSyncRoute
   '/api/scrape/$id/artifact/$artifactId': typeof ApiScrapeIdArtifactArtifactIdRoute
   '/api/scrape/$id/page/$pageId': typeof ApiScrapeIdPagePageIdRoute
 }
@@ -174,12 +203,15 @@ export interface FileRouteTypes {
     | '/scrape/history'
     | '/scrape/'
     | '/api/auth/$'
+    | '/api/payments/checkout'
     | '/api/scrape/$id'
     | '/api/scrape/'
+    | '/api/payments/midtrans/webhook'
     | '/api/scrape/$id/enrich'
     | '/api/scrape/$id/pages'
     | '/api/scrape/$id/preview'
     | '/api/scrape/$id/retry'
+    | '/api/payments/orders/$orderId/sync'
     | '/api/scrape/$id/artifact/$artifactId'
     | '/api/scrape/$id/page/$pageId'
   fileRoutesByTo: FileRoutesByTo
@@ -192,12 +224,15 @@ export interface FileRouteTypes {
     | '/scrape/history'
     | '/scrape'
     | '/api/auth/$'
+    | '/api/payments/checkout'
     | '/api/scrape/$id'
     | '/api/scrape'
+    | '/api/payments/midtrans/webhook'
     | '/api/scrape/$id/enrich'
     | '/api/scrape/$id/pages'
     | '/api/scrape/$id/preview'
     | '/api/scrape/$id/retry'
+    | '/api/payments/orders/$orderId/sync'
     | '/api/scrape/$id/artifact/$artifactId'
     | '/api/scrape/$id/page/$pageId'
   id:
@@ -210,12 +245,15 @@ export interface FileRouteTypes {
     | '/scrape/history'
     | '/scrape/'
     | '/api/auth/$'
+    | '/api/payments/checkout'
     | '/api/scrape/$id'
     | '/api/scrape/'
+    | '/api/payments/midtrans/webhook'
     | '/api/scrape/$id/enrich'
     | '/api/scrape/$id/pages'
     | '/api/scrape/$id/preview'
     | '/api/scrape/$id/retry'
+    | '/api/payments/orders/$orderId/sync'
     | '/api/scrape/$id/artifact/$artifactId'
     | '/api/scrape/$id/page/$pageId'
   fileRoutesById: FileRoutesById
@@ -229,8 +267,11 @@ export interface RootRouteChildren {
   ScrapeHistoryRoute: typeof ScrapeHistoryRoute
   ScrapeIndexRoute: typeof ScrapeIndexRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
+  ApiPaymentsCheckoutRoute: typeof ApiPaymentsCheckoutRoute
   ApiScrapeIdRoute: typeof ApiScrapeIdRouteWithChildren
   ApiScrapeIndexRoute: typeof ApiScrapeIndexRoute
+  ApiPaymentsMidtransWebhookRoute: typeof ApiPaymentsMidtransWebhookRoute
+  ApiPaymentsOrdersOrderIdSyncRoute: typeof ApiPaymentsOrdersOrderIdSyncRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -291,6 +332,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAuthSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/payments/checkout': {
+      id: '/api/payments/checkout'
+      path: '/api/payments/checkout'
+      fullPath: '/api/payments/checkout'
+      preLoaderRoute: typeof ApiPaymentsCheckoutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/scrape/': {
       id: '/api/scrape/'
       path: '/api/scrape'
@@ -303,6 +351,13 @@ declare module '@tanstack/react-router' {
       path: '/api/scrape/$id'
       fullPath: '/api/scrape/$id'
       preLoaderRoute: typeof ApiScrapeIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/payments/midtrans/webhook': {
+      id: '/api/payments/midtrans/webhook'
+      path: '/api/payments/midtrans/webhook'
+      fullPath: '/api/payments/midtrans/webhook'
+      preLoaderRoute: typeof ApiPaymentsMidtransWebhookRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/scrape/$id/enrich': {
@@ -332,6 +387,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/api/scrape/$id/retry'
       preLoaderRoute: typeof ApiScrapeIdRetryRouteImport
       parentRoute: typeof ApiScrapeIdRoute
+    }
+    '/api/payments/orders/$orderId/sync': {
+      id: '/api/payments/orders/$orderId/sync'
+      path: '/api/payments/orders/$orderId/sync'
+      fullPath: '/api/payments/orders/$orderId/sync'
+      preLoaderRoute: typeof ApiPaymentsOrdersOrderIdSyncRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/api/scrape/$id/artifact/$artifactId': {
       id: '/api/scrape/$id/artifact/$artifactId'
@@ -381,8 +443,11 @@ const rootRouteChildren: RootRouteChildren = {
   ScrapeHistoryRoute: ScrapeHistoryRoute,
   ScrapeIndexRoute: ScrapeIndexRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
+  ApiPaymentsCheckoutRoute: ApiPaymentsCheckoutRoute,
   ApiScrapeIdRoute: ApiScrapeIdRouteWithChildren,
   ApiScrapeIndexRoute: ApiScrapeIndexRoute,
+  ApiPaymentsMidtransWebhookRoute: ApiPaymentsMidtransWebhookRoute,
+  ApiPaymentsOrdersOrderIdSyncRoute: ApiPaymentsOrdersOrderIdSyncRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
