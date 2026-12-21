@@ -1,5 +1,8 @@
 import type { SessionIdentity } from "~/features/auth/types";
 
+export const DEFAULT_SIGN_IN_PATH = "/sign-in";
+const DEFAULT_POST_AUTH_PATH = "/scrape";
+
 export interface AuthGuardOptions {
   nextPath?: string;
   signInPath: string;
@@ -18,6 +21,25 @@ function hasUnsafeCharacters(value: string): boolean {
   return false;
 }
 
+function isAuthInternalPath(pathname: string): boolean {
+  return (
+    pathname === "/sign-in" ||
+    pathname.startsWith("/sign-in/") ||
+    pathname === "/api/auth" ||
+    pathname.startsWith("/api/auth/")
+  );
+}
+
+function hasEncodedTraversalOrSlash(pathname: string): boolean {
+  let decoded = pathname;
+  try {
+    decoded = decodeURIComponent(pathname);
+  } catch {
+    return true;
+  }
+  return decoded.includes("\\") || decoded.startsWith("//") || hasUnsafeCharacters(decoded);
+}
+
 export function sanitizeNextPath(nextPath: string | undefined): string {
   if (!nextPath?.startsWith("/") || nextPath.startsWith("//")) {
     return "/";
@@ -31,10 +53,38 @@ export function sanitizeNextPath(nextPath: string | undefined): string {
     if (parsed.origin !== "https://crawlsel.invalid") {
       return "/";
     }
+    if (hasEncodedTraversalOrSlash(parsed.pathname) || isAuthInternalPath(parsed.pathname)) {
+      return "/";
+    }
     return `${parsed.pathname}${parsed.search}${parsed.hash}`;
   } catch {
     return "/";
   }
+}
+
+export function resolvePostAuthDestination(
+  nextPath: string | undefined,
+  fallback = DEFAULT_POST_AUTH_PATH,
+): string {
+  if (!nextPath) {
+    return fallback;
+  }
+  const sanitized = sanitizeNextPath(nextPath);
+  if (sanitized === "/" && nextPath !== "/") {
+    return fallback;
+  }
+  return sanitized;
+}
+
+export function buildSignInSearch(nextPath: string | undefined): { next?: string } {
+  if (!nextPath) {
+    return {};
+  }
+  const sanitized = sanitizeNextPath(nextPath);
+  if (sanitized === "/" && nextPath !== "/") {
+    return {};
+  }
+  return sanitized === "/" ? {} : { next: sanitized };
 }
 
 export function resolveAuthGuard(

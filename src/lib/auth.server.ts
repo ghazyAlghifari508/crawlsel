@@ -5,14 +5,19 @@ import { getServerEnv, type ServerEnv } from "~/config/env.server";
 import { type Database, getDb } from "~/db/index.server";
 import { accounts, sessions, users, verifications } from "~/db/schema/auth";
 
+export function isGoogleAuthEnabled(
+  env: Pick<ServerEnv, "GOOGLE_CLIENT_ID" | "GOOGLE_CLIENT_SECRET">,
+): boolean {
+  return env.GOOGLE_CLIENT_ID.length > 0 && env.GOOGLE_CLIENT_SECRET.length > 0;
+}
+
 export function createAuthOptions(env: ServerEnv, db: Database): BetterAuthOptions {
-  const google =
-    env.GOOGLE_CLIENT_ID.length > 0 && env.GOOGLE_CLIENT_SECRET.length > 0
-      ? {
-          clientId: env.GOOGLE_CLIENT_ID,
-          clientSecret: env.GOOGLE_CLIENT_SECRET,
-        }
-      : undefined;
+  const google = isGoogleAuthEnabled(env)
+    ? {
+        clientId: env.GOOGLE_CLIENT_ID,
+        clientSecret: env.GOOGLE_CLIENT_SECRET,
+      }
+    : undefined;
 
   return {
     baseURL: env.BETTER_AUTH_URL,
@@ -26,13 +31,20 @@ export function createAuthOptions(env: ServerEnv, db: Database): BetterAuthOptio
         verification: verifications,
       },
     }),
+    emailAndPassword: {
+      enabled: false,
+    },
     ...(google ? { socialProviders: { google } } : {}),
     trustedOrigins: [env.BETTER_AUTH_URL],
+    onAPIError: {
+      errorURL: `${env.BETTER_AUTH_URL}/sign-in`,
+    },
     session: {
       expiresIn: 60 * 60 * 24 * 7,
       updateAge: 60 * 60 * 24,
     },
     advanced: {
+      disableOriginCheck: false,
       defaultCookieAttributes: {
         httpOnly: true,
         sameSite: "lax",

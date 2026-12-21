@@ -1,5 +1,9 @@
 import { createMiddleware, createStart } from "@tanstack/react-start";
-import { buildSecurityHeaders, scrapeRouteSecurityPolicies } from "~/lib/security-headers";
+import {
+  buildSecurityHeaders,
+  resolveDefaultCacheControl,
+  scrapeRouteSecurityPolicies,
+} from "~/lib/security-headers";
 
 const securityHeadersMiddleware = createMiddleware().server(async ({ next, pathname, request }) => {
   const result = await next();
@@ -11,6 +15,12 @@ const securityHeadersMiddleware = createMiddleware().server(async ({ next, pathn
 
   for (const [name, value] of headers) {
     result.response.headers.set(name, value);
+  }
+  if (!result.response.headers.has("Cache-Control")) {
+    const defaultCacheControl = resolveDefaultCacheControl(pathname);
+    if (defaultCacheControl) {
+      result.response.headers.set("Cache-Control", defaultCacheControl);
+    }
   }
 
   return result;

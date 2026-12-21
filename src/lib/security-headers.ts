@@ -106,6 +106,13 @@ export function resolveSecurityPolicy(
   };
 }
 
+export function resolveDefaultCacheControl(pathname: string): string | null {
+  if (pathname.startsWith("/assets/")) {
+    return null;
+  }
+  return "private, no-store";
+}
+
 export function buildSecurityHeaders(pathname: string, options: SecurityHeaderOptions): Headers {
   const policy = resolveSecurityPolicy(pathname, options);
   const headers = new Headers();

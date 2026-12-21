@@ -1,15 +1,11 @@
 import { publicConfig } from "~/config/public";
+import { authCopy } from "./copy-auth";
 import { crawlCopy } from "./copy-crawl";
 
 export const copy = {
   skipToContent: "Skip to content",
+  ...authCopy,
   ...crawlCopy,
-  navigation: {
-    label: "Primary",
-    home: "Home",
-    workspace: "Workspace",
-    history: "History",
-  },
   home: {
     metaTitle: `${publicConfig.appName} — ${publicConfig.appTagline}`,
     metaDescription: publicConfig.productDescription,
@@ -37,6 +33,8 @@ export const copy = {
       reset: "Reset to defaults",
       modeLabel: "Extraction mode",
       signInRequired: "Sign in to start an extraction.",
+      signInBody:
+        "You can inspect modes and parameters while signed out, and sign in when you are ready to run.",
       signIn: "Sign in",
       unavailable: "Not available yet",
       unavailableHint:
@@ -52,6 +50,7 @@ export const copy = {
     emptyBody: "Run an extraction from the workspace and it will appear here.",
     filteredEmpty: "Nothing matches these filters",
     filteredEmptyBody: "Clear the search or filters to see your other extractions.",
+    clearFilters: "Clear filters",
     start: "Start an extraction",
     searchLabel: "Search history",
     searchPlaceholder: "Search by domain, title or URL",
@@ -70,9 +69,26 @@ export const copy = {
     deleteSelected: "Delete selected",
     deleteOne: "Delete",
     deleteTitle: "Delete extraction?",
-    deleteBody: "The extraction and its stored artifacts are permanently removed.",
+    deleteTitleFor: (target: string) => `Delete extraction for ${target}?`,
+    deleteBody:
+      "This removes the extraction from your history and queues stored artifacts for deletion.",
     deleteBulkTitle: "Delete selected extractions?",
-    deleteBulkBody: "The selected extractions and their stored artifacts are permanently removed.",
+    deleteBulkBody:
+      "This removes the selected extractions from your history and queues their stored artifacts for deletion.",
+    deleteOutcomeOne: "The extraction was removed and its artifacts were deleted.",
+    deleteOutcomeOnePending:
+      "The extraction was removed from history, while artifact cleanup remains queued for retry.",
+    deleteOutcomeMissing: "The extraction was already removed or is no longer available.",
+    deleteOutcomeBulk: (deleted: number) =>
+      `${deleted} ${deleted === 1 ? "extraction was" : "extractions were"} removed and stored artifacts were deleted.`,
+    deleteOutcomeBulkPartial: (deleted: number, total: number, skipped: number) =>
+      `${deleted} of ${total} extractions removed (${skipped} already missing or unavailable).`,
+    deleteOutcomeCleanupPending:
+      "Some stored artifacts could not be removed yet and remain queued in the deletion outbox.",
+    loading: "Loading extraction history…",
+    loadErrorTitle: "Could not load extraction history",
+    loadErrorBody: "The history query failed. Try reloading your extractions.",
+    retry: "Retry",
     deleting: "Deleting…",
     cancel: "Cancel",
     confirmDelete: "Delete",
@@ -90,6 +106,10 @@ export const copy = {
     openWorkspace: "Use another URL",
     notFoundTitle: "Extraction not found",
     notFoundBody: "This extraction does not exist, was deleted, or belongs to another account.",
+    loading: "Loading extraction…",
+    loadErrorTitle: "Could not load extraction",
+    loadErrorBody: "Something went wrong while retrieving this extraction.",
+    retryLoad: "Retry",
     resultPending: "The result view for this mode is implemented in a later phase.",
     artifacts: "Stored artifacts",
     download: "Download",
