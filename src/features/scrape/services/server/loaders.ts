@@ -35,6 +35,9 @@ export type ScrapeHistoryLoad =
     }
   | { kind: "unauthenticated" };
 
+export type ScrapeHistorySelectionLoad =
+  { kind: "ready"; selection: ScrapeHistoryBulkSelection } | { kind: "unauthenticated" };
+
 function classify(error: unknown): "unauthenticated" | "not_found" | null {
   if (error instanceof AuthenticationError) return "unauthenticated";
   if (error instanceof ExtractionError && error.code === "INVALID_REQUEST") return "not_found";
@@ -73,7 +76,7 @@ export const loadScrapeHistory = createServerFn({ method: "GET" })
         items: result.items.items,
         total: result.items.total,
         page: result.page,
-        search,
+        search: { ...search, page: result.page },
       };
     } catch (error) {
       if (classify(error) === "unauthenticated") return { kind: "unauthenticated" };
@@ -84,7 +87,13 @@ export const loadScrapeHistory = createServerFn({ method: "GET" })
 /** Bounded id snapshot for "select all matching". */
 export const prepareHistorySelection = createServerFn({ method: "GET" })
   .validator((raw: unknown) => parseScrapeHistorySearch(raw))
-  .handler(async ({ data: search }): Promise<ScrapeHistoryBulkSelection> => {
-    const user = await requireRequestUser();
-    return prepareScrapeHistorySelection(getDb(), user.id, search);
+  .handler(async ({ data: search }): Promise<ScrapeHistorySelectionLoad> => {
+    try {
+      const user = await requireRequestUser();
+      const selection = await prepareScrapeHistorySelection(getDb(), user.id, search);
+      return { kind: "ready", selection };
+    } catch (error) {
+      if (classify(error) === "unauthenticated") return { kind: "unauthenticated" };
+      throw error;
+    }
   });

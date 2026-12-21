@@ -1,7 +1,9 @@
 import { ArrowRightIcon } from "@phosphor-icons/react";
+import { Link } from "@tanstack/react-router";
 import { copy } from "~/config/copy";
 import type { ScrapeHistoryItem } from "~/features/scrape/services/read/history";
 import { resolveHistoryStatusGroup } from "~/features/scrape/types/history";
+import { scrapeModeLabel } from "~/features/scrape/types/modes";
 
 /** One real history row: checkbox, status, mode, source and a detail link. */
 export function HistoryRow({
@@ -9,13 +11,11 @@ export function HistoryRow({
   checked,
   onToggle,
   onDelete,
-  detailHref,
 }: {
   item: ScrapeHistoryItem;
   checked: boolean;
   onToggle: () => void;
   onDelete: () => void;
-  detailHref: string;
 }) {
   const group = resolveHistoryStatusGroup(item.status);
   return (
@@ -32,15 +32,15 @@ export function HistoryRow({
         <p className="history-row__url">{item.sourceUrl}</p>
         <p className="history-row__meta">
           <span className={`status-tag status-tag--${group}`}>{item.status}</span>
-          <span>{item.mode}</span>
+          <span>{scrapeModeLabel(item.mode)}</span>
           <time dateTime={item.createdAt}>{new Date(item.createdAt).toLocaleString()}</time>
         </p>
       </div>
       <div className="history-row__actions">
-        <a className="button-ghost" href={detailHref}>
+        <Link to="/scrape/$id" params={{ id: item.id }} className="button-ghost">
           {copy.history.open}
           <ArrowRightIcon size={14} weight="bold" aria-hidden="true" />
-        </a>
+        </Link>
         <button type="button" className="button-ghost" onClick={onDelete}>
           {copy.history.deleteOne}
         </button>

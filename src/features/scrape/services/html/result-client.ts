@@ -1,3 +1,4 @@
+import { ScrapeApiError } from "~/features/scrape/services/http/client";
 import { artifactUrl } from "~/features/scrape/utils/artifact-url";
 
 /**
@@ -9,24 +10,33 @@ function previewDocumentUrl(scrapeId: string): string {
   return `/api/scrape/${encodeURIComponent(scrapeId)}/preview`;
 }
 
-async function errorMessage(response: Response, fallback: string): Promise<string> {
+async function readHtmlError(response: Response, fallback: string): Promise<ScrapeApiError> {
+  let code = `HTTP_${response.status}`;
+  let message = fallback;
   try {
     const body: unknown = await response.json();
     if (typeof body === "object" && body !== null) {
-      const message = Reflect.get(body, "error");
-      if (typeof message === "string" && message.trim().length > 0) {
-        return message;
+      const errorField = Reflect.get(body, "error");
+      const codeField = Reflect.get(body, "code");
+      if (typeof codeField === "string" && codeField.trim().length > 0) {
+        code = codeField;
+      }
+      if (typeof errorField === "string" && errorField.trim().length > 0) {
+        message = errorField;
       }
     }
   } catch {
     // Fall through to the authored fallback when the body is not JSON.
   }
-  return fallback;
+  if (response.status === 401 && code === "HTTP_401") {
+    code = "UNAUTHENTICATED";
+  }
+  return new ScrapeApiError(message, code, response.status);
 }
 
 async function readHtmlResponse(response: Response, fallback: string): Promise<string> {
   if (!response.ok) {
-    throw new Error(await errorMessage(response, fallback));
+    throw await readHtmlError(response, fallback);
   }
   const contentType = response.headers.get("content-type")?.toLowerCase() ?? "";
   if (!contentType.startsWith("text/html")) {

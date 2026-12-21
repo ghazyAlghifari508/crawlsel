@@ -12,6 +12,7 @@ import {
   fetchPreviewDocument,
   fetchSourceDocument,
 } from "~/features/scrape/services/html/result-client";
+import { ScrapeApiError } from "~/features/scrape/services/http/client";
 import type { ScrapeDetail } from "~/features/scrape/services/read/detail";
 import { artifactUrl } from "~/features/scrape/utils/artifact-url";
 import { safeScrapeFilename } from "~/features/scrape/utils/filename";
@@ -80,7 +81,11 @@ export function HtmlResultView({ detail }: { detail: ScrapeDetail }) {
         if (controller.signal.aborted) return;
         setPreviewHtml(null);
         setPreviewError(
-          error instanceof Error ? error.message : "The safe preview could not be loaded.",
+          error instanceof ScrapeApiError && error.code === "UNAUTHENTICATED"
+            ? copy.auth.notice.expiredBody
+            : error instanceof Error
+              ? error.message
+              : "The safe preview could not be loaded.",
         );
         setPreviewState("error");
       });
@@ -120,7 +125,11 @@ export function HtmlResultView({ detail }: { detail: ScrapeDetail }) {
     } catch (error) {
       if (controller.signal.aborted) return null;
       setSourceError(
-        error instanceof Error ? error.message : "The extracted HTML source could not be loaded.",
+        error instanceof ScrapeApiError && error.code === "UNAUTHENTICATED"
+          ? copy.auth.notice.expiredBody
+          : error instanceof Error
+            ? error.message
+            : "The extracted HTML source could not be loaded.",
       );
       setSourceState("error");
       return null;

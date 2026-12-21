@@ -59,3 +59,7 @@ export function describeScrapeModes(
     available: isModeAvailable(entry.mode, registrations),
   }));
 }
+
+export function scrapeModeLabel(mode: ScrapeMode): string {
+  return MODE_CATALOG.find((entry) => entry.mode === mode)?.label ?? mode;
+}

@@ -7,6 +7,7 @@ import {
   SCRAPE_HISTORY_STATUS_GROUPS,
   type ScrapeHistorySearch,
 } from "~/features/scrape/types/history";
+import { scrapeModeLabel } from "~/features/scrape/types/modes";
 import { SCRAPE_MODES } from "~/features/scrape/types/status";
 
 const STATUS_LABELS = {
@@ -54,7 +55,7 @@ export function HistoryFilters({
           <option value="">{copy.history.anyMode}</option>
           {SCRAPE_MODES.map((mode) => (
             <option key={mode} value={mode}>
-              {mode}
+              {scrapeModeLabel(mode)}
             </option>
           ))}
         </select>

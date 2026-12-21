@@ -1,6 +1,7 @@
 import { type RefObject, useEffect, useRef, useState } from "react";
 import { copy } from "~/config/copy";
 import { loadCrawlPageDetail } from "~/features/scrape/services/crawl/result-client";
+import { ScrapeApiError } from "~/features/scrape/services/http/client";
 import type { CrawlPageDetail, CrawlPageSummary } from "~/features/scrape/types/crawl";
 import { CrawlPageDetailView } from "./crawl-page-detail";
 import { crawlStatusMark, crawlStatusText } from "./crawl-page-status";
@@ -65,9 +66,13 @@ export function CrawlPageExplorer({
         cacheRef.current.set(page.id, detail);
         setLoaded({ pageId: page.id, status: page.status, detail });
       })
-      .catch(() => {
+      .catch((cause: unknown) => {
         if (!active) return;
-        setError(copy.crawlResult.loadPageFailed);
+        setError(
+          cause instanceof ScrapeApiError && cause.code === "UNAUTHENTICATED"
+            ? copy.auth.notice.expiredBody
+            : copy.crawlResult.loadPageFailed,
+        );
       })
       .finally(() => {
         if (active) setLoading(false);

@@ -1,8 +1,9 @@
 import { ArrowRightIcon, CircleNotchIcon } from "@phosphor-icons/react";
-import { useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { type FormEvent, useRef, useState } from "react";
 import { copy } from "~/config/copy";
+import { buildSignInSearch } from "~/features/auth/guards";
 import { ScrapeApiError, submitScrape } from "~/features/scrape/services/http/client";
 import { SCRAPE_LIMITS } from "~/features/scrape/types/limits";
 import {
@@ -52,12 +53,16 @@ export function WorkspaceForm({
   groups,
   available,
   maxDesignViews,
+  authenticated = true,
+  onUnauthenticated,
   header,
 }: {
   mode: ScrapeMode;
   groups: ReadonlyArray<AdvancedParameterGroup>;
   available: boolean;
   maxDesignViews: number;
+  authenticated?: boolean;
+  onUnauthenticated?: () => Promise<void> | void;
   header: ReactNode;
 }) {
   const navigate = useNavigate();
@@ -69,9 +74,18 @@ export function WorkspaceForm({
   const [disclosureMode, setDisclosureMode] = useState(mode);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [prevAuthenticated, setPrevAuthenticated] = useState(authenticated);
+  const [sessionExpired, setSessionExpired] = useState(false);
   const [fieldIssues, setFieldIssues] = useState<Record<string, string>>({});
   const submitting = useRef(false);
   const requestKey = useRef<{ body: string; key: string } | null>(null);
+
+  if (authenticated !== prevAuthenticated) {
+    setPrevAuthenticated(authenticated);
+    if (authenticated) {
+      setSessionExpired(false);
+    }
+  }
 
   if (disclosureMode !== mode) {
     setDisclosureMode(mode);
@@ -147,7 +161,7 @@ export function WorkspaceForm({
 
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (submitting.current || !available) return;
+    if (submitting.current || !available || !authenticated) return;
     const issues = validate();
     setFieldIssues(issues);
     if (Object.keys(issues).length > 0) {
@@ -158,6 +172,7 @@ export function WorkspaceForm({
     submitting.current = true;
     setPending(true);
     setError(null);
+    setSessionExpired(false);
     const serialized = JSON.stringify(body);
     if (requestKey.current?.body !== serialized) {
       requestKey.current = { body: serialized, key: crypto.randomUUID() };
@@ -178,6 +193,11 @@ export function WorkspaceForm({
         search: { mode },
       });
     } catch (cause) {
+      if (cause instanceof ScrapeApiError && cause.code === "UNAUTHENTICATED") {
+        setSessionExpired(true);
+        await onUnauthenticated?.();
+        return;
+      }
       setError(
         cause instanceof ScrapeApiError
           ? cause.message
@@ -188,6 +208,9 @@ export function WorkspaceForm({
       setPending(false);
     }
   }
+
+  const signInSearch = buildSignInSearch(`/scrape?mode=${mode}`);
+  const requiresAuthNotice = !authenticated || sessionExpired;
 
   return (
     <form className="workspace-form" onSubmit={(event) => void submit(event)}>
@@ -216,7 +239,7 @@ export function WorkspaceForm({
           <button
             type="submit"
             className="button-primary url-field__submit"
-            disabled={pending || !available || urlText.trim().length === 0}
+            disabled={pending || !available || !authenticated || urlText.trim().length === 0}
           >
             {pending ? (
               <CircleNotchIcon size={16} weight="bold" aria-hidden="true" className="spin" />
@@ -226,6 +249,23 @@ export function WorkspaceForm({
             <span>{pending ? copy.workspace.form.submitting : copy.workspace.form.submit}</span>
           </button>
         </div>
+        {requiresAuthNotice ? (
+          <div className="workspace-form__auth">
+            <Notice
+              tone={sessionExpired ? "error" : "info"}
+              title={
+                sessionExpired ? copy.auth.notice.expiredTitle : copy.workspace.form.signInRequired
+              }
+            >
+              {sessionExpired ? copy.auth.notice.expiredBody : copy.workspace.form.signInBody}
+            </Notice>
+            <div className="sign-in-notice__actions">
+              <Link to="/sign-in" search={signInSearch} className="button-primary">
+                {copy.workspace.form.signIn}
+              </Link>
+            </div>
+          </div>
+        ) : null}
         {!available ? (
           <Notice title={copy.workspace.form.unavailable}>
             {copy.workspace.form.unavailableHint}

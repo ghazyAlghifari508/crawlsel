@@ -4,6 +4,7 @@ import {
   loadCrawlExportPages,
   loadCrawlPageDetail,
 } from "~/features/scrape/services/crawl/result-client";
+import { ScrapeApiError } from "~/features/scrape/services/http/client";
 import type { ScrapeDetail } from "~/features/scrape/services/read/detail";
 import type { CrawlPageDetail, CrawlPageSummary } from "~/features/scrape/types/crawl";
 import { buildWebsiteBlueprint } from "~/features/scrape/utils/crawl/blueprint";
@@ -89,8 +90,14 @@ export function CrawlResultView({
       anchor.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
       setDownloadNotice({ tone: "info", text: copy.crawlResult.downloadStarted });
-    } catch {
-      setDownloadNotice({ tone: "error", text: copy.crawlResult.downloadFailed });
+    } catch (cause) {
+      setDownloadNotice({
+        tone: "error",
+        text:
+          cause instanceof ScrapeApiError && cause.code === "UNAUTHENTICATED"
+            ? copy.auth.notice.expiredBody
+            : copy.crawlResult.downloadFailed,
+      });
     } finally {
       setDownloading(false);
     }

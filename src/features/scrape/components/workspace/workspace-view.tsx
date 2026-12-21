@@ -13,6 +13,8 @@ export function WorkspaceView({
   groups,
   available,
   maxDesignViews,
+  authenticated = true,
+  onUnauthenticated,
 }: {
   modes: readonly ScrapeModeInfo[];
   mode: ScrapeMode;
@@ -20,6 +22,8 @@ export function WorkspaceView({
   groups: ReadonlyArray<AdvancedParameterGroup>;
   available: boolean;
   maxDesignViews: number;
+  authenticated?: boolean;
+  onUnauthenticated?: () => Promise<void> | void;
 }) {
   return (
     <section className="workspace">
@@ -41,6 +45,8 @@ export function WorkspaceView({
               groups={groups}
               available={available}
               maxDesignViews={maxDesignViews}
+              authenticated={authenticated}
+              onUnauthenticated={onUnauthenticated}
               header={null}
             />
           </div>

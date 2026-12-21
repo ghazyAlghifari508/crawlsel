@@ -14,15 +14,19 @@ export interface UseScrapeStatusOptions {
 
 /**
  * Polls the owner-scoped detail route until the job reaches a terminal status,
- * then stops. A sequence number prevents a slow earlier response from
- * overwriting a newer one, and the timer is cleared on unmount.
+ * fails authorization, or disappears, then stops. A sequence number prevents
+ * a slow earlier response from overwriting a newer one, and the timer is
+ * cleared on unmount.
  */
 export function useScrapeStatus(scrapeId: string, options: UseScrapeStatusOptions = {}) {
   const { initial = null, intervalMs = SCRAPE_POLL_INTERVAL_MS } = options;
   const [snapshot, setSnapshot] = useState<ScrapeStatusSnapshot | null>(initial);
   const [error, setError] = useState<string | null>(null);
+  const [unauthenticated, setUnauthenticated] = useState(false);
+  const [notFound, setNotFound] = useState(false);
   const sequence = useRef(0);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const stopPollingRef = useRef(false);
 
   const refresh = useCallback(async () => {
     const requestId = ++sequence.current;
@@ -34,30 +38,57 @@ export function useScrapeStatus(scrapeId: string, options: UseScrapeStatusOption
         setError("The server returned an unexpected status payload.");
         return null;
       }
+      stopPollingRef.current = false;
+      setUnauthenticated(false);
+      setNotFound(false);
       setSnapshot(parsed);
       setError(null);
       return parsed;
     } catch (cause) {
       if (requestId !== sequence.current) return null;
-      setError(cause instanceof ScrapeApiError ? cause.message : "The network request failed.");
+      if (cause instanceof ScrapeApiError) {
+        if (cause.code === "UNAUTHENTICATED" || cause.status === 401) {
+          stopPollingRef.current = true;
+          setUnauthenticated(true);
+          setError(cause.message);
+          return null;
+        }
+        if (cause.code === "INVALID_REQUEST" || cause.status === 404) {
+          stopPollingRef.current = true;
+          setNotFound(true);
+          setError(cause.message);
+          return null;
+        }
+        setError(cause.message);
+        return null;
+      }
+      setError("The network request failed.");
       return null;
     }
   }, [scrapeId]);
 
   useEffect(() => {
+    stopPollingRef.current = false;
+    setUnauthenticated(false);
+    setNotFound(false);
+    setSnapshot(initial);
+    setError(null);
+  }, [initial]);
+
+  useEffect(() => {
     let active = true;
 
     async function poll() {
-      if (!active) return;
+      if (!active || stopPollingRef.current) return;
       const latest = await refresh();
-      if (!active) return;
+      if (!active || stopPollingRef.current) return;
       const status = latest?.status ?? snapshot?.status;
       if (status && shouldContinuePolling(status)) {
         timer.current = setTimeout(() => void poll(), intervalMs);
       }
     }
 
-    if (!snapshot?.status || shouldContinuePolling(snapshot.status)) {
+    if (!stopPollingRef.current && (!snapshot?.status || shouldContinuePolling(snapshot.status))) {
       void poll();
     }
 
@@ -70,5 +101,5 @@ export function useScrapeStatus(scrapeId: string, options: UseScrapeStatusOption
     };
   }, [refresh, intervalMs, snapshot?.status]);
 
-  return { snapshot, error, refresh };
+  return { snapshot, error, unauthenticated, notFound, refresh };
 }

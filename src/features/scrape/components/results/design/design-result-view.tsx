@@ -1,6 +1,6 @@
 import { useId, useMemo, useRef, useState } from "react";
 import { copy } from "~/config/copy";
-import { retryScrapeEnrichment } from "~/features/scrape/services/http/client";
+import { retryScrapeEnrichment, ScrapeApiError } from "~/features/scrape/services/http/client";
 import type { ScrapeDetail } from "~/features/scrape/services/read/detail";
 import type { DesignTokenModel } from "~/features/scrape/types/design-model";
 import { enrichmentRetryResponseSchema } from "~/features/scrape/types/design-result";
@@ -204,7 +204,11 @@ export function DesignResultView({
       await onRefresh?.();
     } catch (error) {
       setRetryNotice(
-        error instanceof Error && error.message ? error.message : labels.enrichmentRetryFailed,
+        error instanceof ScrapeApiError && error.code === "UNAUTHENTICATED"
+          ? copy.auth.notice.expiredBody
+          : error instanceof Error && error.message
+            ? error.message
+            : labels.enrichmentRetryFailed,
       );
     } finally {
       setRetryingEnrichment(false);

@@ -1,4 +1,4 @@
-import { useNavigate, useRouter } from "@tanstack/react-router";
+import { useNavigate, useRouter, useRouterState } from "@tanstack/react-router";
 import { useState } from "react";
 import { copy } from "~/config/copy";
 import { useHistorySelection } from "~/features/scrape/hooks/use-history-selection";
@@ -15,6 +15,38 @@ import {
 import type { DeleteRequest } from "./delete-dialog";
 import { HistoryList } from "./history-list";
 
+function formatSingleDeleteMessage(deleted: boolean, cleanupPending: number): string {
+  if (!deleted) {
+    return copy.history.deleteOutcomeMissing;
+  }
+  return cleanupPending > 0 ? copy.history.deleteOutcomeOnePending : copy.history.deleteOutcomeOne;
+}
+
+function formatBulkDeleteMessage(
+  deleted: number,
+  requested: number,
+  skipped: number,
+  cleanupPending: number,
+): { text: string; tone: "info" | "error" } {
+  if (deleted === 0) {
+    return {
+      text: copy.history.deleteOutcomeBulkPartial(0, requested, skipped),
+      tone: "error",
+    };
+  }
+  const base =
+    skipped > 0
+      ? copy.history.deleteOutcomeBulkPartial(deleted, requested, skipped)
+      : copy.history.deleteOutcomeBulk(deleted);
+  if (cleanupPending > 0) {
+    return {
+      text: `${base} ${copy.history.deleteOutcomeCleanupPending}`,
+      tone: "info",
+    };
+  }
+  return { text: base, tone: "info" };
+}
+
 export function HistoryView({
   search,
   items,
@@ -26,6 +58,7 @@ export function HistoryView({
 }) {
   const navigate = useNavigate();
   const router = useRouter();
+  const isNavigating = useRouterState({ select: (state) => state.isLoading });
   const selection = useHistorySelection(historyFilterKey(search));
   const [deleteRequest, setDeleteRequest] = useState<DeleteRequest | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -36,10 +69,21 @@ export function HistoryView({
     void navigate({ to: "/scrape/history", search: toScrapeHistorySearchParams(next) });
   }
 
+  async function handleUnauthenticated() {
+    router.clearCache();
+    await router.invalidate();
+  }
+
   async function onSelectFiltered() {
+    if (preparing || deleting) return;
     setPreparing(true);
     try {
-      selection.applyFiltered(await prepareHistorySelection({ data: search }));
+      const loaded = await prepareHistorySelection({ data: search });
+      if (loaded.kind === "unauthenticated") {
+        await handleUnauthenticated();
+        return;
+      }
+      selection.applyFiltered(loaded.selection);
     } catch {
       setMessage({ text: "The selection could not be prepared. Try again.", tone: "error" });
     } finally {
@@ -48,21 +92,38 @@ export function HistoryView({
   }
 
   async function confirmDelete() {
-    if (!deleteRequest) return;
+    if (!deleteRequest || deleting) return;
     setDeleting(true);
     try {
       if (deleteRequest.kind === "single") {
-        await deleteScrapeItem({ data: deleteRequest.id });
-        const nextPage = resolvePageAfterDelete(total, search.page, search.pageSize);
+        const outcome = await deleteScrapeItem({ data: deleteRequest.id });
+        if (outcome.kind === "unauthenticated") {
+          await handleUnauthenticated();
+          return;
+        }
+        if (selection.ids.has(deleteRequest.id)) {
+          selection.replace([...selection.ids].filter((id) => id !== deleteRequest.id));
+        }
+        const nextPage = outcome.deleted
+          ? resolvePageAfterDelete(total, search.page, search.pageSize)
+          : search.page;
         if (nextPage !== search.page) {
           onSearchChange({ ...search, page: nextPage });
         } else {
           await router.invalidate();
         }
-        setMessage({ text: "The extraction was deleted.", tone: "info" });
+        setMessage({
+          text: formatSingleDeleteMessage(outcome.deleted, outcome.cleanupPending),
+          tone: outcome.deleted ? "info" : "error",
+        });
       } else {
         const ids = [...selection.ids];
-        const result = await deleteScrapeItems({ data: { ids } });
+        const outcome = await deleteScrapeItems({ data: { ids } });
+        if (outcome.kind === "unauthenticated") {
+          await handleUnauthenticated();
+          return;
+        }
+        const { result, cleanupPending } = outcome;
         const deletedIds = new Set(result.deletedIds);
         const remaining = ids.filter((id) => !deletedIds.has(id));
         if (remaining.length > 0) selection.replace(remaining);
@@ -75,10 +136,9 @@ export function HistoryView({
         );
         if (nextPage !== search.page) onSearchChange({ ...search, page: nextPage });
         else await router.invalidate();
-        setMessage({
-          text: `${result.deleted} of ${ids.length} extractions deleted. ${result.skipped} were already gone.`,
-          tone: "info",
-        });
+        setMessage(
+          formatBulkDeleteMessage(result.deleted, ids.length, result.skipped, cleanupPending),
+        );
       }
     } catch {
       setMessage({ text: "Deleting failed. Try again.", tone: "error" });
@@ -100,6 +160,7 @@ export function HistoryView({
         items={items}
         total={total}
         selection={selection}
+        loading={isNavigating}
         onSearchChange={onSearchChange}
         onSelectFiltered={() => void onSelectFiltered()}
         onDelete={setDeleteRequest}
@@ -109,7 +170,6 @@ export function HistoryView({
         onConfirmDelete={() => void confirmDelete()}
         message={message}
         preparing={preparing}
-        detailHref={(id) => `/scrape/${encodeURIComponent(id)}`}
       />
     </section>
   );

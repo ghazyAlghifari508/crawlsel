@@ -6,6 +6,7 @@ import {
   historyPageRange,
   historyTotalPages,
   isHistoryFiltered,
+  parseScrapeHistorySearch,
   type ScrapeHistorySearch,
 } from "~/features/scrape/types/history";
 import { DeleteDialog, type DeleteRequest } from "./delete-dialog";
@@ -17,6 +18,7 @@ export interface HistoryListProps {
   items: ScrapeHistoryItem[];
   total: number;
   selection: HistorySelectionController;
+  loading?: boolean;
   onSearchChange: (next: ScrapeHistorySearch) => void;
   onSelectFiltered: () => void;
   onDelete: (request: DeleteRequest) => void;
@@ -26,11 +28,10 @@ export interface HistoryListProps {
   onConfirmDelete: () => void;
   message: { text: string; tone: "info" | "error" } | null;
   preparing: boolean;
-  detailHref: (id: string) => string;
 }
 
 export function HistoryList(props: HistoryListProps) {
-  const { search, items, total, selection } = props;
+  const { search, items, total, selection, loading = false } = props;
   const totalPages = historyTotalPages(total, search.pageSize);
   const range = historyPageRange(search.page, search.pageSize, total);
   const filtered = isHistoryFiltered(search);
@@ -50,7 +51,7 @@ export function HistoryList(props: HistoryListProps) {
   }
 
   return (
-    <div className="history">
+    <div className="history" aria-busy={loading}>
       <HistoryFilters search={search} onChange={props.onSearchChange} />
       {props.message ? (
         <p
@@ -64,6 +65,19 @@ export function HistoryList(props: HistoryListProps) {
         <div className="history-empty">
           <h2 className="history-empty__title">{copy.history.filteredEmpty}</h2>
           <p className="type-body">{copy.history.filteredEmptyBody}</p>
+          {filtered ? (
+            <button
+              type="button"
+              className="button-secondary"
+              onClick={() =>
+                props.onSearchChange(
+                  parseScrapeHistorySearch({ sort: search.sort, pageSize: search.pageSize }),
+                )
+              }
+            >
+              {copy.history.clearFilters}
+            </button>
+          ) : null}
         </div>
       ) : (
         <>
@@ -87,7 +101,7 @@ export function HistoryList(props: HistoryListProps) {
               </button>
             ) : null}
             <p className="history-toolbar__count">
-              {range.start}–{range.end} of {total}
+              {loading ? copy.history.loading : `${range.start}–${range.end} of ${total}`}
             </p>
           </div>
           <ul className="history-list">
@@ -97,8 +111,13 @@ export function HistoryList(props: HistoryListProps) {
                 item={item}
                 checked={selection.ids.has(item.id)}
                 onToggle={() => selection.toggle(item.id)}
-                onDelete={() => props.onDelete({ kind: "single", id: item.id })}
-                detailHref={props.detailHref(item.id)}
+                onDelete={() =>
+                  props.onDelete({
+                    kind: "single",
+                    id: item.id,
+                    label: item.title ?? item.domain,
+                  })
+                }
               />
             ))}
           </ul>

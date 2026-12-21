@@ -1,28 +1,68 @@
 import { ArrowLeftIcon } from "@phosphor-icons/react";
 import { Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { copy } from "~/config/copy";
 import { useNow } from "~/features/scrape/hooks/use-now";
 import { useScrapeStatus } from "~/features/scrape/hooks/use-scrape-status";
-import { retryScrape } from "~/features/scrape/services/http/client";
+import { retryScrape, ScrapeApiError } from "~/features/scrape/services/http/client";
 import type { ScrapeDetail } from "~/features/scrape/services/read/detail";
 import { isTerminalScrapeStatus } from "~/features/scrape/types/status";
 import { ErrorCard } from "../progress/error-card";
 import { ProgressView } from "../progress/progress-view";
+import { SignInNotice } from "../shared/sign-in-notice";
 import { ResultBoundary } from "./result-boundary";
 
 /**
  * Shared orchestration for one extraction: metadata, real progress while
  * active, typed error with retry when failed, and the result boundary when
- * completed. Polling stops as soon as the status is terminal.
+ * completed. Polling stops as soon as the status is terminal or auth expires.
  */
-export function DetailView({ initial }: { initial: ScrapeDetail }) {
-  const { snapshot, refresh } = useScrapeStatus(initial.id, { initial });
+export function DetailView({
+  initial,
+  onUnauthenticated,
+}: {
+  initial: ScrapeDetail;
+  onUnauthenticated?: () => Promise<void> | void;
+}) {
+  const { snapshot, unauthenticated, notFound, refresh } = useScrapeStatus(initial.id, { initial });
   const [retrying, setRetrying] = useState(false);
   const [retryError, setRetryError] = useState<string | null>(null);
+  const [retryUnauthenticated, setRetryUnauthenticated] = useState(false);
   const current = snapshot ?? initial;
   const terminal = isTerminalScrapeStatus(current.status);
-  const now = useNow(!terminal);
+  const now = useNow(!terminal && !unauthenticated && !retryUnauthenticated && !notFound);
+
+  useEffect(() => {
+    if (unauthenticated || retryUnauthenticated) {
+      void onUnauthenticated?.();
+    }
+  }, [onUnauthenticated, retryUnauthenticated, unauthenticated]);
+
+  if (unauthenticated || retryUnauthenticated) {
+    return (
+      <section className="detail">
+        <SignInNotice nextPath={`/scrape/${encodeURIComponent(initial.id)}`} reason="expired" />
+      </section>
+    );
+  }
+
+  if (notFound) {
+    return (
+      <section className="not-found">
+        <p className="eyebrow">404</p>
+        <h1 className="type-heading-lg">{copy.detail.notFoundTitle}</h1>
+        <p className="type-body">{copy.detail.notFoundBody}</p>
+        <div className="route-state__actions">
+          <Link to="/scrape/history" className="button-secondary">
+            {copy.detail.backToHistory}
+          </Link>
+          <Link to="/scrape" className="button-primary">
+            {copy.detail.backToWorkspace}
+          </Link>
+        </div>
+      </section>
+    );
+  }
 
   async function retry() {
     setRetrying(true);
@@ -31,6 +71,10 @@ export function DetailView({ initial }: { initial: ScrapeDetail }) {
       await retryScrape(initial.id);
       await refresh();
     } catch (cause) {
+      if (cause instanceof ScrapeApiError && cause.code === "UNAUTHENTICATED") {
+        setRetryUnauthenticated(true);
+        return;
+      }
       setRetryError(cause instanceof Error ? cause.message : "The retry was not accepted.");
     } finally {
       setRetrying(false);
@@ -53,7 +97,7 @@ export function DetailView({ initial }: { initial: ScrapeDetail }) {
         <h1 className="detail__title">{initial.title ?? initial.domain}</h1>
         <p className="detail__url">{initial.sourceUrl}</p>
         <p className="detail__meta">
-          {initial.status} · started {new Date(initial.createdAt).toLocaleString()}
+          {current.status} · started {new Date(initial.createdAt).toLocaleString()}
         </p>
       </header>
       {terminal ? null : <ProgressView current={current} now={now} />}
