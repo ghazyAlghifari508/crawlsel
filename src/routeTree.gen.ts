@@ -11,12 +11,18 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AccountRouteImport } from './routes/account'
+import { Route as AdminRouteImport } from './routes/admin'
 import { Route as PricingRouteImport } from './routes/pricing'
 import { Route as SignInRouteImport } from './routes/sign-in'
+import { Route as AdminIndexRouteImport } from './routes/admin/index'
+import { Route as AdminJobsRouteImport } from './routes/admin/jobs'
+import { Route as AdminPaymentsRouteImport } from './routes/admin/payments'
+import { Route as AdminUsersRouteImport } from './routes/admin/users'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
 import { Route as ScrapeIndexRouteImport } from './routes/scrape/index'
 import { Route as ScrapeIdRouteImport } from './routes/scrape/$id'
 import { Route as ScrapeHistoryRouteImport } from './routes/scrape/history'
+import { Route as AdminUsersUserIdRouteImport } from './routes/admin/users.$userId'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiPaymentsCheckoutRouteImport } from './routes/api/payments/checkout'
 import { Route as ApiScrapeIndexRouteImport } from './routes/api/scrape/index'
@@ -26,6 +32,8 @@ import { Route as ApiScrapeIdEnrichRouteImport } from './routes/api/scrape/$id.e
 import { Route as ApiScrapeIdPagesRouteImport } from './routes/api/scrape/$id.pages'
 import { Route as ApiScrapeIdPreviewRouteImport } from './routes/api/scrape/$id.preview'
 import { Route as ApiScrapeIdRetryRouteImport } from './routes/api/scrape/$id.retry'
+import { Route as ApiAdminPaymentsOrderIdReconcileRouteImport } from './routes/api/admin/payments/$orderId.reconcile'
+import { Route as ApiAdminUsersUserIdCreditsRouteImport } from './routes/api/admin/users/$userId.credits'
 import { Route as ApiPaymentsOrdersOrderIdSyncRouteImport } from './routes/api/payments/orders/$orderId.sync'
 import { Route as ApiScrapeIdArtifactArtifactIdRouteImport } from './routes/api/scrape/$id.artifact.$artifactId'
 import { Route as ApiScrapeIdPagePageIdRouteImport } from './routes/api/scrape/$id.page.$pageId'
@@ -40,6 +48,11 @@ const AccountRoute = AccountRouteImport.update({
   path: '/account',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminRoute = AdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PricingRoute = PricingRouteImport.update({
   id: '/pricing',
   path: '/pricing',
@@ -49,6 +62,26 @@ const SignInRoute = SignInRouteImport.update({
   id: '/sign-in',
   path: '/sign-in',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AdminIndexRoute = AdminIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminJobsRoute = AdminJobsRouteImport.update({
+  id: '/jobs',
+  path: '/jobs',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminPaymentsRoute = AdminPaymentsRouteImport.update({
+  id: '/payments',
+  path: '/payments',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminUsersRoute = AdminUsersRouteImport.update({
+  id: '/users',
+  path: '/users',
+  getParentRoute: () => AdminRoute,
 } as any)
 const ApiHealthRoute = ApiHealthRouteImport.update({
   id: '/api/health',
@@ -69,6 +102,11 @@ const ScrapeHistoryRoute = ScrapeHistoryRouteImport.update({
   id: '/scrape/history',
   path: '/scrape/history',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AdminUsersUserIdRoute = AdminUsersUserIdRouteImport.update({
+  id: '/$userId',
+  path: '/$userId',
+  getParentRoute: () => AdminUsersRoute,
 } as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/api/auth/$',
@@ -116,6 +154,18 @@ const ApiScrapeIdRetryRoute = ApiScrapeIdRetryRouteImport.update({
   path: '/retry',
   getParentRoute: () => ApiScrapeIdRoute,
 } as any)
+const ApiAdminPaymentsOrderIdReconcileRoute =
+  ApiAdminPaymentsOrderIdReconcileRouteImport.update({
+    id: '/api/admin/payments/$orderId/reconcile',
+    path: '/api/admin/payments/$orderId/reconcile',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiAdminUsersUserIdCreditsRoute =
+  ApiAdminUsersUserIdCreditsRouteImport.update({
+    id: '/api/admin/users/$userId/credits',
+    path: '/api/admin/users/$userId/credits',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPaymentsOrdersOrderIdSyncRoute =
   ApiPaymentsOrdersOrderIdSyncRouteImport.update({
     id: '/api/payments/orders/$orderId/sync',
@@ -137,12 +187,18 @@ const ApiScrapeIdPagePageIdRoute = ApiScrapeIdPagePageIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/account': typeof AccountRoute
+  '/admin': typeof AdminRouteWithChildren
   '/pricing': typeof PricingRoute
   '/sign-in': typeof SignInRoute
+  '/admin/jobs': typeof AdminJobsRoute
+  '/admin/payments': typeof AdminPaymentsRoute
+  '/admin/users': typeof AdminUsersRouteWithChildren
   '/api/health': typeof ApiHealthRoute
   '/scrape/$id': typeof ScrapeIdRoute
   '/scrape/history': typeof ScrapeHistoryRoute
+  '/admin/': typeof AdminIndexRoute
   '/scrape/': typeof ScrapeIndexRoute
+  '/admin/users/$userId': typeof AdminUsersUserIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/payments/checkout': typeof ApiPaymentsCheckoutRoute
   '/api/scrape/$id': typeof ApiScrapeIdRouteWithChildren
@@ -152,6 +208,8 @@ export interface FileRoutesByFullPath {
   '/api/scrape/$id/pages': typeof ApiScrapeIdPagesRoute
   '/api/scrape/$id/preview': typeof ApiScrapeIdPreviewRoute
   '/api/scrape/$id/retry': typeof ApiScrapeIdRetryRoute
+  '/api/admin/payments/$orderId/reconcile': typeof ApiAdminPaymentsOrderIdReconcileRoute
+  '/api/admin/users/$userId/credits': typeof ApiAdminUsersUserIdCreditsRoute
   '/api/payments/orders/$orderId/sync': typeof ApiPaymentsOrdersOrderIdSyncRoute
   '/api/scrape/$id/artifact/$artifactId': typeof ApiScrapeIdArtifactArtifactIdRoute
   '/api/scrape/$id/page/$pageId': typeof ApiScrapeIdPagePageIdRoute
@@ -161,10 +219,15 @@ export interface FileRoutesByTo {
   '/account': typeof AccountRoute
   '/pricing': typeof PricingRoute
   '/sign-in': typeof SignInRoute
+  '/admin/jobs': typeof AdminJobsRoute
+  '/admin/payments': typeof AdminPaymentsRoute
+  '/admin/users': typeof AdminUsersRouteWithChildren
   '/api/health': typeof ApiHealthRoute
   '/scrape/$id': typeof ScrapeIdRoute
   '/scrape/history': typeof ScrapeHistoryRoute
+  '/admin': typeof AdminIndexRoute
   '/scrape': typeof ScrapeIndexRoute
+  '/admin/users/$userId': typeof AdminUsersUserIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/payments/checkout': typeof ApiPaymentsCheckoutRoute
   '/api/scrape/$id': typeof ApiScrapeIdRouteWithChildren
@@ -174,6 +237,8 @@ export interface FileRoutesByTo {
   '/api/scrape/$id/pages': typeof ApiScrapeIdPagesRoute
   '/api/scrape/$id/preview': typeof ApiScrapeIdPreviewRoute
   '/api/scrape/$id/retry': typeof ApiScrapeIdRetryRoute
+  '/api/admin/payments/$orderId/reconcile': typeof ApiAdminPaymentsOrderIdReconcileRoute
+  '/api/admin/users/$userId/credits': typeof ApiAdminUsersUserIdCreditsRoute
   '/api/payments/orders/$orderId/sync': typeof ApiPaymentsOrdersOrderIdSyncRoute
   '/api/scrape/$id/artifact/$artifactId': typeof ApiScrapeIdArtifactArtifactIdRoute
   '/api/scrape/$id/page/$pageId': typeof ApiScrapeIdPagePageIdRoute
@@ -182,12 +247,18 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/account': typeof AccountRoute
+  '/admin': typeof AdminRouteWithChildren
   '/pricing': typeof PricingRoute
   '/sign-in': typeof SignInRoute
+  '/admin/jobs': typeof AdminJobsRoute
+  '/admin/payments': typeof AdminPaymentsRoute
+  '/admin/users': typeof AdminUsersRouteWithChildren
   '/api/health': typeof ApiHealthRoute
   '/scrape/$id': typeof ScrapeIdRoute
   '/scrape/history': typeof ScrapeHistoryRoute
+  '/admin/': typeof AdminIndexRoute
   '/scrape/': typeof ScrapeIndexRoute
+  '/admin/users/$userId': typeof AdminUsersUserIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/payments/checkout': typeof ApiPaymentsCheckoutRoute
   '/api/scrape/$id': typeof ApiScrapeIdRouteWithChildren
@@ -197,6 +268,8 @@ export interface FileRoutesById {
   '/api/scrape/$id/pages': typeof ApiScrapeIdPagesRoute
   '/api/scrape/$id/preview': typeof ApiScrapeIdPreviewRoute
   '/api/scrape/$id/retry': typeof ApiScrapeIdRetryRoute
+  '/api/admin/payments/$orderId/reconcile': typeof ApiAdminPaymentsOrderIdReconcileRoute
+  '/api/admin/users/$userId/credits': typeof ApiAdminUsersUserIdCreditsRoute
   '/api/payments/orders/$orderId/sync': typeof ApiPaymentsOrdersOrderIdSyncRoute
   '/api/scrape/$id/artifact/$artifactId': typeof ApiScrapeIdArtifactArtifactIdRoute
   '/api/scrape/$id/page/$pageId': typeof ApiScrapeIdPagePageIdRoute
@@ -206,12 +279,18 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/account'
+    | '/admin'
     | '/pricing'
     | '/sign-in'
+    | '/admin/jobs'
+    | '/admin/payments'
+    | '/admin/users'
     | '/api/health'
     | '/scrape/$id'
     | '/scrape/history'
+    | '/admin/'
     | '/scrape/'
+    | '/admin/users/$userId'
     | '/api/auth/$'
     | '/api/payments/checkout'
     | '/api/scrape/$id'
@@ -221,6 +300,8 @@ export interface FileRouteTypes {
     | '/api/scrape/$id/pages'
     | '/api/scrape/$id/preview'
     | '/api/scrape/$id/retry'
+    | '/api/admin/payments/$orderId/reconcile'
+    | '/api/admin/users/$userId/credits'
     | '/api/payments/orders/$orderId/sync'
     | '/api/scrape/$id/artifact/$artifactId'
     | '/api/scrape/$id/page/$pageId'
@@ -230,10 +311,15 @@ export interface FileRouteTypes {
     | '/account'
     | '/pricing'
     | '/sign-in'
+    | '/admin/jobs'
+    | '/admin/payments'
+    | '/admin/users'
     | '/api/health'
     | '/scrape/$id'
     | '/scrape/history'
+    | '/admin'
     | '/scrape'
+    | '/admin/users/$userId'
     | '/api/auth/$'
     | '/api/payments/checkout'
     | '/api/scrape/$id'
@@ -243,6 +329,8 @@ export interface FileRouteTypes {
     | '/api/scrape/$id/pages'
     | '/api/scrape/$id/preview'
     | '/api/scrape/$id/retry'
+    | '/api/admin/payments/$orderId/reconcile'
+    | '/api/admin/users/$userId/credits'
     | '/api/payments/orders/$orderId/sync'
     | '/api/scrape/$id/artifact/$artifactId'
     | '/api/scrape/$id/page/$pageId'
@@ -250,12 +338,18 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/account'
+    | '/admin'
     | '/pricing'
     | '/sign-in'
+    | '/admin/jobs'
+    | '/admin/payments'
+    | '/admin/users'
     | '/api/health'
     | '/scrape/$id'
     | '/scrape/history'
+    | '/admin/'
     | '/scrape/'
+    | '/admin/users/$userId'
     | '/api/auth/$'
     | '/api/payments/checkout'
     | '/api/scrape/$id'
@@ -265,6 +359,8 @@ export interface FileRouteTypes {
     | '/api/scrape/$id/pages'
     | '/api/scrape/$id/preview'
     | '/api/scrape/$id/retry'
+    | '/api/admin/payments/$orderId/reconcile'
+    | '/api/admin/users/$userId/credits'
     | '/api/payments/orders/$orderId/sync'
     | '/api/scrape/$id/artifact/$artifactId'
     | '/api/scrape/$id/page/$pageId'
@@ -273,6 +369,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AccountRoute: typeof AccountRoute
+  AdminRoute: typeof AdminRouteWithChildren
   PricingRoute: typeof PricingRoute
   SignInRoute: typeof SignInRoute
   ApiHealthRoute: typeof ApiHealthRoute
@@ -284,6 +381,8 @@ export interface RootRouteChildren {
   ApiScrapeIdRoute: typeof ApiScrapeIdRouteWithChildren
   ApiScrapeIndexRoute: typeof ApiScrapeIndexRoute
   ApiPaymentsMidtransWebhookRoute: typeof ApiPaymentsMidtransWebhookRoute
+  ApiAdminPaymentsOrderIdReconcileRoute: typeof ApiAdminPaymentsOrderIdReconcileRoute
+  ApiAdminUsersUserIdCreditsRoute: typeof ApiAdminUsersUserIdCreditsRoute
   ApiPaymentsOrdersOrderIdSyncRoute: typeof ApiPaymentsOrdersOrderIdSyncRoute
 }
 
@@ -303,6 +402,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AccountRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin': {
+      id: '/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AdminRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/pricing': {
       id: '/pricing'
       path: '/pricing'
@@ -316,6 +422,34 @@ declare module '@tanstack/react-router' {
       fullPath: '/sign-in'
       preLoaderRoute: typeof SignInRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/admin/': {
+      id: '/admin/'
+      path: '/'
+      fullPath: '/admin/'
+      preLoaderRoute: typeof AdminIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/jobs': {
+      id: '/admin/jobs'
+      path: '/jobs'
+      fullPath: '/admin/jobs'
+      preLoaderRoute: typeof AdminJobsRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/payments': {
+      id: '/admin/payments'
+      path: '/payments'
+      fullPath: '/admin/payments'
+      preLoaderRoute: typeof AdminPaymentsRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/users': {
+      id: '/admin/users'
+      path: '/users'
+      fullPath: '/admin/users'
+      preLoaderRoute: typeof AdminUsersRouteImport
+      parentRoute: typeof AdminRoute
     }
     '/api/health': {
       id: '/api/health'
@@ -344,6 +478,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/scrape/history'
       preLoaderRoute: typeof ScrapeHistoryRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/admin/users/$userId': {
+      id: '/admin/users/$userId'
+      path: '/$userId'
+      fullPath: '/admin/users/$userId'
+      preLoaderRoute: typeof AdminUsersUserIdRouteImport
+      parentRoute: typeof AdminUsersRoute
     }
     '/api/auth/$': {
       id: '/api/auth/$'
@@ -408,6 +549,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiScrapeIdRetryRouteImport
       parentRoute: typeof ApiScrapeIdRoute
     }
+    '/api/admin/payments/$orderId/reconcile': {
+      id: '/api/admin/payments/$orderId/reconcile'
+      path: '/api/admin/payments/$orderId/reconcile'
+      fullPath: '/api/admin/payments/$orderId/reconcile'
+      preLoaderRoute: typeof ApiAdminPaymentsOrderIdReconcileRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/admin/users/$userId/credits': {
+      id: '/api/admin/users/$userId/credits'
+      path: '/api/admin/users/$userId/credits'
+      fullPath: '/api/admin/users/$userId/credits'
+      preLoaderRoute: typeof ApiAdminUsersUserIdCreditsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/payments/orders/$orderId/sync': {
       id: '/api/payments/orders/$orderId/sync'
       path: '/api/payments/orders/$orderId/sync'
@@ -431,6 +586,34 @@ declare module '@tanstack/react-router' {
     }
   }
 }
+
+interface AdminUsersRouteChildren {
+  AdminUsersUserIdRoute: typeof AdminUsersUserIdRoute
+}
+
+const AdminUsersRouteChildren: AdminUsersRouteChildren = {
+  AdminUsersUserIdRoute: AdminUsersUserIdRoute,
+}
+
+const AdminUsersRouteWithChildren = AdminUsersRoute._addFileChildren(
+  AdminUsersRouteChildren,
+)
+
+interface AdminRouteChildren {
+  AdminJobsRoute: typeof AdminJobsRoute
+  AdminPaymentsRoute: typeof AdminPaymentsRoute
+  AdminUsersRoute: typeof AdminUsersRouteWithChildren
+  AdminIndexRoute: typeof AdminIndexRoute
+}
+
+const AdminRouteChildren: AdminRouteChildren = {
+  AdminJobsRoute: AdminJobsRoute,
+  AdminPaymentsRoute: AdminPaymentsRoute,
+  AdminUsersRoute: AdminUsersRouteWithChildren,
+  AdminIndexRoute: AdminIndexRoute,
+}
+
+const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
 
 interface ApiScrapeIdRouteChildren {
   ApiScrapeIdEnrichRoute: typeof ApiScrapeIdEnrichRoute
@@ -457,6 +640,7 @@ const ApiScrapeIdRouteWithChildren = ApiScrapeIdRoute._addFileChildren(
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AccountRoute: AccountRoute,
+  AdminRoute: AdminRouteWithChildren,
   PricingRoute: PricingRoute,
   SignInRoute: SignInRoute,
   ApiHealthRoute: ApiHealthRoute,
@@ -468,6 +652,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiScrapeIdRoute: ApiScrapeIdRouteWithChildren,
   ApiScrapeIndexRoute: ApiScrapeIndexRoute,
   ApiPaymentsMidtransWebhookRoute: ApiPaymentsMidtransWebhookRoute,
+  ApiAdminPaymentsOrderIdReconcileRoute: ApiAdminPaymentsOrderIdReconcileRoute,
+  ApiAdminUsersUserIdCreditsRoute: ApiAdminUsersUserIdCreditsRoute,
   ApiPaymentsOrdersOrderIdSyncRoute: ApiPaymentsOrdersOrderIdSyncRoute,
 }
 export const routeTree = rootRouteImport

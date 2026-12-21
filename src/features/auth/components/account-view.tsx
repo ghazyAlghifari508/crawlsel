@@ -122,6 +122,11 @@ export function AccountView({
                 <span>{copy.auth.account.workspaceLink}</span>
                 <ArrowRightIcon size={16} weight="bold" aria-hidden="true" />
               </Link>
+              {billingData?.isAdmin ? (
+                <Link to="/admin" className="button-ghost">
+                  Admin console
+                </Link>
+              ) : null}
             </div>
           </section>
 

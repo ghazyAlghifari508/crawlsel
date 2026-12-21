@@ -165,17 +165,18 @@ describe("Account billing and usage history", () => {
     createdAt: "2026-01-01T00:00:00.000Z",
   };
 
-  it("displays billing breakdown, scheduled renewal, and ledger history without fake actions", async () => {
+  it("displays billing breakdown, scheduled renewal, ledger history, and hides Admin console for non-admins", async () => {
     renderAccountRouter(<AccountView account={account} billingData={makeBillingData()} />);
 
     expect(await screen.findByText(/970 available/i)).toBeDefined();
     expect(screen.getByText(/Scheduled next period: Pro/i)).toBeDefined();
     expect(screen.getByText(/Pro monthly credit allocation/i)).toBeDefined();
+    expect(screen.queryByRole("link", { name: "Admin console" })).toBeNull();
     expect(screen.queryByText(/Cancel auto-renew/i)).toBeNull();
   });
 
-  it("supports status verification on pending orders cleanly", async () => {
-    const data = makeBillingData();
+  it("exposes Admin console only when isAdmin is true and supports status verification on pending orders", async () => {
+    const data = makeBillingData({ isAdmin: true });
     const originalFetch = globalThis.fetch;
     globalThis.fetch = vi.fn(async () =>
       Response.json({
@@ -187,7 +188,10 @@ describe("Account billing and usage history", () => {
     try {
       renderAccountRouter(<AccountView account={account} billingData={data} />);
 
-      const checkBtn = await screen.findByRole("button", { name: "Check status" });
+      const adminLink = await screen.findByRole("link", { name: "Admin console" });
+      expect(adminLink.getAttribute("href")).toBe("/admin");
+
+      const checkBtn = screen.getByRole("button", { name: "Check status" });
       fireEvent.click(checkBtn);
       expect(
         await screen.findByText(/Order CSL-PENDING-1 verified: status is paid/i),

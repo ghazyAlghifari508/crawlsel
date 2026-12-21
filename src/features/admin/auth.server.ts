@@ -1,9 +1,11 @@
+import { getRequestHeaders } from "@tanstack/react-start/server";
 import { eq } from "drizzle-orm";
-import type { ServerEnv } from "~/config/env.server";
-import type { Database } from "~/db/index.server";
+import { getServerEnv, type ServerEnv } from "~/config/env.server";
+import { type Database, getDb } from "~/db/index.server";
 import { users } from "~/db/schema";
+import { getSession } from "~/features/auth/session.server";
 import type { SessionIdentity } from "~/features/auth/types";
-import { ForbiddenError } from "~/lib/errors";
+import { AuthenticationError, ForbiddenError } from "~/lib/errors";
 
 export function parseAdminEmails(raw: string): Set<string> {
   return new Set(
@@ -53,4 +55,12 @@ export async function requireAdminUser(
     throw new ForbiddenError("Administrator access is required for this area.");
   }
   return session;
+}
+
+export async function requireRequestAdmin(): Promise<SessionIdentity> {
+  const session = await getSession(getRequestHeaders());
+  if (!session) {
+    throw new AuthenticationError();
+  }
+  return requireAdminUser(getDb(), session, getServerEnv());
 }
