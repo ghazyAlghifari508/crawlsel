@@ -102,6 +102,46 @@ describe("Cloudflare Browser Run provider (CDP adapter with doubles)", () => {
     });
   });
 
+  it("sends the API token as an Authorization header on the CDP handshake", async () => {
+    let handshakeHeaders: Record<string, string> | undefined;
+    const provider = new CloudflareBrowserProvider({
+      accountId: "acct",
+      apiToken: "secret-token",
+      fetchImpl: async (_input, init) =>
+        init?.method === "DELETE"
+          ? new Response(null, { status: 204 })
+          : jsonResponse({
+              sessionId: "handshake-1",
+              webSocketDebuggerUrl: "wss://browser-run.example/cdp/handshake-1",
+            }),
+      connect: async (_endpoint, options) => {
+        handshakeHeaders = options.headers;
+        return { close: async () => undefined } as unknown as Browser;
+      },
+    });
+    const lease = await provider.acquire();
+    expect(handshakeHeaders).toEqual({ Authorization: "Bearer secret-token" });
+    await lease.release();
+  });
+
+  it("accepts the live flat session payload shape", async () => {
+    const provider = new CloudflareBrowserProvider({
+      accountId: "acct",
+      apiToken: "tok",
+      fetchImpl: async (_input, init) =>
+        init?.method === "DELETE"
+          ? new Response(null, { status: 204 })
+          : jsonResponse({
+              sessionId: "flat-session-1",
+              webSocketDebuggerUrl: "wss://browser-run.example/cdp/flat-session-1",
+            }),
+      connect: async () => ({ close: async () => undefined }) as unknown as Browser,
+    });
+    const lease = await provider.acquire();
+    expect(lease.provider).toBe("cloudflare");
+    await lease.release();
+  });
+
   it("classifies 429 as BROWSER_CAPACITY with Retry-After and never falls back", async () => {
     const provider = new CloudflareBrowserProvider({
       accountId: "acct",

@@ -4,7 +4,10 @@ import type { BrowserLease, BrowserProvider } from "./provider";
 
 const CLOUDFLARE_API = "https://api.cloudflare.com/client/v4";
 
-export type CdpConnector = (endpoint: string) => Promise<Browser>;
+export type CdpConnector = (
+  endpoint: string,
+  options: { headers: Record<string, string> },
+) => Promise<Browser>;
 
 export interface CloudflareBrowserProviderOptions {
   accountId: string;
@@ -25,6 +28,9 @@ interface CloudflareSession {
 
 interface CloudflareSessionResponse {
   success?: boolean;
+  /** Live devtools endpoint returns a flat payload. */
+  sessionId?: unknown;
+  webSocketDebuggerUrl?: unknown;
   result?: { sessionId?: unknown; webSocketDebuggerUrl?: unknown };
   errors?: Array<{ message?: unknown }>;
 }
@@ -57,7 +63,10 @@ export class CloudflareBrowserProvider implements BrowserProvider {
     this.keepAliveMs = Math.min(options.keepAliveMs ?? 60_000, 20 * 60_000);
     this.connectTimeoutMs = options.connectTimeoutMs ?? 30_000;
     this.fetchImpl = options.fetchImpl ?? fetch;
-    this.connect = options.connect ?? ((endpoint: string) => chromium.connectOverCDP(endpoint));
+    this.connect =
+      options.connect ??
+      ((endpoint, connectOptions) =>
+        chromium.connectOverCDP(endpoint, { headers: connectOptions.headers }));
   }
 
   private async request(path: string, method: "POST" | "DELETE"): Promise<Response> {
@@ -117,8 +126,9 @@ export class CloudflareBrowserProvider implements BrowserProvider {
         { cause: error },
       );
     }
-    const sessionId = readString(payload.result?.sessionId);
-    const webSocketDebuggerUrl = readString(payload.result?.webSocketDebuggerUrl);
+    const sessionId = readString(payload.result?.sessionId) ?? readString(payload.sessionId);
+    const webSocketDebuggerUrl =
+      readString(payload.result?.webSocketDebuggerUrl) ?? readString(payload.webSocketDebuggerUrl);
     if (payload.success === false || !sessionId || !webSocketDebuggerUrl) {
       throw new ExtractionError(
         "CAPTURE_FAILED",
@@ -145,7 +155,9 @@ export class CloudflareBrowserProvider implements BrowserProvider {
     const session = await this.acquireSession();
     let browser: Browser;
     try {
-      browser = await this.connect(session.webSocketDebuggerUrl);
+      browser = await this.connect(session.webSocketDebuggerUrl, {
+        headers: { Authorization: `Bearer ${this.apiToken}` },
+      });
     } catch (error) {
       await this.releaseSession(session.sessionId);
       throw new ExtractionError(
