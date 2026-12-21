@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   buildSecurityHeaders,
+  resolveDefaultCacheControl,
   resolveSecurityPolicy,
   scrapeRouteSecurityPolicies,
 } from "~/lib/security-headers";
@@ -105,5 +106,8 @@ describe("security headers", () => {
     });
     expect(normalHeaders.get("Content-Security-Policy")).toContain("default-src 'self'");
     expect(normalHeaders.get("X-Frame-Options")).toBe("DENY");
+    expect(resolveDefaultCacheControl("/api/auth/get-session")).toBe("private, no-store");
+    expect(resolveDefaultCacheControl("/scrape/history")).toBe("private, no-store");
+    expect(resolveDefaultCacheControl("/assets/main.js")).toBeNull();
   });
 });

@@ -1,0 +1,187 @@
+// @vitest-environment jsdom
+import {
+  createMemoryHistory,
+  createRootRoute,
+  createRoute,
+  createRouter,
+  Outlet,
+  RouterProvider,
+} from "@tanstack/react-router";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import type { ReactNode } from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { SiteHeader } from "~/components/shell/site-header";
+import { copy } from "~/config/copy";
+import { AccountView } from "~/features/auth/components/account-view";
+import { SignInView } from "~/features/auth/components/sign-in-view";
+
+afterEach(cleanup);
+
+function renderWithRouter(ui: ReactNode, initialEntry = "/scrape?mode=html") {
+  const rootRoute = createRootRoute({
+    component: () => <Outlet />,
+  });
+  const homeRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/",
+    component: () => <>{ui}</>,
+  });
+  const scrapeRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/scrape",
+    component: () => <>{ui}</>,
+  });
+  const historyRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/scrape/history",
+    component: () => <>{ui}</>,
+  });
+  const accountRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/account",
+    component: () => <>{ui}</>,
+  });
+  const signInRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/sign-in",
+    component: () => <>{ui}</>,
+  });
+  const router = createRouter({
+    routeTree: rootRoute.addChildren([
+      homeRoute,
+      scrapeRoute,
+      historyRoute,
+      accountRoute,
+      signInRoute,
+    ]),
+    history: createMemoryHistory({ initialEntries: [initialEntry] }),
+  });
+  return render(<RouterProvider router={router} />);
+}
+
+describe("Authentication UI components", () => {
+  it("renders unavailable state honestly when Google OAuth is disabled", async () => {
+    renderWithRouter(
+      <SignInView googleEnabled={false} destination="/scrape" errorCallbackURL="/sign-in" />,
+      "/sign-in",
+    );
+
+    expect(await screen.findByText(copy.auth.signIn.providerUnavailableTitle)).toBeDefined();
+    expect(screen.queryByRole("button", { name: copy.auth.signIn.continueWithGoogle })).toBeNull();
+    expect(
+      screen.getByRole("link", { name: copy.auth.signIn.backToWorkspace }).getAttribute("href"),
+    ).toBe("/scrape");
+  });
+
+  it("prevents duplicate Google sign-in submissions and displays sanitized errors", async () => {
+    let resolveAuth: ((value: { ok: boolean; error?: string }) => void) | undefined;
+    const onSignIn = vi.fn(
+      () =>
+        new Promise<{ ok: boolean; error?: string }>((resolve) => {
+          resolveAuth = resolve;
+        }),
+    );
+
+    renderWithRouter(
+      <SignInView
+        googleEnabled={true}
+        destination="/scrape?mode=html"
+        errorCallbackURL="/sign-in?next=%2Fscrape%3Fmode%3Dhtml"
+        initialError={copy.auth.errors.accessDenied}
+        onSignIn={onSignIn}
+      />,
+      "/sign-in",
+    );
+
+    expect(await screen.findByText(copy.auth.errors.accessDenied)).toBeDefined();
+    const button = screen.getByRole("button", { name: copy.auth.signIn.continueWithGoogle });
+    fireEvent.click(button);
+    fireEvent.click(button);
+    expect(onSignIn).toHaveBeenCalledTimes(1);
+    expect(button.hasAttribute("disabled")).toBe(true);
+
+    resolveAuth?.({ ok: false, error: copy.auth.errors.genericSignIn });
+    await waitFor(() => {
+      expect(screen.getByText(copy.auth.errors.genericSignIn)).toBeDefined();
+    });
+    expect(button.hasAttribute("disabled")).toBe(false);
+  });
+
+  it("renders signed-out navigation with a next-preserving sign-in link and signed-in accessible account menu", async () => {
+    const onSignOut = vi.fn(async () => ({ ok: false, error: copy.auth.errors.signOutFailed }));
+    const signedOut = renderWithRouter(<SiteHeader session={null} />, "/scrape?mode=html");
+    const signInLink = await screen.findByRole("link", { name: copy.navigation.signIn });
+    expect(signInLink.getAttribute("href")).toContain("/sign-in");
+    expect(signInLink.getAttribute("href")).toContain(encodeURIComponent("/scrape?mode=html"));
+    expect(screen.queryByRole("link", { name: copy.navigation.history })).toBeNull();
+    signedOut.unmount();
+
+    renderWithRouter(
+      <SiteHeader session={{ id: "u1", email: "designer@example.test" }} onSignOut={onSignOut} />,
+      "/scrape",
+    );
+
+    expect(await screen.findByRole("link", { name: copy.navigation.history })).toBeDefined();
+    const trigger = screen.getByRole("button", {
+      name: `${copy.navigation.accountMenuLabel}: designer@example.test`,
+    });
+    fireEvent.click(trigger);
+
+    const menu = screen.getByRole("menu", { name: copy.navigation.accountMenuLabel });
+    expect(menu).toBeDefined();
+    expect(
+      screen.getByRole("menuitem", { name: copy.navigation.account }).getAttribute("href"),
+    ).toBe("/account");
+
+    // Pressing sign-out prevents failure silence and surfaces error inside the open menu.
+    fireEvent.click(screen.getByRole("menuitem", { name: copy.navigation.signOut }));
+    await waitFor(() => {
+      expect(screen.getByRole("alert").textContent).toBe(copy.auth.errors.signOutFailed);
+    });
+
+    // Escape closes the menu and restores focus to the trigger button.
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(document.activeElement).toBe(trigger);
+  });
+
+  it("renders minimal account details and prevents duplicate sign-out clicks", async () => {
+    let resolveSignOut: ((value: { ok: boolean }) => void) | undefined;
+    const onSignOut = vi.fn(
+      () =>
+        new Promise<{ ok: boolean }>((resolve) => {
+          resolveSignOut = resolve;
+        }),
+    );
+
+    renderWithRouter(
+      <AccountView
+        account={{
+          email: "dev@example.test",
+          emailVerified: true,
+          provider: "google",
+          createdAt: "2026-12-01T00:00:00.000Z",
+        }}
+        onSignOut={onSignOut}
+      />,
+      "/account",
+    );
+
+    expect(await screen.findByText("dev@example.test")).toBeDefined();
+    expect(screen.getByText(copy.auth.account.providerGoogleVerified)).toBeDefined();
+    expect(
+      screen.getByRole("link", { name: copy.auth.account.historyLink }).getAttribute("href"),
+    ).toBe("/scrape/history");
+
+    const signOutBtn = screen.getByRole("button", { name: copy.navigation.signOut });
+    fireEvent.click(signOutBtn);
+    fireEvent.click(signOutBtn);
+    expect(onSignOut).toHaveBeenCalledTimes(1);
+    expect(signOutBtn.hasAttribute("disabled")).toBe(true);
+
+    resolveSignOut?.({ ok: true });
+    await waitFor(() => {
+      expect(signOutBtn.hasAttribute("disabled")).toBe(false);
+    });
+  });
+});
