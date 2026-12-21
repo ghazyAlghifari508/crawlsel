@@ -6,12 +6,18 @@ import "@fontsource/fraunces/600-italic.css";
 import { createRootRoute, HeadContent, Link, Outlet, Scripts } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { SiteHeader } from "~/components/shell/site-header";
+import { PageContainer } from "~/components/ui/page-container";
 import { SkipLink } from "~/components/ui/skip-link";
 import { copy } from "~/config/copy";
 import { publicConfig } from "~/config/public";
+import { getAuthSession } from "~/features/auth/session-fn";
+import type { SessionIdentity } from "~/features/auth/types";
 import appCss from "~/styles/globals.css?url";
 
 export const Route = createRootRoute({
+  beforeLoad: async (): Promise<{ session: SessionIdentity | null }> => ({
+    session: await getAuthSession(),
+  }),
   head: () => ({
     meta: [
       { charSet: "utf-8" },
@@ -26,14 +32,21 @@ export const Route = createRootRoute({
 });
 
 function RootComponent() {
+  const { session } = Route.useRouteContext();
   return (
-    <RootLayout>
+    <RootLayout session={session}>
       <Outlet />
     </RootLayout>
   );
 }
 
-function RootLayout({ children }: { children: ReactNode }) {
+function RootLayout({
+  session,
+  children,
+}: {
+  session: SessionIdentity | null;
+  children: ReactNode;
+}) {
   return (
     <html lang="en">
       <head>
@@ -41,7 +54,7 @@ function RootLayout({ children }: { children: ReactNode }) {
       </head>
       <body>
         <SkipLink />
-        <SiteHeader />
+        <SiteHeader session={session} />
         <main id="main-content" tabIndex={-1}>
           {children}
         </main>
@@ -53,7 +66,7 @@ function RootLayout({ children }: { children: ReactNode }) {
 
 function NotFound() {
   return (
-    <div className="page-container">
+    <PageContainer>
       <section className="not-found">
         <p className="eyebrow">404</p>
         <h1 className="type-heading-lg">Page not found</h1>
@@ -62,6 +75,6 @@ function NotFound() {
           {copy.navigation.home}
         </Link>
       </section>
-    </div>
+    </PageContainer>
   );
 }

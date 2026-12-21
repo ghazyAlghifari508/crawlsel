@@ -10,6 +10,8 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AccountRouteImport } from './routes/account'
+import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
 import { Route as ScrapeIndexRouteImport } from './routes/scrape/index'
 import { Route as ScrapeIdRouteImport } from './routes/scrape/$id'
@@ -27,6 +29,16 @@ import { Route as ApiScrapeIdPagePageIdRouteImport } from './routes/api/scrape/$
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AccountRoute = AccountRouteImport.update({
+  id: '/account',
+  path: '/account',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SignInRoute = SignInRouteImport.update({
+  id: '/sign-in',
+  path: '/sign-in',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiHealthRoute = ApiHealthRouteImport.update({
@@ -98,6 +110,8 @@ const ApiScrapeIdPagePageIdRoute = ApiScrapeIdPagePageIdRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/account': typeof AccountRoute
+  '/sign-in': typeof SignInRoute
   '/api/health': typeof ApiHealthRoute
   '/scrape/$id': typeof ScrapeIdRoute
   '/scrape/history': typeof ScrapeHistoryRoute
@@ -114,6 +128,8 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/account': typeof AccountRoute
+  '/sign-in': typeof SignInRoute
   '/api/health': typeof ApiHealthRoute
   '/scrape/$id': typeof ScrapeIdRoute
   '/scrape/history': typeof ScrapeHistoryRoute
@@ -131,6 +147,8 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/account': typeof AccountRoute
+  '/sign-in': typeof SignInRoute
   '/api/health': typeof ApiHealthRoute
   '/scrape/$id': typeof ScrapeIdRoute
   '/scrape/history': typeof ScrapeHistoryRoute
@@ -149,6 +167,8 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/account'
+    | '/sign-in'
     | '/api/health'
     | '/scrape/$id'
     | '/scrape/history'
@@ -165,6 +185,8 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/account'
+    | '/sign-in'
     | '/api/health'
     | '/scrape/$id'
     | '/scrape/history'
@@ -181,6 +203,8 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/account'
+    | '/sign-in'
     | '/api/health'
     | '/scrape/$id'
     | '/scrape/history'
@@ -198,6 +222,8 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AccountRoute: typeof AccountRoute
+  SignInRoute: typeof SignInRoute
   ApiHealthRoute: typeof ApiHealthRoute
   ScrapeIdRoute: typeof ScrapeIdRoute
   ScrapeHistoryRoute: typeof ScrapeHistoryRoute
@@ -214,6 +240,20 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/account': {
+      id: '/account'
+      path: '/account'
+      fullPath: '/account'
+      preLoaderRoute: typeof AccountRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sign-in': {
+      id: '/sign-in'
+      path: '/sign-in'
+      fullPath: '/sign-in'
+      preLoaderRoute: typeof SignInRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/health': {
@@ -334,6 +374,8 @@ const ApiScrapeIdRouteWithChildren = ApiScrapeIdRoute._addFileChildren(
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AccountRoute: AccountRoute,
+  SignInRoute: SignInRoute,
   ApiHealthRoute: ApiHealthRoute,
   ScrapeIdRoute: ScrapeIdRoute,
   ScrapeHistoryRoute: ScrapeHistoryRoute,
