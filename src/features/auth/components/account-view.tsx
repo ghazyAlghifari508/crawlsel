@@ -10,10 +10,14 @@ import { PageContainer } from "~/components/ui/page-container";
 import { copy } from "~/config/copy";
 import { type AuthActionResult, signOutAccount } from "~/features/auth/client";
 import type { AccountSummary } from "~/features/auth/types";
+import { AccountBillingSection } from "~/features/billing/components/account-billing-section";
+import type { AccountBillingData } from "~/features/billing/types";
 import { Notice } from "~/features/scrape/components/shared/notice";
 
 export interface AccountViewProps {
   account: AccountSummary;
+  billingData?: AccountBillingData | null;
+  highlightOrderId?: string | null;
   onSignOut?: () => Promise<AuthActionResult>;
 }
 
@@ -26,7 +30,12 @@ function providerLabel(account: AccountSummary): string {
   return copy.auth.account.providerUnknown;
 }
 
-export function AccountView({ account, onSignOut }: AccountViewProps) {
+export function AccountView({
+  account,
+  billingData = null,
+  highlightOrderId = null,
+  onSignOut,
+}: AccountViewProps) {
   const navigate = useNavigate();
   const router = useRouter();
   const [signingOut, setSigningOut] = useState(false);
@@ -142,6 +151,10 @@ export function AccountView({ account, onSignOut }: AccountViewProps) {
             </button>
           </section>
         </div>
+
+        {billingData ? (
+          <AccountBillingSection data={billingData} highlightOrderId={highlightOrderId} />
+        ) : null}
       </PageContainer>
     </section>
   );

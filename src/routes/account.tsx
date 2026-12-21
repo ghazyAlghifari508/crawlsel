@@ -4,6 +4,7 @@ import { copy } from "~/config/copy";
 import { AccountView } from "~/features/auth/components/account-view";
 import { DEFAULT_SIGN_IN_PATH, resolveAuthGuard } from "~/features/auth/guards";
 import { loadAccountSummary } from "~/features/auth/session-fn";
+import { loadAccountBillingData } from "~/features/billing/services/server-fn";
 import { Notice } from "~/features/scrape/components/shared/notice";
 import { SignInNotice } from "~/features/scrape/components/shared/sign-in-notice";
 
@@ -11,6 +12,10 @@ export const Route = createFileRoute("/account")({
   preload: false,
   gcTime: 0,
   staleTime: 0,
+  validateSearch: (search: Record<string, unknown>): { order?: string } =>
+    typeof search.order === "string" && search.order.trim().length > 0
+      ? { order: search.order.trim() }
+      : {},
   beforeLoad: ({ context }) => {
     const guard = resolveAuthGuard(context.session, {
       nextPath: "/account",
@@ -20,7 +25,13 @@ export const Route = createFileRoute("/account")({
       throw redirect({ href: guard.to });
     }
   },
-  loader: async () => loadAccountSummary(),
+  loader: async () => {
+    const [accountResult, billingData] = await Promise.all([
+      loadAccountSummary(),
+      loadAccountBillingData(),
+    ]);
+    return { accountResult, billingData };
+  },
   head: () => ({
     meta: [
       { title: copy.auth.account.metaTitle },
@@ -33,8 +44,9 @@ export const Route = createFileRoute("/account")({
 });
 
 function AccountPage() {
-  const loaded = Route.useLoaderData();
-  if (loaded.kind === "unauthenticated") {
+  const { order } = Route.useSearch();
+  const { accountResult, billingData } = Route.useLoaderData();
+  if (accountResult.kind === "unauthenticated") {
     return (
       <PageContainer>
         <div className="route-state">
@@ -43,7 +55,13 @@ function AccountPage() {
       </PageContainer>
     );
   }
-  return <AccountView account={loaded.account} />;
+  return (
+    <AccountView
+      account={accountResult.account}
+      billingData={billingData}
+      highlightOrderId={order ?? null}
+    />
+  );
 }
 
 function AccountPending() {
