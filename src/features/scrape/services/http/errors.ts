@@ -1,8 +1,18 @@
-import { AuthenticationError, ExtractionError, httpStatusForErrorCode } from "~/lib/errors";
+import {
+  AuthenticationError,
+  ExtractionError,
+  ForbiddenError,
+  httpStatusForErrorCode,
+} from "~/lib/errors";
 
 interface ApiErrorBody {
   error: string;
   code: string;
+  requiredCredits?: number;
+  availableCredits?: number;
+  limit?: number;
+  requested?: number;
+  plan?: string;
 }
 
 /** One error envelope for every extraction route; never includes stack traces. */
@@ -13,8 +23,23 @@ export function apiErrorResponse(error: unknown): Response {
       { status: 401, headers: { "Cache-Control": "no-store" } },
     );
   }
-  if (error instanceof ExtractionError) {
+  if (error instanceof ForbiddenError) {
     return Response.json({ error: error.message, code: error.code } satisfies ApiErrorBody, {
+      status: 403,
+      headers: { "Cache-Control": "no-store" },
+    });
+  }
+  if (error instanceof ExtractionError) {
+    const body: ApiErrorBody = {
+      error: error.message,
+      code: error.code,
+      ...(error.requiredCredits !== undefined ? { requiredCredits: error.requiredCredits } : {}),
+      ...(error.availableCredits !== undefined ? { availableCredits: error.availableCredits } : {}),
+      ...(error.limit !== undefined ? { limit: error.limit } : {}),
+      ...(error.requested !== undefined ? { requested: error.requested } : {}),
+      ...(error.plan !== undefined ? { plan: error.plan } : {}),
+    };
+    return Response.json(body, {
       status: httpStatusForErrorCode(error.code),
       headers: { "Cache-Control": "no-store" },
     });

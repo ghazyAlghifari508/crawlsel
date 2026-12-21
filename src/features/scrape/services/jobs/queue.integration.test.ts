@@ -97,15 +97,10 @@ describe("job creation and idempotency", () => {
     const duplicate = await createScrapeJob(connection.db, { userId, request: htmlRequest() });
     expect(duplicate.id).toBe(first.id);
 
-    const second = await createScrapeJob(connection.db, {
-      userId,
-      request: htmlRequest("https://second.example/"),
-    });
-    expect(second.id).not.toBe(first.id);
     await expect(
       createScrapeJob(connection.db, {
         userId,
-        request: htmlRequest("https://third.example/"),
+        request: htmlRequest("https://second.example/"),
       }),
     ).rejects.toMatchObject({ code: "QUEUE_CAPACITY" });
   });
@@ -340,11 +335,6 @@ describe("explicit retry transaction", () => {
       request: htmlRequest("https://second.example/"),
     });
     expect(fresh.id).toBeTruthy();
-    const second = await createScrapeJob(connection.db, {
-      userId,
-      request: htmlRequest("https://third.example/"),
-    });
-    expect(second.id).toBeTruthy();
     await expect(
       retryScrapeJob(connection.db, { scrapeId: retryable.id, userId }),
     ).rejects.toMatchObject({ code: "QUEUE_CAPACITY" });

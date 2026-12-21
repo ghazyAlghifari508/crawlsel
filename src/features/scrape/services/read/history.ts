@@ -1,6 +1,7 @@
 import { and, asc, count, desc, eq, ilike, inArray, isNull, or, type SQL } from "drizzle-orm";
 import type { Database } from "~/db/index.server";
 import { scrapeArtifactDeletions, scrapeArtifacts, scrapes } from "~/db/schema";
+import { reconcileDeletedScrapeCreditsInTx } from "~/features/billing/services/ledger";
 import {
   historyTotalPages,
   SCRAPE_HISTORY_BULK_SELECTION_MAX_IDS,
@@ -182,7 +183,7 @@ export async function deleteScrapeHistoryItem(
 ): Promise<boolean> {
   return db.transaction(async (tx) => {
     const [row] = await tx
-      .select({ id: scrapes.id })
+      .select({ id: scrapes.id, mode: scrapes.mode, status: scrapes.status })
       .from(scrapes)
       .where(and(eq(scrapes.id, scrapeId), eq(scrapes.userId, userId), isNull(scrapes.deletedAt)))
       .for("update")
@@ -230,6 +231,12 @@ export async function deleteScrapeHistoryItem(
       .update(scrapes)
       .set({ deletedAt: new Date() })
       .where(and(eq(scrapes.id, scrapeId), eq(scrapes.userId, userId)));
+    await reconcileDeletedScrapeCreditsInTx(tx, {
+      scrapeId: row.id,
+      userId,
+      mode: row.mode,
+      status: row.status,
+    });
     return true;
   });
 }

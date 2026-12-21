@@ -56,10 +56,11 @@ describe("production HTML handler registration", () => {
       body: htmlBody(),
     });
     expect(submitted).toMatchObject({ mode: "html", status: "queued" });
+    const secondUser = await fixture.owner();
     const design = await submitScrapeJob({
       db: connection.db,
       registry,
-      userId,
+      userId: secondUser,
       body: { url: "https://other.example/", mode: "design" },
     });
     expect(design).toMatchObject({ mode: "design", status: "queued" });

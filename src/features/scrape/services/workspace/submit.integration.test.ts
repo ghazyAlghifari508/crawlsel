@@ -196,18 +196,12 @@ describe("submission boundary", () => {
     const [row] = await connection.db.select().from(scrapes).where(eq(scrapes.id, a.id));
     expect(row?.userId).toBe(userA);
 
-    await submitScrapeJob({
-      db: connection.db,
-      registry,
-      userId: userA,
-      body: request("https://second.example/"),
-    });
     await expect(
       submitScrapeJob({
         db: connection.db,
         registry,
         userId: userA,
-        body: request("https://third.example/"),
+        body: request("https://second.example/"),
       }),
     ).rejects.toMatchObject({ code: "QUEUE_CAPACITY" });
   });

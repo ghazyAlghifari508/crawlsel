@@ -1,7 +1,13 @@
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import type { Database } from "~/db/index.server";
 import { type ScrapeMetadata, type ScrapeRow, scrapes, users } from "~/db/schema";
-import { SCRAPE_LIMITS } from "~/features/scrape/types/limits";
+import {
+  EXTRACTION_CREDIT_COSTS,
+  estimateExtractionCredits,
+  getPlanDefinition,
+} from "~/features/billing/catalog";
+import { reserveScrapeCreditsInTx } from "~/features/billing/services/ledger";
+import { reconcileUserBillingPeriodsInTx } from "~/features/billing/services/periods";
 import { ACTIVE_SCRAPE_STATUSES, scrapeProgressForStatus } from "~/features/scrape/types/status";
 import {
   assertScrapeRetryAllowed,
@@ -47,6 +53,9 @@ export async function retryScrapeJob(db: Database, input: RetryScrapeJobInput): 
     if (!scrape) {
       throw new ExtractionError("INVALID_REQUEST", "Scrape not found.");
     }
+    const { activePeriod } = await reconcileUserBillingPeriodsInTx(tx, input.userId, now);
+    const planDef = getPlanDefinition(activePeriod.plan);
+
     const active = await tx
       .select({ id: scrapes.id })
       .from(scrapes)
@@ -62,15 +71,41 @@ export async function retryScrapeJob(db: Database, input: RetryScrapeJobInput): 
       errorCode: scrape.metadata.errorDetail ?? null,
       retryAfterExpiresAt: scrape.metadata.retryAfterExpiresAt ?? null,
       activeJobs: active.length,
-      maxActiveJobs: SCRAPE_LIMITS.maxActiveJobs,
+      maxActiveJobs: activePeriod.concurrentJobsLimit,
       now: now.getTime(),
     });
     assertScrapeRetryAllowed(decision);
+
+    if (
+      scrape.mode === "crawl" &&
+      scrape.request?.mode === "crawl" &&
+      scrape.request.settings.maxPages > activePeriod.maxPagesPerCrawl
+    ) {
+      throw new ExtractionError(
+        "PLAN_ENTITLEMENT_EXCEEDED",
+        `Your ${planDef.name} plan allows up to ${activePeriod.maxPagesPerCrawl} pages per crawl (requested ${scrape.request.settings.maxPages}).`,
+        {
+          limit: activePeriod.maxPagesPerCrawl,
+          requested: scrape.request.settings.maxPages,
+          plan: planDef.name,
+        },
+      );
+    }
 
     const rateLimit = await checkRateLimit(tx, input.userId, "api_call", now);
     if (!rateLimit.allowed) {
       throw new ExtractionError("RATE_LIMITED");
     }
+
+    const requiredCredits = scrape.request
+      ? estimateExtractionCredits(
+          scrape.request.mode === "crawl"
+            ? { mode: "crawl", maxPages: scrape.request.settings.maxPages }
+            : { mode: scrape.request.mode },
+        ).reservedCredits
+      : scrape.mode === "crawl"
+        ? EXTRACTION_CREDIT_COSTS.crawl.creditsPerPage
+        : EXTRACTION_CREDIT_COSTS[scrape.mode].credits;
 
     const metadata: ScrapeMetadata = {
       ...scrape.metadata,
@@ -110,6 +145,18 @@ export async function retryScrapeJob(db: Database, input: RetryScrapeJobInput): 
     if (!updated) {
       throw new ExtractionError("INVALID_REQUEST", "Scrape could not be requeued.");
     }
+
+    await reserveScrapeCreditsInTx(tx, {
+      userId: input.userId,
+      period: activePeriod,
+      scrapeId: updated.id,
+      mode: updated.mode,
+      requiredCredits,
+      idempotencyKey: `scrape_retry:${updated.id}:${crypto.randomUUID()}`,
+      reason: `${planDef.name} ${updated.mode} retry reservation`,
+      now,
+    });
+
     return updated;
   });
 }

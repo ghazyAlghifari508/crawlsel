@@ -105,10 +105,11 @@ describe("Generate DESIGN.md production registration", () => {
       body: designBody(),
     });
     expect(design).toMatchObject({ mode: "design", status: "queued" });
+    const secondUser = await fixture.owner();
     const html = await submitScrapeJob({
       db: connection.db,
       registry,
-      userId,
+      userId: secondUser,
       body: { url: "https://sample.example/html", mode: "html" },
     });
     expect(html).toMatchObject({ mode: "html", status: "queued" });

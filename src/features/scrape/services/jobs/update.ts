@@ -1,5 +1,6 @@
 import type { Database } from "~/db/index.server";
 import { type ScrapeMetadata, type ScrapeRow, scrapes } from "~/db/schema";
+import { settleScrapeCreditsInTx } from "~/features/billing/services/ledger";
 import {
   canTransitionScrapeStatus,
   type ScrapeStatus,
@@ -54,14 +55,38 @@ export function createScrapeJobUpdater(
   let currentStatus: ScrapeStatus = scrape.status;
   let currentMetadata: ScrapeMetadata = { ...scrape.metadata };
 
-  const write = async (patch: Partial<typeof scrapes.$inferInsert>): Promise<boolean> => {
+  const write = async (
+    patch: Partial<typeof scrapes.$inferInsert>,
+    settlement?: { outcome: "completed" | "failed"; reason: string },
+  ): Promise<boolean> => {
     const now = new Date();
-    const rows = await db
-      .update(scrapes)
-      .set({ ...patch, updatedAt: now })
-      .where(scrapeClaimPredicate(claim, now))
-      .returning({ id: scrapes.id });
-    return rows.length === 1;
+    if (!settlement) {
+      const rows = await db
+        .update(scrapes)
+        .set({ ...patch, updatedAt: now })
+        .where(scrapeClaimPredicate(claim, now))
+        .returning({ id: scrapes.id });
+      return rows.length === 1;
+    }
+    return db.transaction(async (tx) => {
+      const rows = await tx
+        .update(scrapes)
+        .set({ ...patch, updatedAt: now })
+        .where(scrapeClaimPredicate(claim, now))
+        .returning({ id: scrapes.id });
+      if (rows.length !== 1) {
+        return false;
+      }
+      await settleScrapeCreditsInTx(tx, {
+        scrapeId: scrape.id,
+        userId: scrape.userId,
+        mode: scrape.mode,
+        outcome: settlement.outcome,
+        reason: settlement.reason,
+        now,
+      });
+      return true;
+    });
   };
 
   const updater = (async (input: ScrapeJobUpdateInput) => {
@@ -86,12 +111,21 @@ export function createScrapeJobUpdater(
     }
 
     const terminal = input.status === "completed" || input.status === "failed";
-    const committed = await write({
-      ...input.columns,
-      metadata: currentMetadata,
-      ...(input.status ? { status: input.status } : {}),
-      ...(terminal ? { jobToken: null, leaseExpiresAt: null } : {}),
-    });
+    const settlement =
+      input.status === "completed"
+        ? { outcome: "completed" as const, reason: `Completed ${scrape.mode} extraction` }
+        : input.status === "failed"
+          ? { outcome: "failed" as const, reason: `Released failed ${scrape.mode} extraction` }
+          : undefined;
+    const committed = await write(
+      {
+        ...input.columns,
+        metadata: currentMetadata,
+        ...(input.status ? { status: input.status } : {}),
+        ...(terminal ? { jobToken: null, leaseExpiresAt: null } : {}),
+      },
+      settlement,
+    );
     if (!committed) {
       throw leaseLost();
     }
@@ -111,12 +145,18 @@ export function createScrapeJobUpdater(
       progress: scrapeProgressForStatus("completed", scrape.mode),
       stageStartedAt: new Date().toISOString(),
     };
-    const committed = await write({
-      status: "completed",
-      jobToken: null,
-      leaseExpiresAt: null,
-      metadata: currentMetadata,
-    });
+    const committed = await write(
+      {
+        status: "completed",
+        jobToken: null,
+        leaseExpiresAt: null,
+        metadata: currentMetadata,
+      },
+      {
+        outcome: "completed",
+        reason: `Completed ${scrape.mode} extraction`,
+      },
+    );
     if (committed) {
       currentStatus = "completed";
     }
@@ -148,12 +188,18 @@ export function createScrapeJobUpdater(
         : { httpStatus: options.httpStatus, responseReceived: true }),
       ...(options.finalUrl === undefined ? {} : { finalUrl: options.finalUrl }),
     };
-    const committed = await write({
-      status: "failed",
-      jobToken: null,
-      leaseExpiresAt: null,
-      metadata,
-    });
+    const committed = await write(
+      {
+        status: "failed",
+        jobToken: null,
+        leaseExpiresAt: null,
+        metadata,
+      },
+      {
+        outcome: "failed",
+        reason: `Extraction failed (${code})`,
+      },
+    );
     if (committed) {
       currentStatus = "failed";
       currentMetadata = metadata;

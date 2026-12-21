@@ -8,7 +8,12 @@ import {
   scrapes,
   users,
 } from "~/db/schema";
-import { SCRAPE_LIMITS } from "~/features/scrape/types/limits";
+import { estimateExtractionCredits, getPlanDefinition } from "~/features/billing/catalog";
+import { reserveScrapeCreditsInTx } from "~/features/billing/services/ledger";
+import {
+  availableCreditsOf,
+  reconcileUserBillingPeriodsInTx,
+} from "~/features/billing/services/periods";
 import { parseScrapeRequest } from "~/features/scrape/types/request";
 import { ACTIVE_SCRAPE_STATUSES, scrapeProgressForStatus } from "~/features/scrape/types/status";
 import { ExtractionError } from "~/lib/errors";
@@ -78,10 +83,14 @@ export async function createScrapeJob(
       }
     }
 
-    const rateLimit = await checkRateLimit(tx, input.userId, "api_call");
+    const now = new Date();
+    const rateLimit = await checkRateLimit(tx, input.userId, "api_call", now);
     if (!rateLimit.allowed) {
       throw new ExtractionError("RATE_LIMITED");
     }
+
+    const { activePeriod } = await reconcileUserBillingPeriodsInTx(tx, input.userId, now);
+    const planDef = getPlanDefinition(activePeriod.plan);
 
     const active = await tx
       .select()
@@ -102,11 +111,49 @@ export async function createScrapeJob(
     if (existing) {
       return existing;
     }
-    if (active.length >= SCRAPE_LIMITS.maxActiveJobs) {
-      throw new ExtractionError("QUEUE_CAPACITY");
+    if (validated.mode === "crawl" && validated.settings.maxPages > activePeriod.maxPagesPerCrawl) {
+      throw new ExtractionError(
+        "PLAN_ENTITLEMENT_EXCEEDED",
+        `Your ${planDef.name} plan allows up to ${activePeriod.maxPagesPerCrawl} pages per crawl (requested ${validated.settings.maxPages}).`,
+        {
+          limit: activePeriod.maxPagesPerCrawl,
+          requested: validated.settings.maxPages,
+          plan: planDef.name,
+        },
+      );
     }
 
-    const now = new Date();
+    if (active.length >= activePeriod.concurrentJobsLimit) {
+      throw new ExtractionError(
+        "QUEUE_CAPACITY",
+        `Active job limit reached (${active.length}/${activePeriod.concurrentJobsLimit} concurrent jobs on ${planDef.name}). Wait for an extraction to finish.`,
+        {
+          limit: activePeriod.concurrentJobsLimit,
+          requested: active.length + 1,
+          plan: planDef.name,
+        },
+      );
+    }
+
+    const estimate = estimateExtractionCredits(
+      validated.mode === "crawl"
+        ? { mode: "crawl", maxPages: validated.settings.maxPages }
+        : { mode: validated.mode },
+    );
+    const requiredCredits = estimate.reservedCredits;
+    const availableCredits = availableCreditsOf(activePeriod);
+    if (availableCredits < requiredCredits) {
+      throw new ExtractionError(
+        "INSUFFICIENT_CREDITS",
+        `Insufficient credits: this extraction requires ${requiredCredits} credits, but ${availableCredits} are available on ${planDef.name}.`,
+        {
+          requiredCredits,
+          availableCredits,
+          plan: planDef.name,
+        },
+      );
+    }
+
     const metadata: ScrapeMetadata = {
       mode: validated.mode,
       stage: "queued",
@@ -129,6 +176,18 @@ export async function createScrapeJob(
     if (!pending) {
       throw new ExtractionError("STORAGE_FAILED");
     }
+
+    await reserveScrapeCreditsInTx(tx, {
+      userId: input.userId,
+      period: activePeriod,
+      scrapeId: pending.id,
+      mode: validated.mode,
+      requiredCredits,
+      idempotencyKey: `scrape:${pending.id}:initial`,
+      reason: `${planDef.name} ${validated.mode} extraction reservation`,
+      now,
+    });
+
     return pending;
   });
 }

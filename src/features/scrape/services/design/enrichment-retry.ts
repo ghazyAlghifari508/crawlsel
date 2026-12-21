@@ -16,6 +16,7 @@ import {
   DESIGN_ENRICHMENT_LEASE_MS,
   DESIGN_ENRICHMENT_MAX_ATTEMPTS,
 } from "~/features/scrape/types/limits";
+import { resolveAiConfig } from "~/lib/ai/config";
 import { ExtractionError } from "~/lib/errors";
 import { type DesignMdEnrichment, type GeneratedDesignMd, generateDesignMd } from "./generate";
 
@@ -152,6 +153,20 @@ async function claimEnrichmentRetry(
         "CAPTURE_FAILED",
         "Stored visual evidence did not match the validated contract.",
       );
+    }
+    if (!input.generate && !resolveAiConfig(process.env).configured) {
+      return {
+        kind: "done",
+        result: {
+          status: "unavailable",
+          document: document ?? null,
+          enrichment: {
+            status: "unavailable",
+            cause: "unconfigured",
+            detail: "AI synthesis is not configured.",
+          },
+        },
+      };
     }
     const token = crypto.randomUUID();
     const nextMetadata: ScrapeMetadata = {
@@ -311,11 +326,15 @@ export async function retryDesignSynthesis(
       return { status: "in-progress", document: await latest() };
     }
 
+    const recordedAttempts =
+      finalEnrichment.cause === "unconfigured"
+        ? Math.max(0, (claim.scrape.metadata.aiEnrichmentAttempts ?? 1) - 1)
+        : (claim.scrape.metadata.aiEnrichmentAttempts ?? 1);
     const nextMetadata: ScrapeMetadata = {
       ...current.metadata,
       aiEnrichment: finalEnrichment.status,
       aiEnrichmentState: "idle",
-      aiEnrichmentAttempts: claim.scrape.metadata.aiEnrichmentAttempts ?? 1,
+      aiEnrichmentAttempts: recordedAttempts,
       aiEnrichmentUpdatedAt: finalizedAt.toISOString(),
       ...(generated ? { designModelVersion: generated.model.version } : {}),
     };

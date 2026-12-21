@@ -1,6 +1,7 @@
 import { and, asc, eq, sql } from "drizzle-orm";
 import type { Database } from "~/db/index.server";
 import { type ScrapeMetadata, scrapes } from "~/db/schema";
+import { settleScrapeCreditsInTx } from "~/features/billing/services/ledger";
 import { errorSourceForCode, extractionFailureReasonForCode } from "~/lib/errors";
 import {
   claimableScrapeFilter,
@@ -64,6 +65,14 @@ export async function claimScrapeJob(
           updatedAt: now,
         })
         .where(and(eq(scrapes.id, row.id), eq(scrapes.userId, row.userId)));
+      await settleScrapeCreditsInTx(tx, {
+        scrapeId: row.id,
+        userId: row.userId,
+        mode: row.mode,
+        outcome: "failed",
+        reason: "Released reservation after worker attempt budget exhausted (WORKER_INTERRUPTED)",
+        now,
+      });
       return null;
     }
 

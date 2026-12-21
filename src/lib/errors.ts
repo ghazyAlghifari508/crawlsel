@@ -8,6 +8,16 @@ export class AuthenticationError extends Error {
   }
 }
 
+export class ForbiddenError extends Error {
+  readonly code = "FORBIDDEN";
+  readonly status = 403;
+
+  constructor(message = "Forbidden.") {
+    super(message);
+    this.name = "ForbiddenError";
+  }
+}
+
 const EXTRACTION_ERROR_CODES = {
   INVALID_REQUEST: "The extraction request is not valid.",
   INVALID_URL: "The website URL is not valid.",
