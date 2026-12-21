@@ -4,6 +4,7 @@ import { tanstackStartCookies } from "better-auth/tanstack-start";
 import { getServerEnv, type ServerEnv } from "~/config/env.server";
 import { type Database, getDb } from "~/db/index.server";
 import { accounts, sessions, users, verifications } from "~/db/schema/auth";
+import { ensureUserBillingInitialized } from "~/features/billing/services/periods";
 
 export function isGoogleAuthEnabled(
   env: Pick<ServerEnv, "GOOGLE_CLIENT_ID" | "GOOGLE_CLIENT_SECRET">,
@@ -31,6 +32,25 @@ export function createAuthOptions(env: ServerEnv, db: Database): BetterAuthOptio
         verification: verifications,
       },
     }),
+    databaseHooks: {
+      user: {
+        create: {
+          after: async (user) => {
+            await ensureUserBillingInitialized(db, user.id);
+          },
+        },
+      },
+    },
+    user: {
+      additionalFields: {
+        isAdmin: {
+          type: "boolean",
+          required: false,
+          input: false,
+          defaultValue: false,
+        },
+      },
+    },
     emailAndPassword: {
       enabled: false,
     },

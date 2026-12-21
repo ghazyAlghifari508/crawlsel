@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { afterAll, afterEach, describe, expect, it } from "vitest";
 import { getServerEnv, getTestDatabaseUrl } from "~/config/env.server";
 import { closeDb, createDatabase } from "~/db/index.server";
-import { accounts, sessions, users } from "~/db/schema/auth";
+import { accounts, billingPeriods, creditLedgerEntries, sessions, users } from "~/db/schema";
 import { readAccountSummary } from "~/features/auth/session.server";
 import { createAuth } from "~/lib/auth.server";
 
@@ -181,6 +181,14 @@ describe("Google OAuth lifecycle and session revocation", () => {
       expect(account).toMatchObject({ email, emailVerified: true, provider: "google" });
       expect(JSON.stringify(account)).not.toContain("mock-google-access-token");
 
+      const initialPeriods = await connection.db
+        .select()
+        .from(billingPeriods)
+        .where(eq(billingPeriods.userId, resolved1.user.id));
+      expect(initialPeriods).toHaveLength(1);
+      expect(initialPeriods[0]?.plan).toBe("free");
+      expect(initialPeriods[0]?.allocatedCredits).toBe(50);
+
       const callback2 = await startOAuth("/account");
       expect(callback2.status).toBe(302);
       expect(callback2.headers.get("location")).toBe("/account");
@@ -194,6 +202,12 @@ describe("Google OAuth lifecycle and session revocation", () => {
       );
       expect(
         await connection.db.select().from(accounts).where(eq(accounts.userId, resolved1.user.id)),
+      ).toHaveLength(1);
+      expect(
+        await connection.db
+          .select()
+          .from(creditLedgerEntries)
+          .where(eq(creditLedgerEntries.userId, resolved1.user.id)),
       ).toHaveLength(1);
 
       await connection.db

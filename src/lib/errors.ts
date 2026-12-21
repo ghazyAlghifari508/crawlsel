@@ -12,6 +12,8 @@ const EXTRACTION_ERROR_CODES = {
   INVALID_REQUEST: "The extraction request is not valid.",
   INVALID_URL: "The website URL is not valid.",
   PRIVATE_URL_BLOCKED: "The destination is not an allowed public website address.",
+  INSUFFICIENT_CREDITS: "You do not have enough credits to run this extraction.",
+  PLAN_ENTITLEMENT_EXCEEDED: "The requested extraction exceeds your current plan entitlement.",
   QUEUE_CAPACITY: "Wait for an active extraction to finish before starting another one.",
   RATE_LIMITED: "The request rate limit was reached. Try again later.",
   FETCH_TIMEOUT: "The website took too long to respond to a resource request.",
@@ -45,6 +47,8 @@ export type ExtractionErrorSource =
 
 export type ExtractionFailureReason =
   | "invalid-request"
+  | "insufficient-credits"
+  | "plan-entitlement-exceeded"
   | "queue-capacity"
   | "app-rate-limited"
   | "invalid-url"
@@ -78,6 +82,8 @@ const ERROR_SOURCES: Record<ExtractionErrorCode, ExtractionErrorSource> = {
   INVALID_REQUEST: "request",
   INVALID_URL: "request",
   PRIVATE_URL_BLOCKED: "request",
+  INSUFFICIENT_CREDITS: "request",
+  PLAN_ENTITLEMENT_EXCEEDED: "request",
   QUEUE_CAPACITY: "request",
   RATE_LIMITED: "request",
   FETCH_TIMEOUT: "website",
@@ -105,6 +111,8 @@ const FAILURE_REASONS: Record<ExtractionErrorCode, ExtractionFailureReason> = {
   INVALID_REQUEST: "invalid-request",
   INVALID_URL: "invalid-url",
   PRIVATE_URL_BLOCKED: "private-url",
+  INSUFFICIENT_CREDITS: "insufficient-credits",
+  PLAN_ENTITLEMENT_EXCEEDED: "plan-entitlement-exceeded",
   QUEUE_CAPACITY: "queue-capacity",
   RATE_LIMITED: "app-rate-limited",
   FETCH_TIMEOUT: "transport-timeout",
@@ -132,6 +140,8 @@ const HTTP_STATUSES: Record<ExtractionErrorCode, number> = {
   INVALID_REQUEST: 400,
   INVALID_URL: 400,
   PRIVATE_URL_BLOCKED: 400,
+  INSUFFICIENT_CREDITS: 402,
+  PLAN_ENTITLEMENT_EXCEEDED: 403,
   QUEUE_CAPACITY: 409,
   RATE_LIMITED: 429,
   FETCH_TIMEOUT: 502,
@@ -159,6 +169,7 @@ const NON_RETRYABLE_CODES: Partial<Record<ExtractionErrorCode, true>> = {
   INVALID_REQUEST: true,
   INVALID_URL: true,
   PRIVATE_URL_BLOCKED: true,
+  PLAN_ENTITLEMENT_EXCEEDED: true,
   WEBSITE_ACCESS_DENIED: true,
   WEBSITE_NOT_FOUND: true,
   RETRY_EXHAUSTED: true,
@@ -194,6 +205,11 @@ export interface ExtractionErrorOptions extends ErrorOptions {
   httpStatus?: number;
   finalUrl?: string;
   failureReason?: ExtractionFailureReason;
+  requiredCredits?: number;
+  availableCredits?: number;
+  limit?: number;
+  requested?: number;
+  plan?: string;
 }
 
 export class ExtractionError extends Error {
@@ -203,6 +219,11 @@ export class ExtractionError extends Error {
   readonly retryAfterSeconds?: number;
   readonly httpStatus?: number;
   readonly finalUrl?: string;
+  readonly requiredCredits?: number;
+  readonly availableCredits?: number;
+  readonly limit?: number;
+  readonly requested?: number;
+  readonly plan?: string;
 
   constructor(code: ExtractionErrorCode, message?: string, options: ExtractionErrorOptions = {}) {
     super(message ?? EXTRACTION_ERROR_CODES[code], {
@@ -215,6 +236,11 @@ export class ExtractionError extends Error {
     this.retryAfterSeconds = options.retryAfterSeconds;
     this.httpStatus = options.httpStatus;
     this.finalUrl = options.finalUrl;
+    this.requiredCredits = options.requiredCredits;
+    this.availableCredits = options.availableCredits;
+    this.limit = options.limit;
+    this.requested = options.requested;
+    this.plan = options.plan;
   }
 }
 
