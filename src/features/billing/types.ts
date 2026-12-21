@@ -1,0 +1,139 @@
+import type {
+  PaidPlanId,
+  PlanCatalogEntry,
+  PlanId,
+  PublicPricingCatalog,
+} from "~/features/billing/catalog";
+import type { ScrapeMode } from "~/features/scrape/types/status";
+
+export type BillingPeriodStatus = "active" | "scheduled" | "expired" | "superseded";
+
+export type PurchaseKind = "activation" | "renewal" | "upgrade" | "scheduled_downgrade";
+
+export type PaymentOrderStatus =
+  | "creating_payment"
+  | "pending"
+  | "paid"
+  | "failed"
+  | "expired"
+  | "cancelled"
+  | "refunded"
+  | "chargeback";
+
+export type PaymentReconciliationStatus = "not_required" | "pending_review" | "resolved";
+
+export type CreditLedgerEntryType =
+  "allocation" | "reservation" | "consumption" | "release" | "admin_adjustment";
+
+export interface BillingPeriodSummary {
+  id: string;
+  plan: PlanId;
+  planName: string;
+  status: BillingPeriodStatus;
+  periodStart: string;
+  periodEnd: string;
+  allocatedCredits: number;
+  adjustedCredits: number;
+  consumedCredits: number;
+  reservedCredits: number;
+  availableCredits: number;
+  concurrentJobsLimit: number;
+  maxPagesPerCrawl: number;
+  priceIdrSnapshot: number;
+  allocationGrantedAt: string | null;
+}
+
+export interface PlanActionEligibility {
+  targetPlan: PaidPlanId;
+  allowed: boolean;
+  purchaseKind: PurchaseKind | null;
+  reasonCode:
+    | "eligible"
+    | "already_scheduled"
+    | "conflicting_scheduled_period"
+    | "pending_checkout_exists";
+  message: string;
+  priceIdr: number;
+  monthlyCredits: number;
+  startsImmediately: boolean;
+  replacesCurrentCredits: boolean;
+}
+
+export interface BillingAccountSummary {
+  currentPlan: PlanId;
+  planCatalog: PlanCatalogEntry;
+  activePeriod: BillingPeriodSummary;
+  scheduledPeriod: BillingPeriodSummary | null;
+  activeJobsCount: number;
+  pendingCheckoutOrderId: string | null;
+  eligibility: Record<PaidPlanId, PlanActionEligibility>;
+}
+
+export interface PaymentOrderSummary {
+  id: string;
+  orderId: string;
+  targetPlan: PaidPlanId;
+  purchaseKind: PurchaseKind;
+  amountIdr: number;
+  currency: string;
+  status: PaymentOrderStatus;
+  reconciliationStatus: PaymentReconciliationStatus;
+  providerTransactionId: string | null;
+  providerPaymentType: string | null;
+  canReopen: boolean;
+  redirectUrl: string | null;
+  snapToken: string | null;
+  expiresAt: string | null;
+  paidAt: string | null;
+  createdAt: string;
+}
+
+export interface CreditLedgerItem {
+  id: string;
+  entryType: CreditLedgerEntryType;
+  amount: number;
+  availableDelta: number;
+  reservedDelta: number;
+  consumedDelta: number;
+  reason: string;
+  billingPeriodId: string;
+  scrapeReference: string | null;
+  scrapeDomain: string | null;
+  scrapeMode: ScrapeMode | null;
+  paymentOrderId: string | null;
+  createdAt: string;
+}
+
+export interface PublicPaymentClientConfig {
+  configured: boolean;
+  environment: "sandbox" | "production";
+  clientKey: string | null;
+  snapJsUrl: string | null;
+}
+
+export interface PricingPageData {
+  catalog: PublicPricingCatalog;
+  payments: PublicPaymentClientConfig;
+  billing: BillingAccountSummary | null;
+}
+
+export interface AccountBillingData {
+  isAdmin: boolean;
+  payments: PublicPaymentClientConfig;
+  billing: BillingAccountSummary;
+  orders: PaymentOrderSummary[];
+  ledger: CreditLedgerItem[];
+}
+
+export interface WorkspaceBillingSnapshot {
+  plan: PlanId;
+  planName: string;
+  availableCredits: number;
+  allocatedCredits: number;
+  reservedCredits: number;
+  consumedCredits: number;
+  concurrentJobsLimit: number;
+  maxPagesPerCrawl: number;
+  activeJobsCount: number;
+  periodEnd: string;
+}

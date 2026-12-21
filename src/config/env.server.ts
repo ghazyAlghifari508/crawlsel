@@ -115,6 +115,10 @@ const serverEnvSchema = z
     NINE_ROUTER_URL: z.string(),
     NINE_ROUTER_API_KEY: z.string(),
     SCRAPE_AI_MODEL: z.string(),
+    MIDTRANS_ENVIRONMENT: z.enum(["sandbox", "production"]),
+    MIDTRANS_SERVER_KEY: z.string(),
+    MIDTRANS_CLIENT_KEY: z.string(),
+    ADMIN_EMAILS: z.string(),
   })
   .superRefine((env, ctx) => {
     const hasClientId = env.GOOGLE_CLIENT_ID.length > 0;
@@ -188,6 +192,26 @@ const serverEnvSchema = z
         message: "SCRAPE_WORKER_JOB_TIMEOUT_MS must be an integer between 5000 and 900000",
       });
     }
+    const hasMidtransServer = env.MIDTRANS_SERVER_KEY.length > 0;
+    const hasMidtransClient = env.MIDTRANS_CLIENT_KEY.length > 0;
+    if (hasMidtransServer !== hasMidtransClient) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["MIDTRANS_SERVER_KEY"],
+        message: "MIDTRANS_SERVER_KEY and MIDTRANS_CLIENT_KEY must both be set or both be empty",
+      });
+    }
+    if (
+      env.MIDTRANS_ENVIRONMENT === "production" &&
+      (env.MIDTRANS_SERVER_KEY.startsWith("SB-Mid-") ||
+        env.MIDTRANS_CLIENT_KEY.startsWith("SB-Mid-"))
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["MIDTRANS_ENVIRONMENT"],
+        message: "Sandbox Midtrans keys cannot be used when MIDTRANS_ENVIRONMENT=production",
+      });
+    }
   })
   .transform((env) => ({
     ...env,
@@ -220,6 +244,10 @@ export function parseServerEnv(raw: Record<string, string | undefined>): ServerE
     NINE_ROUTER_URL: readString(raw, "NINE_ROUTER_URL"),
     NINE_ROUTER_API_KEY: readString(raw, "NINE_ROUTER_API_KEY"),
     SCRAPE_AI_MODEL: readString(raw, "SCRAPE_AI_MODEL"),
+    MIDTRANS_ENVIRONMENT: readString(raw, "MIDTRANS_ENVIRONMENT") || "sandbox",
+    MIDTRANS_SERVER_KEY: readString(raw, "MIDTRANS_SERVER_KEY"),
+    MIDTRANS_CLIENT_KEY: readString(raw, "MIDTRANS_CLIENT_KEY"),
+    ADMIN_EMAILS: readString(raw, "ADMIN_EMAILS"),
   });
 
   if (!result.success) {

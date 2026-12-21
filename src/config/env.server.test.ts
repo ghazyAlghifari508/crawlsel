@@ -100,6 +100,10 @@ describe("server environment validation", () => {
       NINE_ROUTER_URL: "",
       NINE_ROUTER_API_KEY: "",
       SCRAPE_AI_MODEL: "",
+      MIDTRANS_ENVIRONMENT: "sandbox",
+      MIDTRANS_SERVER_KEY: "",
+      MIDTRANS_CLIENT_KEY: "",
+      ADMIN_EMAILS: "",
     });
     const configured = parseServerEnv({
       ...validEnv,
@@ -126,6 +130,32 @@ describe("server environment validation", () => {
     const error = captureEnvError({ ...validEnv, GOOGLE_CLIENT_ID: "client-id" });
     expect(error.code).toBe("ENV_CONFIGURATION_ERROR");
     expect(error.message).toContain("GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET");
+  });
+
+  it("validates Midtrans key pairing and production key safety", () => {
+    const validMidtrans = parseServerEnv({
+      ...validEnv,
+      MIDTRANS_ENVIRONMENT: "sandbox",
+      MIDTRANS_SERVER_KEY: "SB-Mid-server-test",
+      MIDTRANS_CLIENT_KEY: "SB-Mid-client-test",
+    });
+    expect(validMidtrans.MIDTRANS_ENVIRONMENT).toBe("sandbox");
+
+    expect(
+      captureEnvError({
+        ...validEnv,
+        MIDTRANS_SERVER_KEY: "SB-Mid-server-test",
+      }).message,
+    ).toContain("MIDTRANS_SERVER_KEY and MIDTRANS_CLIENT_KEY");
+
+    expect(
+      captureEnvError({
+        ...validEnv,
+        MIDTRANS_ENVIRONMENT: "production",
+        MIDTRANS_SERVER_KEY: "SB-Mid-server-test",
+        MIDTRANS_CLIENT_KEY: "SB-Mid-client-test",
+      }).message,
+    ).toContain("Sandbox Midtrans keys cannot be used when MIDTRANS_ENVIRONMENT=production");
   });
 
   it("reports explicit errors for missing required variables", () => {
