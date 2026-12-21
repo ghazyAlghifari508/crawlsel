@@ -1,5 +1,6 @@
 import { PageContainer } from "~/components/ui/page-container";
 import { copy } from "~/config/copy";
+import type { WorkspaceBillingSnapshot } from "~/features/billing/types";
 import type { ScrapeModeInfo } from "~/features/scrape/types/modes";
 import type { AdvancedParameterGroup } from "~/features/scrape/types/parameter-spec";
 import type { ScrapeMode } from "~/features/scrape/types/status";
@@ -13,6 +14,7 @@ export function WorkspaceView({
   groups,
   available,
   maxDesignViews,
+  billing = null,
   authenticated = true,
   onUnauthenticated,
 }: {
@@ -22,6 +24,7 @@ export function WorkspaceView({
   groups: ReadonlyArray<AdvancedParameterGroup>;
   available: boolean;
   maxDesignViews: number;
+  billing?: WorkspaceBillingSnapshot | null;
   authenticated?: boolean;
   onUnauthenticated?: () => Promise<void> | void;
 }) {
@@ -45,6 +48,7 @@ export function WorkspaceView({
               groups={groups}
               available={available}
               maxDesignViews={maxDesignViews}
+              billing={billing}
               authenticated={authenticated}
               onUnauthenticated={onUnauthenticated}
               header={null}

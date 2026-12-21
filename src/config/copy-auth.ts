@@ -5,6 +5,7 @@ export const authCopy = {
     label: "Primary",
     home: "Home",
     workspace: "Workspace",
+    pricing: "Pricing",
     history: "History",
     account: "Account",
     signIn: "Sign in",

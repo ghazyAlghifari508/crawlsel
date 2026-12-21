@@ -4,6 +4,11 @@ import type { ReactNode } from "react";
 import { type FormEvent, useRef, useState } from "react";
 import { copy } from "~/config/copy";
 import { buildSignInSearch } from "~/features/auth/guards";
+import {
+  WorkspaceCostEstimateLine,
+  WorkspaceEntitlementBar,
+} from "~/features/billing/components/workspace-credit-bar";
+import type { WorkspaceBillingSnapshot } from "~/features/billing/types";
 import { ScrapeApiError, submitScrape } from "~/features/scrape/services/http/client";
 import { SCRAPE_LIMITS } from "~/features/scrape/types/limits";
 import {
@@ -53,6 +58,7 @@ export function WorkspaceForm({
   groups,
   available,
   maxDesignViews,
+  billing = null,
   authenticated = true,
   onUnauthenticated,
   header,
@@ -61,6 +67,7 @@ export function WorkspaceForm({
   groups: ReadonlyArray<AdvancedParameterGroup>;
   available: boolean;
   maxDesignViews: number;
+  billing?: WorkspaceBillingSnapshot | null;
   authenticated?: boolean;
   onUnauthenticated?: () => Promise<void> | void;
   header: ReactNode;
@@ -73,7 +80,7 @@ export function WorkspaceForm({
   const [advancedOpen, setAdvancedOpen] = useState(false);
   const [disclosureMode, setDisclosureMode] = useState(mode);
   const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<{ message: string; code?: string } | null>(null);
   const [prevAuthenticated, setPrevAuthenticated] = useState(authenticated);
   const [sessionExpired, setSessionExpired] = useState(false);
   const [fieldIssues, setFieldIssues] = useState<Record<string, string>>({});
@@ -165,7 +172,7 @@ export function WorkspaceForm({
     const issues = validate();
     setFieldIssues(issues);
     if (Object.keys(issues).length > 0) {
-      setError("Fix the highlighted parameters before starting.");
+      setError({ message: "Fix the highlighted parameters before starting." });
       return;
     }
     const body = { url: joinUrlInput(protocol, urlText), mode, settings };
@@ -184,7 +191,7 @@ export function WorkspaceForm({
       );
       const parsed = scrapeSubmissionResponseSchema.safeParse(response);
       if (!parsed.success) {
-        setError("The server returned an unexpected response.");
+        setError({ message: "The server returned an unexpected response." });
         return;
       }
       await navigate({
@@ -198,11 +205,13 @@ export function WorkspaceForm({
         await onUnauthenticated?.();
         return;
       }
-      setError(
-        cause instanceof ScrapeApiError
-          ? cause.message
-          : "The extraction could not be started. Check your connection and try again.",
-      );
+      setError({
+        message:
+          cause instanceof ScrapeApiError
+            ? cause.message
+            : "The extraction could not be started. Check your connection and try again.",
+        code: cause instanceof ScrapeApiError ? cause.code : undefined,
+      });
     } finally {
       submitting.current = false;
       setPending(false);
@@ -215,6 +224,7 @@ export function WorkspaceForm({
   return (
     <form className="workspace-form" onSubmit={(event) => void submit(event)}>
       {header}
+      {billing && authenticated ? <WorkspaceEntitlementBar billing={billing} /> : null}
       <fieldset disabled={pending || !available} className="workspace-form__fieldset">
         <div className="url-field">
           <span className="url-field__protocol" aria-hidden="true">
@@ -287,7 +297,25 @@ export function WorkspaceForm({
           />
         ) : null}
       </fieldset>
-      {error ? <Notice tone="error">{error}</Notice> : null}
+      <WorkspaceCostEstimateLine
+        mode={mode}
+        settings={settings}
+        billing={authenticated ? billing : null}
+      />
+      {error ? (
+        <Notice tone="error">
+          {error.message}{" "}
+          {error.code === "INSUFFICIENT_CREDITS" || error.code === "PLAN_ENTITLEMENT_EXCEEDED" ? (
+            <Link to="/pricing" className="inline-link">
+              View plans
+            </Link>
+          ) : error.code === "QUEUE_CAPACITY" ? (
+            <Link to="/scrape/history" className="inline-link">
+              View active jobs
+            </Link>
+          ) : null}
+        </Notice>
+      ) : null}
     </form>
   );
 }

@@ -1,6 +1,6 @@
 import { ArrowLeftIcon } from "@phosphor-icons/react";
 import { Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { copy } from "~/config/copy";
 import { useNow } from "~/features/scrape/hooks/use-now";
 import { useScrapeStatus } from "~/features/scrape/hooks/use-scrape-status";
@@ -20,9 +20,11 @@ import { ResultBoundary } from "./result-boundary";
 export function DetailView({
   initial,
   onUnauthenticated,
+  onStatusTransition,
 }: {
   initial: ScrapeDetail;
   onUnauthenticated?: () => Promise<void> | void;
+  onStatusTransition?: () => Promise<void> | void;
 }) {
   const { snapshot, unauthenticated, notFound, refresh } = useScrapeStatus(initial.id, { initial });
   const [retrying, setRetrying] = useState(false);
@@ -31,12 +33,22 @@ export function DetailView({
   const current = snapshot ?? initial;
   const terminal = isTerminalScrapeStatus(current.status);
   const now = useNow(!terminal && !unauthenticated && !retryUnauthenticated && !notFound);
+  const prevTerminal = useRef(isTerminalScrapeStatus(initial.status));
+  const onTransitionRef = useRef(onStatusTransition);
+  onTransitionRef.current = onStatusTransition;
 
   useEffect(() => {
     if (unauthenticated || retryUnauthenticated) {
       void onUnauthenticated?.();
     }
   }, [onUnauthenticated, retryUnauthenticated, unauthenticated]);
+
+  useEffect(() => {
+    if (terminal !== prevTerminal.current) {
+      prevTerminal.current = terminal;
+      void onTransitionRef.current?.();
+    }
+  }, [terminal]);
 
   if (unauthenticated || retryUnauthenticated) {
     return (
@@ -70,6 +82,7 @@ export function DetailView({
     try {
       await retryScrape(initial.id);
       await refresh();
+      await onStatusTransition?.();
     } catch (cause) {
       if (cause instanceof ScrapeApiError && cause.code === "UNAUTHENTICATED") {
         setRetryUnauthenticated(true);

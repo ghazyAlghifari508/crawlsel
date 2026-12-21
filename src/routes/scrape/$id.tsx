@@ -46,6 +46,7 @@ function DetailPage() {
     <PageContainer>
       <DetailView
         initial={loaded.detail}
+        onStatusTransition={() => router.invalidate({ filter: (m) => m.routeId === "/scrape/" })}
         onUnauthenticated={() => {
           router.clearCache();
           return router.invalidate();

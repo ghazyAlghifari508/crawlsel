@@ -52,6 +52,11 @@ export function SiteHeader({ session, onSignOut }: SiteHeaderProps) {
                     {copy.navigation.workspace}
                   </Link>
                 </li>
+                <li>
+                  <Link to="/pricing" className="nav-link">
+                    {copy.navigation.pricing}
+                  </Link>
+                </li>
                 {session ? (
                   <li>
                     <Link to="/scrape/history" className="nav-link">
