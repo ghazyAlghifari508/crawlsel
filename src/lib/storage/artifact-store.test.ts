@@ -152,6 +152,8 @@ describe("R2 artifact store (SigV4 over S3 API)", () => {
       "user-1/scrape-1/html/artifact-2.html",
     ]);
     const url = new URL(calls[0]?.url ?? "");
+    // ListObjectsV2 targets the bucket root, never an object key path.
+    expect(url.pathname).toBe("/crawlsel-artifacts");
     expect(url.searchParams.get("list-type")).toBe("2");
     expect(url.searchParams.get("prefix")).toBe("user-1/scrape-1/html/");
     expect(url.searchParams.get("max-keys")).toBe("2");

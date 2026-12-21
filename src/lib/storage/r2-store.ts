@@ -101,7 +101,11 @@ export class R2ArtifactStore implements ArtifactStore {
 
   async list(prefix: string, limit: number): Promise<string[]> {
     assertSafeArtifactKey(prefix);
-    const url = new URL(this.objectUrl(prefix));
+    // ListObjectsV2 is a bucket-level operation: the prefix belongs in the
+    // query string, never in the request path.
+    const url = new URL(this.endpoint.href);
+    const basePath = url.pathname.replace(/\/+$/, "");
+    url.pathname = `${basePath}/${encodeURIComponent(this.bucket)}`;
     url.searchParams.set("list-type", "2");
     url.searchParams.set("prefix", `${prefix}/`);
     url.searchParams.set("max-keys", String(Math.min(Math.max(limit, 1), LIST_LIMIT_MAX)));
