@@ -81,7 +81,7 @@ export async function syncPaymentOrder(
   return (await response.json()) as { order: PaymentOrderSummary; billing: BillingAccountSummary };
 }
 
-export async function loadSnapJs(snapJsUrl: string, clientKey: string): Promise<boolean> {
+async function loadSnapJs(snapJsUrl: string, clientKey: string): Promise<boolean> {
   if (typeof window === "undefined" || typeof document === "undefined") return false;
   if (window.snap && typeof window.snap.pay === "function") return true;
 

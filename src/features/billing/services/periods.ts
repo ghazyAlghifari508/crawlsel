@@ -11,7 +11,7 @@ import {
 import { getPlanDefinition, type PlanId } from "~/features/billing/catalog";
 import type { BillingPeriodSummary } from "~/features/billing/types";
 
-export type DbTransaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
+type DbTransaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
 export type DbExecutor = Database | DbTransaction;
 
 /**

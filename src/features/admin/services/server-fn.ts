@@ -20,13 +20,13 @@ import type {
   AdminUserListItem,
 } from "~/features/admin/types";
 import { getSession } from "~/features/auth/session.server";
-import { PLAN_IDS } from "~/features/billing/catalog";
+import { planIdSchema } from "~/features/billing/catalog";
 import { resolveMidtransConfig } from "~/features/payments/config";
 import { SCRAPE_MODES, SCRAPE_STATUSES } from "~/features/scrape/types/status";
 
 const usersFilterSchema = z.object({
   search: z.string().max(120).optional(),
-  plan: z.enum(PLAN_IDS).optional(),
+  plan: planIdSchema.optional(),
 });
 
 const paymentsFilterSchema = z.object({

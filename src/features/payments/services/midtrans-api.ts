@@ -8,7 +8,7 @@ import {
   PaymentError,
 } from "~/features/payments/types";
 
-export interface CreateSnapTransactionInput {
+interface CreateSnapTransactionInput {
   orderId: string;
   grossAmountIdr: number;
   itemId: string;
@@ -19,7 +19,7 @@ export interface CreateSnapTransactionInput {
   idempotencyKey?: string;
 }
 
-export type MidtransTransactionLookupResult =
+type MidtransTransactionLookupResult =
   { kind: "not_started" } | { kind: "found"; status: MidtransStatusResponse };
 
 export interface MidtransClient {

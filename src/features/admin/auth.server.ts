@@ -7,7 +7,7 @@ import { getSession } from "~/features/auth/session.server";
 import type { SessionIdentity } from "~/features/auth/types";
 import { AuthenticationError, ForbiddenError } from "~/lib/errors";
 
-export function parseAdminEmails(raw: string): Set<string> {
+function parseAdminEmails(raw: string): Set<string> {
   return new Set(
     raw
       .split(",")

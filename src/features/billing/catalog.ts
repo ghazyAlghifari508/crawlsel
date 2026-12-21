@@ -10,7 +10,7 @@ export type PaidPlanId = (typeof PAID_PLAN_IDS)[number];
 export const planIdSchema = z.enum(PLAN_IDS);
 export const paidPlanIdSchema = z.enum(PAID_PLAN_IDS);
 
-export interface PlanEntitlements {
+interface PlanEntitlements {
   readonly concurrentJobs: number;
   readonly maxPagesPerCrawl: number;
   readonly supportedModes: readonly ScrapeMode[];

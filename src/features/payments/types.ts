@@ -1,12 +1,10 @@
 import { z } from "zod";
-import { PAID_PLAN_IDS } from "~/features/billing/catalog";
+import { paidPlanIdSchema } from "~/features/billing/catalog";
 
 export const checkoutRequestSchema = z.object({
-  targetPlan: z.enum(PAID_PLAN_IDS),
+  targetPlan: paidPlanIdSchema,
   idempotencyKey: z.string().trim().min(16).max(100).optional(),
 });
-
-export type CheckoutRequestInput = z.infer<typeof checkoutRequestSchema>;
 
 export const midtransCreateTransactionResponseSchema = z.object({
   token: z.string().min(1),
@@ -30,8 +28,6 @@ export const midtransWebhookPayloadSchema = z.object({
   settlement_time: z.string().trim().min(1).max(64).optional(),
   expiry_time: z.string().trim().min(1).max(64).optional(),
 });
-
-export type MidtransWebhookPayload = z.infer<typeof midtransWebhookPayloadSchema>;
 
 export const midtransStatusResponseSchema = z.object({
   order_id: z.string().trim().min(1).max(120),
