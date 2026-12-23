@@ -1,12 +1,12 @@
 .design-typeface-card__details summary {
   cursor: pointer;
-  color: var(--color-muted-gray);
+  color: var(--color-fg-tertiary);
   font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
 }
 
 .design-typeface-card__stack {
   margin: var(--spacing-4) 0 0;
-  color: var(--color-muted);
+  color: var(--color-fg-secondary);
   font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   overflow-wrap: anywhere;
 }
@@ -16,7 +16,7 @@
   align-items: flex-start;
   gap: var(--spacing-4);
   margin: var(--spacing-4) 0 0;
-  color: var(--color-muted);
+  color: var(--color-fg-secondary);
 }
 
 .design-shapes,
@@ -27,14 +27,14 @@
 
 .design-shapes__base {
   margin: 0;
-  color: var(--color-muted-gray);
+  color: var(--color-fg-tertiary);
   font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   font-size: 12px;
 }
 
 .design-shapes__subtitle {
   margin: 0;
-  color: var(--color-ink);
+  color: var(--color-fg);
   font-size: var(--text-caption);
   font-weight: var(--font-weight-semibold);
 }
@@ -49,7 +49,7 @@
 }
 
 .design-shapes__header {
-  color: var(--color-muted-gray);
+  color: var(--color-fg-tertiary);
   font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   font-size: 11px;
   text-transform: uppercase;
@@ -62,7 +62,7 @@
 
 .design-spacing-row__label {
   margin: 0;
-  color: var(--color-ink);
+  color: var(--color-fg);
   font-size: var(--text-caption);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -71,27 +71,27 @@
 
 .design-spacing-row__value {
   margin: 2px 0 0;
-  color: var(--color-muted);
+  color: var(--color-fg-secondary);
   font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   font-size: 12px;
 }
 
 .design-spacing-row__value span {
   margin-left: var(--spacing-8);
-  color: var(--color-muted-gray);
+  color: var(--color-fg-tertiary);
 }
 
 .design-spacing-row__context {
   margin: 2px 0 0;
-  color: var(--color-muted-gray);
+  color: var(--color-fg-tertiary);
   font-size: 11px;
 }
 
 .design-spacing-row__bar {
   height: 10px;
-  border: 1px solid var(--color-ink);
+  border: 1px solid var(--color-border-strong);
   border-radius: 2px;
-  background-color: var(--color-ink);
+  background-color: var(--color-fg);
 }
 
 .design-spacing-row__zero {
@@ -100,9 +100,9 @@
   height: 20px;
   align-items: center;
   justify-content: center;
-  border: 1px dashed var(--color-muted-gray);
+  border: 1px dashed var(--color-fg-tertiary);
   border-radius: 2px;
-  color: var(--color-muted-gray);
+  color: var(--color-fg-tertiary);
   font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   font-size: 10px;
 }
@@ -110,8 +110,8 @@
 .design-radius-preview {
   width: 48px;
   height: 48px;
-  border: 1px solid var(--color-ink);
-  background-color: var(--surface-cream-sheet);
+  border: 1px solid var(--color-border-strong);
+  background-color: var(--color-surface);
 }
 
 .design-surface-list,
@@ -132,16 +132,16 @@
   align-items: center;
   gap: var(--spacing-12);
   padding: var(--spacing-12);
-  border: 1px solid var(--color-rule);
+  border: 1px solid var(--color-border-subtle);
   border-radius: var(--radius-cards);
-  background-color: var(--surface-paper-canvas);
+  background-color: var(--color-bg);
 }
 
 .design-surface-item__swatch {
   flex: none;
   width: 32px;
   height: 32px;
-  border: 1px solid var(--color-rule);
+  border: 1px solid var(--color-border-subtle);
   border-radius: var(--radius-buttons);
 }
 
@@ -151,7 +151,7 @@
 
 .design-surface-item__value {
   margin: 0;
-  color: var(--color-ink);
+  color: var(--color-fg);
   font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   font-size: 12px;
   overflow-wrap: anywhere;
@@ -160,7 +160,7 @@
 .design-surface-item__detail,
 .design-elevation-card__meta {
   margin: 2px 0 0;
-  color: var(--color-muted-gray);
+  color: var(--color-fg-tertiary);
   font-size: 11px;
   line-height: 1.4;
 }
@@ -168,23 +168,23 @@
 .design-elevation-card,
 .design-component-card {
   padding: var(--spacing-12);
-  border: 1px solid var(--color-rule);
+  border: 1px solid var(--color-border-subtle);
   border-radius: var(--radius-cards);
-  background-color: var(--surface-paper-canvas);
+  background-color: var(--color-bg);
   min-width: 0;
 }
 
 .design-elevation-card__sample {
   height: 48px;
   margin-bottom: var(--spacing-8);
-  border: 1px solid var(--color-rule);
+  border: 1px solid var(--color-border-subtle);
   border-radius: var(--radius-buttons);
-  background-color: var(--surface-paper-canvas);
+  background-color: var(--color-bg);
 }
 
 .design-elevation-card__value {
   margin: 0;
-  color: var(--color-muted);
+  color: var(--color-fg-secondary);
   font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   font-size: 11px;
   overflow-wrap: anywhere;
@@ -192,7 +192,7 @@
 
 .design-component-card__name {
   margin: 0;
-  color: var(--color-ink);
+  color: var(--color-fg);
   font-size: var(--text-caption);
   font-weight: var(--font-weight-semibold);
 }
@@ -200,7 +200,7 @@
 .design-component-card__purpose,
 .design-component-card__note {
   margin: var(--spacing-4) 0 0;
-  color: var(--color-muted);
+  color: var(--color-fg-secondary);
   font-size: 12px;
   line-height: 1.45;
 }
@@ -219,12 +219,12 @@
 }
 
 .design-characteristics__row dt {
-  color: var(--color-muted-gray);
+  color: var(--color-fg-tertiary);
 }
 
 .design-characteristics__row dd {
   margin: 0;
-  color: var(--color-muted);
+  color: var(--color-fg-secondary);
   font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   overflow-wrap: anywhere;
 }
@@ -237,7 +237,7 @@
 
 .design-component-card__variant-label {
   margin: 0;
-  color: var(--color-ink);
+  color: var(--color-fg);
   font-size: 11px;
   font-weight: var(--font-weight-medium);
 }
@@ -247,7 +247,7 @@
   gap: 4px;
   margin: var(--spacing-8) 0 0;
   padding-left: var(--spacing-16);
-  color: var(--color-muted);
+  color: var(--color-fg-secondary);
   font-size: 11px;
   line-height: 1.45;
   list-style: disc;
@@ -260,7 +260,7 @@
 
 .design-guidelines-grid__title {
   margin: 0 0 var(--spacing-12);
-  color: var(--color-ink);
+  color: var(--color-fg);
   font-size: var(--text-caption);
   font-weight: var(--font-weight-semibold);
 }
@@ -283,12 +283,12 @@
 .design-guideline__icon {
   flex: none;
   margin-top: 3px;
-  color: var(--color-ink);
+  color: var(--color-fg);
 }
 
 .design-guideline__rule {
   display: block;
-  color: var(--color-muted);
+  color: var(--color-fg-secondary);
   font-size: var(--text-caption);
   line-height: 1.5;
 }
@@ -296,13 +296,13 @@
 .design-guideline__evidence {
   display: block;
   margin-top: 2px;
-  color: var(--color-muted-gray);
+  color: var(--color-fg-tertiary);
   font-size: 11px;
   line-height: 1.4;
 }
 
 .design-limitation {
-  color: var(--color-muted);
+  color: var(--color-fg-secondary);
   font-size: 12px;
   line-height: 1.5;
 }

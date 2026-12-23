@@ -39,7 +39,7 @@ export function CrawlSitemapEdges({
           markerHeight="6"
           orient="auto-start-reverse"
         >
-          <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="var(--color-muted-gray)" />
+          <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="var(--color-fg-tertiary)" />
         </marker>
         <marker
           id={outMarker}
@@ -50,7 +50,7 @@ export function CrawlSitemapEdges({
           markerHeight="6"
           orient="auto-start-reverse"
         >
-          <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="var(--color-ink)" />
+          <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="var(--color-fg)" />
         </marker>
         <marker
           id={inMarker}
@@ -61,7 +61,7 @@ export function CrawlSitemapEdges({
           markerHeight="6"
           orient="auto-start-reverse"
         >
-          <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="var(--color-muted)" />
+          <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="var(--color-fg-secondary)" />
         </marker>
       </defs>
       {edges.map((edge) => {
@@ -69,18 +69,18 @@ export function CrawlSitemapEdges({
         const toSelected = Boolean(selectedUrl && edge.to === selectedUrl);
         const hasSelection = Boolean(selectedUrl);
         const observed = edge.kind !== "primary";
-        let stroke = "var(--color-muted-gray)";
+        let stroke = "var(--color-fg-tertiary)";
         let strokeWidth = observed ? 1.2 : 1.5;
         let opacity = observed ? 0.5 : 0.65;
         let markerEnd = `url(#${defaultMarker})`;
         if (hasSelection) {
           if (fromSelected) {
-            stroke = "var(--color-ink)";
+            stroke = "var(--color-fg)";
             strokeWidth = 2.2;
             opacity = 1;
             markerEnd = `url(#${outMarker})`;
           } else if (toSelected) {
-            stroke = "var(--color-muted)";
+            stroke = "var(--color-fg-secondary)";
             strokeWidth = 2.2;
             opacity = 1;
             markerEnd = `url(#${inMarker})`;

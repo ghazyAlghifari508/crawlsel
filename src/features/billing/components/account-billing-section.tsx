@@ -131,7 +131,9 @@ export function AccountBillingSection({ data, highlightOrderId }: AccountBilling
               All billing periods run on UTC calendar months without automatic renewal charges.
             </p>
           </div>
-          <span className="status-pill status-pill--mint">{billing.planCatalog.name} active</span>
+          <span className="status-pill status-pill--positive">
+            {billing.planCatalog.name} active
+          </span>
         </div>
 
         <dl className="account-details" style={{ marginTop: "16px" }}>
@@ -216,7 +218,9 @@ export function AccountBillingSection({ data, highlightOrderId }: AccountBilling
                     <td>
                       <span
                         className={
-                          order.status === "paid" ? "status-pill status-pill--mint" : "status-pill"
+                          order.status === "paid"
+                            ? "status-pill status-pill--positive"
+                            : "status-pill"
                         }
                       >
                         {order.status}

@@ -206,7 +206,7 @@ export function PricingView({ data }: PricingViewProps) {
         {data.billing ? (
           <section className="billing-summary-bar" aria-label="Current subscription status">
             <div className="billing-summary-bar__meta">
-              <span className="status-pill status-pill--mint">
+              <span className="status-pill status-pill--positive">
                 {data.billing.planCatalog.name} active
               </span>
               <span>
@@ -277,7 +277,9 @@ export function PricingView({ data }: PricingViewProps) {
                     <h2 className="pricing-card__title">{plan.name}</h2>
                     <p className="pricing-card__summary">{plan.tagline}</p>
                   </div>
-                  {isCurrent ? <span className="status-pill status-pill--mint">Active</span> : null}
+                  {isCurrent ? (
+                    <span className="status-pill status-pill--positive">Active</span>
+                  ) : null}
                 </div>
 
                 <div className="pricing-card__price">

@@ -1,6 +1,5 @@
 import { ArrowRightIcon } from "@phosphor-icons/react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Topographic } from "~/components/brand/topographic";
 import { PageContainer } from "~/components/ui/page-container";
 import { copy } from "~/config/copy";
 
@@ -17,7 +16,6 @@ export const Route = createFileRoute("/")({
 function HomePage() {
   return (
     <section className="hero">
-      <Topographic />
       <PageContainer>
         <div className="hero__content">
           <p className="eyebrow">{copy.home.eyebrow}</p>

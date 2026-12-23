@@ -1,7 +1,6 @@
 import { ArrowLeftIcon, CircleNotchIcon, GoogleLogoIcon } from "@phosphor-icons/react";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { Topographic } from "~/components/brand/topographic";
 import { PageContainer } from "~/components/ui/page-container";
 import { copy } from "~/config/copy";
 import { type AuthActionResult, signInWithGoogle } from "~/features/auth/client";
@@ -60,7 +59,6 @@ export function SignInView({
 
   return (
     <section className="auth-page">
-      <Topographic />
       <PageContainer>
         <div className="auth-page__frame">
           <div className="auth-card">

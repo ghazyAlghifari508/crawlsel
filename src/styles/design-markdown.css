@@ -1,5 +1,5 @@
 .design-markdown {
-  color: var(--color-muted);
+  color: var(--color-fg-secondary);
   font-size: var(--text-caption);
   line-height: 1.6;
   overflow-wrap: anywhere;
@@ -10,7 +10,7 @@
 .design-markdown h4,
 .design-markdown h5 {
   margin: var(--spacing-20) 0 0;
-  color: var(--color-ink);
+  color: var(--color-fg);
   font-weight: var(--font-weight-semibold);
   letter-spacing: -0.01em;
 }
@@ -18,7 +18,7 @@
 .design-markdown h2 {
   margin-top: 0;
   padding-bottom: var(--spacing-4);
-  border-bottom: 1px solid var(--color-rule);
+  border-bottom: 1px solid var(--color-border-subtle);
   font-size: var(--text-body);
 }
 
@@ -48,18 +48,18 @@
 .design-markdown blockquote {
   margin: var(--spacing-12) 0 0;
   padding-left: var(--spacing-12);
-  border-left: 2px solid var(--color-ink);
-  color: var(--color-muted);
-  font-family: var(--font-fraunces);
+  border-left: 2px solid var(--color-fg);
+  color: var(--color-fg-secondary);
+  font-family: var(--font-heading);
   font-style: italic;
 }
 
 .design-markdown code {
   padding: 1px 4px;
-  border: 1px solid var(--color-rule);
+  border: 1px solid var(--color-border-subtle);
   border-radius: 2px;
-  background-color: var(--surface-cream-sheet);
-  color: var(--color-ink);
+  background-color: var(--color-surface);
+  color: var(--color-fg);
   font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   font-size: 11px;
 }
@@ -68,9 +68,9 @@
   margin: var(--spacing-12) 0 0;
   overflow-x: auto;
   padding: var(--spacing-12);
-  border: 1px solid var(--color-rule);
+  border: 1px solid var(--color-border-subtle);
   border-radius: var(--radius-cards);
-  background-color: var(--surface-cream-sheet);
+  background-color: var(--color-surface);
 }
 
 .design-markdown pre code {
@@ -85,7 +85,7 @@
 .design-markdown__table-wrap {
   margin: var(--spacing-12) 0 0;
   overflow-x: auto;
-  border: 1px solid var(--color-rule);
+  border: 1px solid var(--color-border-subtle);
   border-radius: var(--radius-cards);
 }
 
@@ -99,14 +99,14 @@
 .design-markdown th,
 .design-markdown td {
   padding: 6px 10px;
-  border-bottom: 1px solid var(--color-rule);
+  border-bottom: 1px solid var(--color-border-subtle);
   text-align: left;
   vertical-align: top;
 }
 
 .design-markdown thead th {
-  background-color: var(--surface-cream-sheet);
-  color: var(--color-ink);
+  background-color: var(--color-surface);
+  color: var(--color-fg);
   font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   font-weight: var(--font-weight-semibold);
 }
@@ -120,7 +120,7 @@
 }
 
 .design-markdown a {
-  color: var(--color-ink);
+  color: var(--color-fg);
   text-decoration: underline;
   text-underline-offset: 2px;
 }
@@ -138,23 +138,23 @@
   margin-top: var(--spacing-16);
   padding: var(--spacing-12);
   resize: vertical;
-  border: 1px solid var(--color-rule);
+  border: 1px solid var(--color-border-subtle);
   border-radius: var(--radius-inputs);
-  background-color: var(--surface-cream-sheet);
-  color: var(--color-ink);
+  background-color: var(--color-surface);
+  color: var(--color-fg);
   font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   font-size: 12px;
   line-height: 1.5;
 }
 
 .design-agent-dialog__prompt:focus-visible {
-  border-color: var(--color-ink);
-  outline: 2px solid var(--color-ink);
+  border-color: var(--color-border-strong);
+  outline: 2px solid var(--color-accent);
   outline-offset: 1px;
 }
 
 .design-agent-dialog__notice {
   margin: var(--spacing-8) 0 0;
-  color: var(--color-muted);
+  color: var(--color-fg-secondary);
   font-size: 12px;
 }

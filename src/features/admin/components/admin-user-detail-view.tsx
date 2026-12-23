@@ -91,7 +91,9 @@ export function AdminUserDetailView({ data }: { data: AdminUserDetailData }) {
               {data.user.name} · Joined {new Date(data.user.createdAt).toLocaleDateString()}
             </p>
           </div>
-          <span className="status-pill status-pill--mint">{data.activePeriod.planName} active</span>
+          <span className="status-pill status-pill--positive">
+            {data.activePeriod.planName} active
+          </span>
         </div>
 
         <dl className="account-details" style={{ marginTop: "16px" }}>

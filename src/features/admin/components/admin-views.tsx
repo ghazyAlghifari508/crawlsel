@@ -204,7 +204,7 @@ export function AdminUsersView({
                     <div className="pricing-card__note">{item.name}</div>
                   </td>
                   <td>
-                    <span className="status-pill status-pill--mint">
+                    <span className="status-pill status-pill--positive">
                       {item.activePlan?.toUpperCase() ?? "NONE"}
                     </span>
                   </td>

@@ -40,8 +40,8 @@
 
 .crawl-overview__title {
   margin: 0;
-  color: var(--color-ink);
-  font-family: var(--font-geist);
+  color: var(--color-fg);
+  font-family: var(--font-sans);
   font-size: var(--text-heading-sm);
   line-height: var(--leading-heading-sm);
   letter-spacing: var(--tracking-heading-sm);
@@ -52,7 +52,7 @@
   display: block;
   margin-top: var(--spacing-8);
   overflow-wrap: anywhere;
-  color: var(--color-muted);
+  color: var(--color-fg-secondary);
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 12px;
   text-decoration: underline;
@@ -61,7 +61,7 @@
 
 .crawl-overview__source:hover,
 .crawl-overview__source:focus-visible {
-  color: var(--color-ink);
+  color: var(--color-fg);
 }
 
 .crawl-overview__download {
@@ -70,9 +70,9 @@
 
 .crawl-overview__card {
   padding: var(--spacing-20);
-  border: 1px solid var(--color-rule);
+  border: 1px solid var(--color-border-subtle);
   border-radius: var(--radius-cards);
-  background-color: var(--surface-cream-sheet);
+  background-color: var(--color-surface);
 }
 
 .crawl-stats {
@@ -90,7 +90,7 @@
 
 .crawl-stats__item dd {
   margin: 0;
-  color: var(--color-ink);
+  color: var(--color-fg);
   font-size: var(--text-heading-sm);
   line-height: var(--leading-heading-sm);
   font-weight: var(--font-weight-semibold);
@@ -98,7 +98,7 @@
 }
 
 .crawl-stats__item dt {
-  color: var(--color-muted);
+  color: var(--color-fg-secondary);
   font-size: 12px;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -107,7 +107,7 @@
 .crawl-overview__note,
 .crawl-overview__limitations {
   margin: 0;
-  color: var(--color-muted-gray);
+  color: var(--color-fg-tertiary);
   font-size: 12px;
 }
 
@@ -116,7 +116,7 @@
 }
 
 .crawl-overview__limitations {
-  color: var(--color-muted);
+  color: var(--color-fg-secondary);
   font-size: var(--text-caption);
   line-height: 1.45;
 }
@@ -124,14 +124,14 @@
 .crawl-panel {
   min-width: 0;
   padding: var(--spacing-20);
-  border: 1px solid var(--color-rule);
+  border: 1px solid var(--color-border-subtle);
   border-radius: var(--radius-cards);
-  background-color: var(--color-paper-white);
+  background-color: var(--color-bg-elevated);
 }
 
 .crawl-panel__title {
   margin: 0 0 var(--spacing-16);
-  color: var(--color-ink);
+  color: var(--color-fg);
   font-size: var(--text-subheading);
   line-height: var(--leading-subheading);
   font-weight: var(--font-weight-semibold);
@@ -141,9 +141,9 @@
   display: grid;
   gap: var(--spacing-8);
   padding: var(--card-padding);
-  border: 1px solid var(--color-rule);
+  border: 1px solid var(--color-border-subtle);
   border-radius: var(--radius-cards);
-  background-color: var(--color-paper-white);
+  background-color: var(--color-bg-elevated);
 }
 
 .crawl-empty .crawl-empty__title {
@@ -186,7 +186,7 @@
   flex: 1;
   align-items: center;
   min-width: 0;
-  color: var(--color-muted-gray);
+  color: var(--color-fg-tertiary);
 }
 
 .crawl-inventory__search svg {
@@ -210,11 +210,11 @@
 .crawl-inventory__filter select {
   width: 100%;
   min-height: 36px;
-  border: 1px solid var(--color-ink);
+  border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-inputs);
-  background-color: var(--color-paper-white);
-  color: var(--color-ink);
-  font-family: var(--font-geist);
+  background-color: var(--color-bg-elevated);
+  color: var(--color-fg);
+  font-family: var(--font-sans);
   font-size: var(--text-caption);
 }
 
@@ -229,22 +229,22 @@
 .crawl-inventory__empty {
   margin: 0;
   padding: var(--spacing-16);
-  border: 1px solid var(--color-rule);
+  border: 1px solid var(--color-border-subtle);
   border-radius: var(--radius-cards);
-  color: var(--color-muted);
+  color: var(--color-fg-secondary);
   font-size: var(--text-caption);
 }
 
 .crawl-inventory__list {
   margin: 0;
   padding: 0;
-  border: 1px solid var(--color-rule);
+  border: 1px solid var(--color-border-subtle);
   border-radius: var(--radius-cards);
   list-style: none;
 }
 
 .crawl-inventory__list li + li {
-  border-top: 1px solid var(--color-rule);
+  border-top: 1px solid var(--color-border-subtle);
 }
 
 .crawl-inventory__item {
@@ -254,8 +254,8 @@
   padding: var(--spacing-12);
   border: 0;
   background-color: transparent;
-  color: var(--color-ink);
-  font-family: var(--font-geist);
+  color: var(--color-fg);
+  font-family: var(--font-sans);
   text-align: left;
   cursor: pointer;
 }
@@ -271,19 +271,19 @@
 
 .crawl-inventory__item .crawl-inventory__item-url {
   overflow-wrap: anywhere;
-  color: var(--color-muted-gray);
+  color: var(--color-fg-tertiary);
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 11px;
 }
 
 .crawl-inventory__item .crawl-inventory__item-meta {
-  color: var(--color-muted);
+  color: var(--color-fg-secondary);
   font-size: 12px;
 }
 
 .crawl-inventory__item:hover,
 .crawl-inventory__item--active {
-  background-color: var(--surface-cream-sheet);
+  background-color: var(--color-surface);
 }
 
 .crawl-status {
@@ -291,7 +291,7 @@
   align-items: center;
   gap: var(--spacing-4);
   min-width: 0;
-  color: var(--color-ink);
+  color: var(--color-fg);
   font-size: inherit;
 }
 
@@ -300,26 +300,26 @@
 .crawl-status.crawl-status--skipped,
 .crawl-status.crawl-status--queued {
   padding: 2px 10px;
-  border: 1px solid var(--color-rule);
+  border: 1px solid var(--color-border-subtle);
   border-radius: var(--radius-tags);
   font-size: 12px;
 }
 
 .crawl-status.crawl-status--completed {
-  border-color: var(--color-mint-edge);
-  background-color: var(--surface-mint-pill);
+  border-color: var(--color-success);
+  background-color: var(--color-success-subtle);
 }
 
 .crawl-status.crawl-status--failed {
-  border-color: var(--color-ink);
+  border-color: var(--color-border-strong);
 }
 
 .crawl-status--skipped {
-  color: var(--color-muted);
+  color: var(--color-fg-secondary);
 }
 
 .crawl-status--queued {
-  color: var(--color-muted-gray);
+  color: var(--color-fg-tertiary);
 }
 
 .crawl-status > span[aria-hidden="true"] {
@@ -328,5 +328,5 @@
 }
 
 .crawl-status--failed > span[aria-hidden="true"] {
-  color: var(--color-ink);
+  color: var(--color-fg);
 }

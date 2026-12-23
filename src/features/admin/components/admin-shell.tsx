@@ -34,7 +34,10 @@ export function AdminShell({ adminEmail, children }: { adminEmail: string; child
           <h1 className="type-heading-lg">
             Crawlsel <em className="type-emphasis">Admin</em> Console
           </h1>
-          <p className="type-caption" style={{ color: "var(--color-muted)", marginTop: "8px" }}>
+          <p
+            className="type-caption"
+            style={{ color: "var(--color-fg-secondary)", marginTop: "8px" }}
+          >
             Signed in as verified administrator {adminEmail}
           </p>
         </header>

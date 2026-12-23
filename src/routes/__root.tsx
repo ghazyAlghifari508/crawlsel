@@ -1,8 +1,7 @@
-import "@fontsource/geist/400.css";
-import "@fontsource/geist/500.css";
-import "@fontsource/geist/600.css";
-import "@fontsource/fraunces/500-italic.css";
-import "@fontsource/fraunces/600-italic.css";
+import "@fontsource-variable/inter/wght.css";
+import "@fontsource-variable/jetbrains-mono/wght.css";
+import "@fontsource/uncut-sans/500.css";
+import "@fontsource/uncut-sans/600.css";
 import { createRootRoute, HeadContent, Link, Outlet, Scripts } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { SiteHeader } from "~/components/shell/site-header";

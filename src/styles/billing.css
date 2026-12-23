@@ -4,13 +4,13 @@
   }
 
   .billing-hero {
-    max-width: 720px;
+    max-width: var(--reading-max-width);
     margin-bottom: var(--spacing-32);
   }
 
   .billing-hero__lead {
     margin-top: var(--spacing-12);
-    color: var(--color-muted);
+    color: var(--color-fg-secondary);
   }
 
   .billing-summary-bar,
@@ -20,49 +20,67 @@
     align-items: center;
     justify-content: space-between;
     gap: var(--spacing-12);
-    padding: var(--spacing-16) var(--spacing-20);
-    margin-bottom: var(--spacing-24);
-    border: 1px solid var(--color-ink);
+    padding: var(--spacing-12) var(--spacing-16);
+    margin-bottom: var(--spacing-20);
+    border: 1px solid var(--color-border-subtle);
     border-radius: var(--radius-cards);
-    background-color: var(--surface-cream-sheet);
-    box-shadow: var(--shadow-subtle-2);
+    background-color: var(--color-bg-elevated);
   }
 
   .billing-summary-bar__meta {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--spacing-16);
-    font-size: var(--text-body-sm);
+    gap: var(--spacing-8) var(--spacing-16);
+    color: var(--color-fg-secondary);
+    font-family: var(--font-mono);
+    font-size: var(--text-caption);
   }
 
   .billing-feedback {
-    margin-bottom: var(--spacing-24);
+    margin-bottom: var(--spacing-20);
   }
+
+  /* ------------------------------------------------------------ Status pills */
 
   .status-pill {
     display: inline-flex;
     align-items: center;
     gap: var(--spacing-4);
-    padding: 3px 10px;
-    border: 1px solid var(--color-rule);
+    padding: 2px 8px;
+    border: 1px solid var(--color-border-subtle);
     border-radius: var(--radius-pills);
-    font-size: 13px;
-    font-weight: var(--font-weight-medium);
-    line-height: 1.3;
-    background-color: var(--surface-paper-canvas);
+    background-color: transparent;
+    color: var(--color-fg-secondary);
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.4px;
+    line-height: 1.5;
+    font-weight: var(--font-weight-regular);
+    text-transform: uppercase;
   }
 
-  .status-pill--mint {
-    border-color: var(--color-mint-edge);
-    background-color: var(--surface-mint-pill);
-    color: var(--color-ink);
+  .status-pill--positive {
+    border-color: color-mix(in srgb, var(--color-success) 40%, transparent);
+    background-color: var(--color-success-subtle);
+    color: var(--color-success);
   }
 
   .inline-link {
-    text-decoration: underline;
+    color: var(--color-fg);
     font-weight: var(--font-weight-medium);
+    text-decoration: underline;
+    text-decoration-color: var(--color-border-strong);
+    text-underline-offset: 3px;
+    transition: text-decoration-color var(--duration-fast) var(--ease-standard);
   }
+
+  .inline-link:hover,
+  .inline-link:focus-visible {
+    text-decoration-color: var(--color-accent);
+  }
+
+  /* ------------------------------------------------------------- Price cards */
 
   .pricing-grid {
     margin: 0;
@@ -70,7 +88,7 @@
     list-style: none;
     display: grid;
     grid-template-columns: repeat(1, minmax(0, 1fr));
-    gap: var(--spacing-20);
+    gap: var(--spacing-16);
   }
 
   @media (min-width: 900px) {
@@ -84,14 +102,14 @@
     display: flex;
     flex-direction: column;
     padding: var(--card-padding);
-    border: 1px solid var(--color-ink);
+    border: 1px solid var(--color-border-subtle);
     border-radius: var(--radius-cards);
-    background-color: var(--surface-paper-canvas);
-    box-shadow: var(--shadow-subtle-2);
+    background-color: var(--color-bg-elevated);
   }
 
   .pricing-card--featured {
-    background-color: var(--surface-cream-sheet);
+    border-color: var(--color-border-strong);
+    box-shadow: inset 0 1px 0 var(--color-accent);
   }
 
   .pricing-card__head {
@@ -104,15 +122,18 @@
   .pricing-card__title,
   .billing-card__title {
     margin: 0;
+    color: var(--color-fg);
+    font-family: var(--font-heading);
     font-size: var(--text-subheading);
     line-height: var(--leading-subheading);
-    font-weight: var(--font-weight-semibold);
+    font-weight: var(--font-weight-medium);
   }
 
   .pricing-card__summary {
     margin: var(--spacing-4) 0 0;
-    color: var(--color-muted);
+    color: var(--color-fg-secondary);
     font-size: var(--text-body-sm);
+    line-height: var(--leading-body-sm);
   }
 
   .pricing-card__price {
@@ -121,19 +142,23 @@
     gap: var(--spacing-8);
     padding-block: var(--spacing-16);
     margin-block: var(--spacing-16);
-    border-top: 1px solid var(--color-rule);
-    border-bottom: 1px solid var(--color-rule);
+    border-top: 1px solid var(--color-border-subtle);
+    border-bottom: 1px solid var(--color-border-subtle);
   }
 
   .pricing-card__amount {
+    color: var(--color-fg);
+    font-family: var(--font-heading);
     font-size: var(--text-heading-sm);
+    line-height: var(--leading-heading-sm);
+    letter-spacing: var(--tracking-heading-sm);
     font-weight: var(--font-weight-semibold);
-    letter-spacing: -0.02em;
   }
 
   .pricing-card__interval {
-    color: var(--color-muted-gray);
-    font-size: var(--text-body-sm);
+    color: var(--color-fg-tertiary);
+    font-family: var(--font-mono);
+    font-size: var(--text-caption);
   }
 
   .pricing-specs {
@@ -147,15 +172,21 @@
     display: flex;
     justify-content: space-between;
     gap: var(--spacing-12);
+    padding-bottom: var(--spacing-8);
+    border-bottom: 1px solid var(--color-border-subtle);
   }
 
   .pricing-specs__row dt {
-    color: var(--color-muted);
+    color: var(--color-fg-secondary);
   }
 
   .pricing-specs__row dd {
     margin: 0;
-    font-weight: var(--font-weight-semibold);
+    color: var(--color-fg);
+    font-family: var(--font-mono);
+    font-size: var(--text-caption);
+    font-variant-numeric: tabular-nums;
+    font-weight: var(--font-weight-medium);
   }
 
   .pricing-features {
@@ -164,13 +195,21 @@
     list-style: none;
     display: grid;
     gap: var(--spacing-8);
+    color: var(--color-fg-secondary);
     font-size: var(--text-body-sm);
+    line-height: var(--leading-body-sm);
   }
 
   .pricing-features li {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     gap: var(--spacing-8);
+  }
+
+  .pricing-features svg {
+    flex: none;
+    margin-top: 3px;
+    color: var(--color-accent);
   }
 
   .pricing-card__footer {
@@ -186,13 +225,13 @@
 
   .pricing-card__note {
     margin: 0;
-    color: var(--color-muted);
-    font-size: 13px;
-    line-height: 1.4;
+    color: var(--color-fg-tertiary);
+    font-size: var(--text-caption);
+    line-height: 1.45;
   }
 
   .billing-section {
-    margin-top: var(--spacing-40);
+    margin-top: var(--spacing-32);
     display: grid;
     gap: var(--spacing-16);
   }
@@ -200,7 +239,7 @@
   .billing-rules-grid {
     display: grid;
     grid-template-columns: repeat(1, minmax(0, 1fr));
-    gap: var(--spacing-20);
+    gap: var(--spacing-16);
   }
 
   @media (min-width: 820px) {
@@ -214,29 +253,37 @@
     padding-left: var(--spacing-20);
     display: grid;
     gap: var(--spacing-8);
+    color: var(--color-fg-secondary);
     font-size: var(--text-body-sm);
-    color: var(--color-muted);
+    line-height: var(--leading-body-sm);
   }
+
+  /* ------------------------------------------------------- Workspace strip */
 
   .workspace-entitlement {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: var(--spacing-12);
-    padding: var(--spacing-12) var(--spacing-16);
-    margin-bottom: var(--spacing-16);
-    border: 1px solid var(--color-rule);
-    border-radius: var(--radius-inputs);
-    background-color: var(--surface-cream-sheet);
-    font-size: var(--text-caption);
+    gap: var(--spacing-8);
+    padding-bottom: var(--spacing-12);
+    border-bottom: 1px solid var(--color-border-subtle);
+    color: var(--color-fg-tertiary);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
   }
 
   .workspace-entitlement__items {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--spacing-16);
+    gap: var(--spacing-8) var(--spacing-16);
+  }
+
+  .workspace-entitlement strong {
+    color: var(--color-fg);
+    font-weight: var(--font-weight-medium);
   }
 
   .workspace-cost-line {
@@ -245,39 +292,70 @@
     align-items: center;
     justify-content: space-between;
     gap: var(--spacing-8);
-    margin-top: var(--spacing-12);
-    color: var(--color-muted);
-    font-size: var(--text-caption);
+    color: var(--color-fg-tertiary);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
   }
+
+  /* -------------------------------------------------------------- Data tables */
 
   .billing-table-wrap {
     overflow-x: auto;
-    border: 1px solid var(--color-ink);
+    border: 1px solid var(--color-border-subtle);
     border-radius: var(--radius-cards);
-    background-color: var(--surface-paper-canvas);
+    background-color: var(--color-bg-elevated);
   }
 
   .billing-table {
     width: 100%;
     border-collapse: collapse;
-    font-size: var(--text-caption);
+    font-size: var(--text-body-sm);
     text-align: left;
   }
 
   .billing-table th,
   .billing-table td {
     padding: var(--spacing-12) var(--spacing-16);
-    border-bottom: 1px solid var(--color-rule);
+    border-bottom: 1px solid var(--color-border-subtle);
     vertical-align: top;
   }
 
   .billing-table th {
-    background-color: var(--surface-cream-sheet);
-    font-weight: var(--font-weight-semibold);
-    color: var(--color-ink);
+    background-color: var(--color-surface);
+    color: var(--color-fg-tertiary);
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.4px;
+    font-weight: var(--font-weight-regular);
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .billing-table td {
+    color: var(--color-fg-secondary);
+  }
+
+  .billing-table td strong {
+    color: var(--color-fg);
+    font-weight: var(--font-weight-medium);
+  }
+
+  .billing-table code {
+    color: var(--color-fg);
+    font-family: var(--font-mono);
+    font-size: 11px;
   }
 
   .billing-table tr:last-child td {
     border-bottom: 0;
+  }
+
+  .billing-table tbody tr {
+    transition: background-color var(--duration-fast) var(--ease-standard);
+  }
+
+  .billing-table tbody tr:hover {
+    background-color: var(--color-surface-hover);
   }
 }

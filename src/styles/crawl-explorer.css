@@ -17,7 +17,7 @@
 }
 
 .crawl-detail__http {
-  color: var(--color-muted-gray);
+  color: var(--color-fg-tertiary);
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 12px;
   font-variant-numeric: tabular-nums;
@@ -26,7 +26,7 @@
 .crawl-detail__title {
   margin: var(--spacing-4) 0 0;
   overflow-wrap: anywhere;
-  color: var(--color-ink);
+  color: var(--color-fg);
   font-size: var(--text-subheading);
   line-height: var(--leading-subheading);
   font-weight: var(--font-weight-semibold);
@@ -35,7 +35,7 @@
 .crawl-detail__url {
   margin: 0;
   overflow-wrap: anywhere;
-  color: var(--color-muted-gray);
+  color: var(--color-fg-tertiary);
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 12px;
 }
@@ -43,16 +43,16 @@
 .crawl-detail__notice {
   margin: var(--spacing-8) 0 0;
   padding: var(--spacing-8) var(--spacing-12);
-  border: 1px solid var(--color-rule);
+  border: 1px solid var(--color-border-subtle);
   border-radius: var(--radius-cards);
-  background-color: var(--surface-cream-sheet);
-  color: var(--color-muted);
+  background-color: var(--color-surface);
+  color: var(--color-fg-secondary);
   font-size: var(--text-caption);
 }
 
 .crawl-detail__notice--error {
-  border-color: var(--color-ink);
-  color: var(--color-ink);
+  border-color: var(--color-border-strong);
+  color: var(--color-fg);
 }
 
 .crawl-detail__section {
@@ -61,14 +61,14 @@
 
 .crawl-detail__section h4 {
   margin: 0 0 var(--spacing-8);
-  color: var(--color-ink);
+  color: var(--color-fg);
   font-size: var(--text-body-sm);
   font-weight: var(--font-weight-semibold);
 }
 
 .crawl-detail__section p {
   margin: 0;
-  color: var(--color-muted);
+  color: var(--color-fg-secondary);
   font-size: var(--text-caption);
   line-height: 1.5;
 }
@@ -84,7 +84,7 @@
 .crawl-detail__headings .crawl-detail__heading-level {
   flex: none;
   width: 28px;
-  color: var(--color-muted-gray);
+  color: var(--color-fg-tertiary);
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 11px;
 }
@@ -92,7 +92,7 @@
 .crawl-detail__headings li {
   display: flex;
   gap: var(--spacing-8);
-  color: var(--color-ink);
+  color: var(--color-fg);
   font-size: var(--text-caption);
 }
 
@@ -102,14 +102,14 @@
 }
 
 .crawl-detail__disclosure {
-  border: 1px solid var(--color-rule);
+  border: 1px solid var(--color-border-subtle);
   border-radius: var(--radius-cards);
-  background-color: var(--color-paper-white);
+  background-color: var(--color-bg-elevated);
 }
 
 .crawl-detail__disclosure summary {
   padding: var(--spacing-8) var(--spacing-12);
-  color: var(--color-ink);
+  color: var(--color-fg);
   font-size: var(--text-caption);
   cursor: pointer;
 }
@@ -118,7 +118,7 @@
   max-height: 320px;
   overflow: auto;
   padding: 0 var(--spacing-12) var(--spacing-12);
-  color: var(--color-ink);
+  color: var(--color-fg);
   font-size: var(--text-caption);
   line-height: 1.6;
   white-space: pre-wrap;
@@ -130,9 +130,9 @@
   overflow: auto;
   margin-top: var(--spacing-4);
   padding: var(--spacing-12);
-  border: 1px solid var(--color-rule);
+  border: 1px solid var(--color-border-subtle);
   border-radius: var(--radius-cards);
-  color: var(--color-ink);
+  color: var(--color-fg);
   font-size: var(--text-caption);
   line-height: 1.6;
   white-space: pre-wrap;
@@ -141,7 +141,7 @@
 
 .crawl-detail__muted {
   margin: 0;
-  color: var(--color-muted);
+  color: var(--color-fg-secondary);
   font-size: var(--text-caption);
 }
 
@@ -159,7 +159,7 @@
 
 .crawl-detail__link-list .crawl-detail__link-item {
   overflow-wrap: anywhere;
-  color: var(--color-muted);
+  color: var(--color-fg-secondary);
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 11px;
 }

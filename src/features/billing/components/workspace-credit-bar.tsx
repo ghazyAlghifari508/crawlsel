@@ -8,7 +8,7 @@ export function WorkspaceEntitlementBar({ billing }: { billing: WorkspaceBilling
   return (
     <aside className="workspace-entitlement" aria-label="Plan and credit balance">
       <div className="workspace-entitlement__items">
-        <span className="status-pill status-pill--mint">{billing.planName}</span>
+        <span className="status-pill status-pill--positive">{billing.planName}</span>
         <span>
           <strong>{billing.availableCredits.toLocaleString("en-US")}</strong> /{" "}
           {billing.allocatedCredits.toLocaleString("en-US")} credits available
