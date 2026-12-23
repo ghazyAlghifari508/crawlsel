@@ -86,7 +86,8 @@ No extraction engine, browser provider, queue, worker, PostgreSQL schema, Drizzl
 - Dev-server SSR check: `/`, `/scrape`, `/scrape/history`, `/pricing`, `/sign-in` = 200; `/account`, `/admin` = expected 307 when signed out; unknown route = 404.
 - Workspace prefill check: `/scrape?mode=crawl&url=https%3A%2F%2Fexample.com&maxPages=20` rendered the URL and the 20-credit reservation.
 - Focused UI suites: 45 + 49 tests passed.
-- Full suite: 543 of 544 passed; the one failure is the environment-bound `images/handler.recovery.integration.test.ts` hook timeout, which also fails standalone and is unrelated to UI changes.
+- Unit suite after UI-03 (`vitest run --exclude "**/*.integration.test.ts"`): 68 files and 411 tests passed.
+- Full suite (run before UI-03): 543 of 544 passed; the one failure is the environment-bound `images/handler.recovery.integration.test.ts` hook timeout, which also fails standalone and is unrelated to UI changes.
 
 ## N. Remaining limitations
 
