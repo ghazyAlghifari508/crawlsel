@@ -5,6 +5,7 @@ import {
   getRememberedScrapeMode,
   parseScrapeWorkspaceSearch,
   resolveScrapeWorkspaceMode,
+  type ScrapeWorkspaceSearch,
   saveRememberedScrapeMode,
 } from "~/features/scrape/types/workspace";
 
@@ -26,13 +27,20 @@ export function useWorkspaceMode(): { mode: ScrapeMode; setMode: (mode: ScrapeMo
     }
     const remembered = getRememberedScrapeMode();
     if (remembered && remembered !== mode) {
-      void navigate({ to: "/scrape", search: { mode: remembered }, replace: true });
+      void navigate({
+        to: "/scrape",
+        search: (previous: ScrapeWorkspaceSearch) => ({ ...previous, mode: remembered }),
+        replace: true,
+      });
     }
   }, [parsed.mode, mode, navigate]);
 
   function setMode(next: ScrapeMode) {
     saveRememberedScrapeMode(next);
-    void navigate({ to: "/scrape", search: { mode: next } });
+    void navigate({
+      to: "/scrape",
+      search: (previous: ScrapeWorkspaceSearch) => ({ ...previous, mode: next }),
+    });
   }
 
   return { mode, setMode };

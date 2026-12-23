@@ -13,6 +13,7 @@
 @import "./crawl-result.css";
 @import "./crawl-explorer.css";
 @import "./crawl-sitemap.css";
+@import "./landing.css";
 
 @layer base {
   :root {
@@ -303,16 +304,6 @@
     text-transform: uppercase;
   }
 
-  .type-display {
-    margin: 0;
-    color: var(--color-fg);
-    font-family: var(--font-heading);
-    font-size: clamp(32px, 5vw, var(--text-display));
-    line-height: var(--leading-display);
-    letter-spacing: var(--tracking-display);
-    font-weight: var(--font-weight-semibold);
-  }
-
   .type-heading-lg {
     margin: 0;
     color: var(--color-fg);
@@ -353,31 +344,6 @@
     font-style: normal;
     font-weight: inherit;
     letter-spacing: inherit;
-  }
-
-  /* ------------------------------------------------------------------ Hero */
-
-  .hero {
-    position: relative;
-    padding-block: var(--spacing-80) var(--spacing-120);
-  }
-
-  .hero__content {
-    position: relative;
-    max-width: 760px;
-  }
-
-  .hero__subhead {
-    max-width: 560px;
-    margin: var(--spacing-20) 0 0;
-  }
-
-  .hero__actions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--spacing-12);
-    margin-top: var(--spacing-32);
   }
 
   .not-found {

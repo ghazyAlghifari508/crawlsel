@@ -4,6 +4,8 @@ import {
   parseScrapeWorkspaceSearch,
   resolveScrapeWorkspaceMode,
   saveRememberedScrapeMode,
+  scrapeWorkspacePath,
+  toScrapeWorkspaceSearchParams,
 } from "~/features/scrape/types/workspace";
 
 function memoryStorage(initial: Record<string, string> = {}): Storage {
@@ -36,6 +38,42 @@ describe("workspace mode contract", () => {
     }
     expect(parseScrapeWorkspaceSearch(null)).toEqual({});
     expect(parseScrapeWorkspaceSearch("design")).toEqual({});
+  });
+
+  it("carries a URL and mode-specific options through the search contract", () => {
+    const search = parseScrapeWorkspaceSearch({
+      mode: "design",
+      url: "https://example.com/pricing",
+      viewport: "mobile",
+      theme: "dark",
+    });
+    expect(search).toEqual({
+      mode: "design",
+      url: "https://example.com/pricing",
+      viewport: "mobile",
+      theme: "dark",
+    });
+    expect(scrapeWorkspacePath(search)).toBe(
+      "/scrape?mode=design&url=https%3A%2F%2Fexample.com%2Fpricing&viewport=mobile&theme=dark",
+    );
+    expect(toScrapeWorkspaceSearchParams(search)).toMatchObject({ viewport: "mobile" });
+  });
+
+  it("coerces a numeric crawl page limit and drops invalid search values", () => {
+    expect(parseScrapeWorkspaceSearch({ mode: "crawl", maxPages: "25" })).toEqual({
+      mode: "crawl",
+      maxPages: 25,
+    });
+    expect(
+      parseScrapeWorkspaceSearch({
+        url: "   ",
+        maxPages: 0,
+        viewport: "watch",
+        theme: "sepia",
+      }),
+    ).toEqual({});
+    expect(parseScrapeWorkspaceSearch({ maxPages: 51 })).toEqual({});
+    expect(scrapeWorkspacePath({})).toBe("/scrape");
   });
 
   it("remembers the mode for the session and ignores unreadable storage", () => {

@@ -2,7 +2,7 @@ import { PageContainer } from "~/components/ui/page-container";
 import { copy } from "~/config/copy";
 import type { WorkspaceBillingSnapshot } from "~/features/billing/types";
 import type { ScrapeModeInfo } from "~/features/scrape/types/modes";
-import type { AdvancedParameterGroup } from "~/features/scrape/types/parameter-spec";
+import type { AdvancedParameterGroup, AnySettings } from "~/features/scrape/types/parameter-spec";
 import type { ScrapeMode } from "~/features/scrape/types/status";
 import { ModeSwitcher } from "./mode-switcher";
 import { WorkspaceForm } from "./workspace-form";
@@ -17,6 +17,8 @@ export function WorkspaceView({
   billing = null,
   authenticated = true,
   onUnauthenticated,
+  initialUrl,
+  initialSettings,
 }: {
   modes: readonly ScrapeModeInfo[];
   mode: ScrapeMode;
@@ -27,6 +29,8 @@ export function WorkspaceView({
   billing?: WorkspaceBillingSnapshot | null;
   authenticated?: boolean;
   onUnauthenticated?: () => Promise<void> | void;
+  initialUrl?: string;
+  initialSettings?: Partial<AnySettings>;
 }) {
   return (
     <section className="workspace">
@@ -52,6 +56,8 @@ export function WorkspaceView({
               authenticated={authenticated}
               onUnauthenticated={onUnauthenticated}
               header={null}
+              initialUrl={initialUrl}
+              initialSettings={initialSettings}
             />
           </div>
         </div>

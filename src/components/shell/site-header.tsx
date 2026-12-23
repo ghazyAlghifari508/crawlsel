@@ -1,5 +1,5 @@
-import { ScanIcon } from "@phosphor-icons/react";
 import { Link, useLocation, useNavigate, useRouter } from "@tanstack/react-router";
+import { BrandMark } from "~/components/brand/brand-mark";
 import { AccountMenu } from "~/components/shell/account-menu";
 import { PageContainer } from "~/components/ui/page-container";
 import { copy } from "~/config/copy";
@@ -41,7 +41,7 @@ export function SiteHeader({ session, onSignOut }: SiteHeaderProps) {
       <PageContainer>
         <div className="site-header__inner">
           <Link to="/" className="brand" aria-label={`${publicConfig.appName} home`}>
-            <ScanIcon size={18} weight="bold" className="brand__mark" aria-hidden="true" />
+            <BrandMark size={20} />
             <span>{publicConfig.appName}</span>
           </Link>
           <div className="site-header__right">

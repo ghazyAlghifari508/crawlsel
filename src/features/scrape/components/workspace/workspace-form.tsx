@@ -22,6 +22,7 @@ import {
 import { defaultSettingsForMode } from "~/features/scrape/types/settings";
 import type { ScrapeMode } from "~/features/scrape/types/status";
 import { scrapeSubmissionResponseSchema } from "~/features/scrape/types/submission";
+import { joinUrlInput, splitUrlInput } from "~/features/scrape/utils/url-input";
 import { Notice } from "../shared/notice";
 import { AdvancedPanel } from "./advanced-panel";
 
@@ -32,20 +33,6 @@ function defaultSettingsByMode(): Record<ScrapeMode, AnySettings> {
     crawl: { ...defaultSettingsForMode("crawl") },
     images: { ...defaultSettingsForMode("images") },
   };
-}
-
-/** Splits a pasted URL into its scheme and the rest, like the reference input. */
-function splitUrlInput(raw: string): { protocol: string; rest: string } {
-  const match = /^(https?:\/\/)(.*)$/i.exec(raw.trim());
-  return match
-    ? { protocol: match[1].toLowerCase(), rest: match[2] }
-    : { protocol: "https://", rest: raw };
-}
-
-function joinUrlInput(protocol: string, rest: string): string {
-  return /^[a-z][a-z\d+.-]*:/i.test(rest.trim()) && !/^[^/]+:\d+(?:\/|$)/.test(rest.trim())
-    ? rest.trim()
-    : `${protocol}${rest.trim()}`;
 }
 
 /**
@@ -62,6 +49,8 @@ export function WorkspaceForm({
   authenticated = true,
   onUnauthenticated,
   header,
+  initialUrl,
+  initialSettings,
 }: {
   mode: ScrapeMode;
   groups: ReadonlyArray<AdvancedParameterGroup>;
@@ -71,12 +60,18 @@ export function WorkspaceForm({
   authenticated?: boolean;
   onUnauthenticated?: () => Promise<void> | void;
   header: ReactNode;
+  initialUrl?: string;
+  initialSettings?: Partial<AnySettings>;
 }) {
   const navigate = useNavigate();
-  const [settingsByMode, setSettingsByMode] =
-    useState<Record<ScrapeMode, AnySettings>>(defaultSettingsByMode);
-  const [urlText, setUrlText] = useState("");
-  const [protocol, setProtocol] = useState("https://");
+  const initialUrlParts = splitUrlInput(initialUrl ?? "");
+  const [settingsByMode, setSettingsByMode] = useState<Record<ScrapeMode, AnySettings>>(() => {
+    const defaults = defaultSettingsByMode();
+    if (!initialSettings) return defaults;
+    return { ...defaults, [mode]: { ...defaults[mode], ...initialSettings } };
+  });
+  const [urlText, setUrlText] = useState(initialUrlParts.rest);
+  const [protocol, setProtocol] = useState(initialUrlParts.protocol);
   const [advancedOpen, setAdvancedOpen] = useState(false);
   const [disclosureMode, setDisclosureMode] = useState(mode);
   const [pending, setPending] = useState(false);

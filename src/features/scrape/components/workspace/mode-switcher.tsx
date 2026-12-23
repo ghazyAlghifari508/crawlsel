@@ -1,16 +1,10 @@
-import { CodeIcon, FileTextIcon, ImageSquareIcon, TreeStructureIcon } from "@phosphor-icons/react";
 import type { KeyboardEvent } from "react";
+import { nextTabTarget } from "~/components/ui/tab-navigation";
 import { copy } from "~/config/copy";
+import { ModeIcon } from "~/features/scrape/components/shared/mode-icon";
 import type { ScrapeModeInfo } from "~/features/scrape/types/modes";
 import { SCRAPE_MODE_ORDER } from "~/features/scrape/types/modes";
 import type { ScrapeMode } from "~/features/scrape/types/status";
-
-const MODE_ICONS = {
-  crawl: TreeStructureIcon,
-  design: FileTextIcon,
-  html: CodeIcon,
-  images: ImageSquareIcon,
-} as const;
 
 /**
  * Accessible tab list in the verified reference order. Selection is controlled
@@ -32,19 +26,7 @@ export function ModeSwitcher({
   const order = ordered.map((entry) => entry.mode);
 
   function onKeyDown(event: KeyboardEvent<HTMLButtonElement>) {
-    const count = order.length;
-    if (count === 0) return;
-    const current = Math.max(order.indexOf(activeMode), 0);
-    const next =
-      event.key === "ArrowRight"
-        ? order[(current + 1) % count]
-        : event.key === "ArrowLeft"
-          ? order[(current - 1 + count) % count]
-          : event.key === "Home"
-            ? order[0]
-            : event.key === "End"
-              ? order[count - 1]
-              : undefined;
+    const next = nextTabTarget(event.key, order, activeMode);
     if (!next) return;
     event.preventDefault();
     onModeChange(next);
@@ -64,7 +46,6 @@ export function ModeSwitcher({
         className="mode-switcher__list"
       >
         {ordered.map((entry) => {
-          const Icon = MODE_ICONS[entry.mode];
           const selected = entry.mode === activeMode;
           return (
             <button
@@ -79,7 +60,7 @@ export function ModeSwitcher({
               onKeyDown={onKeyDown}
               className="mode-switcher__tab"
             >
-              <Icon size={16} weight="bold" aria-hidden="true" />
+              <ModeIcon mode={entry.mode} />
               {entry.label}
               {entry.available ? null : (
                 <span className="mode-switcher__pending">{copy.workspace.form.unavailable}</span>

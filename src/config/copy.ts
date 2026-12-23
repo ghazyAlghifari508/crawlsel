@@ -9,12 +9,6 @@ export const copy = {
   home: {
     metaTitle: `${publicConfig.appName} — ${publicConfig.appTagline}`,
     metaDescription: publicConfig.productDescription,
-    eyebrow: "Website extraction workspace",
-    headlineLead: "Turn websites into",
-    headlineEmphasis: "inspectable",
-    headlineTail: "artifacts.",
-    subhead: publicConfig.productDescription,
-    cta: "Open workspace",
   },
   workspace: {
     metaTitle: `Workspace — ${publicConfig.appName}`,

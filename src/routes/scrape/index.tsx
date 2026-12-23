@@ -7,7 +7,12 @@ import { loadWorkspaceModes } from "~/features/scrape/services/server/workspace"
 import { ADVANCED_PARAMETER_GROUPS } from "~/features/scrape/services/workspace/parameter-groups";
 import { SCRAPE_LIMITS } from "~/features/scrape/types/limits";
 import { isModeAvailable } from "~/features/scrape/types/modes";
-import { parseScrapeWorkspaceSearch } from "~/features/scrape/types/workspace";
+import type { AnySettings } from "~/features/scrape/types/parameter-spec";
+import type { ScrapeMode } from "~/features/scrape/types/status";
+import {
+  parseScrapeWorkspaceSearch,
+  type ScrapeWorkspaceSearch,
+} from "~/features/scrape/types/workspace";
 
 export const Route = createFileRoute("/scrape/")({
   preload: false,
@@ -30,9 +35,27 @@ export const Route = createFileRoute("/scrape/")({
   component: WorkspacePage,
 });
 
+/** Only settings the selected mode actually accepts are carried from search. */
+function initialSettingsFor(
+  mode: ScrapeMode,
+  search: ScrapeWorkspaceSearch,
+): Partial<AnySettings> | undefined {
+  if (mode === "design") {
+    return {
+      ...(search.viewport ? { viewport: search.viewport } : {}),
+      ...(search.theme ? { theme: search.theme } : {}),
+    };
+  }
+  if (mode === "crawl" && search.maxPages) {
+    return { maxPages: search.maxPages };
+  }
+  return undefined;
+}
+
 function WorkspacePage() {
   const { session } = Route.useRouteContext();
   const router = useRouter();
+  const search = Route.useSearch();
   const { mode, setMode } = useWorkspaceMode();
   const { modes, billing } = Route.useLoaderData();
   return (
@@ -49,6 +72,8 @@ function WorkspacePage() {
         router.clearCache();
         return router.invalidate();
       }}
+      initialUrl={search.url}
+      initialSettings={initialSettingsFor(mode, search)}
     />
   );
 }

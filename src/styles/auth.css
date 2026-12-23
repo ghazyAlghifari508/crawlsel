@@ -18,11 +18,23 @@
 
   @media (max-width: 639px) {
     .site-header__inner {
-      gap: var(--spacing-12);
+      flex-wrap: wrap;
+      gap: var(--spacing-4) var(--spacing-12);
+      padding-block: var(--spacing-8);
+    }
+
+    .site-header__right {
+      width: 100%;
+      justify-content: space-between;
+      gap: var(--spacing-8);
     }
 
     .nav-list {
       gap: 0;
+    }
+
+    .nav-link {
+      padding: 4px 8px;
     }
   }
 
