@@ -86,9 +86,19 @@ export function LandingPricing({ authenticated }: { authenticated: boolean }) {
               {plans.map((plan) => (
                 <td key={plan.id}>
                   {plan.id === "free" ? (
-                    <Link to="/scrape" className="button-secondary landing-pricing__cta">
-                      {authenticated ? "Open workspace" : "Start free"}
-                    </Link>
+                    authenticated ? (
+                      <Link to="/scrape" className="button-secondary landing-pricing__cta">
+                        Open workspace
+                      </Link>
+                    ) : (
+                      <Link
+                        to="/sign-in"
+                        search={buildSignInSearch("/scrape")}
+                        className="button-secondary landing-pricing__cta"
+                      >
+                        Start free
+                      </Link>
+                    )
                   ) : authenticated ? (
                     <Link
                       to="/pricing"
