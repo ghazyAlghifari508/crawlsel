@@ -62,12 +62,7 @@ export function SignInView({
       <PageContainer>
         <div className="auth-page__frame">
           <div className="auth-card">
-            <p className="eyebrow">{copy.auth.signIn.eyebrow}</p>
-            <h1 className="type-heading auth-card__title">
-              {copy.auth.signIn.headingLead}{" "}
-              <em className="type-emphasis">{copy.auth.signIn.headingEmphasis}</em>{" "}
-              {copy.auth.signIn.headingTail}
-            </h1>
+            <h1 className="auth-card__title">{copy.auth.signIn.heading}</h1>
             <p className="type-body auth-card__lead">{copy.auth.signIn.lead}</p>
 
             {error ? (

@@ -136,7 +136,7 @@ export function AccountBillingSection({ data, highlightOrderId }: AccountBilling
           </span>
         </div>
 
-        <dl className="account-details" style={{ marginTop: "16px" }}>
+        <dl className="account-details account-details--spaced">
           <div className="account-details__row">
             <dt className="account-details__label">Billing window (UTC)</dt>
             <dd className="account-details__value">
@@ -163,7 +163,7 @@ export function AccountBillingSection({ data, highlightOrderId }: AccountBilling
         </dl>
 
         {billing.scheduledPeriod ? (
-          <div style={{ marginTop: "16px" }}>
+          <div className="billing-spaced">
             <Notice title={`Scheduled next period: ${billing.scheduledPeriod.planName}`}>
               Activates automatically at {formatUtcTimestamp(billing.scheduledPeriod.periodStart)}{" "}
               UTC with {billing.scheduledPeriod.allocatedCredits.toLocaleString("en-US")} fresh
@@ -181,8 +181,7 @@ export function AccountBillingSection({ data, highlightOrderId }: AccountBilling
 
       <section
         aria-labelledby="account-payments-heading"
-        className="billing-section"
-        style={{ marginTop: 0 }}
+        className="billing-section billing-section--flush"
       >
         <h2 id="account-payments-heading" className="type-heading-sm">
           Payment history
@@ -231,7 +230,7 @@ export function AccountBillingSection({ data, highlightOrderId }: AccountBilling
                     </td>
                     <td>{formatUtcTimestamp(order.paidAt ?? order.createdAt)}</td>
                     <td>
-                      <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
+                      <div className="billing-table-actions">
                         {order.canReopen && payments.configured ? (
                           <button
                             type="button"
@@ -276,8 +275,7 @@ export function AccountBillingSection({ data, highlightOrderId }: AccountBilling
 
       <section
         aria-labelledby="account-ledger-heading"
-        className="billing-section"
-        style={{ marginTop: 0 }}
+        className="billing-section billing-section--flush"
       >
         <h2 id="account-ledger-heading" className="type-heading-sm">
           Credit activity ledger

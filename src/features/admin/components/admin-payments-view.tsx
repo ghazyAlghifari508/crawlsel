@@ -78,14 +78,13 @@ export function AdminPaymentsView({
   }
 
   return (
-    <div className="billing-section" style={{ marginTop: 0 }}>
+    <div className="billing-section admin-section">
       {feedback ? <Notice tone={feedback.tone}>{feedback.text}</Notice> : null}
 
       <form
         onSubmit={applyFilter}
-        className="billing-summary-bar"
+        className="billing-summary-bar admin-toolbar"
         aria-label="Filter payments"
-        style={{ marginBottom: 0 }}
       >
         <div className="billing-summary-bar__meta">
           <input
@@ -159,7 +158,7 @@ export function AdminPaymentsView({
                     ) : null}
                   </td>
                   <td>
-                    <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
+                    <div className="admin-table-actions">
                       {midtransConfigured ? (
                         <button
                           type="button"

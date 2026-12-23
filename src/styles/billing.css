@@ -236,6 +236,24 @@
     gap: var(--spacing-16);
   }
 
+  .billing-section--flush {
+    margin-top: 0;
+  }
+
+  .billing-table-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-8);
+  }
+
+  .account-details--spaced {
+    margin-top: var(--spacing-16);
+  }
+
+  .billing-spaced {
+    margin-top: var(--spacing-16);
+  }
+
   .billing-rules-grid {
     display: grid;
     grid-template-columns: repeat(1, minmax(0, 1fr));

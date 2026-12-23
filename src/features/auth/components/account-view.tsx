@@ -80,12 +80,7 @@ export function AccountView({
     <section className="account-page">
       <PageContainer>
         <div className="account-page__intro">
-          <p className="eyebrow">{copy.auth.account.eyebrow}</p>
-          <h1 className="type-heading-lg">
-            {copy.auth.account.headingLead}{" "}
-            <em className="type-emphasis">{copy.auth.account.headingEmphasis}</em>{" "}
-            {copy.auth.account.headingTail}
-          </h1>
+          <h1 className="type-heading-lg">{copy.auth.account.heading}</h1>
           <p className="type-body account-page__lead">{copy.auth.account.lead}</p>
         </div>
 

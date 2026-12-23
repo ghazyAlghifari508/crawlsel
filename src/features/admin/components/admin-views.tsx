@@ -24,11 +24,11 @@ function formatUtc(iso: string | null): string {
 
 export function AdminOverviewView({ data }: { data: AdminOverviewData }) {
   return (
-    <div className="billing-section" style={{ marginTop: 0 }}>
+    <div className="billing-section admin-section">
       <section className="pricing-grid" aria-label="Platform operational counts">
         <section className="billing-card">
           <h2 className="billing-card__title">Accounts &amp; Plans</h2>
-          <dl className="pricing-specs" style={{ marginTop: "12px", marginBottom: 0 }}>
+          <dl className="pricing-specs admin-specs">
             <div className="pricing-specs__row">
               <dt>Total registered users</dt>
               <dd>{data.totalUsers}</dd>
@@ -48,7 +48,7 @@ export function AdminOverviewView({ data }: { data: AdminOverviewData }) {
 
         <section className="billing-card">
           <h2 className="billing-card__title">Payments &amp; Review Queue</h2>
-          <dl className="pricing-specs" style={{ marginTop: "12px", marginBottom: 0 }}>
+          <dl className="pricing-specs admin-specs">
             <div className="pricing-specs__row">
               <dt>Pending checkouts</dt>
               <dd>{data.pendingCheckoutOrders}</dd>
@@ -67,7 +67,7 @@ export function AdminOverviewView({ data }: { data: AdminOverviewData }) {
 
         <section className="billing-card">
           <h2 className="billing-card__title">Extraction Queue</h2>
-          <dl className="pricing-specs" style={{ marginTop: "12px", marginBottom: 0 }}>
+          <dl className="pricing-specs admin-specs">
             <div className="pricing-specs__row">
               <dt>Active scrape jobs</dt>
               <dd>{data.totalActiveScrapeJobs}</dd>
@@ -86,7 +86,7 @@ export function AdminOverviewView({ data }: { data: AdminOverviewData }) {
       </section>
 
       <section aria-labelledby="admin-recent-audit">
-        <h2 id="admin-recent-audit" className="type-heading-sm" style={{ marginBottom: "12px" }}>
+        <h2 id="admin-recent-audit" className="type-heading-sm admin-section__title">
           Recent admin audit events
         </h2>
         {data.recentAuditLogs.length === 0 ? (
@@ -147,12 +147,11 @@ export function AdminUsersView({
   }
 
   return (
-    <div className="billing-section" style={{ marginTop: 0 }}>
+    <div className="billing-section admin-section">
       <form
         onSubmit={applyFilter}
-        className="billing-summary-bar"
+        className="billing-summary-bar admin-toolbar"
         aria-label="Filter users"
-        style={{ marginBottom: 0 }}
       >
         <div className="billing-summary-bar__meta">
           <input
@@ -262,15 +261,14 @@ export function AdminJobsView({
   }
 
   return (
-    <div className="billing-section" style={{ marginTop: 0 }}>
+    <div className="billing-section admin-section">
       <Notice title="Read-only operational metadata">
         Inspects extraction state and failure codes without exposing private extracted content.
       </Notice>
       <form
         onSubmit={applyFilter}
-        className="billing-summary-bar"
+        className="billing-summary-bar admin-toolbar"
         aria-label="Filter jobs"
-        style={{ marginBottom: 0 }}
       >
         <div className="billing-summary-bar__meta">
           <input

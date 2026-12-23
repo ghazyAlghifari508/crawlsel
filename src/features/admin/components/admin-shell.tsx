@@ -29,21 +29,15 @@ export function AdminShell({ adminEmail, children }: { adminEmail: string; child
   return (
     <section className="billing-page">
       <PageContainer>
-        <header className="billing-hero" style={{ marginBottom: "24px" }}>
-          <p className="eyebrow">Operations &amp; Billing Administration</p>
-          <h1 className="type-heading-lg">
-            Crawlsel <em className="type-emphasis">Admin</em> Console
-          </h1>
-          <p
-            className="type-caption"
-            style={{ color: "var(--color-fg-secondary)", marginTop: "8px" }}
-          >
-            Signed in as verified administrator {adminEmail}
+        <header className="billing-hero admin-hero">
+          <h1 className="type-heading-lg">Admin console</h1>
+          <p className="admin-hero__meta">
+            Operations and billing administration · signed in as {adminEmail}
           </p>
         </header>
 
-        <nav className="billing-summary-bar" aria-label="Admin navigation">
-          <div className="billing-summary-bar__meta">
+        <nav className="billing-summary-bar admin-nav" aria-label="Admin navigation">
+          <div className="billing-summary-bar__meta admin-nav__links">
             <Link to="/admin" className="inline-link">
               Overview
             </Link>
@@ -54,11 +48,11 @@ export function AdminShell({ adminEmail, children }: { adminEmail: string; child
               Payments
             </Link>
             <Link to="/admin/jobs" className="inline-link">
-              Extraction Jobs
+              Extraction jobs
             </Link>
           </div>
           <Link to="/account" className="button-ghost">
-            Exit Admin
+            Exit admin
           </Link>
         </nav>
 

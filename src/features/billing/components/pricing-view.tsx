@@ -31,7 +31,7 @@ function planFeatureList(plan: PlanCatalogEntry): string[] {
     `${plan.entitlements.supportedModes.length} extraction workflows (Crawl, DESIGN.md, HTML, Images)`,
     `${plan.entitlements.concurrentJobs} concurrent ${plan.entitlements.concurrentJobs === 1 ? "job" : "jobs"} in workspace`,
     `Up to ${plan.entitlements.maxPagesPerCrawl} pages per crawl`,
-    "Visual sitemap, blueprint, copy & ZIP export",
+    "Visual sitemap, website blueprint, copy and download",
   ];
 }
 
@@ -193,10 +193,7 @@ export function PricingView({ data }: PricingViewProps) {
     <section className="billing-page">
       <PageContainer>
         <header className="billing-hero">
-          <p className="eyebrow">Pricing &amp; Plans</p>
-          <h1 className="type-heading-lg">
-            Simple <em className="type-emphasis">monthly</em> plans for structured web extraction.
-          </h1>
+          <h1 className="type-heading-lg">Plans for structured web extraction.</h1>
           <p className="type-body billing-hero__lead">
             Every account includes 50 monthly Free credits. Paid plans grant a fixed monthly credit
             allocation and higher concurrency with transparent IDR checkout.

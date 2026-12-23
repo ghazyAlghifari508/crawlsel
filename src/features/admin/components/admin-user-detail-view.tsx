@@ -76,8 +76,8 @@ export function AdminUserDetailView({ data }: { data: AdminUserDetailData }) {
   }
 
   return (
-    <div className="billing-section" style={{ marginTop: 0 }}>
-      <div className="detail__toolbar" style={{ marginBottom: 0 }}>
+    <div className="billing-section admin-section">
+      <div className="detail__toolbar admin-detail-toolbar">
         <Link to="/admin/users" className="button-ghost">
           Back to users
         </Link>
@@ -96,7 +96,7 @@ export function AdminUserDetailView({ data }: { data: AdminUserDetailData }) {
           </span>
         </div>
 
-        <dl className="account-details" style={{ marginTop: "16px" }}>
+        <dl className="account-details admin-details">
           <div className="account-details__row">
             <dt className="account-details__label">Active credit balance</dt>
             <dd className="account-details__value">
@@ -126,15 +126,12 @@ export function AdminUserDetailView({ data }: { data: AdminUserDetailData }) {
         </p>
 
         {feedback ? (
-          <div style={{ marginTop: "12px" }}>
+          <div className="admin-feedback">
             <Notice tone={feedback.tone}>{feedback.text}</Notice>
           </div>
         ) : null}
 
-        <form
-          onSubmit={(e) => void handleAdjustment(e)}
-          style={{ display: "grid", gap: "12px", marginTop: "16px", maxWidth: "480px" }}
-        >
+        <form onSubmit={(e) => void handleAdjustment(e)} className="admin-form">
           <label className="field-group">
             <span className="field-label">Credit delta (positive or negative integer)</span>
             <input
@@ -168,7 +165,7 @@ export function AdminUserDetailView({ data }: { data: AdminUserDetailData }) {
       </section>
 
       <section>
-        <h2 className="type-heading-sm" style={{ marginBottom: "12px" }}>
+        <h2 className="type-heading-sm admin-section__title">
           Payment orders ({data.orders.length})
         </h2>
         {data.orders.length === 0 ? (
@@ -206,7 +203,7 @@ export function AdminUserDetailView({ data }: { data: AdminUserDetailData }) {
       </section>
 
       <section>
-        <h2 className="type-heading-sm" style={{ marginBottom: "12px" }}>
+        <h2 className="type-heading-sm admin-section__title">
           Recent credit ledger &amp; audit trail
         </h2>
         {data.ledger.length === 0 ? (
