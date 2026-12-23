@@ -1,13 +1,13 @@
 .design-typeface-card__details summary {
   cursor: pointer;
   color: var(--color-fg-tertiary);
-  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-family: var(--font-mono);
 }
 
 .design-typeface-card__stack {
   margin: var(--spacing-4) 0 0;
   color: var(--color-fg-secondary);
-  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-family: var(--font-mono);
   overflow-wrap: anywhere;
 }
 
@@ -16,8 +16,10 @@
   align-items: flex-start;
   gap: var(--spacing-4);
   margin: var(--spacing-4) 0 0;
-  color: var(--color-fg-secondary);
+  color: var(--color-warning);
 }
+
+/* ------------------------------------------------------------- Shapes */
 
 .design-shapes,
 .design-shapes__group {
@@ -28,15 +30,18 @@
 .design-shapes__base {
   margin: 0;
   color: var(--color-fg-tertiary);
-  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-  font-size: 12px;
+  font-family: var(--font-mono);
+  font-size: 11px;
 }
 
 .design-shapes__subtitle {
   margin: 0;
-  color: var(--color-fg);
-  font-size: var(--text-caption);
-  font-weight: var(--font-weight-semibold);
+  color: var(--color-fg-tertiary);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.5px;
+  font-weight: var(--font-weight-regular);
+  text-transform: uppercase;
 }
 
 .design-shapes__header,
@@ -50,10 +55,10 @@
 
 .design-shapes__header {
   color: var(--color-fg-tertiary);
-  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-  font-size: 11px;
+  font-family: var(--font-mono);
+  font-size: 10px;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.6px;
 }
 
 .design-spacing-row__meta {
@@ -72,8 +77,8 @@
 .design-spacing-row__value {
   margin: 2px 0 0;
   color: var(--color-fg-secondary);
-  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-  font-size: 12px;
+  font-family: var(--font-mono);
+  font-size: 11px;
 }
 
 .design-spacing-row__value span {
@@ -84,14 +89,14 @@
 .design-spacing-row__context {
   margin: 2px 0 0;
   color: var(--color-fg-tertiary);
-  font-size: 11px;
+  font-size: 10px;
 }
 
 .design-spacing-row__bar {
-  height: 10px;
-  border: 1px solid var(--color-border-strong);
+  height: 8px;
   border-radius: 2px;
-  background-color: var(--color-fg);
+  background-color: var(--color-accent);
+  opacity: 0.8;
 }
 
 .design-spacing-row__zero {
@@ -100,25 +105,27 @@
   height: 20px;
   align-items: center;
   justify-content: center;
-  border: 1px dashed var(--color-fg-tertiary);
+  border: 1px dashed var(--color-border-strong);
   border-radius: 2px;
   color: var(--color-fg-tertiary);
-  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-family: var(--font-mono);
   font-size: 10px;
 }
 
 .design-radius-preview {
-  width: 48px;
-  height: 48px;
+  width: 44px;
+  height: 44px;
   border: 1px solid var(--color-border-strong);
   background-color: var(--color-surface);
 }
+
+/* ---------------------------------------------------------- Surfaces */
 
 .design-surface-list,
 .design-elevation-list,
 .design-component-list {
   display: grid;
-  gap: var(--spacing-12);
+  gap: var(--spacing-8);
 }
 
 .design-component-list {
@@ -131,18 +138,18 @@
   display: flex;
   align-items: center;
   gap: var(--spacing-12);
-  padding: var(--spacing-12);
+  padding: var(--spacing-8) var(--spacing-12);
   border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-cards);
+  border-radius: var(--radius-inputs);
   background-color: var(--color-bg);
 }
 
 .design-surface-item__swatch {
   flex: none;
-  width: 32px;
-  height: 32px;
+  width: 28px;
+  height: 28px;
   border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-buttons);
+  border-radius: var(--radius-md);
 }
 
 .design-surface-item__meta {
@@ -152,8 +159,8 @@
 .design-surface-item__value {
   margin: 0;
   color: var(--color-fg);
-  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-  font-size: 12px;
+  font-family: var(--font-mono);
+  font-size: 11px;
   overflow-wrap: anywhere;
 }
 
@@ -161,15 +168,15 @@
 .design-elevation-card__meta {
   margin: 2px 0 0;
   color: var(--color-fg-tertiary);
-  font-size: 11px;
-  line-height: 1.4;
+  font-size: 10px;
+  line-height: 1.45;
 }
 
 .design-elevation-card,
 .design-component-card {
   padding: var(--spacing-12);
   border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-cards);
+  border-radius: var(--radius-inputs);
   background-color: var(--color-bg);
   min-width: 0;
 }
@@ -178,38 +185,39 @@
   height: 48px;
   margin-bottom: var(--spacing-8);
   border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-buttons);
-  background-color: var(--color-bg);
+  border-radius: var(--radius-md);
+  background-color: var(--color-bg-elevated);
 }
 
 .design-elevation-card__value {
   margin: 0;
   color: var(--color-fg-secondary);
-  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-  font-size: 11px;
+  font-family: var(--font-mono);
+  font-size: 10px;
   overflow-wrap: anywhere;
 }
 
 .design-component-card__name {
   margin: 0;
   color: var(--color-fg);
-  font-size: var(--text-caption);
-  font-weight: var(--font-weight-semibold);
+  font-family: var(--font-heading);
+  font-size: var(--text-body);
+  font-weight: var(--font-weight-medium);
 }
 
 .design-component-card__purpose,
 .design-component-card__note {
   margin: var(--spacing-4) 0 0;
   color: var(--color-fg-secondary);
-  font-size: 12px;
-  line-height: 1.45;
+  font-size: 11px;
+  line-height: 1.5;
 }
 
 .design-characteristics {
   display: grid;
   gap: 4px;
   margin: var(--spacing-8) 0 0;
-  font-size: 12px;
+  font-size: 11px;
 }
 
 .design-characteristics__row {
@@ -225,7 +233,7 @@
 .design-characteristics__row dd {
   margin: 0;
   color: var(--color-fg-secondary);
-  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-family: var(--font-mono);
   overflow-wrap: anywhere;
 }
 
@@ -233,13 +241,18 @@
   display: grid;
   gap: var(--spacing-8);
   margin-top: var(--spacing-8);
+  padding-top: var(--spacing-8);
+  border-top: 1px solid var(--color-border-subtle);
 }
 
 .design-component-card__variant-label {
   margin: 0;
-  color: var(--color-fg);
-  font-size: 11px;
-  font-weight: var(--font-weight-medium);
+  color: var(--color-fg-tertiary);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  font-weight: var(--font-weight-regular);
 }
 
 .design-component-card__guidance {
@@ -249,9 +262,11 @@
   padding-left: var(--spacing-16);
   color: var(--color-fg-secondary);
   font-size: 11px;
-  line-height: 1.45;
+  line-height: 1.5;
   list-style: disc;
 }
+
+/* -------------------------------------------------------- Guidelines */
 
 .design-guidelines-grid {
   display: grid;
@@ -260,9 +275,12 @@
 
 .design-guidelines-grid__title {
   margin: 0 0 var(--spacing-12);
-  color: var(--color-fg);
-  font-size: var(--text-caption);
-  font-weight: var(--font-weight-semibold);
+  color: var(--color-fg-tertiary);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.5px;
+  font-weight: var(--font-weight-regular);
+  text-transform: uppercase;
 }
 
 .design-guideline-list,
@@ -283,30 +301,36 @@
 .design-guideline__icon {
   flex: none;
   margin-top: 3px;
-  color: var(--color-fg);
+  color: var(--color-accent);
 }
 
 .design-guideline__rule {
   display: block;
   color: var(--color-fg-secondary);
   font-size: var(--text-caption);
-  line-height: 1.5;
+  line-height: 1.55;
 }
 
 .design-guideline__evidence {
   display: block;
   margin-top: 2px;
   color: var(--color-fg-tertiary);
-  font-size: 11px;
-  line-height: 1.4;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: 1.45;
 }
 
 .design-limitation {
   color: var(--color-fg-secondary);
-  font-size: 12px;
-  line-height: 1.5;
+  font-size: 11px;
+  line-height: 1.55;
+  padding-left: var(--spacing-12);
+  position: relative;
 }
 
 .design-limitation::before {
-  content: "• ";
+  content: "–";
+  position: absolute;
+  left: 0;
+  color: var(--color-fg-tertiary);
 }

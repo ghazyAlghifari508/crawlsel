@@ -74,7 +74,7 @@ describe("Wonder design token contract", () => {
 
   it("implements the measured spacing, layout, radii and motion tokens", () => {
     const tokens: Record<string, string> = {
-      "--spacing-unit": "4px",
+      "--spacing-2": "2px",
       "--spacing-4": "4px",
       "--spacing-8": "8px",
       "--spacing-12": "12px",

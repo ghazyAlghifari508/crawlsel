@@ -23,16 +23,11 @@
   --color-accent: #bc49e9;
   --color-accent-muted: #6a1791;
   --color-accent-subtle: #390e4d;
-  --color-accent-foreground: #ffffff;
 
   /* Colors - separators */
   --color-border: #3e3e3e;
   --color-border-subtle: rgba(255, 255, 255, 0.07);
   --color-border-strong: rgba(255, 255, 255, 0.18);
-
-  /* Colors - warm paper surface measured as #fbfbfb */
-  --color-paper: #fbfbfb;
-  --color-paper-fg: #101010;
 
   /* Colors - functional states (implementation decision, not measured) */
   --color-success: #9be2b8;
@@ -78,7 +73,6 @@
   --font-weight-semibold: 600;
 
   /* Spacing */
-  --spacing-unit: 4px;
   --spacing-2: 2px;
   --spacing-4: 4px;
   --spacing-8: 8px;
@@ -88,29 +82,21 @@
   --spacing-24: 24px;
   --spacing-28: 28px;
   --spacing-32: 32px;
-  --spacing-36: 36px;
   --spacing-40: 40px;
   --spacing-48: 48px;
   --spacing-56: 56px;
-  --spacing-60: 60px;
   --spacing-64: 64px;
   --spacing-80: 80px;
-  --spacing-96: 96px;
   --spacing-120: 120px;
-  --spacing-156: 156px;
 
   /* Layout */
   --page-max-width: 1280px;
   --reading-max-width: 672px;
-  --section-gap: 96px;
   --card-padding: 24px;
-  --element-gap: 8px;
 
   /* Border radius - measured per component */
   --radius-md: 6px;
-  --radius-lg: 8px;
   --radius-full: 999px;
-  --radius-full-2: 9999px;
   --radius-tags: 999px;
   --radius-cards: 10px;
   --radius-pills: 999px;

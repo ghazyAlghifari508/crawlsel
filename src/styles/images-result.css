@@ -12,12 +12,13 @@
 }
 
 .images-result__source {
-  color: var(--color-fg-secondary);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 12px;
+  color: var(--color-fg-tertiary);
+  font-family: var(--font-mono);
+  font-size: 11px;
   text-decoration: underline;
   text-underline-offset: 3px;
   overflow-wrap: anywhere;
+  transition: color var(--duration-fast) var(--ease-standard);
 }
 
 .images-result__source:hover,
@@ -31,12 +32,16 @@
   align-items: flex-end;
   justify-content: space-between;
   gap: var(--spacing-12);
+  padding-bottom: var(--spacing-12);
+  border-bottom: 1px solid var(--color-border-subtle);
 }
 
 .images-result__summary {
   margin: 0;
-  font-size: var(--text-body-sm);
-  font-weight: var(--font-weight-medium);
+  color: var(--color-fg-secondary);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: var(--font-weight-regular);
   font-variant-numeric: tabular-nums;
 }
 
@@ -44,45 +49,48 @@
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
-  gap: var(--spacing-12);
+  gap: var(--spacing-8);
 }
 
 .images-result__filter {
   display: grid;
-  gap: var(--spacing-4);
-  color: var(--color-fg-secondary);
-  font-size: var(--text-caption);
+  gap: 4px;
+  color: var(--color-fg-tertiary);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
 }
 
 .images-result__filter select {
   min-width: 128px;
-  padding: 6px 10px;
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-inputs);
-  background-color: var(--color-bg-elevated);
+  min-height: 32px;
+  padding: 5px 8px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background-color: var(--color-bg);
   color: var(--color-fg);
   font-family: var(--font-sans);
-  font-size: var(--text-caption);
+  font-size: var(--text-body-sm);
   text-transform: capitalize;
 }
 
 .images-result__filter select:focus-visible {
-  outline: 2px solid var(--color-accent);
-  outline-offset: 2px;
+  border-color: var(--color-accent);
+  outline: 1px solid var(--color-accent);
+  outline-offset: 1px;
 }
 
 .images-result__reset {
   min-height: 32px;
-  padding: 6px 10px;
+  padding: 5px 8px;
   font-size: var(--text-caption);
-  text-decoration: underline;
-  text-underline-offset: 3px;
 }
 
 .images-result__grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--spacing-16);
+  gap: var(--spacing-12);
 }
 
 @media (min-width: 640px) {
@@ -115,51 +123,54 @@
 .images-result__progress-label {
   margin: 0;
   color: var(--color-fg-tertiary);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 12px;
+  font-family: var(--font-mono);
+  font-size: 11px;
   font-variant-numeric: tabular-nums;
 }
 
 .images-result__progress {
-  height: 6px;
+  height: 3px;
   width: 220px;
   max-width: 100%;
   overflow: hidden;
   border-radius: var(--radius-full);
-  background-color: var(--color-border-subtle);
+  background-color: var(--color-surface);
 }
 
 .images-result__progress-fill {
   display: block;
   height: 100%;
   background-color: var(--color-fg);
-  transition: width 240ms ease;
+  transition: width var(--duration-slow) var(--ease-emphasized);
 }
 
 .images-result__load-more {
   display: inline-flex;
   align-items: center;
   gap: var(--spacing-8);
-  min-height: 40px;
+  min-height: 36px;
 }
 
 .images-result__state {
   display: grid;
   gap: var(--spacing-8);
-  padding: var(--card-padding);
-  border: 1px solid var(--color-border-subtle);
+  padding: var(--spacing-24);
+  border: 1px dashed var(--color-border-strong);
   border-radius: var(--radius-cards);
-  background-color: var(--color-bg-elevated);
 }
 
 .images-result__state-title {
   margin: 0;
-  font-size: var(--text-body-sm);
-  font-weight: var(--font-weight-semibold);
+  color: var(--color-fg);
+  font-family: var(--font-heading);
+  font-size: var(--text-subheading);
+  font-weight: var(--font-weight-medium);
 }
 
 .images-result__state-body {
   margin: 0;
+  max-width: 560px;
   color: var(--color-fg-secondary);
   font-size: var(--text-body-sm);
+  line-height: var(--leading-body-sm);
 }

@@ -4,7 +4,7 @@ import {
   CopyIcon,
   DownloadSimpleIcon,
   EyeIcon,
-  RobotIcon,
+  TerminalWindowIcon,
 } from "@phosphor-icons/react";
 import { useEffect, useId, useRef, useState } from "react";
 import { copy } from "~/config/copy";
@@ -172,7 +172,7 @@ export function DesignMdPanel({
             <DownloadSimpleIcon size={16} weight="regular" aria-hidden="true" />
           </button>
           <button type="button" className="button-secondary" onClick={onImplementAgent}>
-            <RobotIcon size={15} weight="regular" aria-hidden="true" />
+            <TerminalWindowIcon size={15} weight="regular" aria-hidden="true" />
             {labels.implementAgent}
           </button>
         </div>

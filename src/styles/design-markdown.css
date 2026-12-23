@@ -1,7 +1,7 @@
 .design-markdown {
-  color: var(--color-fg-secondary);
-  font-size: var(--text-caption);
-  line-height: 1.6;
+  color: var(--color-fg-body);
+  font-size: var(--text-body-sm);
+  line-height: 1.65;
   overflow-wrap: anywhere;
 }
 
@@ -9,26 +9,35 @@
 .design-markdown h3,
 .design-markdown h4,
 .design-markdown h5 {
-  margin: var(--spacing-20) 0 0;
+  margin: var(--spacing-24) 0 0;
   color: var(--color-fg);
+  font-family: var(--font-heading);
   font-weight: var(--font-weight-semibold);
   letter-spacing: -0.01em;
 }
 
 .design-markdown h2 {
   margin-top: 0;
-  padding-bottom: var(--spacing-4);
+  padding-bottom: var(--spacing-8);
   border-bottom: 1px solid var(--color-border-subtle);
-  font-size: var(--text-body);
+  font-size: var(--text-subheading);
+  line-height: 1.3;
 }
 
 .design-markdown h3 {
-  font-size: var(--text-body-sm);
+  font-size: var(--text-body);
+  line-height: 1.35;
 }
 
 .design-markdown h4,
 .design-markdown h5 {
-  font-size: var(--text-caption);
+  font-size: var(--text-body-sm);
+}
+
+.design-markdown h2 + *,
+.design-markdown h3 + *,
+.design-markdown h4 + * {
+  margin-top: var(--spacing-8);
 }
 
 .design-markdown p {
@@ -45,22 +54,24 @@
   margin-top: 2px;
 }
 
+.design-markdown li::marker {
+  color: var(--color-fg-tertiary);
+}
+
 .design-markdown blockquote {
   margin: var(--spacing-12) 0 0;
   padding-left: var(--spacing-12);
-  border-left: 2px solid var(--color-fg);
+  border-left: 2px solid var(--color-accent);
   color: var(--color-fg-secondary);
-  font-family: var(--font-heading);
-  font-style: italic;
 }
 
 .design-markdown code {
   padding: 1px 4px;
   border: 1px solid var(--color-border-subtle);
-  border-radius: 2px;
+  border-radius: 4px;
   background-color: var(--color-surface);
   color: var(--color-fg);
-  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-family: var(--font-mono);
   font-size: 11px;
 }
 
@@ -69,16 +80,17 @@
   overflow-x: auto;
   padding: var(--spacing-12);
   border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-cards);
-  background-color: var(--color-surface);
+  border-radius: var(--radius-inputs);
+  background-color: var(--color-bg);
 }
 
 .design-markdown pre code {
   padding: 0;
   border: 0;
   background: none;
+  color: var(--color-fg-secondary);
   font-size: 11px;
-  line-height: 1.5;
+  line-height: 1.6;
   white-space: pre;
 }
 
@@ -86,7 +98,7 @@
   margin: var(--spacing-12) 0 0;
   overflow-x: auto;
   border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-cards);
+  border-radius: var(--radius-inputs);
 }
 
 .design-markdown table {
@@ -106,13 +118,17 @@
 
 .design-markdown thead th {
   background-color: var(--color-surface);
-  color: var(--color-fg);
-  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-  font-weight: var(--font-weight-semibold);
+  color: var(--color-fg-tertiary);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.4px;
+  font-weight: var(--font-weight-regular);
+  text-transform: uppercase;
 }
 
 .design-markdown tbody td {
-  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-family: var(--font-mono);
+  color: var(--color-fg-secondary);
 }
 
 .design-markdown tbody tr:last-child td {
@@ -122,7 +138,18 @@
 .design-markdown a {
   color: var(--color-fg);
   text-decoration: underline;
+  text-decoration-color: var(--color-border-strong);
   text-underline-offset: 2px;
+}
+
+.design-markdown a:hover {
+  text-decoration-color: var(--color-accent);
+}
+
+.design-markdown hr {
+  margin: var(--spacing-20) 0;
+  border: 0;
+  border-top: 1px solid var(--color-border-subtle);
 }
 
 .dialog--wide {
@@ -138,23 +165,23 @@
   margin-top: var(--spacing-16);
   padding: var(--spacing-12);
   resize: vertical;
-  border: 1px solid var(--color-border-subtle);
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-inputs);
-  background-color: var(--color-surface);
-  color: var(--color-fg);
-  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  background-color: var(--color-bg);
+  color: var(--color-fg-secondary);
+  font-family: var(--font-mono);
   font-size: 12px;
-  line-height: 1.5;
+  line-height: 1.6;
 }
 
 .design-agent-dialog__prompt:focus-visible {
-  border-color: var(--color-border-strong);
-  outline: 2px solid var(--color-accent);
+  border-color: var(--color-accent);
+  outline: 1px solid var(--color-accent);
   outline-offset: 1px;
 }
 
 .design-agent-dialog__notice {
   margin: var(--spacing-8) 0 0;
-  color: var(--color-fg-secondary);
+  color: var(--color-fg-tertiary);
   font-size: 12px;
 }

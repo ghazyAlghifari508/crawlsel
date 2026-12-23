@@ -219,7 +219,7 @@ export function DesignResultView({
     return (
       <section className="result design-result" aria-labelledby="result-title">
         <h2 id="result-title" className="result__title">
-          Result
+          DESIGN.md
         </h2>
         <p className="result__note">{labels.documentMissing}</p>
       </section>

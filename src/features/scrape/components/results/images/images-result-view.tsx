@@ -154,7 +154,7 @@ export function ImagesResultView({ detail }: { detail: ScrapeDetail }) {
     <section className="result images-result" aria-label={copy.imagesResult.sectionLabel}>
       <header className="images-result__head">
         <h2 id="result-title" className="result__title">
-          Result
+          Image gallery
         </h2>
         <a
           className="images-result__source"

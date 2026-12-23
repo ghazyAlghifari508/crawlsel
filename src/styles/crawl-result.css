@@ -21,6 +21,8 @@
   background-color: transparent;
 }
 
+/* ---------------------------------------------------------------- Overview */
+
 .crawl-overview {
   display: grid;
   gap: var(--spacing-16);
@@ -41,7 +43,7 @@
 .crawl-overview__title {
   margin: 0;
   color: var(--color-fg);
-  font-family: var(--font-sans);
+  font-family: var(--font-heading);
   font-size: var(--text-heading-sm);
   line-height: var(--leading-heading-sm);
   letter-spacing: var(--tracking-heading-sm);
@@ -52,9 +54,9 @@
   display: block;
   margin-top: var(--spacing-8);
   overflow-wrap: anywhere;
-  color: var(--color-fg-secondary);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 12px;
+  color: var(--color-fg-tertiary);
+  font-family: var(--font-mono);
+  font-size: 11px;
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -65,42 +67,44 @@
 }
 
 .crawl-overview__download {
-  min-height: 40px;
+  min-height: 36px;
 }
 
+/* A stat strip, not another card. */
 .crawl-overview__card {
-  padding: var(--spacing-20);
-  border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-cards);
-  background-color: var(--color-surface);
+  padding-block: var(--spacing-16);
+  border-top: 1px solid var(--color-border-subtle);
+  border-bottom: 1px solid var(--color-border-subtle);
 }
 
 .crawl-stats {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--spacing-24);
+  gap: var(--spacing-8) var(--spacing-40);
   margin: 0;
 }
 
 .crawl-stats__item {
   display: flex;
   flex-direction: column-reverse;
-  gap: var(--spacing-4);
+  gap: 2px;
 }
 
 .crawl-stats__item dd {
   margin: 0;
   color: var(--color-fg);
+  font-family: var(--font-mono);
   font-size: var(--text-heading-sm);
-  line-height: var(--leading-heading-sm);
-  font-weight: var(--font-weight-semibold);
+  line-height: 1.1;
+  font-weight: var(--font-weight-medium);
   font-variant-numeric: tabular-nums;
 }
 
 .crawl-stats__item dt {
-  color: var(--color-fg-secondary);
-  font-size: 12px;
-  letter-spacing: 0.04em;
+  color: var(--color-fg-tertiary);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.4px;
   text-transform: uppercase;
 }
 
@@ -108,18 +112,20 @@
 .crawl-overview__limitations {
   margin: 0;
   color: var(--color-fg-tertiary);
-  font-size: 12px;
+  font-size: 11px;
+  line-height: 1.5;
 }
 
 .crawl-overview__note {
   margin-top: var(--spacing-12);
+  font-family: var(--font-mono);
 }
 
 .crawl-overview__limitations {
-  color: var(--color-fg-secondary);
-  font-size: var(--text-caption);
-  line-height: 1.45;
+  max-width: 760px;
 }
+
+/* ----------------------------------------------------------------- Panels */
 
 .crawl-panel {
   min-width: 0;
@@ -132,31 +138,33 @@
 .crawl-panel__title {
   margin: 0 0 var(--spacing-16);
   color: var(--color-fg);
+  font-family: var(--font-heading);
   font-size: var(--text-subheading);
   line-height: var(--leading-subheading);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
 }
 
 .crawl-empty {
   display: grid;
   gap: var(--spacing-8);
-  padding: var(--card-padding);
-  border: 1px solid var(--color-border-subtle);
+  padding: var(--spacing-24);
+  border: 1px dashed var(--color-border-strong);
   border-radius: var(--radius-cards);
-  background-color: var(--color-bg-elevated);
 }
 
 .crawl-empty .crawl-empty__title {
   margin: 0;
-  font-size: var(--text-body-sm);
-  font-weight: var(--font-weight-semibold);
+  color: var(--color-fg);
+  font-family: var(--font-heading);
+  font-size: var(--text-subheading);
+  font-weight: var(--font-weight-medium);
 }
 
 .crawl-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-items: start;
-  gap: var(--spacing-24);
+  gap: var(--spacing-16);
   min-width: 0;
 }
 
@@ -165,6 +173,8 @@
     grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
   }
 }
+
+/* ---------------------------------------------------------------- Inventory */
 
 .crawl-inventory__toolbar {
   display: flex;
@@ -209,13 +219,13 @@
 .crawl-inventory__search input,
 .crawl-inventory__filter select {
   width: 100%;
-  min-height: 36px;
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-inputs);
-  background-color: var(--color-bg-elevated);
+  min-height: 34px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background-color: var(--color-bg);
   color: var(--color-fg);
   font-family: var(--font-sans);
-  font-size: var(--text-caption);
+  font-size: var(--text-body-sm);
 }
 
 .crawl-inventory__search input {
@@ -226,20 +236,33 @@
   padding: 6px 10px;
 }
 
+.crawl-inventory__search input::placeholder {
+  color: var(--color-fg-tertiary);
+}
+
+.crawl-inventory__search input:focus-visible,
+.crawl-inventory__filter select:focus-visible {
+  border-color: var(--color-accent);
+  outline: 1px solid var(--color-accent);
+  outline-offset: 1px;
+}
+
 .crawl-inventory__empty {
   margin: 0;
   padding: var(--spacing-16);
-  border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-cards);
-  color: var(--color-fg-secondary);
+  border: 1px dashed var(--color-border-subtle);
+  border-radius: var(--radius-inputs);
+  color: var(--color-fg-tertiary);
   font-size: var(--text-caption);
 }
 
 .crawl-inventory__list {
+  max-height: 560px;
+  overflow: auto;
   margin: 0;
   padding: 0;
   border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-cards);
+  border-radius: var(--radius-inputs);
   list-style: none;
 }
 
@@ -249,15 +272,26 @@
 
 .crawl-inventory__item {
   display: grid;
-  gap: var(--spacing-4);
+  gap: 2px;
   width: 100%;
-  padding: var(--spacing-12);
+  padding: var(--spacing-8) var(--spacing-12);
   border: 0;
+  border-left: 1px solid transparent;
   background-color: transparent;
   color: var(--color-fg);
   font-family: var(--font-sans);
   text-align: left;
   cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-standard);
+}
+
+.crawl-inventory__item:hover {
+  background-color: var(--color-surface-hover);
+}
+
+.crawl-inventory__item--active {
+  border-left-color: var(--color-accent);
+  background-color: var(--color-surface);
 }
 
 .crawl-inventory__item .crawl-inventory__item-title {
@@ -272,61 +306,66 @@
 .crawl-inventory__item .crawl-inventory__item-url {
   overflow-wrap: anywhere;
   color: var(--color-fg-tertiary);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 11px;
+  font-family: var(--font-mono);
+  font-size: 10px;
 }
 
 .crawl-inventory__item .crawl-inventory__item-meta {
-  color: var(--color-fg-secondary);
-  font-size: 12px;
+  color: var(--color-fg-tertiary);
+  font-family: var(--font-mono);
+  font-size: 10px;
 }
 
-.crawl-inventory__item:hover,
-.crawl-inventory__item--active {
-  background-color: var(--color-surface);
-}
+/* ------------------------------------------------------------ Status labels */
 
 .crawl-status {
   display: inline-flex;
   align-items: center;
-  gap: var(--spacing-4);
+  gap: 4px;
   min-width: 0;
-  color: var(--color-fg);
+  color: var(--color-fg-secondary);
   font-size: inherit;
+}
+
+.crawl-status > span[aria-hidden="true"] {
+  flex: none;
+  font-family: var(--font-mono);
+  font-weight: var(--font-weight-medium);
 }
 
 .crawl-status.crawl-status--completed,
 .crawl-status.crawl-status--failed,
 .crawl-status.crawl-status--skipped,
 .crawl-status.crawl-status--queued {
-  padding: 2px 10px;
+  padding: 1px 8px;
   border: 1px solid var(--color-border-subtle);
   border-radius: var(--radius-tags);
-  font-size: 12px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
 }
 
 .crawl-status.crawl-status--completed {
-  border-color: var(--color-success);
-  background-color: var(--color-success-subtle);
+  border-color: color-mix(in srgb, var(--color-success) 40%, transparent);
+  color: var(--color-success);
 }
 
 .crawl-status.crawl-status--failed {
-  border-color: var(--color-border-strong);
+  border-color: color-mix(in srgb, var(--color-danger) 40%, transparent);
+  color: var(--color-danger);
 }
 
 .crawl-status--skipped {
-  color: var(--color-fg-secondary);
+  color: var(--color-fg-tertiary);
 }
 
 .crawl-status--queued {
   color: var(--color-fg-tertiary);
 }
 
-.crawl-status > span[aria-hidden="true"] {
-  flex: none;
-  font-weight: var(--font-weight-semibold);
-}
-
-.crawl-status--failed > span[aria-hidden="true"] {
-  color: var(--color-fg);
+@media (prefers-reduced-motion: reduce) {
+  .crawl-inventory__item {
+    transition: none;
+  }
 }

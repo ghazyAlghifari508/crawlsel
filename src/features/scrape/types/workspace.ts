@@ -3,8 +3,8 @@ import { SCRAPE_MODES, type ScrapeMode } from "./status";
 
 const SCRAPE_WORKSPACE_DEFAULT_MODE: ScrapeMode = "design";
 
-export const SCRAPE_WORKSPACE_VIEWPORTS = ["desktop", "mobile", "both"] as const;
-export const SCRAPE_WORKSPACE_THEMES = ["auto", "light", "dark", "both"] as const;
+const SCRAPE_WORKSPACE_VIEWPORTS = ["desktop", "mobile", "both"] as const;
+const SCRAPE_WORKSPACE_THEMES = ["auto", "light", "dark", "both"] as const;
 
 export type ScrapeWorkspaceViewport = (typeof SCRAPE_WORKSPACE_VIEWPORTS)[number];
 export type ScrapeWorkspaceTheme = (typeof SCRAPE_WORKSPACE_THEMES)[number];

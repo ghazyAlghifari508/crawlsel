@@ -233,10 +233,7 @@ export function LandingHero({
                     const next = event.currentTarget.valueAsNumber;
                     if (!Number.isFinite(next)) return;
                     setMaxPages(
-                      Math.min(
-                        maxPagesSpec.max,
-                        Math.max(maxPagesSpec.min, Math.round(next)),
-                      ),
+                      Math.min(maxPagesSpec.max, Math.max(maxPagesSpec.min, Math.round(next))),
                     );
                   }}
                 />

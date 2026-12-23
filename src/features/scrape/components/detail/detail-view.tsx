@@ -6,6 +6,8 @@ import { useNow } from "~/features/scrape/hooks/use-now";
 import { useScrapeStatus } from "~/features/scrape/hooks/use-scrape-status";
 import { retryScrape, ScrapeApiError } from "~/features/scrape/services/http/client";
 import type { ScrapeDetail } from "~/features/scrape/services/read/detail";
+import { resolveHistoryStatusGroup } from "~/features/scrape/types/history";
+import { scrapeModeLabel } from "~/features/scrape/types/modes";
 import { isTerminalScrapeStatus } from "~/features/scrape/types/status";
 import { ErrorCard } from "../progress/error-card";
 import { ProgressView } from "../progress/progress-view";
@@ -106,11 +108,14 @@ export function DetailView({
         </Link>
       </div>
       <header className="detail__head">
-        <p className="eyebrow">{initial.mode} extraction</p>
         <h1 className="detail__title">{initial.title ?? initial.domain}</h1>
         <p className="detail__url">{initial.sourceUrl}</p>
         <p className="detail__meta">
-          {current.status} · started {new Date(initial.createdAt).toLocaleString()}
+          <span className={`status-tag status-tag--${resolveHistoryStatusGroup(current.status)}`}>
+            {current.status}
+          </span>
+          <span>{scrapeModeLabel(initial.mode)}</span>
+          <span>Started {new Date(initial.createdAt).toLocaleString()}</span>
         </p>
       </header>
       {terminal ? null : <ProgressView current={current} now={now} />}

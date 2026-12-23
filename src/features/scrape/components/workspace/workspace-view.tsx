@@ -36,12 +36,7 @@ export function WorkspaceView({
     <section className="workspace">
       <PageContainer>
         <div className="workspace__intro">
-          <p className="eyebrow">{copy.workspace.eyebrow}</p>
-          <h1 className="type-heading-lg">
-            {copy.workspace.headingLead}{" "}
-            <em className="type-emphasis">{copy.workspace.headingEmphasis}</em>{" "}
-            {copy.workspace.headingTail}
-          </h1>
+          <h1 className="type-heading-lg">{copy.workspace.heading}</h1>
           <p className="type-body workspace__lead">{copy.workspace.lead}</p>
         </div>
         <div className="workspace__panel">

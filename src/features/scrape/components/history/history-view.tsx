@@ -151,7 +151,6 @@ export function HistoryView({
   return (
     <section className="history-page">
       <header className="history-page__head">
-        <p className="eyebrow">History</p>
         <h1 className="type-heading-lg">{copy.history.heading}</h1>
         <p className="type-body">{copy.history.lead}</p>
       </header>

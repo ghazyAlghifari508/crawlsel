@@ -187,7 +187,7 @@ export function HtmlResultView({ detail }: { detail: ScrapeDetail }) {
     return (
       <section className="result html-result" aria-labelledby="result-title">
         <h2 id="result-title" className="result__title">
-          Result
+          HTML result
         </h2>
         <p className="html-preview__note">{copy.htmlResult.sourceEmpty}</p>
       </section>
@@ -209,7 +209,7 @@ export function HtmlResultView({ detail }: { detail: ScrapeDetail }) {
   return (
     <section className="result html-result" aria-labelledby="result-title">
       <h2 id="result-title" className="result__title">
-        Result
+        HTML result
       </h2>
       {finalUrl && finalUrl !== detail.sourceUrl ? (
         <p className="html-result__meta">

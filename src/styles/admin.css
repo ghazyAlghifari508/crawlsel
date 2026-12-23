@@ -1,0 +1,64 @@
+@layer components {
+  .admin-hero {
+    margin-bottom: var(--spacing-24);
+  }
+
+  .admin-hero__meta {
+    margin: var(--spacing-8) 0 0;
+    color: var(--color-fg-tertiary);
+    font-family: var(--font-mono);
+    font-size: 11px;
+  }
+
+  .admin-nav {
+    margin-bottom: var(--spacing-24);
+  }
+
+  .admin-nav__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-16);
+  }
+
+  .admin-section {
+    margin-top: 0;
+  }
+
+  .admin-section__title {
+    margin: 0 0 var(--spacing-12);
+  }
+
+  .admin-toolbar {
+    margin-bottom: 0;
+  }
+
+  .admin-form {
+    display: grid;
+    gap: var(--spacing-12);
+    margin-top: var(--spacing-16);
+    max-width: 480px;
+  }
+
+  .admin-feedback {
+    margin-top: var(--spacing-12);
+  }
+
+  .admin-details {
+    margin-top: var(--spacing-16);
+  }
+
+  .admin-specs {
+    margin-top: var(--spacing-12);
+    margin-bottom: 0;
+  }
+
+  .admin-table-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-8);
+  }
+
+  .admin-detail-toolbar {
+    margin-bottom: 0;
+  }
+}

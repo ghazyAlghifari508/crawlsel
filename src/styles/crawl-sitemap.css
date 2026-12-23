@@ -9,11 +9,16 @@
   flex-direction: column;
   overflow: hidden;
   border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-cards);
-  background-color: var(--color-bg-elevated);
+  border-radius: var(--radius-inputs);
+  background-color: var(--color-bg);
   outline: none;
   touch-action: none;
   user-select: none;
+}
+
+.crawl-sitemap__viewport:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
 }
 
 @media (min-width: 640px) {
@@ -34,7 +39,7 @@
 .crawl-sitemap__zoom-controls {
   display: flex;
   align-items: center;
-  gap: var(--spacing-4);
+  gap: 2px;
   padding: 2px;
   border: 1px solid var(--color-border-subtle);
   border-radius: var(--radius-buttons);
@@ -43,15 +48,23 @@
 
 .crawl-sitemap__icon-button {
   display: inline-flex;
-  width: 32px;
-  height: 32px;
+  width: 28px;
+  height: 28px;
   align-items: center;
   justify-content: center;
   border: 0;
-  border-radius: var(--radius-buttons);
+  border-radius: var(--radius-md);
   background-color: transparent;
-  color: var(--color-fg);
+  color: var(--color-fg-secondary);
   cursor: pointer;
+  transition:
+    color var(--duration-fast) var(--ease-standard),
+    background-color var(--duration-fast) var(--ease-standard);
+}
+
+.crawl-sitemap__icon-button:hover:where(:not(:disabled)) {
+  background-color: var(--color-bg-elevated);
+  color: var(--color-fg);
 }
 
 .crawl-sitemap__icon-button:disabled {
@@ -60,22 +73,18 @@
   opacity: 0.45;
 }
 
-.crawl-sitemap__icon-button:hover:not(:disabled) {
-  background-color: var(--color-bg-elevated);
-  box-shadow: var(--shadow-inset-line);
-}
-
 .crawl-sitemap__zoom-value {
-  min-width: 48px;
+  min-width: 44px;
   text-align: center;
-  color: var(--color-fg-secondary);
-  font-size: 12px;
+  color: var(--color-fg-tertiary);
+  font-family: var(--font-mono);
+  font-size: 10px;
   font-variant-numeric: tabular-nums;
 }
 
 .crawl-sitemap__divider {
   width: 1px;
-  height: 20px;
+  height: 16px;
   margin-inline: var(--spacing-4);
   background-color: var(--color-border-subtle);
 }
@@ -84,6 +93,8 @@
   position: relative;
   flex: 1;
   overflow: hidden;
+  background-image: radial-gradient(var(--color-border-subtle) 1px, transparent 1px);
+  background-size: 24px 24px;
 }
 
 .crawl-sitemap__world {
@@ -106,17 +117,17 @@
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: 10px;
-  border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-cards);
+  padding: 8px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
   background-color: var(--color-bg-elevated);
   color: var(--color-fg);
   font-family: var(--font-sans);
   text-align: left;
   cursor: pointer;
   transition:
-    border-color 120ms ease,
-    box-shadow 120ms ease;
+    border-color var(--duration-fast) var(--ease-standard),
+    background-color var(--duration-fast) var(--ease-standard);
 }
 
 .crawl-sitemap-node:hover {
@@ -124,8 +135,9 @@
 }
 
 .crawl-sitemap-node--selected {
-  border-color: var(--color-border-strong);
-  box-shadow: var(--shadow-inset-line);
+  border-color: var(--color-accent);
+  background-color: var(--color-surface);
+  box-shadow: inset 0 0 0 1px var(--color-accent);
 }
 
 .crawl-sitemap-node .crawl-sitemap-node__top,
@@ -142,31 +154,36 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--color-fg);
-  font-size: 12px;
+  font-size: 11px;
   font-weight: var(--font-weight-medium);
 }
 
 .crawl-sitemap-node .crawl-sitemap-node__badge {
   flex: none;
   padding: 1px 6px;
-  border: 1px solid var(--color-border-strong);
+  border: 1px solid color-mix(in srgb, var(--color-accent) 45%, transparent);
   border-radius: var(--radius-tags);
-  background-color: var(--color-accent);
+  background-color: var(--color-accent-subtle);
   color: var(--color-fg);
-  font-size: 10px;
-  font-weight: var(--font-weight-medium);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: var(--font-weight-regular);
+  text-transform: uppercase;
 }
 
 .crawl-sitemap-node .crawl-sitemap-node__bottom {
   color: var(--color-fg-tertiary);
-  font-size: 10px;
+  font-family: var(--font-mono);
+  font-size: 9px;
   font-variant-numeric: tabular-nums;
 }
+
+/* ------------------------------------------------------------- Selection summary */
 
 .crawl-sitemap__selection {
   padding: var(--spacing-12) var(--spacing-16);
   border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-cards);
+  border-radius: var(--radius-inputs);
   background-color: var(--color-surface);
 }
 
@@ -190,21 +207,21 @@
 .crawl-sitemap__selection .crawl-sitemap__selected {
   margin: 0;
   color: var(--color-fg);
-  font-size: var(--text-caption);
+  font-size: var(--text-body-sm);
 }
 
 .crawl-sitemap__selection .crawl-sitemap__selection-meta {
   margin: var(--spacing-4) 0 0;
   color: var(--color-fg-secondary);
-  font-size: 12px;
+  font-size: 11px;
 }
 
 .crawl-sitemap__selection .crawl-sitemap__selection-url {
   margin: var(--spacing-4) 0 0;
   overflow-wrap: anywhere;
   color: var(--color-fg-tertiary);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 11px;
+  font-family: var(--font-mono);
+  font-size: 10px;
 }
 
 .crawl-sitemap__selection .crawl-sitemap__selection-actions {
@@ -214,7 +231,7 @@
 }
 
 .crawl-sitemap__selection .crawl-sitemap__action {
-  min-height: 36px;
+  min-height: 32px;
 }
 
 .crawl-sitemap__selection .crawl-sitemap__additional {
@@ -233,14 +250,17 @@
 
 .crawl-sitemap__selection .crawl-sitemap__relations-title {
   margin: 0;
-  color: var(--color-fg-secondary);
-  font-size: 12px;
-  font-weight: var(--font-weight-medium);
+  color: var(--color-fg-tertiary);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: var(--font-weight-regular);
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
 }
 
 .crawl-sitemap__selection .crawl-sitemap__relations-list {
   display: grid;
-  gap: 4px;
+  gap: 2px;
   max-height: 160px;
   margin: var(--spacing-8) 0 0;
   padding: 0;
@@ -251,21 +271,22 @@
 .crawl-sitemap__selection .crawl-sitemap__relation-button {
   display: flex;
   width: 100%;
-  min-height: 36px;
+  min-height: 30px;
   align-items: center;
   padding: 4px 6px;
   border: 0;
   border-radius: var(--radius-md);
   background-color: transparent;
-  color: var(--color-fg);
-  font-family: var(--font-sans);
-  font-size: 12px;
+  color: var(--color-fg-secondary);
+  font-family: var(--font-mono);
+  font-size: 10px;
   text-align: left;
   cursor: pointer;
 }
 
 .crawl-sitemap__selection .crawl-sitemap__relation-button:hover {
-  background-color: var(--color-bg-elevated);
+  background-color: var(--color-surface-hover);
+  color: var(--color-fg);
 }
 
 .crawl-sitemap__footer {
@@ -275,7 +296,8 @@
   justify-content: space-between;
   gap: var(--spacing-8);
   color: var(--color-fg-tertiary);
-  font-size: 12px;
+  font-family: var(--font-mono);
+  font-size: 10px;
 }
 
 .crawl-sitemap__footer p {
@@ -283,7 +305,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .crawl-sitemap-node {
+  .crawl-sitemap-node,
+  .crawl-sitemap__icon-button {
     transition: none;
   }
 }

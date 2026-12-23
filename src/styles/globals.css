@@ -14,6 +14,7 @@
 @import "./crawl-explorer.css";
 @import "./crawl-sitemap.css";
 @import "./landing.css";
+@import "./admin.css";
 
 @layer base {
   :root {
@@ -173,11 +174,6 @@
     letter-spacing: -0.02em;
   }
 
-  .brand__mark {
-    flex: none;
-    color: var(--color-accent);
-  }
-
   .nav-list {
     display: flex;
     align-items: center;
@@ -325,25 +321,11 @@
   }
 
   .type-body {
-    color: var(--color-fg-secondary);
+    color: var(--color-fg-body);
     font-family: var(--font-sans);
     font-size: var(--text-body);
     line-height: var(--leading-body);
     font-weight: var(--font-weight-regular);
-  }
-
-  .type-caption {
-    color: var(--color-fg-tertiary);
-    font-family: var(--font-mono);
-    font-size: var(--text-caption);
-    line-height: var(--leading-caption);
-  }
-
-  .type-emphasis {
-    font-family: inherit;
-    font-style: normal;
-    font-weight: inherit;
-    letter-spacing: inherit;
   }
 
   .not-found {
@@ -929,57 +911,6 @@
     font-size: var(--text-body-sm);
   }
 
-  .result__subtitle {
-    margin: var(--spacing-20) 0 var(--spacing-8);
-    color: var(--color-fg-tertiary);
-    font-family: var(--font-mono);
-    font-size: 10px;
-    letter-spacing: 0.5px;
-    text-transform: uppercase;
-  }
-
-  .artifact-list {
-    display: grid;
-    gap: var(--spacing-8);
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .artifact {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--spacing-12);
-    padding: var(--spacing-8) var(--spacing-12);
-    border: 1px solid var(--color-border-subtle);
-    border-radius: var(--radius-inputs);
-    background-color: var(--color-bg);
-    font-size: var(--text-caption);
-  }
-
-  .artifact__kind {
-    color: var(--color-fg);
-    font-family: var(--font-mono);
-    font-weight: var(--font-weight-medium);
-    text-transform: capitalize;
-  }
-
-  .artifact__meta {
-    color: var(--color-fg-tertiary);
-  }
-
-  .artifact__action {
-    margin-left: auto;
-    color: var(--color-fg-secondary);
-    text-decoration: underline;
-    text-underline-offset: 3px;
-  }
-
-  .artifact__action:hover {
-    color: var(--color-fg);
-  }
-
   /* ---------------------------------------------------------------- Detail */
 
   .detail {
@@ -1016,11 +947,14 @@
   }
 
   .detail__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--spacing-8) var(--spacing-12);
     margin: var(--spacing-8) 0 0;
     color: var(--color-fg-tertiary);
     font-family: var(--font-mono);
     font-size: var(--text-caption);
-    text-transform: capitalize;
   }
 
   /* --------------------------------------------------------------- History */
