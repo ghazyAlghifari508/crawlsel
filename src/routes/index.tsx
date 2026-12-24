@@ -3,6 +3,7 @@ import { copy } from "~/config/copy";
 import { loadWorkspaceBillingSnapshot } from "~/features/billing/services/server-fn";
 import { BuildYourOwn } from "~/features/landing/components/build-your-own";
 import { FeatureShowcase } from "~/features/landing/components/feature-showcase";
+import { InspirationShowcase } from "~/features/landing/components/inspiration-showcase";
 import { LandingFaq } from "~/features/landing/components/landing-faq";
 import { LandingFooter } from "~/features/landing/components/landing-footer";
 import { LandingHero } from "~/features/landing/components/landing-hero";
@@ -36,6 +37,7 @@ function HomePage() {
       <LandingHero modes={modes} billing={billing} authenticated={authenticated} />
       <FeatureShowcase />
       <BuildYourOwn />
+      <InspirationShowcase />
       <LandingFaq />
       <LandingPricing authenticated={authenticated} />
       <LandingFooter authenticated={authenticated} />

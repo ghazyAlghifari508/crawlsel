@@ -34,6 +34,7 @@
 @import "./landing-build-structure.css";
 @import "./landing-build-structure-pages.css";
 @import "./landing-build-structure-page-art.css";
+@import "./landing-inspiration.css";
 @import "./admin.css";
 
 @layer base {
