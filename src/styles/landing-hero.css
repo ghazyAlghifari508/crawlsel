@@ -2,11 +2,13 @@
   /* ------------------------------------------------------------------ Hero */
 
   .landing-hero {
-    position: relative;
-    isolation: isolate;
-    overflow: hidden;
     padding-block: 104px 88px;
     background-color: var(--color-bg);
+  }
+
+  .landing-hero__content {
+    position: relative;
+    z-index: 1;
   }
 
   .landing-hero__inner {
