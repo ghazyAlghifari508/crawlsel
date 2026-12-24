@@ -22,18 +22,9 @@ export function BuildDesign() {
     >
       <div className="build-design__preview">
         <header className="build-design__chrome">
-          <span className="build-design__dots">
-            <span />
-            <span />
-            <span />
-          </span>
           <span className="build-design__urls">
             <span className="build-design__url build-design__url--ref">northlight.press</span>
             <span className="build-design__url build-design__url--own">{DESIGN_OWN.domain}</span>
-          </span>
-          <span className="build-design__chrome-label">
-            <span className="build-design__chrome-label-ref">Reference</span>
-            <span className="build-design__chrome-label-own">Your interface</span>
           </span>
         </header>
         <div className="build-design__page">

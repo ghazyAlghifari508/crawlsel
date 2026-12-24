@@ -103,23 +103,6 @@
     line-height: 1.2;
   }
 
-  .build-recreate__dots,
-  .build-design__dots,
-  .build-structure__dots {
-    display: inline-flex;
-    flex: none;
-    gap: 4px;
-  }
-
-  .build-recreate__dots span,
-  .build-design__dots span,
-  .build-structure__dots span {
-    width: 5px;
-    height: 5px;
-    border-radius: 50%;
-    background-color: var(--color-border-strong);
-  }
-
   .build-recreate__url {
     flex: 1 1 auto;
     min-width: 0;

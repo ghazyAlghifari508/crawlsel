@@ -171,11 +171,6 @@ export function BuildRecreate() {
       <section className="build-recreate__stage build-recreate__stage--reference">
         <div className="build-recreate__frame">
           <header className="build-recreate__bar">
-            <span className="build-recreate__dots">
-              <span />
-              <span />
-              <span />
-            </span>
             <span className="build-recreate__url">northlight.press</span>
             <span className="build-recreate__selector">
               {SELECTOR_STEPS.map((step) => (
@@ -232,11 +227,6 @@ export function BuildRecreate() {
       <section className="build-recreate__stage build-recreate__stage--code">
         <div className="build-recreate__frame">
           <header className="build-recreate__bar">
-            <span className="build-recreate__dots">
-              <span />
-              <span />
-              <span />
-            </span>
             <span className="build-recreate__code-files">
               <span className="build-recreate__code-file build-recreate__code-file--html">
                 index.html
@@ -260,11 +250,6 @@ export function BuildRecreate() {
       <section className="build-recreate__stage build-recreate__stage--own">
         <div className="build-recreate__frame">
           <header className="build-recreate__bar">
-            <span className="build-recreate__dots">
-              <span />
-              <span />
-              <span />
-            </span>
             <span className="build-recreate__code-file">{RECREATE_OWN.file}</span>
           </header>
           <div className="build-recreate__own-card">

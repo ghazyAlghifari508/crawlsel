@@ -168,7 +168,7 @@
   .build-structure__preview-bar {
     display: grid;
     flex: none;
-    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
     gap: 10px;
     height: 38px;

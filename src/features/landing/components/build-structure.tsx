@@ -284,11 +284,6 @@ export function BuildStructure() {
       <section className="build-structure__stage build-structure__stage--preview">
         <div className="build-structure__preview-frame">
           <header className="build-structure__preview-bar">
-            <span className="build-structure__dots">
-              <span />
-              <span />
-              <span />
-            </span>
             <span className="build-structure__preview-url">{PLANNED_SITE.domain}</span>
             <span className="build-structure__preview-routes">
               {PLANNED_SITE.pages.map((page, index) => {

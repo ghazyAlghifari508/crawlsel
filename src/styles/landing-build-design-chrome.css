@@ -2,7 +2,7 @@
   .build-design__chrome {
     display: grid;
     flex: none;
-    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr);
     align-items: center;
     gap: 8px;
     height: 34px;
@@ -62,52 +62,4 @@
     }
   }
 
-  .build-design__chrome-label {
-    position: relative;
-    display: grid;
-    flex: none;
-    color: var(--color-fg-tertiary);
-    font-family: var(--font-sans);
-    font-size: 12px;
-    white-space: nowrap;
-  }
-
-  .build-design__chrome-label-ref,
-  .build-design__chrome-label-own {
-    grid-area: 1 / 1;
-  }
-
-  .build-design__chrome-label-ref {
-    opacity: 0;
-    animation: build-design-label-ref 9.6s var(--ease-standard) both;
-    animation-delay: var(--design-start);
-  }
-
-  .build-design__chrome-label-own {
-    opacity: 1;
-    animation: build-design-label-own 9.6s var(--ease-standard) both;
-    animation-delay: var(--design-start);
-  }
-
-  @keyframes build-design-label-ref {
-    0%,
-    70% {
-      opacity: 1;
-    }
-    84%,
-    100% {
-      opacity: 0;
-    }
-  }
-
-  @keyframes build-design-label-own {
-    0%,
-    70% {
-      opacity: 0;
-    }
-    84%,
-    100% {
-      opacity: 1;
-    }
-  }
 }
