@@ -197,8 +197,8 @@
 
   .auth-card__submit {
     width: 100%;
+    height: 40px;
     justify-content: center;
-    padding-block: var(--spacing-12);
   }
 
   .auth-card__links {

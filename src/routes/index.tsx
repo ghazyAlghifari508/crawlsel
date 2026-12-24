@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { PageContainer } from "~/components/ui/page-container";
 import { copy } from "~/config/copy";
+import { loadWorkspaceBillingSnapshot } from "~/features/billing/services/server-fn";
 import { LandingFaq } from "~/features/landing/components/landing-faq";
 import { LandingFooter } from "~/features/landing/components/landing-footer";
 import { LandingHero } from "~/features/landing/components/landing-hero";
@@ -16,36 +17,24 @@ export const Route = createFileRoute("/")({
       { name: "description", content: copy.home.metaDescription },
     ],
   }),
-  loader: async () => ({ modes: await loadWorkspaceModes() }),
+  loader: async () => {
+    const [modes, billing] = await Promise.all([
+      loadWorkspaceModes(),
+      loadWorkspaceBillingSnapshot(),
+    ]);
+    return { modes, billing };
+  },
   component: HomePage,
 });
 
 function HomePage() {
   const { session } = Route.useRouteContext();
-  const { modes } = Route.useLoaderData();
+  const { modes, billing } = Route.useLoaderData();
   const authenticated = session !== null;
 
   return (
     <>
-      <section className="landing-hero" aria-labelledby="landing-title">
-        <PageContainer>
-          <div className="landing-hero__copy">
-            <h1 id="landing-title" className="landing-hero__title">
-              Extract what a website is actually made of.
-            </h1>
-            <p className="landing-hero__lead">
-              Crawlsel captures a public page in a real browser and returns the artifact you asked
-              for: HTML source, a measured DESIGN.md, the image set, or a map of the whole site.
-              Inspect it, copy it, or export it.
-            </p>
-          </div>
-          <LandingHero modes={modes} authenticated={authenticated} />
-          <p className="landing-hero__note">
-            Public HTTP(S) URLs only. Private, internal, and metadata addresses are rejected before
-            a browser ever opens them.
-          </p>
-        </PageContainer>
-      </section>
+      <LandingHero modes={modes} billing={billing} authenticated={authenticated} />
 
       <ModeIndex modes={modes} />
 

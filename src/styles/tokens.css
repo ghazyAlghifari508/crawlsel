@@ -24,6 +24,11 @@
   --color-accent-muted: #6a1791;
   --color-accent-subtle: #390e4d;
 
+  /* Colors - primary action measured from the Wonder CTA
+   * (oklab(0.540077 0.144746 -0.14589), sRGB approximation #993abe) */
+  --color-primary: oklab(0.540077 0.144746 -0.14589);
+  --color-primary-fg: #ffffff;
+
   /* Colors - separators */
   --color-border: #3e3e3e;
   --color-border-subtle: rgba(255, 255, 255, 0.07);
@@ -102,6 +107,12 @@
   --radius-pills: 999px;
   --radius-inputs: 8px;
   --radius-buttons: 8px;
+
+  /* Composer geometry - verified against the composer reference:
+   * 20px body, 12px active tab, 12px inverse-corner joins */
+  --composer-radius: 20px;
+  --composer-tab-radius: 12px;
+  --composer-join-radius: 12px;
 
   /* Elevation - the reference relies mostly on 1px inset lines */
   --shadow-inset-line: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
