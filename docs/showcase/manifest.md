@@ -63,7 +63,7 @@ Source code for the presentation data is `src/features/landing/components/showca
 
 ## UI-06 — Build Your Own asset manifest
 
-Added 2026-12-25; revised 2026-12-25 (UI-06.1 composition refinement and UI-06.2 visual density and illustration simplification). The Build Your Own section is a client-side presentation only; it never runs an extraction, browser session, AI request or code generation on the landing page.
+Added 2026-12-25; revised 2026-12-25 (UI-06.1 composition refinement, UI-06.2 visual density and illustration simplification, and UI-06.3 design reconstruction motion). The Build Your Own section is a client-side presentation only; it never runs an extraction, browser session, AI request or code generation on the landing page.
 
 ### Reused and new assets
 
@@ -71,9 +71,9 @@ Added 2026-12-25; revised 2026-12-25 (UI-06.1 composition refinement and UI-06.2
 | --- | --- | --- | --- |
 | `public/showcase/northlight-feature.webp` | UI-05 Playwright screenshot of the Northlight featured story | Derived from the original demonstration site | UI-05 HTML inspection reference; retained in showcase data, no longer used by the UI-06 Column 01 reference article |
 | `public/showcase/photos/quiet-architecture.webp` | Unsplash `photo-1487958449943-2429e8be8625`, 640px WebP | Unsplash License | Column 01 reference article and image transition; Column 03 Work project |
-| `public/showcase/photos/still-water.webp` | Unsplash `photo-1501785888041-af3ef285b470`, 640px WebP | Unsplash License | Column 01 final component, Column 02 customized interface and image thumbnail, Column 03 Home and Journal |
-| `public/showcase/photos/highlands-light.webp` | Unsplash `photo-1470071459604-3b5ec3a7fe05`, 640px WebP | Unsplash License | Column 02 reference interface and image thumbnail; Column 03 Journal |
-| `public/showcase/photos/desert-forms.webp`, `north-atlantic.webp`, `cabin-lake.webp` | Unsplash assets recorded above | Unsplash License | Column 02 image thumbnail; Column 03 Work, Journal and About page compositions |
+| `public/showcase/photos/still-water.webp` | Unsplash `photo-1501785888041-af3ef285b470`, 640px WebP | Unsplash License | Column 01 final component, Column 02 customized interface photograph, Column 03 Home and Journal |
+| `public/showcase/photos/highlands-light.webp` | Unsplash `photo-1470071459604-3b5ec3a7fe05`, 640px WebP | Unsplash License | Column 02 original reference photograph; Column 03 Journal |
+| `public/showcase/photos/desert-forms.webp`, `north-atlantic.webp`, `cabin-lake.webp` | Unsplash assets recorded above | Unsplash License | Column 03 Work, Journal and About page compositions |
 | `public/showcase/fonts/fraunces-latin.woff2` | Copy of `docs/showcase/northlight/fonts/fraunces-latin.woff2` (Fraunces via Google Fonts) | SIL Open Font License 1.1 | Column 01 reference article headline and Column 02 reference interface; loaded with `@font-face` as `Build Fraunces` |
 
 No new screenshots or external images were added. All image references are local; the section does not hotlink third-party assets or embed live iframes.
@@ -83,14 +83,14 @@ No new screenshots or external images were added. All image references are local
 | Column | Actual extracted data | Original explanatory content |
 | --- | --- | --- |
 | Recreate an interface | The reference article is rebuilt from the real Northlight `article.feature` markup, the extracted `quiet-architecture` photograph, the measured typography and palette, and the `#featured-story` HTML excerpt from UI-05. Element highlight rectangles are measured from the rendered DOM nodes (`article`, `img`, `h2`, `a`), so the selector label, website highlight and HTML line emphasis stay aligned. | The concise HTML excerpt and the `StoryCard` JSX example are explanatory developer code, not Crawlsel output. The final `StoryCard.tsx` card is the visitor's own implementation of the same content with an applied image and styling. |
-| Make the design your own | `DESIGN_REFERENCE` reads the measured display family, palette and button radius from `DESIGN_SHOWCASE`; the three image thumbnails come from `IMAGES_SHOWCASE`. | The reference interface, its copy and the customized dark/lime variation are original demonstration content. The interface keeps one vertical editorial composition; typography, colors, component shape and image change in stages. Fraunces renders the reference state; the customized state uses the project's Uncut Sans/Inter stack. |
+| Make the design your own | `DESIGN_REFERENCE` reads the measured display family, palette and button radius from `DESIGN_SHOWCASE`; the original and customized photographs come from `IMAGES_SHOWCASE`. | The reference interface, its copy and the customized Tidewater composition are original demonstration content. The original Northlight composition is shown first, then its heading, photograph, CTA and palette separate and travel into a new text-led, dark/lime Tidewater layout. Fraunces renders the reference state; the customized state uses the project's Uncut Sans/Inter stack. |
 | Build beyond a single page | `STRUCTURE_ROUTES` uses three representative relationships from the bounded Northlight crawl (`/collections`, `/stories`, `/about`). | The planned `tidewater.studio` site, its navigation, page paths and five sequentially presented page compositions are original demonstration content. The page compositions are static wireframes, not generated routes or production pages. |
 
 ### Accuracy and limitations
 
 - Crawlsel extracts rendered HTML, design specifications, images and crawl inventories. It does not convert HTML to React, generate production components, edit designs or create routes/pages.
 - No UI-06 element is interactive: there are no conversion buttons, editors, route builders or fake controls. The illustrations are `aria-hidden` and motion-only.
-- The Build Your Own section reuses UI-05 data and assets but not its complete demonstrations. Column 01 presents one dominant stage at a time (reference → HTML/JSX code → own component); Column 02 keeps one large vertical interface preview with a compact reference strip and three image thumbnails; Column 03 shows three route relationships and then one planned page at a time.
-- UI-06.2 removes the simultaneous four-panel code layout, the tall DESIGN.md sidebar, image metadata, the five-page miniature grid and the tiny uppercase status labels. It preserves the section headline, three-column composition, grid background, shared borders, purple accent, photography and Wonder Design tokens.
-- Visual readability was not manually verified in a browser; only static checks and the production build were run. Remaining visual acceptance criteria (actual rendered type sizes, stage dwell time, highlight alignment and page composition balance) require manual inspection.
+- The Build Your Own section reuses UI-05 data and assets but not its complete demonstrations. Column 01 presents one dominant stage at a time (reference → HTML/JSX code → own component); Column 02 runs a shared-element design reconstruction (original reference → separated heading, photograph, CTA and palette → recomposition → customized Tidewater interface); Column 03 shows three route relationships and then one planned page at a time.
+- UI-06.2 removed the simultaneous four-panel code layout, the tall DESIGN.md sidebar, image metadata, the five-page miniature grid and the tiny uppercase status labels. UI-06.3 removes the remaining Column 02 sidebar and browser chrome, and moves typography, palette, CTA and photography into the shared animation stage.
+- Visual readability and motion quality were not manually verified in a browser; only static checks and the production build were run. Remaining visual acceptance criteria require manual inspection.
 - Outstanding permission requirements: none blocking. The Fraunces font is SIL OFL 1.1; the Unsplash photos remain under the Unsplash License. Re-check both licenses before redistribution outside this landing showcase.

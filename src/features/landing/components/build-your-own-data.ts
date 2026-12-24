@@ -98,16 +98,14 @@ if (!displayType || !buttonRadius) {
   throw new Error("DESIGN_SHOWCASE is missing the measured display or radius values.");
 }
 
-/** Compact reference strip: only the properties used in the customization. */
+/** Extracted reference values that participate in the reconstruction motion. */
 export const DESIGN_REFERENCE = {
   display: displayType.family,
   radius: buttonRadius.value,
   palette: DESIGN_SHOWCASE.palette,
-  images: [SHOWCASE_PHOTO.highlands, SHOWCASE_PHOTO.stillWater, SHOWCASE_PHOTO.cabinLake],
 } as const;
 
 export const DESIGN_OWN = {
-  domain: "tidewater.studio",
   content: {
     kicker: "Field journal",
     headline: "Light, land, and the space between",
@@ -116,6 +114,13 @@ export const DESIGN_OWN = {
     image: SHOWCASE_PHOTO.highlands,
     ownImage: SHOWCASE_PHOTO.stillWater,
   },
+  /** Newly chosen Tidewater colors, distinct from the extracted reference palette. */
+  palette: [
+    { name: "Night", hex: "#121B18" },
+    { name: "Mist", hex: "#F1F4EE" },
+    { name: "Lime", hex: "#C8F08A" },
+    { name: "Moss", hex: "#A8B6AD" },
+  ],
 } as const;
 
 export type PlannedPageId = "home" | "work" | "journal" | "about" | "contact";

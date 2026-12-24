@@ -1,0 +1,294 @@
+@layer components {
+  /* ------------------------------- Column 02: design reconstruction timeline */
+
+  @keyframes build-design-surface {
+    0%,
+    42% {
+      background-color: var(--orig-paper);
+    }
+    56%,
+    100% {
+      background-color: var(--own-surface);
+    }
+  }
+
+  @keyframes build-design-guide-vertical {
+    0%,
+    24% {
+      opacity: 0;
+      transform: scaleY(0);
+    }
+    30%,
+    40% {
+      opacity: 1;
+      transform: scaleY(1);
+    }
+    48%,
+    100% {
+      opacity: 0;
+      transform: scaleY(1);
+    }
+  }
+
+  @keyframes build-design-guide-horizontal {
+    0%,
+    24% {
+      opacity: 0;
+      transform: scaleX(0);
+    }
+    30%,
+    40% {
+      opacity: 1;
+      transform: scaleX(1);
+    }
+    48%,
+    100% {
+      opacity: 0;
+      transform: scaleX(1);
+    }
+  }
+
+  @keyframes build-design-photo-frame {
+    0%,
+    18% {
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 48%;
+      border-radius: 0;
+    }
+    34%,
+    42% {
+      top: 44%;
+      left: 54%;
+      width: 42%;
+      height: 28%;
+      border-radius: 3px;
+    }
+    66%,
+    100% {
+      top: 50%;
+      left: 4%;
+      width: 92%;
+      height: 45%;
+      border-radius: 4px;
+    }
+  }
+
+  @keyframes build-design-photo-ref {
+    0%,
+    50% {
+      opacity: 1;
+    }
+    62%,
+    100% {
+      opacity: 0;
+    }
+  }
+
+  @keyframes build-design-photo-own {
+    0%,
+    50% {
+      opacity: 0;
+    }
+    62%,
+    100% {
+      opacity: 1;
+    }
+  }
+
+  @keyframes build-design-kicker {
+    0%,
+    18% {
+      top: 52%;
+      left: 5%;
+      color: var(--orig-accent);
+      opacity: 1;
+    }
+    24%,
+    56% {
+      top: 52%;
+      left: 5%;
+      color: var(--orig-accent);
+      opacity: 0;
+    }
+    62% {
+      top: 4%;
+      left: 5%;
+      color: var(--own-accent);
+      opacity: 0;
+    }
+    72%,
+    100% {
+      top: 4%;
+      left: 5%;
+      color: var(--own-accent);
+      opacity: 1;
+    }
+  }
+
+  @keyframes build-design-type-label {
+    0%,
+    26% {
+      opacity: 0;
+    }
+    32%,
+    40% {
+      opacity: 1;
+    }
+    48%,
+    100% {
+      opacity: 0;
+    }
+  }
+
+  @keyframes build-design-heading-frame {
+    0%,
+    18% {
+      top: 57%;
+      left: 5%;
+      width: 90%;
+    }
+    34%,
+    42% {
+      top: 28%;
+      left: 6%;
+      width: 44%;
+    }
+    66%,
+    100% {
+      top: 8%;
+      left: 5%;
+      width: 90%;
+    }
+  }
+
+  @keyframes build-design-heading-ref {
+    0%,
+    46% {
+      color: var(--orig-ink);
+      opacity: 1;
+    }
+    56%,
+    100% {
+      color: var(--orig-ink);
+      opacity: 0;
+    }
+  }
+
+  @keyframes build-design-heading-own {
+    0%,
+    46% {
+      color: var(--orig-ink);
+      opacity: 0;
+    }
+    56%,
+    100% {
+      color: var(--own-ink);
+      opacity: 1;
+    }
+  }
+
+  @keyframes build-design-lede {
+    0%,
+    18% {
+      top: 72%;
+      left: 5%;
+      width: 82%;
+      color: var(--orig-muted);
+      opacity: 1;
+    }
+    24%,
+    56% {
+      top: 72%;
+      left: 5%;
+      width: 82%;
+      color: var(--orig-muted);
+      opacity: 0;
+    }
+    62% {
+      top: 25%;
+      left: 5%;
+      width: 84%;
+      color: var(--own-muted);
+      opacity: 0;
+    }
+    72%,
+    100% {
+      top: 25%;
+      left: 5%;
+      width: 84%;
+      color: var(--own-muted);
+      opacity: 1;
+    }
+  }
+
+  @keyframes build-design-button-position {
+    0%,
+    18% {
+      top: 85%;
+      left: 5%;
+    }
+    36%,
+    58% {
+      top: 66%;
+      left: 6%;
+    }
+    74%,
+    100% {
+      top: 35%;
+      left: 5%;
+    }
+  }
+
+  @keyframes build-design-button-style {
+    0%,
+    64% {
+      padding: 7px 12px;
+      border-color: var(--orig-accent);
+      border-radius: var(--orig-button-radius);
+      background-color: var(--orig-accent);
+      color: var(--orig-cream);
+      font-weight: 500;
+    }
+    78%,
+    100% {
+      padding: 8px 14px;
+      border-color: var(--own-accent);
+      border-radius: var(--radius-buttons);
+      background-color: var(--own-accent);
+      color: var(--own-accent-ink);
+      font-weight: var(--font-weight-semibold);
+    }
+  }
+
+  @keyframes build-design-palette-ref {
+    0%,
+    28% {
+      opacity: 0;
+    }
+    34%,
+    42% {
+      opacity: 1;
+    }
+    52%,
+    100% {
+      opacity: 0;
+    }
+  }
+
+  @keyframes build-design-palette-own {
+    0%,
+    58% {
+      opacity: 0;
+    }
+    66%,
+    80% {
+      opacity: 1;
+    }
+    88%,
+    100% {
+      opacity: 0;
+    }
+  }
+}

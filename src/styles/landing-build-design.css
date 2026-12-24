@@ -21,146 +21,145 @@
     --own-muted: #a8b6ad;
     --own-accent: #c8f08a;
     --own-accent-ink: #132015;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 112px;
-    grid-template-rows: minmax(0, 1fr);
-    gap: 10px;
-    padding: 14px;
   }
 
-  .build-design__preview {
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-    min-height: 0;
+  .build-design__scene {
+    position: absolute;
+    inset: 12px;
     overflow: hidden;
     border: 1px solid var(--color-border-subtle);
     border-radius: var(--radius-md);
-    background-color: var(--color-bg-elevated);
+    background-color: var(--own-surface);
   }
 
-  .build-design__page {
-    position: relative;
-    display: flex;
-    flex: 1 1 auto;
-    flex-direction: column;
-    min-height: 0;
-    overflow: hidden;
+  .build-design__surface {
+    position: absolute;
+    inset: 0;
     background-color: var(--own-surface);
-    animation: build-design-surface 9.6s var(--ease-standard) both;
+    animation: build-design-surface 11.2s var(--ease-standard) both;
     animation-delay: var(--design-start);
   }
 
-  @keyframes build-design-surface {
-    0%,
-    34% {
-      background-color: var(--orig-paper);
-    }
-    39% {
-      background-color: #7b8079;
-    }
-    45%,
-    100% {
-      background-color: var(--own-surface);
-    }
+  .build-design__guides {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
   }
 
-  .build-design__media {
-    position: relative;
-    flex: none;
-    height: 46%;
-    overflow: hidden;
-    background-color: var(--orig-line);
+  .build-design__guide {
+    position: absolute;
+    display: block;
+    background-color: color-mix(in srgb, var(--color-accent) 55%, transparent);
+    opacity: 0;
+  }
+
+  .build-design__guide--vertical {
+    top: 0;
+    bottom: 0;
+    left: 5%;
+    width: 1px;
+    transform: scaleY(0);
+    transform-origin: top;
+    animation: build-design-guide-vertical 11.2s var(--ease-standard) both;
+    animation-delay: var(--design-start);
+  }
+
+  .build-design__guide--horizontal {
+    top: 48%;
+    right: 0;
+    left: 0;
+    height: 1px;
+    transform: scaleX(0);
+    transform-origin: left;
+    animation: build-design-guide-horizontal 11.2s var(--ease-standard) both;
+    animation-delay: var(--design-start);
   }
 
   .build-design__photo {
     position: absolute;
+    z-index: 2;
+    top: 50%;
+    left: 4%;
+    width: 92%;
+    height: 45%;
+    overflow: hidden;
+    border-radius: 4px;
+    background-color: var(--orig-line);
+    animation: build-design-photo-frame 11.2s var(--ease-emphasized) both;
+    animation-delay: var(--design-start);
+  }
+
+  .build-design__photo img {
+    position: absolute;
     inset: 0;
+    display: block;
     width: 100%;
     height: 100%;
     object-fit: cover;
   }
 
-  .build-design__photo--ref {
+  .build-design__photo-ref {
     object-position: 50% 48%;
     opacity: 0;
-    animation: build-design-photo-ref 9.6s var(--ease-standard) both;
+    animation: build-design-photo-ref 11.2s var(--ease-standard) both;
     animation-delay: var(--design-start);
   }
 
-  .build-design__photo--own {
+  .build-design__photo-own {
     object-position: 50% 55%;
     opacity: 1;
-    animation: build-design-photo-own 9.6s var(--ease-standard) both;
+    animation: build-design-photo-own 11.2s var(--ease-standard) both;
     animation-delay: var(--design-start);
-  }
-
-  @keyframes build-design-photo-ref {
-    0%,
-    70% {
-      opacity: 1;
-    }
-    84%,
-    100% {
-      opacity: 0;
-    }
-  }
-
-  @keyframes build-design-photo-own {
-    0%,
-    70% {
-      opacity: 0;
-    }
-    84%,
-    100% {
-      opacity: 1;
-    }
-  }
-
-  .build-design__content {
-    display: flex;
-    flex: 1 1 auto;
-    flex-direction: column;
-    align-items: flex-start;
-    justify-content: center;
-    gap: 8px;
-    min-height: 0;
-    padding: 14px;
-    overflow: hidden;
   }
 
   .build-design__kicker {
+    position: absolute;
+    z-index: 3;
+    top: 4%;
+    left: 5%;
     color: var(--own-accent);
     font-family: var(--font-sans);
     font-size: 12px;
     font-weight: var(--font-weight-medium);
     line-height: 1.2;
-    animation: build-design-kicker 9.6s steps(1, end) both;
+    white-space: nowrap;
+    animation: build-design-kicker 11.2s var(--ease-standard) both;
     animation-delay: var(--design-start);
   }
 
-  @keyframes build-design-kicker {
-    0%,
-    38% {
-      color: var(--orig-accent);
-    }
-    40%,
-    100% {
-      color: var(--own-accent);
-    }
+  .build-design__type-label {
+    position: absolute;
+    z-index: 4;
+    top: 23%;
+    left: 6%;
+    color: var(--orig-muted);
+    font-family: var(--font-sans);
+    font-size: 12px;
+    line-height: 1.2;
+    opacity: 0;
+    animation: build-design-type-label 11.2s var(--ease-standard) both;
+    animation-delay: var(--design-start);
   }
 
-  .build-design__headline {
+  .build-design__heading {
+    position: absolute;
+    z-index: 3;
+    top: 8%;
+    left: 5%;
     display: grid;
-    max-width: 100%;
+    width: 90%;
+    animation: build-design-heading-frame 11.2s var(--ease-emphasized) both;
+    animation-delay: var(--design-start);
   }
 
-  .build-design__headline-ref,
-  .build-design__headline-own {
+  .build-design__heading-ref,
+  .build-design__heading-own {
+    display: block;
     grid-area: 1 / 1;
   }
 
-  .build-design__headline-ref {
+  .build-design__heading-ref {
     color: var(--orig-ink);
     font-family: "Build Fraunces", Georgia, serif;
     font-size: 20px;
@@ -168,87 +167,48 @@
     letter-spacing: -0.01em;
     line-height: 1.1;
     opacity: 0;
-    animation: build-design-headline-ref 9.6s var(--ease-standard) both;
+    animation: build-design-heading-ref 11.2s var(--ease-standard) both;
     animation-delay: var(--design-start);
   }
 
-  .build-design__headline-own {
+  .build-design__heading-own {
     color: var(--own-ink);
     font-family: var(--font-heading);
-    font-size: 18px;
+    font-size: 22px;
     font-weight: var(--font-weight-semibold);
     letter-spacing: -0.015em;
     line-height: 1.12;
     opacity: 1;
-    animation:
-      build-design-headline-own 9.6s var(--ease-standard) both,
-      build-design-headline-color 9.6s steps(1, end) both;
+    animation: build-design-heading-own 11.2s var(--ease-standard) both;
     animation-delay: var(--design-start);
   }
 
-  @keyframes build-design-headline-ref {
-    0%,
-    12% {
-      opacity: 1;
-    }
-    24%,
-    100% {
-      opacity: 0;
-    }
-  }
-
-  @keyframes build-design-headline-own {
-    0%,
-    12% {
-      opacity: 0;
-    }
-    24%,
-    100% {
-      opacity: 1;
-    }
-  }
-
-  @keyframes build-design-headline-color {
-    0%,
-    38% {
-      color: var(--orig-ink);
-    }
-    40%,
-    100% {
-      color: var(--own-ink);
-    }
-  }
-
   .build-design__lede {
+    position: absolute;
+    z-index: 3;
+    top: 25%;
+    left: 5%;
     display: -webkit-box;
+    width: 84%;
+    overflow: hidden;
     color: var(--own-muted);
     font-family: var(--font-sans);
     font-size: 13px;
     line-height: 1.35;
-    overflow: hidden;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
-    animation: build-design-lede 9.6s steps(1, end) both;
+    animation: build-design-lede 11.2s var(--ease-standard) both;
     animation-delay: var(--design-start);
   }
 
-  @keyframes build-design-lede {
-    0%,
-    38% {
-      color: var(--orig-muted);
-    }
-    40%,
-    100% {
-      color: var(--own-muted);
-    }
-  }
-
   .build-design__button {
+    position: absolute;
+    z-index: 3;
+    top: 35%;
+    left: 5%;
     display: inline-flex;
-    align-self: flex-start;
     align-items: center;
     justify-content: center;
-    margin-top: 2px;
     padding: 8px 14px;
     border: 1px solid var(--own-accent);
     border-radius: var(--radius-buttons);
@@ -260,38 +220,79 @@
     line-height: 1;
     white-space: nowrap;
     animation:
-      build-design-button-color 9.6s steps(1, end) both,
-      build-design-button-shape 9.6s var(--ease-standard) both;
+      build-design-button-position 11.2s var(--ease-emphasized) both,
+      build-design-button-style 11.2s var(--ease-standard) both;
     animation-delay: var(--design-start);
   }
 
-  @keyframes build-design-button-color {
-    0%,
-    38% {
-      border-color: var(--orig-accent);
-      background-color: var(--orig-accent);
-      color: var(--orig-cream);
-    }
-    40%,
-    100% {
-      border-color: var(--own-accent);
-      background-color: var(--own-accent);
-      color: var(--own-accent-ink);
-    }
+  .build-design__palette {
+    position: absolute;
+    z-index: 4;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    opacity: 0;
   }
 
-  @keyframes build-design-button-shape {
-    0%,
-    52% {
-      padding: 7px 12px;
-      border-radius: 999px;
-      font-weight: var(--font-weight-medium);
+  .build-design__palette--ref {
+    top: 79%;
+    left: 6%;
+    animation: build-design-palette-ref 11.2s var(--ease-standard) both;
+    animation-delay: var(--design-start);
+  }
+
+  .build-design__palette--own {
+    top: 44%;
+    left: 5%;
+    animation: build-design-palette-own 11.2s var(--ease-standard) both;
+    animation-delay: var(--design-start);
+  }
+
+  .build-design__swatch {
+    flex: none;
+    width: 12px;
+    height: 12px;
+    border-radius: 3px;
+  }
+
+  .build-design__palette--ref .build-design__swatch {
+    box-shadow: inset 0 0 0 1px rgba(27, 26, 23, 0.18);
+  }
+
+  .build-design__palette--own .build-design__swatch {
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+  }
+
+  @container (max-width: 345px) {
+    .build-design__heading-ref {
+      font-size: 17px;
     }
-    64%,
-    100% {
-      padding: 8px 14px;
-      border-radius: var(--radius-buttons);
-      font-weight: var(--font-weight-semibold);
+
+    .build-design__heading-own {
+      font-size: 18px;
+    }
+
+    .build-design__lede {
+      top: 26%;
+      width: 86%;
+    }
+
+    .build-design__button {
+      top: 36%;
+      padding: 7px 12px;
+    }
+
+    .build-design__palette--own {
+      top: 46%;
+    }
+
+    .build-design__palette--ref {
+      top: 80%;
+    }
+
+    .build-design__swatch {
+      width: 10px;
+      height: 10px;
     }
   }
 }
