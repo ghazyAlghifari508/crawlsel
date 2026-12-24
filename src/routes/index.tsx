@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { copy } from "~/config/copy";
 import { loadWorkspaceBillingSnapshot } from "~/features/billing/services/server-fn";
+import { BuildYourOwn } from "~/features/landing/components/build-your-own";
 import { FeatureShowcase } from "~/features/landing/components/feature-showcase";
 import { LandingFaq } from "~/features/landing/components/landing-faq";
 import { LandingFooter } from "~/features/landing/components/landing-footer";
@@ -34,6 +35,7 @@ function HomePage() {
     <>
       <LandingHero modes={modes} billing={billing} authenticated={authenticated} />
       <FeatureShowcase />
+      <BuildYourOwn />
       <LandingFaq />
       <LandingPricing authenticated={authenticated} />
       <LandingFooter authenticated={authenticated} />

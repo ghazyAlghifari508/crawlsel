@@ -11,7 +11,7 @@ export interface HtmlSourceToken {
   kind: HtmlSourceTokenKind;
 }
 
-interface HtmlSourceRow {
+export interface HtmlSourceRow {
   lineNumber: number;
   tokens: HtmlSourceToken[];
 }

@@ -60,3 +60,35 @@ Outstanding permission requirements: none blocking. Unsplash images are used und
 - `public/showcase/photos/cabin-lake.webp`
 
 Source code for the presentation data is `src/features/landing/components/showcase-data.ts`.
+
+## UI-06 — Build Your Own asset manifest
+
+Added 2026-12-25. The Build Your Own section is a client-side presentation only; it never runs an extraction, browser session, AI request or code generation on the landing page.
+
+### Reused and new assets
+
+| Asset | Origin | Permission / attribution | Use in UI-06 |
+| --- | --- | --- | --- |
+| `public/showcase/northlight-feature.webp` | UI-05 Playwright screenshot of the Northlight featured story | Derived from the original demonstration site | Column 01 reference interface (cropped by CSS) |
+| `public/showcase/photos/quiet-architecture.webp` | Unsplash `photo-1487958449943-2429e8be8625`, 640px WebP | Unsplash License | Column 01 reference and recreated component |
+| `public/showcase/photos/still-water.webp` | Unsplash `photo-1501785888041-af3ef285b470`, 640px WebP | Unsplash License | Column 01 final component, Column 02 customized interface, Column 03 Home composition |
+| `public/showcase/photos/highlands-light.webp` | Unsplash `photo-1470071459604-3b5ec3a7fe05`, 640px WebP | Unsplash License | Column 02 original interface and image asset |
+| `public/showcase/photos/desert-forms.webp`, `north-atlantic.webp`, `cabin-lake.webp` | Unsplash assets recorded above | Unsplash License | Column 03 Work/About page compositions |
+| `public/showcase/fonts/fraunces-latin.woff2` | Copy of `docs/showcase/northlight/fonts/fraunces-latin.woff2` (Fraunces via Google Fonts) | SIL Open Font License 1.1 | Column 02 reference interface only; loaded with `@font-face` as `Build Fraunces` |
+
+No new screenshots or external images were added. All image references are local; the section does not hotlink third-party assets or embed live iframes.
+
+### Column provenance
+
+| Column | Actual extracted data | Original explanatory content |
+| --- | --- | --- |
+| Recreate an interface | `HTML_SHOWCASE.screenshot` and the condensed `#featured-story` markup derive from the UI-05 extraction of the Northlight home page. The HTML excerpt keeps the real element names, classes, text and image path; omitted attributes/content are marked with `…`. | The React example (`FeatureStory.tsx`) is an explanatory developer implementation, not Crawlsel output. The final `StoryCard.tsx` card, its copy and its purple customization belong to an original demonstration project. |
+| Make the design your own | `DESIGN_REFERENCE` reads the measured display font, palette and button radius from `DESIGN_SHOWCASE`; the image tray and interface photographs come from `IMAGES_SHOWCASE`. | The paper interface composition, its copy and the customized dark/lime variation are original demonstration content. Fraunces is used only to render the reference state; the final interface uses the project's Uncut Sans/Inter stack. |
+| Build beyond a single page | `STRUCTURE_SOURCE_ROWS` uses five real paths and titles from the bounded Northlight crawl (`CRAWL_SITE`). | The planned `tidewater.studio` site, its navigation, page paths and the five page compositions are original demonstration content. The page compositions are static wireframes, not generated routes or production pages. |
+
+### Accuracy and limitations
+
+- Crawlsel extracts rendered HTML, design specifications, images and crawl inventories. It does not convert HTML to React, generate production components, edit designs or create routes/pages.
+- No UI-06 element is interactive: there are no conversion buttons, editors, route builders or fake controls. The illustrations are `aria-hidden` and motion-only.
+- The Build Your Own section reuses UI-05 data and assets but not its complete demonstrations. Column 01 uses a new reference → markup → JSX → own-component composition; Column 02 applies measured properties and images to a new interface transformation; Column 03 maps discovered paths into an original planned site instead of repeating the UI-05 sitemap discovery.
+- Outstanding permission requirements: none blocking. The Fraunces font is SIL OFL 1.1; the Unsplash photos remain under the Unsplash License. Re-check both licenses before redistribution outside this landing showcase.

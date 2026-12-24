@@ -1,0 +1,199 @@
+@layer components {
+  /* ------------------------------------- Column 01: code panel and emphasis */
+
+  .build-code {
+    display: flex;
+    flex-direction: column;
+    background-color: color-mix(in srgb, var(--color-bg-elevated) 72%, var(--color-bg));
+  }
+
+  .build-code--html {
+    --line-base: 1.45s;
+  }
+
+  .build-code--jsx {
+    --line-base: 3.15s;
+  }
+
+  .build-code__body {
+    flex: 1 1 auto;
+    min-height: 0;
+    padding: 5px 0;
+    overflow: hidden;
+    font-family: var(--font-mono);
+    font-size: 7.5px;
+    line-height: 10.5px;
+  }
+
+  .build-code__line {
+    display: flex;
+    align-items: baseline;
+    padding-right: 6px;
+    border-left: 2px solid transparent;
+    opacity: 1;
+    animation: build-code-line-in 0.35s var(--ease-emphasized) both;
+    animation-delay: calc(var(--recreate-start) + var(--line-base) + var(--line, 0) * 0.055s);
+  }
+
+  @keyframes build-code-line-in {
+    from {
+      opacity: 0;
+      transform: translateX(-3px);
+    }
+    to {
+      opacity: 1;
+      transform: translateX(0);
+    }
+  }
+
+  .build-code__number {
+    flex: none;
+    width: 17px;
+    padding-right: 4px;
+    color: var(--color-fg-tertiary);
+    font-variant-numeric: tabular-nums;
+    opacity: 0.65;
+    text-align: right;
+    user-select: none;
+  }
+
+  .build-code__text {
+    flex: 1 1 auto;
+    min-width: 0;
+    color: var(--color-fg-secondary);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .build-code__text .html-source__token--tag {
+    color: var(--color-fg);
+  }
+
+  .build-code__text .html-source__token--attr {
+    color: var(--color-accent);
+  }
+
+  .build-code__text .html-source__token--value {
+    color: var(--color-success);
+  }
+
+  .build-code__text .html-source__token--entity {
+    color: var(--color-warning);
+  }
+
+  .build-code__text .html-source__token--comment {
+    color: var(--color-fg-tertiary);
+  }
+
+  .build-code--html .build-code__line--media {
+    animation:
+      build-code-line-in 0.35s var(--ease-emphasized) both,
+      build-recreate-html-media 8s var(--ease-standard) both;
+    animation-delay:
+      calc(var(--recreate-start) + var(--line-base) + var(--line, 0) * 0.055s),
+      var(--recreate-start);
+  }
+
+  .build-code--html .build-code__line--title {
+    animation:
+      build-code-line-in 0.35s var(--ease-emphasized) both,
+      build-recreate-html-title 8s var(--ease-standard) both;
+    animation-delay:
+      calc(var(--recreate-start) + var(--line-base) + var(--line, 0) * 0.055s),
+      var(--recreate-start);
+  }
+
+  .build-code--html .build-code__line--action {
+    animation:
+      build-code-line-in 0.35s var(--ease-emphasized) both,
+      build-recreate-html-action 8s var(--ease-standard) both;
+    animation-delay:
+      calc(var(--recreate-start) + var(--line-base) + var(--line, 0) * 0.055s),
+      var(--recreate-start);
+  }
+
+  @keyframes build-recreate-html-media {
+    0%,
+    24% {
+      border-left-color: transparent;
+      background-color: transparent;
+    }
+    28%,
+    40% {
+      border-left-color: var(--color-accent);
+      background-color: color-mix(in srgb, var(--color-accent) 14%, transparent);
+    }
+    46%,
+    100% {
+      border-left-color: transparent;
+      background-color: transparent;
+    }
+  }
+
+  @keyframes build-recreate-html-title {
+    0%,
+    29% {
+      border-left-color: transparent;
+      background-color: transparent;
+    }
+    33%,
+    45% {
+      border-left-color: var(--color-accent);
+      background-color: color-mix(in srgb, var(--color-accent) 14%, transparent);
+    }
+    51%,
+    100% {
+      border-left-color: transparent;
+      background-color: transparent;
+    }
+  }
+
+  @keyframes build-recreate-html-action {
+    0%,
+    34% {
+      border-left-color: transparent;
+      background-color: transparent;
+    }
+    38%,
+    50% {
+      border-left-color: var(--color-accent);
+      background-color: color-mix(in srgb, var(--color-accent) 14%, transparent);
+    }
+    56%,
+    100% {
+      border-left-color: transparent;
+      background-color: transparent;
+    }
+  }
+
+  .build-code--jsx .build-code__line--media,
+  .build-code--jsx .build-code__line--title,
+  .build-code--jsx .build-code__line--action {
+    border-left-color: color-mix(in srgb, var(--color-accent) 40%, transparent);
+    background-color: color-mix(in srgb, var(--color-accent) 5%, transparent);
+    animation:
+      build-code-line-in 0.35s var(--ease-emphasized) both,
+      build-recreate-jsx-emphasis 8s var(--ease-standard) both;
+    animation-delay:
+      calc(var(--recreate-start) + var(--line-base) + var(--line, 0) * 0.055s),
+      var(--recreate-start);
+  }
+
+  @keyframes build-recreate-jsx-emphasis {
+    0%,
+    52% {
+      border-left-color: transparent;
+      background-color: transparent;
+    }
+    58%,
+    68% {
+      border-left-color: var(--color-accent);
+      background-color: color-mix(in srgb, var(--color-accent) 16%, transparent);
+    }
+    76%,
+    100% {
+      border-left-color: color-mix(in srgb, var(--color-accent) 40%, transparent);
+      background-color: color-mix(in srgb, var(--color-accent) 5%, transparent);
+    }
+  }
+}
