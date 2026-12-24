@@ -39,7 +39,7 @@
 
   .aurora-ribbon--right {
     opacity: 0.8;
-    animation: aurora-drift-right 26s ease-in-out infinite;
+    animation: aurora-drift-right 25s ease-in-out infinite;
     animation-delay: -7s;
   }
 
@@ -69,7 +69,7 @@
 
   .aurora-ribbon--mobile-right {
     opacity: 0.74;
-    animation: aurora-drift-right 26s ease-in-out infinite;
+    animation: aurora-drift-right 25s ease-in-out infinite;
     animation-delay: -7s;
   }
 
