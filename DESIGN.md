@@ -1,430 +1,1033 @@
-# Brainfish — Style Reference
-> lime-marker editorial broadsheet — a near-monochrome page where a single vivid green stroke does all the work
-
-**Theme:** light
-
-Source measurements are normalized; roles and recommendations are interpreted. Font summary lists are independent, not paired by position. HTML examples are reconstructions, not source components.
-
-Brainfish operates as a minimalist editorial broadsheet: a near-monochrome canvas of paper white and deep ink, interrupted by a single highlighter-lime accent that makes every CTA feel like a mark on a page rather than a button on a screen. The type system pairs Geist's geometric clarity with Fraunces italic for one or two emphasis words inside a headline, creating a signature rhythm where a serif "actually" or "every" sits inside a sans-serif sentence. Components are printed rather than projected — 4px button corners, 2px hard offset shadows, 1px ink borders, and cream card surfaces that read as paper rather than glass. A topographic illustration runs beneath the entire page as a quiet watermark. Color is rationed: lime appears only where action is requested or where a section needs punctuation.
-
-## Tokens — Colors
-
-| Name | Value | Token | Role |
-|------|-------|-------|------|
-| Lime Sprint | `#a3e635` | `--color-lime-sprint` | Green action color for filled buttons, selected navigation states, and focused conversion moments. |
-| Paper White | `#ffffff` | `--color-paper-white` | Primary page canvas and inverse text on dark surfaces |
-| Cream | `#fcfff7` | `--color-cream` | Warm off-white surface for cards, stat tiles, and footer — a barely-there yellow-green tint that distinguishes a lifted surface from the page without introducing a new color |
-| Ink | `#262626` | `--color-ink` | Primary text color, default border, icon stroke, and hard shadow color. This is the single dark token that does structural work across text, lines, and elevation |
-| Black Ink | `#000000` | `--color-black-ink` | Strongest display text and filled icon glyphs where maximum weight is needed inside a headline or pull-quote |
-| Depth | `#303030` | `--color-depth` | Dark button and surface background — used for the large primary action blocks in the nav and hero where a heavier fill than ink is needed but true black would be too harsh |
-| Rule | `#e5e5e5` | `--color-rule` | Hairline borders, card outlines, footer dividers, and the soft separator between sections |
-| Muted | `#525252` | `--color-muted` | Secondary body text, supporting descriptions, and the slightly softer voice below a heading |
-| Muted Gray | `#737373` | `--color-muted-gray` | Tertiary helper text, badge labels, copyright fine print, and the most de-emphasized text in the hierarchy |
-| Mint Edge | `#7ee2b8` | `--color-mint-edge` | Green accent for outlined action borders, linked labels, and lightweight interactive emphasis |
-| Mint Wash | `#dcfff1` | `--color-mint-wash` | Gray action color for filled buttons, selected navigation states, and focused conversion moments |
-
-## Tokens — Typography
-
-### Geist — Primary interface and headline face. Used for navigation, buttons, body copy, and most display text. Weight 600 carries the display sizes (28-56px) with consistently negative letter-spacing; weight 400 carries body and caption. Tight tracking on headings (-0.0200em) compresses the geometric forms into a more editorial density rather than the wide airy SaaS default · `--font-geist`
-- **Substitute:** Inter, Manrope, or system-ui sans
-- **Weights:** 400, 500, 600
-- **Sizes:** 14, 16, 18, 20, 28, 36, 48, 56px
-- **Line height:** 1.16 for display, 1.50 for body 20px, 1.55 for body 18px, 1.25 for body 16px, 1.14 for caption
-- **Letter spacing:** Display 56px: -0.28px (-0.005em); 48px: -0.96px (-0.02em); 36px: -0.18px (-0.005em); 28px: -0.56px (-0.02em); body sizes track normal
-- **Role:** Primary interface and headline face. Used for navigation, buttons, body copy, and most display text. Weight 600 carries the display sizes (28-56px) with consistently negative letter-spacing; weight 400 carries body and caption. Tight tracking on headings (-0.0200em) compresses the geometric forms into a more editorial density rather than the wide airy SaaS default
-
-### Fraunces — Display serif reserved exclusively for one or two italic emphasis words inside a Geist headline — the word 'every', 'actually', 'B2B complexity'. This single serif italic inside a sans-serif sentence is the site's editorial signature: it signals that the system thinks in terms of typeset prose rather than product copy. Never used for body, buttons, or full headlines · `--font-fraunces`
-- **Substitute:** Source Serif Pro, Playfair Display, or Lora italic
-- **Weights:** 500, 600
-- **Sizes:** 36, 48, 56px
-- **Line height:** 1.08–1.17
-- **Letter spacing:** -0.0200em, -0.0150em, -0.0100em, -0.0050em
-- **Role:** Display serif reserved exclusively for one or two italic emphasis words inside a Geist headline — the word 'every', 'actually', 'B2B complexity'. This single serif italic inside a sans-serif sentence is the site's editorial signature: it signals that the system thinks in terms of typeset prose rather than product copy. Never used for body, buttons, or full headlines
-
-### Phosphor-Fill — Phosphor-Fill — detected in extracted data but not described by AI · `--font-phosphor-fill`
-- **Weights:** 400
-- **Sizes:** 18px
-- **Line height:** 1
-- **OpenType features:** `"liga"`
-- **Role:** Phosphor-Fill — detected in extracted data but not described by AI
-
-### Type Scale
-
-| Role | Family | Weight | Size | Line Height | Letter Spacing | Token |
-|------|--------|--------|------|-------------|----------------|-------|
-| caption | — | — | 14px | 1.14 | — | `--text-caption` |
-| body-sm | — | — | 16px | 1.25 | — | `--text-body-sm` |
-| body | — | — | 18px | 1.55 | — | `--text-body` |
-| subheading | — | — | 20px | 1.5 | — | `--text-subheading` |
-| heading-sm | — | — | 28px | 1.14 | -0.56px | `--text-heading-sm` |
-| heading | — | — | 36px | 1.14 | -0.18px | `--text-heading` |
-| heading-lg | — | — | 48px | 1.08 | -0.96px | `--text-heading-lg` |
-| display | — | — | 56px | 1.16 | -0.28px | `--text-display` |
+\# Wonder: AI design tool that works with your agents - Style Reference
 
-## Tokens — Spacing & Shapes
+\## Overview & Capture Confidence
 
-**Base unit:** 4px
+**Source:** [https://wonder.design/](https://wonder.design/) · captured 2026-12-23T11:40:28.937Z
 
-**Density:** comfortable
+**Requested scope:** viewport desktop; theme auto; focus complete; depth standard; code reference both.
 
-### Spacing Scale
+**Analysis status:** 250 visible elements measured across 1 capture; AI synthesis unavailable, so this is a measurement-only document.
 
-| Name | Value | Token |
-|------|-------|-------|
-| 4 | 4px | `--spacing-4` |
-| 8 | 8px | `--spacing-8` |
-| 12 | 12px | `--spacing-12` |
-| 16 | 16px | `--spacing-16` |
-| 20 | 20px | `--spacing-20` |
-| 24 | 24px | `--spacing-24` |
-| 28 | 28px | `--spacing-28` |
-| 32 | 32px | `--spacing-32` |
-| 36 | 36px | `--spacing-36` |
-| 40 | 40px | `--spacing-40` |
-| 56 | 56px | `--spacing-56` |
-| 60 | 60px | `--spacing-60` |
-| 64 | 64px | `--spacing-64` |
-| 80 | 80px | `--spacing-80` |
-| 120 | 120px | `--spacing-120` |
-| 156 | 156px | `--spacing-156` |
+The AI synthesis step did not produce a narrative for this capture. AI synthesis is unavailable or did not run. Available measurements remain usable within the capture scope, not a complete website specification.
 
-### Border Radius
+\- Prose cites measurement 1440px, which was not measured.
 
-| Element | Value |
-|---------|-------|
-| tags | 9999px |
-| cards | 8px |
-| pills | 9999px |
-| inputs | 4px |
-| buttons | 4px |
+**Verified contexts:** Desktop 1440x900 (unknown).
 
-### Shadows
+**Not verified:** the page appearance — the measured canvas could not establish light or dark, so the theme is reported as unknown; a second viewport — only 1440x900 was measured, so no responsive rule is established; interaction states (hover, focus, disabled) and content outside the sampled elements.
 
-| Name | Value | Token |
-|------|-------|-------|
-| subtle | `rgb(38, 38, 38) -1px 0px 0px 0px, rgb(38, 38, 38) 0px -1p...` | `--shadow-subtle` |
-| subtle-2 | `rgb(38, 38, 38) 2px 2px 0px 0px` | `--shadow-subtle-2` |
-| subtle-3 | `rgb(255, 255, 255) 2px 2px 0px 0px` | `--shadow-subtle-3` |
+\## AI Agent Implementation Guide
 
-### Layout
+**Quick reference**
 
-- **Page max-width:** 1200px
-- **Section gap:** 80px
-- **Card padding:** 24px
-- **Element gap:** 8px
+\- text: `#ffffff`
 
-## Components
+\- surface: not measured
 
-### Lime Primary Button
-**Role:** Primary call-to-action — the only filled chromatic button in the system
+\- action fill: not measured
 
-Background #a3e635, text #262626, 4px border-radius, 6px vertical / 14px horizontal padding, 1px solid #262626 border, 2px 2px 0 0 #262626 hard offset shadow on hover/active. Type: Geist 16px weight 500. Used sparingly — typically once per view, in the nav and the hero.
+\- primary action: not measured
 
-### Dark Block Button
-**Role:** Large primary action block for nav and hero CTAs
+\- base spacing unit: not measured
 
-Background #303030, text #ffffff, 0px border-radius, 24px padding all sides, 1px solid #ffffff border, 2px 2px 0 0 #262626 hard offset shadow. Type: Geist 16-18px weight 500. Reads as a stamped block rather than a rounded pill.
+**Design brief**
 
-### Outlined Secondary Button
-**Role:** Secondary action paired with a lime primary — used for 'Join webinar' and similar
+\### Visual direction
 
-Background #ffffff, text #262626, 4px border-radius, 8px vertical / 16px horizontal padding, 1px solid #262626 border. No shadow. Geist 16px weight 500.
+\- text in `#ffffff`; type set in interDigits.
 
-### Ghost Text Link
-**Role:** Inline text link and nav anchor
+\### Typography hierarchy
 
-Background transparent, text #262626, 0px border-radius, no padding, optional 1px #262626 underline on hover. Geist 16px weight 500 for nav, 400 for body links.
+\- Families: interDigits, Uncut Sans Variable, JetBrainsMono.
 
-### Cream Stat Card
-**Role:** Numeric proof tile in the 4-column results band
+\- Measured steps (largest first): Display 42px/43.68px · 600 · tracking -1.05px; Large heading 34px/37.4px · 600 · tracking -0.85px; Heading 26px/29.9px · 500 · tracking -0.26px; Subheading 18px/25.2px · 500; Body 16px/24px · 400.
 
-Background #fcfff7, 8px border-radius, 1px solid #e5e5e5 border, no shadow, 24-32px padding. Large number at 48px Geist weight 600 in #262626. Description at 18px Geist weight 400 in #525252. Source attribution at 14px Geist weight 400 in #737373 below.
+\- Keep this size order; do not flatten display and body into a single step.
 
-### Status Pill Badge
-**Role:** Live status indicator — 'All platforms & systems operational'
+\### Color roles
 
-Background #dcfff1, 1px solid #7ee2b8 border, 9999px border-radius, 6px vertical / 12px horizontal padding. Text at 14px Geist weight 500 in #262626. Sits inline with a small mint dot. The only place the mint/mint-wash chromatic pair appears.
+\- Text: `#ffffff` (Base text; role unproven).
 
-### Pill Tag
-**Role:** Category label and personalization chip (e.g. 'ROLE: Product Manager', 'PLAN: Pro Annual')
+\- Surface: `#2f2f2f` (Surface; role unproven); `#1e1e1e` (Surface; role unproven); `#fbfbfb` (Surface; role unproven).
 
-Background transparent, text #262626, 9999px border-radius, 4-6px vertical / 10-12px horizontal padding, 1px solid #262626 border. Geist 12-14px weight 500 with 0.08em uppercase tracking on labels.
+\- Assign colour by role; a measured value whose role the capture did not prove is not a palette decision.
 
-### Top Navigation Bar
-**Role:** Primary site navigation
+\### Surfaces & elevation
 
-White (#ffffff) background, 67px height, full-width with max-width inner container. Logo (Brainfish wordmark with small fish icon in #262626) on the left, four nav links centered in Geist 16px weight 500 #262626, 'Sign in' text link and lime CTA button on the right. No drop shadow, no border bottom — reads as a single line on paper.
+\- Elevation: `lab(100 0 0 / 0.08) 0px 0px 0px 1px inset` (cta); `rgba(255, 255, 255, 0.32) 0px 1px 0px 0px inset, rgba(255, 255, 255, 0.1) 0px 0px 0px 1px inset` (cta); `rgba(0, 0, 0, 0.15) 0px 0px 7.50867px 0px` (element); `rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(255, 255, 255, 0.1) 0px 0px 0px 1px, rgba(0, 0, 0, 0.5) 0px 30px 80px -20px` (element).
 
-### Hero Split Section
-**Role:** Above-the-fold introduction
+\### Spacing & shapes
 
-Full-width white background with a soft lime (#a3e635) radial glow anchored to the upper-right quadrant. Left half: 56px Geist 600 headline in #262626 with one Fraunces italic emphasis word, 18px Geist 400 subhead in #525252, and a row containing the lime CTA plus an outlined secondary button. Right half: a floating product UI card (chat or thread interface) with a 1px #262626 border and 8px radius, positioned to overlap the lime glow.
+\- Measured spacing: `2px` (Element gap); `-1px` (Measured spacing); `4px` (Navigation spacing); `0px 40px` (Measured spacing); `40px` (Measured spacing).
 
-### Customer Logo Strip
-**Role:** Social proof row directly below the hero CTAs
+\- Radius by component: buttons `8px`; buttons pill fully rounded; element pill fully rounded; element pill fully rounded; navigation `0px`; navigation `8px`.
 
-'Trusted by' label in 14px Geist 400 #737373 on the left, followed by 3-5 customer logos in monochrome #525252-#262626 at 60-70% opacity, evenly spaced horizontally. No background band — sits directly on white.
+\- Keep each component's measured radius; no single radius was measured across those classes.
 
-### Testimonial Quote Section
-**Role:** Long-form customer pull-quote
+\### Responsive behaviour
 
-Full-width cream (#fcfff7) background. Large pull-quote at 36-48px Geist 600 in #262626 with Fraunces italic emphasis words, occupying the left two-thirds. Right column contains a 48px circular portrait photo and a compact bio (name in 16px Geist 500, role in 14px Geist 400 #737373). No card container — the cream band itself is the surface.
+\- Only one viewport (1440px) was measured, so no responsive behaviour is prescribed.
 
-### Feature Mockup Card
-**Role:** Product UI showcase used in feature sections
+**Operational Guidelines**
 
-A product screenshot (chat panel, thread interface, knowledge base) presented as a floating card with 8px border-radius, 1px solid #262626 border, 2px 2px 0 0 #262626 hard offset shadow, and 0px internal padding (the UI is rendered to the card edges). Always paired with a text block on the opposite side of a 2-column layout.
+1\. **Understand the product first:** decide what the application must do before styling it.
 
-## Do's and Don'ts
+2\. **Treat this document as a style reference:** it describes visual language, not features or content.
 
-### Do
-- Use #a3e635 lime exclusively for primary CTAs, the 'Book a demo' button, and hero gradient halos — never as a text color, icon fill, or decorative background
-- Pair every Geist weight 600 headline with exactly one or two Fraunces italic emphasis words — the italic word should be a contrasting idea or qualifying word (every, actually, B2B complexity, this week)
-- Apply 2px 2px 0 0 #262626 hard offset shadows to interactive elements on hover/active — never use blur-based drop shadows
-- Set button border-radius to 4px (small inline buttons) or 0px (large block buttons) — the system deliberately rejects pill-shaped buttons on the main UI
-- Use #fcfff7 cream as the only card/band surface above #ffffff white — this warm off-white is what distinguishes a lifted area from the page without introducing a new color family
-- Set headings at 56px (display) or 48px (heading-lg) with negative letter-spacing between -0.28px and -0.96px — never default to loose tracking on display sizes
-- Use the topographic contour-line illustration as a continuous background watermark across entire sections, not as a single hero image
+3\. **Map styles to existing components:** reuse the application's own component classes instead of inventing equivalents.
 
-### Don't
-- Don't introduce a second chromatic accent beyond lime and mint — the system is monochrome with exactly two purposeful color moments (lime for action, mint for live status)
-- Don't use soft blurred drop-shadows — every shadow in the system is a 2px solid offset in #262626 ink, or it doesn't exist
-- Don't round buttons to 8px+ — the button radii are 4px or 0px, never pill-shaped on the main UI (pills are reserved for tags and status indicators only)
-- Don't use Fraunces for body text, buttons, or full headlines — the serif is only for the italic emphasis word inside a Geist sentence
-- Don't use #000000 for borders or large fills — reserve true black for the strongest display text weight, and use #262626 ink for all strokes, borders, and structural dark
-- Don't add gradients to body backgrounds or card surfaces — the only gradient in the system is the soft lime radial halo in the hero
-- Don't apply uppercase 0.08em tracking to body copy or headings — reserve it for tiny labels, badge chips, and tabular meta data (e.g. 'PERSONALIZING FOR SARAH', 'ROLE:')
+4\. **Preserve hierarchy and semantic roles:** keep the measured role of each colour and type step; never promote an inferred role to a measurement.
 
-## Surfaces
+5\. **Apply only proven responsive differences:** use the values recorded for desktop and mobile, and treat the endpoint widths as observations, not breakpoints.
 
-| Level | Name | Value | Purpose |
-|-------|------|-------|---------|
-| 0 | Paper Canvas | `#ffffff` | Default page background and inverse text surface |
-| 1 | Cream Sheet | `#fcfff7` | Card backgrounds, stat tiles, footer, and warm band surfaces — the only lift above paper |
-| 2 | Depth Block | `#303030` | Dark button and large primary action block surface |
-| 3 | Mint Pill | `#dcfff1` | Status indicator surface — used only for the 'operational' health pill |
+6\. **Invent no unseen variants:** hover, focus, disabled and intermediate breakpoints were not captured unless stated.
 
-## Elevation
+7\. **Copy no proprietary assets:** do not reuse the source site's text, logos, images or brand assets as product content.
 
-- **Primary lime CTA button:** `2px 2px 0px 0px #262626`
-- **Large dark action block:** `2px 2px 0px 0px #262626`
-- **Stat card and feature card:** `none — uses 1px solid #e5e5e5 border on #fcfff7 surface`
-- **Topographic background:** `none — no elevation, acts as paper texture beneath cards`
+8\. **Build the product, not a design showcase:** no palette galleries, token inspectors or design-documentation pages unless the user asks for them.
 
-## Imagery
+9\. **Report what this document cannot establish:** treat an uncovered requirement as a new product decision and say it is unknown.
 
-The site uses illustration and product UI as its visual language, not photography. A muted topographic contour-line map runs as a full-width background watermark across entire sections, reading as paper texture rather than data viz. Product mockups appear as floating UI cards (a chat support panel, a thread interface) with rounded corners, no device chrome, and thin ink borders. Customer logos are shown in a single horizontal 'Trusted by' row at 60% opacity. A single circular portrait accompanies the testimonial. There is no lifestyle photography, no 3D render, no decorative gradient other than the lime radial halo behind the hero headline. The lime halo is the only atmospheric color effect and appears only in the top-right quadrant of the hero — it is a soft radial wash, not a hard gradient.
+\## Foundations / Shared Tokens
 
-## Layout
+**Theme:** unknown
 
-Max-width ~1200px centered container with generous horizontal padding. The page opens with a white nav (67px tall) then a hero split: large headline left half, floating product UI right half, with a lime radial glow anchored to the right. Section rhythm alternates between white and cream (#fcfff7) full-width bands. A 4-column stat grid sits inside a cream card strip. Testimonial sections are full-width with a large quote on the left and a compact bio on the right. Feature sections pair text blocks with product mockups in a 2-column layout. The topographic contour-line illustration is a continuous background element beneath multiple sections, not a single hero image. Navigation is a simple horizontal top bar with a single lime CTA on the far right — no sidebar, no mega-menu, no sticky-on-scroll behavior beyond the natural position.
+\### Colors & Semantic Roles
 
-## Agent Prompt Guide
+| Semantic Role | Value | Confidence |
 
-**Quick Color Reference**
-- text: #262626 (Ink)
-- background: #ffffff (Paper White)
-- surface / card: #fcfff7 (Cream)
-- border: #e5e5e5 (Rule) | 1px solid #262626 for structural borders
-- accent: #a3e635 (Lime Sprint)
-- primary action: #a3e635 (filled action)
+| --- | --- | --- |
 
-**Example Component Prompts**
+| Base text | #ffffff | unknown |
 
-1. Create a Primary Action Button: #a3e635 background, #000000 text, 9999px radius, compact pill padding. Use this filled treatment for the main CTA.
+| Surface | #2f2f2f | unknown |
 
-2. *Build a stat tile row.* Cream (#fcfff7) full-width background band with four stat cards arranged in a grid, each 24px padding, #fcfff7 surface, 8px radius, 1px solid #e5e5e5 border, no shadow. Number at 48px Geist weight 600 in #262626. Description at 18px Geist weight 400 in #525252. Source attribution at 14px Geist weight 400 in #737373. 80px section gap above and below the band.
+| Surface | #1e1e1e | unknown |
 
-3. *Build a status pill badge.* Background #dcfff1, 1px solid #7ee2b8 border, 9999px border-radius, 6px vertical / 12px horizontal padding. Text at 14px Geist weight 500 in #262626, paired with a 6px mint (#7ee2b8) dot to the left. Use this pattern only for live system status indicators — never for generic tags or labels.
+| Surface | #fbfbfb | unknown |
 
+\### Typography Scale
 
-5. *Build a testimonial pull-quote section.* Full-width cream (#fcfff7) background. Large quote at 36px Geist weight 600 in #262626 occupying the left two-thirds, with one or two emphasis words in Fraunces italic weight 500. Right column: 48px circular portrait image and a 16px Geist weight 500 name in #262626 with a 14px Geist weight 400 role line in #737373. No card container — the cream band is the surface. 80px section gap above and below.
+| Role | Family | Size | Weight | Line height | Letter spacing |
 
-## Editorial Type Pairing
+| --- | --- | --- | --- | --- | --- |
 
-The Geist + Fraunces pairing is a single move, not a general duality. Fraunces appears only as the italicized emphasis word inside a Geist weight 600 headline. Never set Fraunces at body size, never set it as a full headline, never set it upright. The italic slope against Geist's upright geometric forms creates the visual punctuation — it is the typographic equivalent of the lime accent. When a headline doesn't naturally call for an emphasis word, leave Fraunces out entirely rather than substituting a different serif. The signature depends on rarity: one italic word per headline, not two, not three.
+| Display | Uncut Sans Variable | 42px | 600 | 43.68px | -1.05px |
 
-## Similar Brands
+| Large heading | Uncut Sans Variable | 34px | 600 | 37.4px | -0.85px |
 
-- **Linear** — Same sharp 4px button corners, near-monochrome canvas with a single vivid accent color, and hard offset shadows in place of soft elevation
-- **Plain** — Shared editorial broadsheet feel — Geist-class sans paired with a serif italic for emphasis words, topographic background illustrations, and cream off-white card surfaces
-- **Pitch** — Similar use of tight negative letter-spacing on display sizes and a restrained single-accent palette that reads as typeset prose rather than product UI
-- **Resend** — Same approach of rationing a single lime-green accent against an otherwise achromatic page, with minimal but deliberate 1px borders
-- **Frame.io** — Shared product-UI-as-hero pattern where floating chat/thread screenshots are treated as editorial illustrations rather than device mockups
+| Heading | Uncut Sans Variable | 26px | 500 | 29.9px | -0.26px |
 
-## Quick Start
+| Subheading | Uncut Sans Variable | 18px | 500 | 25.2px | normal |
 
-### CSS Custom Properties
+| Body | interDigits | 16px | 400 | 24px | normal |
 
-```css
+| Body small | interDigits | 14px | 400 | 21px | normal |
+
+| Monospace | JetBrainsMono | 10px | 400 | 15px | 0.5px |
+
+\### Fonts & Type Faces
+
+**interDigits**
+
+\- Roles: Body, Body small
+
+\- Weights: 400, 450, 500
+
+\- Sizes: 18px, 16px, 15px, 14px, 13px
+
+\- Line heights: 24px, 14px, 23.2px, 19.6px, 22.5px, 25.2px, 22.75px, 21px, 19.5px, 19.25px
+
+\- Letter spacing: normal, 2%, 0.14px
+
+\- CSS stack: `interDigits, inter, "inter Fallback", sans-serif`
+
+\- Font loading evidence: 100 900 loaded
+
+**Uncut Sans Variable**
+
+\- Roles: Display, Large heading, Heading, Subheading
+
+\- Weights: 500, 600
+
+\- Sizes: 42px, 39px, 34px, 26px, 18px
+
+\- Line heights: 40.56px, 29.9px, 37.4px, 25.2px, 43.68px
+
+\- Letter spacing: -0.975px, -0.26px, -0.85px, normal, -1.05px
+
+\- CSS stack: `"Uncut Sans Variable", "Uncut Sans", sans-serif`
+
+\- Font loading evidence: 100 900 loaded
+
+**JetBrainsMono**
+
+\- Roles: Monospace
+
+\- Weights: 400
+
+\- Sizes: 12px, 10px
+
+\- Line heights: 16px, 15px
+
+\- Letter spacing: 0.6px, 0.5px
+
+\- CSS stack: `JetBrainsMono, "JetBrainsMono Fallback", monospace`
+
+\- Font loading evidence: 100 900 loaded
+
+\### Spacing & Shapes
+
+| Purpose | Property | Value | Measured on | On scale |
+
+| --- | --- | --- | --- | --- |
+
+| Container max-width | max-width | `100%` | 41 | no |
+
+| Element gap | gap | `2px` | 24 | no |
+
+| Measured spacing | margin | `-1px` | 12 | no |
+
+| Navigation spacing | gap | `4px` | 11 | no |
+
+| Measured spacing | padding | `0px 40px` | 10 | no |
+
+| Measured spacing | padding | `40px` | 10 | no |
+
+| Navigation spacing | padding | `0px 12px` | 10 | no |
+
+| Measured spacing | padding | `0px 66px 14px 24px` | 8 | no |
+
+| Element gap | gap | `8px` | 7 | no |
+
+| Container max-width | max-width | `1280px` | 6 | no |
+
+| Measured spacing | padding | `0px 32px 0px 56px` | 6 | no |
+
+| Measured spacing | margin | `0px 80px` | 5 | no |
+
+| Measured spacing | margin | `0px 0px 12px` | 5 | no |
+
+| Container max-width | max-width | `460px` | 3 | no |
+
+| Container max-width | max-width | `316px` | 3 | no |
+
+| Element gap | gap | `24px` | 3 | no |
+
+| Container max-width | max-width | `512px` | 2 | no |
+
+| Element gap | gap | `12px` | 2 | no |
+
+| Measured spacing | max-width | `672px` | 1 | no |
+
+| Measured spacing | max-width | `576px` | 1 | no |
+
+| Measured spacing | max-width | `480px` | 1 | no |
+
+| Measured spacing | max-width | `448px` | 1 | no |
+
+| Measured spacing | max-width | `427px` | 1 | no |
+
+| Measured spacing | max-width | `410px` | 1 | no |
+
+| Measured spacing | max-width | `384px` | 1 | no |
+
+| Measured spacing | max-width | `360px` | 1 | no |
+
+| Measured spacing | padding | `40px 40px 16px` | 1 | no |
+
+| Card padding | padding | `32px 0px` | 1 | no |
+
+| Measured spacing | padding | `24px 0px 0px` | 1 | no |
+
+| Measured spacing | max-width | `max-content` | 1 | no |
+
+| Context | Value | Captured in | Measured on |
+
+| --- | --- | --- | --- |
+
+| Buttons | `8px` | single capture | 8 |
+
+| Buttons | `3.35544e+07px` (fully rounded / pill) | single capture | 4 |
+
+| Measured radius | `3.53205e+07px` (fully rounded / pill) | single capture | 4 |
+
+| Measured radius | `3.35544e+07px` (fully rounded / pill) | single capture | 2 |
+
+| Navigation | `0px` | single capture | 8 |
+
+| Navigation | `8px` | single capture | 2 |
+
+\### Elevation
+
+| Shadow | Roles | Measured on | Notes |
+
+| --- | --- | --- | --- |
+
+| `lab(100 0 0 / 0.08) 0px 0px 0px 1px inset` | cta | 4 | Repeated across 4 measured elements. Structure: blur 1px. |
+
+| `rgba(255, 255, 255, 0.32) 0px 1px 0px 0px inset, rgba(255, 255, 255, 0.1) 0px 0px 0px 1px inset` | cta | 3 | Repeated across 3 measured elements. Structure: 2 layers. |
+
+| `rgba(0, 0, 0, 0.15) 0px 0px 7.50867px 0px` | element | 1 | Measured once, so it is not presented as a system elevation. Structure: blur 7.50867px. |
+
+| `rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(255, 255, 255, 0.1) 0px 0px 0px 1px, rgba(0, 0, 0, 0.5) 0px 30px 80px -20px` | element | 1 | Measured once, so it is not presented as a system elevation. Structure: 6 layers. |
+
+\## Component Specifications
+
+**Applies to every measured component:**
+
+\- Do not copy the reference site's text, links, images, or brand assets as product content.
+
+\### Body copy
+
+**Purpose:** Body copy.
+
+**Base style**
+
+\- Corner radius: 0px
+
+\- Gap: normal
+
+**Variant 1** (8 measured samples):
+
+\- Typography: interDigits · 14px · normal
+
+\- Line height: 21px
+
+\- Text color: lab(100 0 0 / 0.7)
+
+\- Padding: 0px 66px 14px 24px
+
+\- Margin: 0px
+
+**Variant 2** (5 measured samples):
+
+\- Typography: JetBrainsMono · 10px · normal
+
+\- Line height: 15px
+
+\- Tracking: 0.5px
+
+\- Text color: lab(100 0 0 / 0.4)
+
+\- Padding: 0px
+
+\- Margin: 0px 0px 12px
+
+**Variant 3** (3 measured samples):
+
+\- Typography: interDigits · 18px · 450
+
+\- Line height: 25.2px
+
+\- Text color: oklab(0.999998 -0.00000980496 0.0000234246 / 0.5)
+
+\- Padding: 0px
+
+\- Margin: 0px
+
+\- Maximum content width: 316px
+
+**Variant 4** (3 measured samples):
+
+\- Typography: interDigits · 18px · 450
+
+\- Line height: 25.2px
+
+\- Text color: oklab(0.999998 -0.00000980496 0.0000234246 / 0.5)
+
+\- Padding: 0px
+
+\- Margin: 0px
+
+\- Maximum content width: 460px
+
+**Variant 5** (3 measured samples):
+
+\- Typography: interDigits · 14px · normal
+
+\- Line height: 22.75px
+
+\- Text color: lab(100 0 0 / 0.7)
+
+\- Padding: 0px
+
+\- Margin: 0px
+
+**Variant 6** (1 measured sample):
+
+\- Typography: interDigits · 16px · normal
+
+\- Line height: 23.2px
+
+\- Text color: lab(100 0 0 / 0.7)
+
+\- Padding: 0px
+
+\- Margin: 0px
+
+\- Maximum content width: 480px
+
+Unseen variants, interaction states, and intermediate breakpoints are not established by this capture.
+
+**Evidence:** Measured on 28 body elements; 11 distinct measured treatments. Role inferred from DOM.
+
+**Notes**
+
+\- Apply these measured values only to components that match this class and capture scope.
+
+\### Buttons and CTAs
+
+**Purpose:** Action controls, such as buttons and calls to action.
+
+**Base style**
+
+\- Margin: 0px
+
+**Variant 1** (4 measured samples):
+
+\- Typography: interDigits · 14px · medium
+
+\- Line height: 14px
+
+\- Tracking: 2%
+
+\- Layout: flex
+
+\- Background: lab(12.072 -0.00000745058 0)
+
+\- Text color: lab(100 0 0)
+
+\- Corner radius: 8px
+
+\- Padding: 0px 12px
+
+\- Gap: 4px
+
+\- Elevation: lab(100 0 0 / 0.08) 0px 0px 0px 1px inset
+
+**Variant 2** (4 measured samples):
+
+\- Typography: interDigits · 16px · normal
+
+\- Line height: 24px
+
+\- Text color: lab(100 0 0)
+
+\- Corner radius: 3.35544e+07px
+
+\- Padding: 0px
+
+\- Gap: normal
+
+**Variant 3** (3 measured samples):
+
+\- Typography: interDigits · 14px · medium
+
+\- Line height: 14px
+
+\- Tracking: 2%
+
+\- Layout: flex
+
+\- Background: oklab(0.540077 0.144746 -0.14589)
+
+\- Text color: rgb(255, 255, 255)
+
+\- Corner radius: 8px
+
+\- Padding: 0px 12px
+
+\- Gap: 4px
+
+\- Elevation: rgba(255, 255, 255, 0.32) 0px 1px 0px 0px inset, rgba(255, 255, 255, 0.1) 0px 0px 0px 1px inset
+
+**Variant 4** (1 measured sample):
+
+\- Typography: interDigits · 14px · normal
+
+\- Line height: 14px
+
+\- Layout: inline-flex
+
+\- Text color: lab(100 0 0 / 0.7)
+
+\- Corner radius: 8px
+
+\- Padding: 0px 12px
+
+\- Gap: 4px
+
+Unseen variants, interaction states, and intermediate breakpoints are not established by this capture.
+
+**Evidence:** Measured on 12 cta elements; 4 distinct measured treatments. Role inferred from DOM.
+
+**Notes**
+
+\- Apply these measured values only to components that match this class and capture scope.
+
+\### Navigation
+
+**Purpose:** Primary site navigation.
+
+**Base style**
+
+\- Margin: 0px
+
+**Variant 1** (3 measured samples):
+
+\- Typography: interDigits · 16px · normal
+
+\- Line height: 24px
+
+\- Layout: list-item
+
+\- Text color: lab(100 0 0)
+
+\- Corner radius: 0px
+
+\- Padding: 0px
+
+\- Gap: normal
+
+**Variant 2** (2 measured samples):
+
+\- Typography: interDigits · 14px · normal
+
+\- Line height: 14px
+
+\- Layout: inline-flex
+
+\- Text color: lab(100 0 0 / 0.7)
+
+\- Corner radius: 8px
+
+\- Padding: 0px 12px
+
+\- Gap: 4px
+
+**Variant 3** (2 measured samples):
+
+\- Typography: interDigits · 14px · normal
+
+\- Line height: 14px
+
+\- Text color: lab(100 0 0 / 0.7)
+
+\- Corner radius: 0px
+
+\- Padding: 0px
+
+\- Gap: normal
+
+**Variant 4** (1 measured sample):
+
+\- Typography: interDigits · 16px · normal
+
+\- Line height: 24px
+
+\- Text color: lab(100 0 0)
+
+\- Corner radius: 0px
+
+\- Padding: 0px
+
+\- Gap: normal
+
+\- Maximum content width: max-content
+
+**Variant 5** (1 measured sample):
+
+\- Typography: interDigits · 16px · normal
+
+\- Line height: 24px
+
+\- Text color: lab(100 0 0)
+
+\- Corner radius: 0px
+
+\- Padding: 0px
+
+\- Gap: normal
+
+**Variant 6** (1 measured sample):
+
+\- Typography: interDigits · 16px · normal
+
+\- Line height: 24px
+
+\- Layout: flex
+
+\- Text color: lab(100 0 0)
+
+\- Corner radius: 0px
+
+\- Padding: 0px
+
+\- Gap: 4px
+
+Unseen variants, interaction states, and intermediate breakpoints are not established by this capture.
+
+**Evidence:** Measured on 10 nav elements; 6 distinct measured treatments. Role inferred from DOM.
+
+**Notes**
+
+\- Apply these measured values only to components that match this class and capture scope.
+
+\### Page sections
+
+**Purpose:** Page section container.
+
+**Base style**
+
+\- Typography: interDigits · 16px · normal
+
+\- Line height: 24px
+
+\- Text color: lab(100 0 0)
+
+\- Corner radius: 0px
+
+\- Gap: normal
+
+\- Margin: 0px
+
+**Variant 1** (5 measured samples):
+
+\- Background: lab(3.6999 0 0)
+
+\- Padding: 0px
+
+**Variant 2** (2 measured samples):
+
+\- Padding: 0px
+
+**Variant 3** (1 measured sample):
+
+\- Padding: 32px 0px
+
+Unseen variants, interaction states, and intermediate breakpoints are not established by this capture.
+
+**Evidence:** Measured on 8 section elements; 3 distinct measured treatments. Role inferred from DOM.
+
+**Notes**
+
+\- Apply these measured values only to components that match this class and capture scope.
+
+\### Section heading
+
+**Purpose:** Section heading.
+
+**Base style**
+
+\- Text color: lab(100 0 0)
+
+\- Corner radius: 0px
+
+\- Padding: 0px
+
+\- Gap: normal
+
+\- Margin: 0px
+
+**Variant 1** (1 measured sample):
+
+\- Typography: Uncut Sans Variable · 26px · medium
+
+\- Line height: 29.9px
+
+\- Tracking: -0.26px
+
+\- Maximum content width: 360px
+
+**Variant 2** (1 measured sample):
+
+\- Typography: Uncut Sans Variable · 34px · semibold
+
+\- Line height: 37.4px
+
+\- Tracking: -0.85px
+
+\- Maximum content width: 384px
+
+**Variant 3** (1 measured sample):
+
+\- Typography: Uncut Sans Variable · 34px · semibold
+
+\- Line height: 37.4px
+
+\- Tracking: -0.85px
+
+\- Maximum content width: 672px
+
+**Variant 4** (1 measured sample):
+
+\- Typography: Uncut Sans Variable · 34px · semibold
+
+\- Line height: 37.4px
+
+\- Tracking: -0.85px
+
+\- Maximum content width: 427px
+
+**Variant 5** (1 measured sample):
+
+\- Typography: Uncut Sans Variable · 42px · semibold
+
+\- Line height: 43.68px
+
+\- Tracking: -1.05px
+
+\- Maximum content width: 512px
+
+Unseen variants, interaction states, and intermediate breakpoints are not established by this capture.
+
+**Evidence:** Measured on 5 h2 elements; 5 distinct measured treatments. Role inferred from DOM.
+
+**Notes**
+
+\- Apply these measured values only to components that match this class and capture scope.
+
+\### Subheading
+
+**Purpose:** Subheading within a section.
+
+**Base style**
+
+\- Text color: lab(100 0 0)
+
+\- Corner radius: 0px
+
+\- Padding: 0px
+
+\- Gap: normal
+
+\- Margin: 0px
+
+**Variant 1** (3 measured samples):
+
+\- Typography: Uncut Sans Variable · 18px · medium
+
+\- Line height: 25.2px
+
+**Variant 2** (1 measured sample):
+
+\- Typography: Uncut Sans Variable · 34px · semibold
+
+\- Line height: 37.4px
+
+\- Tracking: -0.85px
+
+\- Maximum content width: 576px
+
+Unseen variants, interaction states, and intermediate breakpoints are not established by this capture.
+
+**Evidence:** Measured on 4 h3 elements; 2 distinct measured treatments. Role inferred from DOM.
+
+**Notes**
+
+\- Apply these measured values only to components that match this class and capture scope.
+
+\### Main content area
+
+**Purpose:** Main content area.
+
+**Base style**
+
+\- Typography: interDigits · 16px · normal
+
+\- Line height: 24px
+
+\- Text color: lab(100 0 0)
+
+\- Corner radius: 0px
+
+\- Padding: 24px 0px 0px
+
+\- Gap: normal
+
+\- Margin: 0px
+
+This is a single measured observation, not a repeated pattern; it applies to the cited sample only and supports no shared rule.
+
+**Evidence:** Measured on 1 main element; 1 distinct measured treatment. Role inferred from DOM.
+
+**Notes**
+
+\- Apply this recipe only to the measured sample; do not treat it as a shared rule.
+
+\### Hero heading
+
+**Purpose:** Lead hero heading.
+
+**Base style**
+
+\- Typography: Uncut Sans Variable · 39px · semibold
+
+\- Line height: 40.56px
+
+\- Tracking: -0.975px
+
+\- Text color: lab(100 0 0)
+
+\- Corner radius: 0px
+
+\- Padding: 0px
+
+\- Gap: normal
+
+\- Margin: 0px
+
+\- Maximum content width: 512px
+
+This is a single measured observation, not a repeated pattern; it applies to the cited sample only and supports no shared rule.
+
+**Evidence:** Measured on 1 h1 element; 1 distinct measured treatment. Role inferred from DOM.
+
+**Notes**
+
+\- Apply this recipe only to the measured sample; do not treat it as a shared rule.
+
+\## Do's & Don'ts
+
+\### DON'T
+
+\- Do not collapse a component class to one radius: Navigation 0px / 8px were measured on different treatments. *(evidence: Different measured treatments of the same component class used different radii; no single value applies to all of them.)*
+
+\- Do not introduce a font family outside the measured set (interDigits, Uncut Sans Variable, JetBrainsMono). *(evidence: 3 families were measured on rendered text.)*
+
+\## CSS / Tailwind Reference
+
+\### CSS Custom Properties
+
+Generated from validated measurements. These are implementation aliases derived from the capture, not declarations copied from the website's own stylesheet. A role name comes from a usage the capture proved; a `measured` name marks a value whose role the capture could not establish, and browser-default colours are listed as evidence only.
+
+\`\`\`css
+
 :root {
+
   /* Colors */
-  --color-lime-sprint: #a3e635;
-  --color-paper-white: #ffffff;
-  --color-cream: #fcfff7;
-  --color-ink: #262626;
-  --color-black-ink: #000000;
-  --color-depth: #303030;
-  --color-rule: #e5e5e5;
-  --color-muted: #525252;
-  --color-muted-gray: #737373;
-  --color-mint-edge: #7ee2b8;
-  --color-mint-wash: #dcfff1;
 
-  /* Typography — Font Families */
-  --font-geist: 'Geist', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --font-fraunces: 'Fraunces', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --font-phosphor-fill: 'Phosphor-Fill', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --color-measured-ffffff: #ffffff;
 
-  /* Typography — Scale */
-  --text-caption: 14px;
-  --leading-caption: 1.14;
-  --text-body-sm: 16px;
-  --leading-body-sm: 1.25;
-  --text-body: 18px;
-  --leading-body: 1.55;
-  --text-subheading: 20px;
-  --leading-subheading: 1.5;
-  --text-heading-sm: 28px;
-  --leading-heading-sm: 1.14;
-  --tracking-heading-sm: -0.56px;
-  --text-heading: 36px;
-  --leading-heading: 1.14;
-  --tracking-heading: -0.18px;
-  --text-heading-lg: 48px;
-  --leading-heading-lg: 1.08;
-  --tracking-heading-lg: -0.96px;
-  --text-display: 56px;
-  --leading-display: 1.16;
-  --tracking-display: -0.28px;
+  --color-measured-2f2f2f: #2f2f2f;
 
-  /* Typography — Weights */
-  --font-weight-regular: 400;
-  --font-weight-medium: 500;
-  --font-weight-semibold: 600;
+  --color-measured-1e1e1e: #1e1e1e;
+
+  --color-measured-fbfbfb: #fbfbfb;
+
+  /* Font families */
+
+  --font-interdigits: interDigits, inter, "inter Fallback", sans-serif;
+
+  --font-uncut-sans-variable: "Uncut Sans Variable", "Uncut Sans", sans-serif;
+
+  --font-jetbrainsmono: JetBrainsMono, "JetBrainsMono Fallback", monospace;
+
+  /* Type scale */
+
+  --text-display: 42px;
+
+  --leading-display: 43.68px;
+
+  --tracking-display: -1.05px;
+
+  --text-large-heading: 34px;
+
+  --leading-large-heading: 37.4px;
+
+  --tracking-large-heading: -0.85px;
+
+  --text-heading: 26px;
+
+  --leading-heading: 29.9px;
+
+  --tracking-heading: -0.26px;
+
+  --text-subheading: 18px;
+
+  --leading-subheading: 25.2px;
+
+  --text-body: 16px;
+
+  --leading-body: 24px;
+
+  --text-body-small: 14px;
+
+  --leading-body-small: 21px;
+
+  --text-monospace: 10px;
+
+  --leading-monospace: 15px;
+
+  --tracking-monospace: 0.5px;
 
   /* Spacing */
-  --spacing-unit: 4px;
-  --spacing-4: 4px;
-  --spacing-8: 8px;
-  --spacing-12: 12px;
-  --spacing-16: 16px;
-  --spacing-20: 20px;
-  --spacing-24: 24px;
-  --spacing-28: 28px;
-  --spacing-32: 32px;
-  --spacing-36: 36px;
-  --spacing-40: 40px;
-  --spacing-56: 56px;
-  --spacing-60: 60px;
-  --spacing-64: 64px;
-  --spacing-80: 80px;
-  --spacing-120: 120px;
-  --spacing-156: 156px;
 
-  /* Layout */
-  --page-max-width: 1200px;
-  --section-gap: 80px;
-  --card-padding: 24px;
-  --element-gap: 8px;
+  --spacing-element-gap: 2px;
 
-  /* Border Radius */
-  --radius-md: 4px;
-  --radius-lg: 8px;
-  --radius-full: 999px;
-  --radius-full-2: 9999px;
+  --spacing-measured: -1px;
 
-  /* Named Radii */
-  --radius-tags: 9999px;
-  --radius-cards: 8px;
-  --radius-pills: 9999px;
-  --radius-inputs: 4px;
-  --radius-buttons: 4px;
+  --spacing-navigation: 4px;
 
-  /* Shadows */
-  --shadow-subtle: rgb(38, 38, 38) -1px 0px 0px 0px, rgb(38, 38, 38) 0px -1px 0px 0px;
-  --shadow-subtle-2: rgb(38, 38, 38) 2px 2px 0px 0px;
-  --shadow-subtle-3: rgb(255, 255, 255) 2px 2px 0px 0px;
+  --spacing-measured-2: 40px;
 
-  /* Surfaces */
-  --surface-paper-canvas: #ffffff;
-  --surface-cream-sheet: #fcfff7;
-  --surface-depth-block: #303030;
-  --surface-mint-pill: #dcfff1;
+  --spacing-element-gap-2: 8px;
+
+  --spacing-element-gap-3: 24px;
+
+  --spacing-element-gap-4: 12px;
+
+  /* Container */
+
+  --container-max-width: 100%;
+
+  --container-max-width-2: 1280px;
+
+  --container-max-width-3: 460px;
+
+  --container-max-width-4: 316px;
+
+  --container-max-width-5: 512px;
+
+  /* Radius */
+
+  --radius-buttons: 8px;
+
+  --radius-navigation: 0px;
+
+  --radius-navigation-2: 8px;
+
 }
-```
 
-### Tailwind v4
+\`\`\`
 
-```css
+\### Tailwind v4
+
+\`\`\`css
+
 @theme {
+
   /* Colors */
-  --color-lime-sprint: #a3e635;
-  --color-paper-white: #ffffff;
-  --color-cream: #fcfff7;
-  --color-ink: #262626;
-  --color-black-ink: #000000;
-  --color-depth: #303030;
-  --color-rule: #e5e5e5;
-  --color-muted: #525252;
-  --color-muted-gray: #737373;
-  --color-mint-edge: #7ee2b8;
-  --color-mint-wash: #dcfff1;
 
-  /* Typography */
-  --font-geist: 'Geist', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --font-fraunces: 'Fraunces', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --font-phosphor-fill: 'Phosphor-Fill', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --color-measured-ffffff: #ffffff;
 
-  /* Typography — Scale */
-  --text-caption: 14px;
-  --leading-caption: 1.14;
-  --text-body-sm: 16px;
-  --leading-body-sm: 1.25;
-  --text-body: 18px;
-  --leading-body: 1.55;
-  --text-subheading: 20px;
-  --leading-subheading: 1.5;
-  --text-heading-sm: 28px;
-  --leading-heading-sm: 1.14;
-  --tracking-heading-sm: -0.56px;
-  --text-heading: 36px;
-  --leading-heading: 1.14;
-  --tracking-heading: -0.18px;
-  --text-heading-lg: 48px;
-  --leading-heading-lg: 1.08;
-  --tracking-heading-lg: -0.96px;
-  --text-display: 56px;
-  --leading-display: 1.16;
-  --tracking-display: -0.28px;
+  --color-measured-2f2f2f: #2f2f2f;
+
+  --color-measured-1e1e1e: #1e1e1e;
+
+  --color-measured-fbfbfb: #fbfbfb;
+
+  /* Font families */
+
+  --font-interdigits: interDigits, inter, "inter Fallback", sans-serif;
+
+  --font-uncut-sans-variable: "Uncut Sans Variable", "Uncut Sans", sans-serif;
+
+  --font-jetbrainsmono: JetBrainsMono, "JetBrainsMono Fallback", monospace;
+
+  /* Type scale */
+
+  --text-display: 42px;
+
+  --leading-display: 43.68px;
+
+  --tracking-display: -1.05px;
+
+  --text-large-heading: 34px;
+
+  --leading-large-heading: 37.4px;
+
+  --tracking-large-heading: -0.85px;
+
+  --text-heading: 26px;
+
+  --leading-heading: 29.9px;
+
+  --tracking-heading: -0.26px;
+
+  --text-subheading: 18px;
+
+  --leading-subheading: 25.2px;
+
+  --text-body: 16px;
+
+  --leading-body: 24px;
+
+  --text-body-small: 14px;
+
+  --leading-body-small: 21px;
+
+  --text-monospace: 10px;
+
+  --leading-monospace: 15px;
+
+  --tracking-monospace: 0.5px;
 
   /* Spacing */
-  --spacing-4: 4px;
-  --spacing-8: 8px;
-  --spacing-12: 12px;
-  --spacing-16: 16px;
-  --spacing-20: 20px;
-  --spacing-24: 24px;
-  --spacing-28: 28px;
-  --spacing-32: 32px;
-  --spacing-36: 36px;
-  --spacing-40: 40px;
-  --spacing-56: 56px;
-  --spacing-60: 60px;
-  --spacing-64: 64px;
-  --spacing-80: 80px;
-  --spacing-120: 120px;
-  --spacing-156: 156px;
 
-  /* Border Radius */
-  --radius-md: 4px;
-  --radius-lg: 8px;
-  --radius-full: 999px;
-  --radius-full-2: 9999px;
+  --spacing-element-gap: 2px;
 
-  /* Shadows */
-  --shadow-subtle: rgb(38, 38, 38) -1px 0px 0px 0px, rgb(38, 38, 38) 0px -1px 0px 0px;
-  --shadow-subtle-2: rgb(38, 38, 38) 2px 2px 0px 0px;
-  --shadow-subtle-3: rgb(255, 255, 255) 2px 2px 0px 0px;
+  --spacing-measured: -1px;
+
+  --spacing-navigation: 4px;
+
+  --spacing-measured-2: 40px;
+
+  --spacing-element-gap-2: 8px;
+
+  --spacing-element-gap-3: 24px;
+
+  --spacing-element-gap-4: 12px;
+
+  /* Container */
+
+  --container-max-width: 100%;
+
+  --container-max-width-2: 1280px;
+
+  --container-max-width-3: 460px;
+
+  --container-max-width-4: 316px;
+
+  --container-max-width-5: 512px;
+
+  /* Radius */
+
+  --radius-buttons: 8px;
+
+  --radius-navigation: 0px;
+
+  --radius-navigation-2: 8px;
+
 }
-```
+
+\`\`\`
+
+\## Coverage & Important Limitations
+
+Measurements are observed; semantic classifications are inferred from measured usage. Missing evidence is reported as unknown rather than estimated.
+
+\- Only selected viewport sizes are measured; intermediate widths and interaction states are not verified.
+
+\- Computed font-family is a stack; selected glyph font is not verified.
+
+\- Pseudo-elements, third-party overlays and glyph-level font selection are not verified.
+
+\- Only the sampled portion of the DOM was measured; content beyond the sampling limit may contain styles this document does not describe.
+
+\- Theme capture sets only the browser prefers-color-scheme preference. Site theme controls, cookies and stored preferences are not changed; a requested scheme does not prove site support.
+
+\- Conflicting CTA radius measurements: capture 1: 1440x900, auto: 8px, 3.35544e+07px. No shared button radius rule is established for this capture.
+
+\- Load status of 3 declared font resources was not verified, so the font actually used for glyphs is not confirmed.
+
+\- 1 observed component class measured more distinct treatments than the document lists, so the remaining treatments are omitted rather than summarised.
+
+\- 11 measured colour values use a modern colour space the parser cannot reduce to sRGB (lab(3.6999 0 0), lab(100 0 0), lab(100 0 0 / 0.7)); they are omitted from tokens rather than guessed.
+
+\- Theme could not be established from the measured canvas background, so it is reported as unknown rather than estimated.
+
+**Coverage:** 250 visible elements sampled from 11 colour observations (4 distinct values), 7 type styles, 180 spacing and 28 radius observations, 9 shadow observations.
+
+Document model version 2. Captured 2026-12-23T11:40:28.937Z.
