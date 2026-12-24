@@ -229,6 +229,14 @@
     }
   }
 
+  @media (max-width: 319px) {
+    /* Reserve the two-row option layout so mode switches never jump height on
+     * very narrow screens. */
+    .composer__meta {
+      min-height: 88px;
+    }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .composer__body {
       transition: none;
