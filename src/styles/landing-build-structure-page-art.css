@@ -1,0 +1,208 @@
+@layer components {
+  /* ------------------------------------------------------------------- About */
+
+  .build-page__about {
+    display: grid;
+    flex: 1 1 auto;
+    grid-template-columns: minmax(0, 1fr) 140px;
+    gap: 14px;
+    align-items: start;
+    min-height: 0;
+  }
+
+  .build-page__about-copy p {
+    margin: 0;
+    color: var(--page-muted);
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  .build-page__about-copy .build-page__meta {
+    display: block;
+    margin-top: 10px;
+  }
+
+  .build-page__about-photo {
+    width: 100%;
+    height: 110px;
+    border-radius: 4px;
+  }
+
+  /* ----------------------------------------------------------------- Contact */
+
+  .build-page__contact-lede {
+    margin: 0 0 10px;
+    color: var(--page-muted);
+    font-size: 13px;
+    line-height: 1.3;
+  }
+
+  .build-page__form {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    align-content: start;
+  }
+
+  .build-page__field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .build-page__field--message {
+    grid-column: 1 / -1;
+  }
+
+  .build-page__label {
+    color: var(--page-muted);
+    font-size: 12px;
+    line-height: 1.2;
+  }
+
+  .build-page__input {
+    display: flex;
+    align-items: center;
+    height: 34px;
+    padding: 0 10px;
+    overflow: hidden;
+    border: 1px solid var(--page-line);
+    border-radius: 4px;
+    color: var(--page-muted);
+    font-size: 13px;
+    line-height: 1.2;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .build-page__field--message .build-page__input {
+    height: 56px;
+    align-items: flex-start;
+    padding-top: 8px;
+  }
+
+  .build-page__submit {
+    grid-column: 1 / -1;
+    justify-self: start;
+    padding: 8px 14px;
+    border-radius: 4px;
+    background-color: var(--page-accent);
+    color: var(--page-accent-ink);
+    font-size: 13px;
+    font-weight: var(--font-weight-semibold);
+    line-height: 1;
+  }
+
+  @container (max-width: 345px) {
+    .build-structure__stage {
+      inset: 8px;
+    }
+
+    .build-structure__mapping {
+      gap: 14px;
+      padding: 16px;
+    }
+
+    .build-structure__mapping-head,
+    .build-structure__route {
+      grid-template-columns: minmax(0, 1fr) 52px minmax(0, 1fr);
+    }
+
+    .build-structure__mapping-head {
+      font-size: 14px;
+    }
+
+    .build-structure__route-path {
+      font-size: 13px;
+    }
+
+    .build-structure__route-connector {
+      width: 52px;
+    }
+
+    .build-structure__preview-bar {
+      height: 36px;
+      padding: 0 10px;
+    }
+
+    .build-structure__preview-url,
+    .build-structure__preview-route {
+      font-size: 12px;
+    }
+
+    .build-page__nav {
+      height: 36px;
+      padding: 0 12px;
+      gap: 8px;
+    }
+
+    .build-page__wordmark {
+      font-size: 14px;
+    }
+
+    .build-page__links {
+      gap: 4px;
+      font-size: 12px;
+    }
+
+    .build-page__body,
+    .build-page__body--home {
+      padding: 12px;
+    }
+
+    .build-page__heading {
+      font-size: 18px;
+    }
+
+    .build-page__heading--hero {
+      font-size: 20px;
+    }
+
+    .build-page__hero-photo {
+      height: 140px;
+    }
+
+    .build-page__work-grid {
+      gap: 8px;
+    }
+
+    .build-page__work-item span {
+      font-size: 12px;
+    }
+
+    .build-page__thumb {
+      width: 72px;
+      height: 48px;
+    }
+
+    .build-page__journal-title {
+      font-size: 14px;
+    }
+
+    .build-page__about {
+      grid-template-columns: minmax(0, 1fr) 110px;
+      gap: 10px;
+    }
+
+    .build-page__about-copy p {
+      font-size: 13px;
+    }
+
+    .build-page__about-photo {
+      height: 96px;
+    }
+
+    .build-page__input {
+      height: 32px;
+    }
+
+    .build-page__field--message .build-page__input {
+      height: 50px;
+    }
+
+    .build-page__submit {
+      padding: 7px 12px;
+    }
+  }
+}

@@ -28,10 +28,13 @@
 @import "./landing-build-your-own.css";
 @import "./landing-build-recreate.css";
 @import "./landing-build-recreate-code.css";
+@import "./landing-build-recreate-own.css";
 @import "./landing-build-design.css";
-@import "./landing-build-design-scene.css";
+@import "./landing-build-design-chrome.css";
+@import "./landing-build-design-references.css";
 @import "./landing-build-structure.css";
 @import "./landing-build-structure-pages.css";
+@import "./landing-build-structure-page-art.css";
 @import "./admin.css";
 
 @layer base {

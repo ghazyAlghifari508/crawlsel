@@ -2,73 +2,93 @@
   /* ------------------------------------- Column 03: Build beyond a single page */
 
   .build-structure {
-    --structure-start: 1.8s;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    padding: 16px;
-  }
-
-  .build-structure__links {
-    position: absolute;
-    inset: 0;
+    --structure-start: 0.6s;
+    position: relative;
     width: 100%;
     height: 100%;
-    pointer-events: none;
   }
 
-  .build-structure__link {
-    fill: none;
-    stroke: color-mix(in srgb, var(--color-fg) 30%, transparent);
-    stroke-width: 1;
-    stroke-dasharray: 0.012 0.022;
-    stroke-linecap: round;
-    vector-effect: non-scaling-stroke;
-    opacity: 1;
-    animation: build-structure-link-in 0.7s var(--ease-emphasized) both;
-    animation-delay: calc(var(--structure-start) + var(--delay, 0s));
+  .build-structure__stage {
+    position: absolute;
+    inset: 12px;
   }
 
-  @keyframes build-structure-link-in {
-    from {
-      opacity: 0;
-      stroke-dashoffset: 0.9;
-    }
-    to {
-      opacity: 1;
-      stroke-dashoffset: 0;
-    }
-  }
-
-  .build-structure__top {
-    display: grid;
-    flex: none;
-    grid-template-columns: minmax(0, 0.68fr) minmax(0, 1.32fr);
-    gap: 12px;
-    height: 126px;
-  }
-
-  .build-structure__panel {
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-    min-height: 0;
-    overflow: hidden;
-    border: 1px solid var(--color-border-subtle);
-    border-radius: var(--radius-md);
-    background-color: color-mix(in srgb, var(--color-bg-elevated) 82%, var(--color-bg));
-    animation: build-structure-rise 0.45s var(--ease-emphasized) both;
-  }
-
-  .build-structure__panel--source {
+  .build-structure__stage--mapping {
+    opacity: 0;
+    animation: build-structure-mapping-stage 3.4s var(--ease-standard) both;
     animation-delay: var(--structure-start);
   }
 
-  .build-structure__panel--plan {
-    animation-delay: calc(var(--structure-start) + 1.5s);
+  .build-structure__stage--preview {
+    opacity: 1;
+    animation: build-structure-preview-stage 0.4s var(--ease-emphasized) both;
+    animation-delay: calc(var(--structure-start) + 3s);
   }
 
-  @keyframes build-structure-rise {
+  @keyframes build-structure-mapping-stage {
+    0%,
+    88% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+    }
+  }
+
+  @keyframes build-structure-preview-stage {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  .build-structure__mapping {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 18px;
+    width: 100%;
+    height: 100%;
+    padding: 24px;
+  }
+
+  .build-structure__mapping-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 72px minmax(0, 1fr);
+    align-items: center;
+    color: var(--color-fg);
+    font-family: var(--font-heading);
+    font-size: 15px;
+    font-weight: var(--font-weight-semibold);
+    line-height: 1.2;
+  }
+
+  .build-structure__mapping-head span:last-child {
+    grid-column: 3;
+    text-align: right;
+  }
+
+  .build-structure__routes {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .build-structure__route {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 72px minmax(0, 1fr);
+    align-items: center;
+    min-height: 44px;
+    animation: build-structure-route-in 0.45s var(--ease-emphasized) both;
+    animation-delay: calc(var(--structure-start) + var(--delay, 0s));
+  }
+
+  @keyframes build-structure-route-in {
     from {
       opacity: 0;
       transform: translateY(6px);
@@ -79,125 +99,186 @@
     }
   }
 
-  .build-structure__panel-head {
+  .build-structure__route-path {
+    overflow: hidden;
+    color: var(--color-fg);
+    font-family: var(--font-mono);
+    font-size: 15px;
+    line-height: 1.2;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .build-structure__route-path--to {
+    color: var(--color-accent);
+    text-align: right;
+  }
+
+  .build-structure__route-connector {
+    display: block;
+    width: 72px;
+    height: 20px;
+    overflow: visible;
+  }
+
+  .build-structure__route-line,
+  .build-structure__route-arrow {
+    fill: none;
+    stroke: color-mix(in srgb, var(--color-fg) 42%, transparent);
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+    stroke-dasharray: 1;
+    stroke-dashoffset: 0;
+    animation: build-structure-draw 0.6s var(--ease-standard) both;
+    animation-delay: calc(var(--structure-start) + var(--delay, 0s));
+  }
+
+  .build-structure__route-arrow {
+    stroke: var(--color-accent);
+  }
+
+  @keyframes build-structure-draw {
+    from {
+      stroke-dashoffset: 1;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+
+  .build-your-own .build-ill[data-live="false"] .build-structure__route,
+  .build-your-own .build-ill[data-live="false"] .build-structure__route-line,
+  .build-your-own .build-ill[data-live="false"] .build-structure__route-arrow {
+    animation: none;
+  }
+
+  .build-structure__preview-frame {
     display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-md);
+    background-color: var(--color-bg-elevated);
+  }
+
+  .build-structure__preview-bar {
+    display: grid;
     flex: none;
+    grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
-    justify-content: space-between;
-    gap: 5px;
-    padding: 4px 8px;
+    gap: 10px;
+    height: 38px;
+    padding: 0 14px;
     border-bottom: 1px solid var(--color-border-subtle);
     background-color: var(--color-bg-elevated);
     font-family: var(--font-mono);
     line-height: 1.2;
   }
 
-  .build-structure__domain {
+  .build-structure__preview-url {
     overflow: hidden;
     color: var(--color-fg-secondary);
-    font-size: 7.5px;
+    font-size: 13px;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
 
-  .build-structure__tag {
-    flex: none;
-    color: var(--color-fg-tertiary);
-    font-size: 5.8px;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-  }
-
-  .build-structure__rows {
+  .build-structure__preview-routes {
     position: relative;
-    display: flex;
-    flex: 1 1 auto;
-    flex-direction: column;
-    gap: 0;
-    margin: 0;
-    padding: 5px 8px;
-    list-style: none;
+    display: grid;
+    justify-items: end;
   }
 
-  .build-structure__rows::before {
-    content: "";
-    position: absolute;
-    top: 12px;
-    bottom: 12px;
-    left: 11px;
-    border-left: 1px solid var(--color-border-subtle);
+  .build-structure__preview-route {
+    grid-area: 1 / 1;
+    color: var(--color-accent);
+    font-size: 13px;
+    opacity: 0;
+    animation: build-structure-route-show var(--page-duration) var(--ease-standard) both;
+    animation-delay: calc(var(--structure-start) + var(--page-delay));
   }
 
-  .build-structure__row {
-    display: flex;
-    flex: none;
-    align-items: center;
-    gap: 4px;
-    height: 16px;
-    min-width: 0;
-    padding: 0 2px;
+  .build-structure__preview-route--last {
     opacity: 1;
-    animation: build-structure-row-in 0.35s var(--ease-emphasized) both;
-    animation-delay: calc(var(--structure-start) + var(--delay, 0s));
+    animation-name: build-structure-route-hold;
   }
 
-  @keyframes build-structure-row-in {
-    from {
+  @keyframes build-structure-route-show {
+    0% {
       opacity: 0;
-      transform: translateX(-3px);
     }
-    to {
+    8%,
+    88% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+    }
+  }
+
+  @keyframes build-structure-route-hold {
+    0% {
+      opacity: 0;
+    }
+    8%,
+    100% {
+      opacity: 1;
+    }
+  }
+
+  .build-structure__preview-body {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+    background-color: #121b18;
+  }
+
+  .build-structure__page-preview {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    animation: build-structure-page-show var(--page-duration) var(--ease-emphasized) both;
+    animation-delay: calc(var(--structure-start) + var(--page-delay));
+  }
+
+  .build-structure__page-preview--last {
+    opacity: 1;
+    animation-name: build-structure-page-hold;
+  }
+
+  @keyframes build-structure-page-show {
+    0% {
+      opacity: 0;
+      transform: translateX(14px);
+    }
+    8% {
       opacity: 1;
       transform: translateX(0);
     }
+    88% {
+      opacity: 1;
+      transform: translateX(0);
+    }
+    100% {
+      opacity: 0;
+      transform: translateX(-8px);
+    }
   }
 
-  .build-structure__dot {
-    position: relative;
-    z-index: 1;
-    flex: none;
-    width: 4px;
-    height: 4px;
-    border-radius: 50%;
-    background-color: var(--color-border-strong);
-  }
-
-  .build-structure__path {
-    overflow: hidden;
-    color: var(--color-fg-secondary);
-    font-family: var(--font-mono);
-    font-size: 6.8px;
-    line-height: 1.2;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .build-structure__name {
-    margin-left: auto;
-    overflow: hidden;
-    color: var(--color-fg-tertiary);
-    font-size: 6.5px;
-    line-height: 1.2;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .build-structure__row--plan .build-structure__name {
-    margin-left: 0;
-    color: var(--color-fg-body);
-  }
-
-  .build-structure__row--plan .build-structure__path {
-    margin-left: auto;
-    color: var(--color-fg-tertiary);
-  }
-
-  .build-structure__row--new .build-structure__dot {
-    background-color: var(--color-accent);
-    box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-accent) 18%, transparent);
-  }
-
-  .build-structure__row--new .build-structure__path {
-    color: var(--color-accent);
+  @keyframes build-structure-page-hold {
+    0% {
+      opacity: 0;
+      transform: translateX(14px);
+    }
+    8%,
+    100% {
+      opacity: 1;
+      transform: translateX(0);
+    }
   }
 }
