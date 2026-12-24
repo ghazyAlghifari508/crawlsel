@@ -18,6 +18,11 @@
 @import "./landing-composer.css";
 @import "./landing-composer-tabs.css";
 @import "./landing-pricing.css";
+@import "./landing-showcase-crawl.css";
+@import "./landing-showcase-design.css";
+@import "./landing-showcase-html.css";
+@import "./landing-showcase-images.css";
+@import "./landing-showcase.css";
 @import "./admin.css";
 
 @layer base {

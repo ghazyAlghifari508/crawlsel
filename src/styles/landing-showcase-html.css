@@ -1,0 +1,346 @@
+@layer components {
+  /* ------------------------------------------------------------- HTML demo */
+
+  .showcase-html {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+    gap: var(--spacing-16);
+    height: 100%;
+    min-height: 0;
+  }
+
+  .showcase-html__source {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-width: 0;
+    margin: 0;
+  }
+
+  .showcase-html__frame {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1440 / 900;
+    overflow: hidden;
+    border-radius: var(--radius-md);
+    background-color: var(--color-bg-elevated);
+    box-shadow: var(--shadow-inset-line);
+    animation: showcase-demo-in 0.45s var(--ease-emphasized) both;
+  }
+
+  .showcase-html__frame img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .showcase-html__probe {
+    position: absolute;
+    pointer-events: none;
+    border: 1.5px solid transparent;
+    border-radius: 3px;
+    opacity: 0;
+  }
+
+  .showcase-html__probe--title {
+    animation: showcase-html-probe-title var(--showcase-cycle) var(--ease-standard) both;
+  }
+
+  .showcase-html__probe--button {
+    animation: showcase-html-probe-button var(--showcase-cycle) var(--ease-standard) both;
+  }
+
+  .showcase-html__probe--image {
+    animation: showcase-html-probe-image var(--showcase-cycle) var(--ease-standard) both;
+  }
+
+  @keyframes showcase-html-probe-title {
+    0%,
+    7% {
+      opacity: 0;
+      border-color: transparent;
+      background-color: transparent;
+      box-shadow: none;
+    }
+    10%,
+    27% {
+      opacity: 1;
+      border-color: var(--color-accent);
+      background-color: color-mix(in srgb, var(--color-accent) 10%, transparent);
+      box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-accent) 12%, transparent);
+    }
+    31%,
+    69% {
+      opacity: 0;
+      border-color: transparent;
+      background-color: transparent;
+      box-shadow: none;
+    }
+    74%,
+    100% {
+      opacity: 1;
+      border-color: var(--color-border-strong);
+      background-color: transparent;
+      box-shadow: none;
+    }
+  }
+
+  @keyframes showcase-html-probe-button {
+    0%,
+    28% {
+      opacity: 0;
+      border-color: transparent;
+      background-color: transparent;
+      box-shadow: none;
+    }
+    31%,
+    45% {
+      opacity: 1;
+      border-color: var(--color-accent);
+      background-color: color-mix(in srgb, var(--color-accent) 10%, transparent);
+      box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-accent) 12%, transparent);
+    }
+    49%,
+    69% {
+      opacity: 0;
+      border-color: transparent;
+      background-color: transparent;
+      box-shadow: none;
+    }
+    74%,
+    100% {
+      opacity: 1;
+      border-color: var(--color-border-strong);
+      background-color: transparent;
+      box-shadow: none;
+    }
+  }
+
+  @keyframes showcase-html-probe-image {
+    0%,
+    46% {
+      opacity: 0;
+      border-color: transparent;
+      background-color: transparent;
+      box-shadow: none;
+    }
+    49%,
+    64% {
+      opacity: 1;
+      border-color: var(--color-accent);
+      background-color: color-mix(in srgb, var(--color-accent) 10%, transparent);
+      box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-accent) 12%, transparent);
+    }
+    68%,
+    69% {
+      opacity: 0;
+      border-color: transparent;
+      background-color: transparent;
+      box-shadow: none;
+    }
+    74%,
+    100% {
+      opacity: 1;
+      border-color: var(--color-border-strong);
+      background-color: transparent;
+      box-shadow: none;
+    }
+  }
+
+  .showcase-html__code {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-cards);
+    background-color: var(--color-bg);
+    animation: showcase-demo-in 0.45s var(--ease-emphasized) 0.15s both;
+  }
+
+  .showcase-html__code-head {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--color-border-subtle);
+    background-color: var(--color-bg-elevated);
+  }
+
+  .showcase-html__file {
+    color: var(--color-fg-secondary);
+    font-family: var(--font-mono);
+    font-size: 11px;
+  }
+
+  .showcase-html__meta {
+    color: var(--color-fg-tertiary);
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .showcase-html__code-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    padding: 8px 0;
+    overflow: auto;
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    line-height: 17px;
+  }
+
+  .showcase-html__line {
+    display: flex;
+    align-items: baseline;
+    min-width: max-content;
+    padding-right: 12px;
+    border-left: 2px solid transparent;
+  }
+
+  .showcase-html__line--title {
+    animation: showcase-html-line-title var(--showcase-cycle) var(--ease-standard) both;
+  }
+
+  .showcase-html__line--button {
+    animation: showcase-html-line-button var(--showcase-cycle) var(--ease-standard) both;
+  }
+
+  .showcase-html__line--image {
+    animation: showcase-html-line-image var(--showcase-cycle) var(--ease-standard) both;
+  }
+
+  @keyframes showcase-html-line-title {
+    0%,
+    7% {
+      border-left-color: transparent;
+      background-color: transparent;
+    }
+    10%,
+    27% {
+      border-left-color: var(--color-accent);
+      background-color: color-mix(in srgb, var(--color-accent) 14%, transparent);
+    }
+    31%,
+    69% {
+      border-left-color: transparent;
+      background-color: transparent;
+    }
+    74%,
+    100% {
+      border-left-color: color-mix(in srgb, var(--color-accent) 40%, transparent);
+      background-color: color-mix(in srgb, var(--color-accent) 5%, transparent);
+    }
+  }
+
+  @keyframes showcase-html-line-button {
+    0%,
+    28% {
+      border-left-color: transparent;
+      background-color: transparent;
+    }
+    31%,
+    45% {
+      border-left-color: var(--color-accent);
+      background-color: color-mix(in srgb, var(--color-accent) 14%, transparent);
+    }
+    49%,
+    69% {
+      border-left-color: transparent;
+      background-color: transparent;
+    }
+    74%,
+    100% {
+      border-left-color: color-mix(in srgb, var(--color-accent) 40%, transparent);
+      background-color: color-mix(in srgb, var(--color-accent) 5%, transparent);
+    }
+  }
+
+  @keyframes showcase-html-line-image {
+    0%,
+    46% {
+      border-left-color: transparent;
+      background-color: transparent;
+    }
+    49%,
+    64% {
+      border-left-color: var(--color-accent);
+      background-color: color-mix(in srgb, var(--color-accent) 14%, transparent);
+    }
+    68%,
+    69% {
+      border-left-color: transparent;
+      background-color: transparent;
+    }
+    74%,
+    100% {
+      border-left-color: color-mix(in srgb, var(--color-accent) 40%, transparent);
+      background-color: color-mix(in srgb, var(--color-accent) 5%, transparent);
+    }
+  }
+
+  .showcase-html__number {
+    flex: none;
+    width: 28px;
+    padding-right: 8px;
+    color: var(--color-fg-tertiary);
+    font-variant-numeric: tabular-nums;
+    opacity: 0.7;
+    text-align: right;
+    user-select: none;
+  }
+
+  .showcase-html__text {
+    color: var(--color-fg-secondary);
+    white-space: pre;
+  }
+
+  .showcase-html__text .html-source__token--tag {
+    color: var(--color-fg);
+  }
+
+  .showcase-html__text .html-source__token--attr {
+    color: var(--color-accent);
+  }
+
+  .showcase-html__text .html-source__token--value {
+    color: var(--color-success);
+  }
+
+  .showcase-html__text .html-source__token--entity {
+    color: var(--color-warning);
+  }
+
+  @media (max-width: 639px) {
+    .showcase-html {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto minmax(0, 1fr);
+      gap: 10px;
+    }
+
+    .showcase-html__source {
+      justify-content: flex-start;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .showcase-html__probe {
+      animation: none;
+      border-color: var(--color-border-strong);
+      opacity: 1;
+    }
+
+    .showcase-html__line--title,
+    .showcase-html__line--button,
+    .showcase-html__line--image {
+      animation: none;
+      border-left-color: color-mix(in srgb, var(--color-accent) 40%, transparent);
+      background-color: color-mix(in srgb, var(--color-accent) 5%, transparent);
+    }
+  }
+}
