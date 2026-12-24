@@ -47,32 +47,31 @@ export function SiteHeader({ session, onSignOut }: SiteHeaderProps) {
           >
             <BrandLogo size={24} showWordmark />
           </Link>
-          <div className="site-header__right">
-            <nav aria-label={copy.navigation.label}>
-              <ul className="nav-list">
+          <nav aria-label={copy.navigation.label} className="site-header__nav">
+            <ul className="nav-list">
+              <li>
+                <Link to="/scrape" className="nav-link">
+                  {copy.navigation.workspace}
+                </Link>
+              </li>
+              <li>
+                <Link to="/pricing" className="nav-link">
+                  {copy.navigation.pricing}
+                </Link>
+              </li>
+              {session ? (
                 <li>
-                  <Link to="/scrape" className="nav-link">
-                    {copy.navigation.workspace}
+                  <Link to="/scrape/history" className="nav-link">
+                    {copy.navigation.history}
                   </Link>
                 </li>
-                <li>
-                  <Link to="/pricing" className="nav-link">
-                    {copy.navigation.pricing}
-                  </Link>
-                </li>
-                {session ? (
-                  <li>
-                    <Link to="/scrape/history" className="nav-link">
-                      {copy.navigation.history}
-                    </Link>
-                  </li>
-                ) : null}
-              </ul>
-            </nav>
+              ) : null}
+            </ul>
+          </nav>
+          <div className="site-header__account">
             {session ? (
               <AccountMenu session={session} onSignOut={handleSignOut} />
             ) : (
-              <Link to="/sign-in" search={signInSearch} className="button-primary site-header__cta">
               <Link to="/sign-in" search={signInSearch} className="button-primary button--small">
                 {copy.navigation.signIn}
               </Link>

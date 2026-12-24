@@ -150,16 +150,37 @@
     top: 0;
     z-index: 30;
     border-bottom: 1px solid var(--color-border-subtle);
-    background-color: color-mix(in srgb, var(--color-bg) 88%, transparent);
-    backdrop-filter: blur(12px);
+    background-color: var(--color-bg);
   }
 
+  /* Three tracks keep the center navigation centered regardless of the
+   * widths of the brand and account regions. */
   .site-header__inner {
-    display: flex;
-    min-height: 64px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    grid-template-areas: "brand nav account";
     align-items: center;
-    justify-content: space-between;
-    gap: var(--spacing-24);
+    column-gap: var(--spacing-16);
+    min-height: 64px;
+  }
+
+  .site-header__brand {
+    grid-area: brand;
+    justify-self: start;
+  }
+
+  .site-header__nav {
+    grid-area: nav;
+    justify-self: center;
+  }
+
+  .site-header__account {
+    grid-area: account;
+    justify-self: end;
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: var(--spacing-8);
   }
 
   .brand {
@@ -206,23 +227,46 @@
     display: inline-flex;
     align-items: center;
     gap: var(--spacing-4);
-    padding: 6px 10px;
+    height: 32px;
+    padding: 0 var(--spacing-12);
     border-radius: var(--radius-buttons);
     color: var(--color-fg-secondary);
     font-size: var(--text-body-sm);
-    line-height: 1.2;
-    font-weight: var(--font-weight-medium);
-    transition: color var(--duration-fast) var(--ease-standard);
+    line-height: 1;
+    font-weight: var(--font-weight-regular);
+    transition:
+      color var(--duration-fast) var(--ease-standard),
+      background-color var(--duration-fast) var(--ease-standard);
   }
 
   .nav-link:hover,
   .nav-link:focus-visible {
     color: var(--color-fg);
-    background-color: var(--color-surface-hover);
+    background-color: rgba(255, 255, 255, 0.05);
   }
 
   .nav-link[data-status="active"] {
     color: var(--color-fg);
+  }
+
+  @media (max-width: 719px) {
+    .site-header__inner {
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-areas:
+        "brand account"
+        "nav nav";
+      row-gap: var(--spacing-4);
+      min-height: 0;
+      padding-block: var(--spacing-12) var(--spacing-8);
+    }
+
+    .nav-list {
+      gap: 0;
+    }
+
+    .nav-link {
+      padding-inline: var(--spacing-8);
+    }
   }
 
   /* --------------------------------------------------------------- Buttons */
@@ -253,6 +297,13 @@
       opacity var(--duration-fast) var(--ease-standard);
   }
 
+  .button--small {
+    height: 32px;
+    gap: var(--spacing-4);
+    padding-inline: var(--spacing-12);
+  }
+
+  /* Wonder primary: oklab(0.540077 0.144746 -0.14589) with inset edge. */
   .button-primary {
     background-color: var(--color-fg);
     color: var(--color-bg);

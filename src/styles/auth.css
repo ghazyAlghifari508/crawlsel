@@ -1,43 +1,4 @@
 @layer components {
-  .site-header__right {
-    display: flex;
-    align-items: center;
-    gap: var(--spacing-12);
-    min-width: 0;
-  }
-
-  .site-header__cta {
-    white-space: nowrap;
-  }
-
-  @media (min-width: 640px) {
-    .site-header__right {
-      gap: var(--spacing-20);
-    }
-  }
-
-  @media (max-width: 639px) {
-    .site-header__inner {
-      flex-wrap: wrap;
-      gap: var(--spacing-4) var(--spacing-12);
-      padding-block: var(--spacing-8);
-    }
-
-    .site-header__right {
-      width: 100%;
-      justify-content: space-between;
-      gap: var(--spacing-8);
-    }
-
-    .nav-list {
-      gap: 0;
-    }
-
-    .nav-link {
-      padding: 4px 8px;
-    }
-  }
-
   /* --------------------------------------------------------- Account menu */
 
   .account-menu {
