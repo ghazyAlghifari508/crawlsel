@@ -1,0 +1,43 @@
+<svg
+  xmlns="http://www.w3.org/2000/svg"
+  viewBox="32 9 96 96"
+  fill="none"
+>
+  <g
+    stroke="#AD48CE"
+    stroke-width="3.5"
+    stroke-linejoin="round"
+  >
+    <rect
+      x="40"
+      y="36"
+      width="34"
+      height="43"
+      rx="6"
+      fill="#101010"
+      transform="rotate(-18 57 57)"
+    />
+    <rect
+      x="86"
+      y="36"
+      width="34"
+      height="43"
+      rx="6"
+      fill="#101010"
+      transform="rotate(18 103 57)"
+    />
+    <rect
+      x="61"
+      y="27"
+      width="38"
+      height="55"
+      rx="6"
+      fill="#AD48CE"
+    />
+    <path
+      d="M70 39H90M70 48H85"
+      stroke="#101010"
+      stroke-linecap="round"
+    />
+  </g>
+</svg>

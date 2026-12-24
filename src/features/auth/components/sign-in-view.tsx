@@ -1,6 +1,7 @@
 import { ArrowLeftIcon, CircleNotchIcon, GoogleLogoIcon } from "@phosphor-icons/react";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
+import { BrandLogo } from "~/components/brand/brand-logo";
 import { PageContainer } from "~/components/ui/page-container";
 import { copy } from "~/config/copy";
 import { type AuthActionResult, signInWithGoogle } from "~/features/auth/client";
@@ -62,6 +63,9 @@ export function SignInView({
       <PageContainer>
         <div className="auth-page__frame">
           <div className="auth-card">
+            <div className="auth-card__brand">
+              <BrandLogo size={28} showWordmark />
+            </div>
             <h1 className="auth-card__title">{copy.auth.signIn.heading}</h1>
             <p className="type-body auth-card__lead">{copy.auth.signIn.lead}</p>
 

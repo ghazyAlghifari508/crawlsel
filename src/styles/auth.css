@@ -209,6 +209,10 @@
     background-color: var(--color-bg-elevated);
   }
 
+  .auth-card__brand {
+    margin-bottom: var(--spacing-20);
+  }
+
   .auth-card__title {
     margin: 0;
     font-family: var(--font-heading);

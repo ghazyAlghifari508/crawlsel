@@ -25,7 +25,10 @@ export const Route = createRootRoute({
       { title: publicConfig.appName },
       { name: "description", content: publicConfig.productDescription },
     ],
-    links: [{ rel: "stylesheet", href: appCss }],
+    links: [
+      { rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },
+      { rel: "stylesheet", href: appCss },
+    ],
   }),
   component: RootComponent,
   notFoundComponent: NotFound,

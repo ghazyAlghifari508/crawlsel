@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { BrandMark } from "~/components/brand/brand-mark";
+import { BrandLogo } from "~/components/brand/brand-logo";
 import { PageContainer } from "~/components/ui/page-container";
 import { publicConfig } from "~/config/public";
 
@@ -11,8 +11,7 @@ export function LandingFooter({ authenticated }: { authenticated: boolean }) {
         <div className="landing-footer__grid">
           <div className="landing-footer__brand">
             <Link to="/" className="brand" aria-label={`${publicConfig.appName} home`}>
-              <BrandMark size={20} />
-              <span>{publicConfig.appName}</span>
+              <BrandLogo size={24} showWordmark />
             </Link>
             <p className="landing-footer__line">
               Website extraction for developers and designers. Public HTTP(S) targets only.

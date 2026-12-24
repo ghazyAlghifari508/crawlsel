@@ -1,5 +1,5 @@
 import { Link, useLocation, useNavigate, useRouter } from "@tanstack/react-router";
-import { BrandMark } from "~/components/brand/brand-mark";
+import { BrandLogo } from "~/components/brand/brand-logo";
 import { AccountMenu } from "~/components/shell/account-menu";
 import { PageContainer } from "~/components/ui/page-container";
 import { copy } from "~/config/copy";
@@ -40,9 +40,12 @@ export function SiteHeader({ session, onSignOut }: SiteHeaderProps) {
     <header className="site-header">
       <PageContainer>
         <div className="site-header__inner">
-          <Link to="/" className="brand" aria-label={`${publicConfig.appName} home`}>
-            <BrandMark size={20} />
-            <span>{publicConfig.appName}</span>
+          <Link
+            to="/"
+            className="brand site-header__brand"
+            aria-label={`${publicConfig.appName} home`}
+          >
+            <BrandLogo size={24} showWordmark />
           </Link>
           <div className="site-header__right">
             <nav aria-label={copy.navigation.label}>
@@ -70,6 +73,7 @@ export function SiteHeader({ session, onSignOut }: SiteHeaderProps) {
               <AccountMenu session={session} onSignOut={handleSignOut} />
             ) : (
               <Link to="/sign-in" search={signInSearch} className="button-primary site-header__cta">
+              <Link to="/sign-in" search={signInSearch} className="button-primary button--small">
                 {copy.navigation.signIn}
               </Link>
             )}
