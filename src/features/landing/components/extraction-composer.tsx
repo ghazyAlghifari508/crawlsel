@@ -1,18 +1,9 @@
 import { LinkSimpleIcon } from "@phosphor-icons/react";
 import { useNavigate } from "@tanstack/react-router";
-import {
-  type KeyboardEvent as ReactKeyboardEvent,
-  type SubmitEvent,
-  useEffect,
-  useId,
-  useRef,
-  useState,
-} from "react";
-import { nextTabTarget } from "~/components/ui/tab-navigation";
+import { type SubmitEvent, useEffect, useId, useRef, useState } from "react";
 import { buildSignInSearch } from "~/features/auth/guards";
 import { EXTRACTION_CREDIT_COSTS, getPlanDefinition } from "~/features/billing/catalog";
 import type { WorkspaceBillingSnapshot } from "~/features/billing/types";
-import { ModeIcon } from "~/features/scrape/components/shared/mode-icon";
 import { ADVANCED_PARAMETER_GROUPS } from "~/features/scrape/services/workspace/parameter-groups";
 import { SCRAPE_LIMITS } from "~/features/scrape/types/limits";
 import type { ScrapeModeInfo } from "~/features/scrape/types/modes";
@@ -27,32 +18,11 @@ import {
   scrapeWorkspacePath,
 } from "~/features/scrape/types/workspace";
 import { joinUrlInput } from "~/features/scrape/utils/url-input";
+import { ComposerAction } from "./composer-action";
+import { COMPOSER_FIRST_MODE } from "./composer-config";
+import { ComposerModeOptions } from "./composer-mode-options";
+import { ComposerTabs } from "./composer-tabs";
 
-/** Hero tab order from the approved composer composition. */
-const COMPOSER_MODE_ORDER = [
-  "html",
-  "design",
-  "images",
-  "crawl",
-] as const satisfies readonly ScrapeMode[];
-
-const TAB_LABELS: Record<ScrapeMode, string> = {
-  html: "HTML",
-  design: "DESIGN.md",
-  images: "Images",
-  crawl: "Crawl Website",
-};
-
-const ACTION_LABELS: Record<ScrapeMode, string> = {
-  html: "Scrape HTML",
-  design: "Generate DESIGN.md",
-  images: "Scrape Images",
-  crawl: "Crawl Website",
-};
-
-const designSelects = ADVANCED_PARAMETER_GROUPS.design.flatMap((group) => group.selects);
-const viewportSpec = designSelects.find((spec) => spec.key === "viewport");
-const themeSpec = designSelects.find((spec) => spec.key === "theme");
 const maxPagesSpec = ADVANCED_PARAMETER_GROUPS.crawl
   .flatMap((group) => group.numbers)
   .find((spec) => spec.key === "maxPages");
@@ -62,6 +32,7 @@ const SCHEMA_MAX_PAGES = Math.min(
   maxPagesSpec?.max ?? SCRAPE_LIMITS.maxPages,
   SCRAPE_LIMITS.maxPages,
 );
+const MAX_PAGES_MIN = maxPagesSpec?.min ?? 1;
 /** Signed-out visitors see the entry plan cap; signed-in users see their period cap. */
 const FREE_PLAN_PAGE_CAP = getPlanDefinition("free").entitlements.maxPagesPerCrawl;
 
@@ -107,8 +78,8 @@ export function ExtractionComposer({
   const activeInfo = modes.find((entry) => entry.mode === mode);
   const available = activeInfo?.available ?? false;
   const planCap = billing ? billing.maxPagesPerCrawl : FREE_PLAN_PAGE_CAP;
-  const maxPagesCap = Math.min(SCHEMA_MAX_PAGES, planCap);
-  const effectiveMaxPages = Math.min(maxPages, maxPagesCap);
+  const maxPagesCap = Math.max(MAX_PAGES_MIN, Math.min(SCHEMA_MAX_PAGES, planCap));
+  const effectiveMaxPages = Math.min(Math.max(maxPages, MAX_PAGES_MIN), maxPagesCap);
   const modeCost = EXTRACTION_CREDIT_COSTS[mode];
   const creditLabel =
     modeCost.kind === "per_page"
@@ -137,14 +108,6 @@ export function ExtractionComposer({
     setError(null);
   }
 
-  function onTabKeyDown(event: ReactKeyboardEvent<HTMLButtonElement>) {
-    const next = nextTabTarget(event.key, COMPOSER_MODE_ORDER, mode);
-    if (!next) return;
-    event.preventDefault();
-    selectMode(next);
-    requestAnimationFrame(() => document.getElementById(`landing-${next}-tab`)?.focus());
-  }
-
   function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     const target = joinUrlInput("https://", urlText);
@@ -169,30 +132,10 @@ export function ExtractionComposer({
   return (
     <div
       className="composer"
-      data-first-active={mode === COMPOSER_MODE_ORDER[0] ? "true" : "false"}
+      data-first-active={mode === COMPOSER_FIRST_MODE ? "true" : "false"}
       data-keyboard-focus={keyboardFocus ? "true" : "false"}
     >
-      <div role="tablist" aria-label="Extraction mode" className="composer__tabs">
-        {COMPOSER_MODE_ORDER.map((entry) => (
-          <button
-            key={entry}
-            id={`landing-${entry}-tab`}
-            type="button"
-            role="tab"
-            aria-selected={entry === mode}
-            aria-controls={panelId}
-            tabIndex={entry === mode ? 0 : -1}
-            className="composer__tab"
-            onClick={() => selectMode(entry)}
-            onKeyDown={onTabKeyDown}
-          >
-            <span className="composer__tab-icon">
-              <ModeIcon mode={entry} />
-            </span>
-            <span className="composer__tab-label">{TAB_LABELS[entry]}</span>
-          </button>
-        ))}
-      </div>
+      <ComposerTabs mode={mode} panelId={panelId} onModeChange={selectMode} />
 
       <form
         id={panelId}
@@ -240,71 +183,23 @@ export function ExtractionComposer({
 
         <div className="composer__toolbar">
           <div className="composer__meta">
-            {mode === "design" && viewportSpec && themeSpec ? (
-              <div className="composer__options" key="design">
-                <label className="composer__control">
-                  <span>Viewport</span>
-                  <select
-                    value={viewport}
-                    onChange={(event) => {
-                      const value = event.currentTarget.value;
-                      if (isScrapeWorkspaceViewport(value)) setViewport(value);
-                    }}
-                  >
-                    {viewportSpec.options.map((option) => (
-                      <option key={option.value} value={option.value}>
-                        {option.label}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="composer__control">
-                  <span>Theme</span>
-                  <select
-                    value={theme}
-                    onChange={(event) => {
-                      const value = event.currentTarget.value;
-                      if (isScrapeWorkspaceTheme(value)) setTheme(value);
-                    }}
-                  >
-                    {themeSpec.options.map((option) => (
-                      <option key={option.value} value={option.value}>
-                        {option.label}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              </div>
-            ) : null}
-
-            {mode === "crawl" && maxPagesSpec ? (
-              <div className="composer__options" key="crawl">
-                <label className="composer__control">
-                  <span>Max pages</span>
-                  <input
-                    type="number"
-                    inputMode="numeric"
-                    min={maxPagesSpec.min}
-                    max={maxPagesCap}
-                    value={effectiveMaxPages}
-                    onChange={(event) => {
-                      const next = event.currentTarget.valueAsNumber;
-                      if (!Number.isFinite(next)) return;
-                      setMaxPages(
-                        Math.min(maxPagesCap, Math.max(maxPagesSpec.min, Math.round(next))),
-                      );
-                    }}
-                  />
-                </label>
-              </div>
-            ) : null}
-
-            <p className="composer__cost">{creditLabel}</p>
+            <ComposerModeOptions
+              mode={mode}
+              viewport={viewport}
+              theme={theme}
+              maxPages={effectiveMaxPages}
+              maxPagesMin={MAX_PAGES_MIN}
+              maxPagesCap={maxPagesCap}
+              onViewportChange={setViewport}
+              onThemeChange={setTheme}
+              onMaxPagesChange={setMaxPages}
+            />
+            <p key={creditLabel} className="composer__cost">
+              {creditLabel}
+            </p>
           </div>
 
-          <button type="submit" className="button-primary composer__submit" disabled={!available}>
-            {ACTION_LABELS[mode]}
-          </button>
+          <ComposerAction mode={mode} disabled={!available} />
         </div>
 
         {available ? null : (

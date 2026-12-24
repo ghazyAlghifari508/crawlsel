@@ -122,7 +122,11 @@
   /* Motion */
   --ease-standard: cubic-bezier(0.2, 0.6, 0.2, 1);
   --ease-emphasized: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-composer: cubic-bezier(0.22, 1, 0.36, 1);
   --duration-fast: 120ms;
   --duration-base: 200ms;
   --duration-slow: 360ms;
+  --duration-composer-content: 200ms;
+  --duration-composer-layout: 300ms;
+  --duration-composer-tab: 320ms;
 }

@@ -1,0 +1,178 @@
+@layer components {
+  /* ------------------------------------------------ Tabs and moving surface */
+
+  .composer__tabs {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: flex-end;
+    gap: var(--spacing-2);
+    height: 40px;
+    padding: 0;
+  }
+
+  .composer__indicator {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    z-index: 0;
+    width: 0;
+    height: 40px;
+    border: 1px solid var(--composer-edge-top);
+    border-bottom: 0;
+    border-radius: var(--composer-tab-radius) var(--composer-tab-radius) 0 0;
+    background-color: var(--composer-surface);
+    box-shadow: inset 0 1px 0 var(--composer-highlight);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    will-change: transform, width;
+  }
+
+  .composer__indicator[data-ready="true"] {
+    opacity: 1;
+    visibility: visible;
+  }
+
+  .composer__indicator[data-ready="true"][data-animate="true"] {
+    transition:
+      transform var(--duration-composer-tab) var(--ease-composer),
+      width var(--duration-composer-tab) var(--ease-composer),
+      border-color var(--duration-fast) var(--ease-standard);
+  }
+
+  /* Inverse corners travel with the measured surface. The left join is
+   * suppressed at the first tab and fades in only after the surface has moved
+   * away from the composer's left edge. */
+  .composer__indicator::before,
+  .composer__indicator::after,
+  .composer__tab[aria-selected="true"]::before,
+  .composer__tab[aria-selected="true"]::after {
+    content: "";
+    position: absolute;
+    bottom: 0;
+    width: var(--composer-join-radius);
+    height: var(--composer-join-radius);
+    pointer-events: none;
+  }
+
+  .composer__indicator::after,
+  .composer__tab[aria-selected="true"]::after {
+    left: 100%;
+    border-bottom: 1px solid var(--composer-edge-top);
+    border-left: 1px solid var(--composer-edge-top);
+    border-bottom-left-radius: var(--composer-join-radius);
+    box-shadow: -4px 4px 0 0 var(--composer-surface);
+  }
+
+  .composer__indicator::before,
+  .composer__tab[aria-selected="true"]::before {
+    right: 100%;
+    border-right: 1px solid var(--composer-edge-top);
+    border-bottom: 1px solid var(--composer-edge-top);
+    border-bottom-right-radius: var(--composer-join-radius);
+    box-shadow: 4px 4px 0 0 var(--composer-surface);
+  }
+
+  .composer__indicator::before {
+    opacity: 1;
+    transition: opacity 160ms linear 90ms;
+  }
+
+  .composer__indicator[data-first="true"]::before {
+    opacity: 0;
+    transition: opacity 120ms linear;
+  }
+
+  .composer__tab {
+    position: relative;
+    z-index: 1;
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: var(--spacing-8);
+    height: 40px;
+    padding: 0 14px;
+    border: 1px solid transparent;
+    border-bottom: 0;
+    border-radius: var(--composer-tab-radius) var(--composer-tab-radius) 0 0;
+    background: transparent;
+    color: var(--color-fg-secondary);
+    font-family: var(--font-sans);
+    font-size: var(--text-body-sm);
+    line-height: 1;
+    font-weight: var(--font-weight-medium);
+    white-space: nowrap;
+    cursor: pointer;
+    transition: color var(--duration-composer-content) var(--ease-composer);
+  }
+
+  .composer__tab-icon {
+    display: inline-flex;
+    align-items: center;
+    transition: color var(--duration-composer-content) var(--ease-composer);
+  }
+
+  .composer__tab:hover {
+    color: var(--color-fg);
+  }
+
+  .composer__tab[aria-selected="true"] {
+    color: var(--color-fg);
+  }
+
+  .composer__tab[aria-selected="true"] .composer__tab-icon {
+    color: var(--color-accent);
+  }
+
+  /* Pre-hydration fallback: until the measured surface exists, the selected
+   * tab keeps the original integrated treatment. Once ready, the moving
+   * surface owns the fill, border, and joins. */
+  .composer__tabs[data-ready="false"] .composer__tab[aria-selected="true"] {
+    border-color: var(--composer-edge-top);
+    background-color: var(--composer-surface);
+    box-shadow: inset 0 1px 0 var(--composer-highlight);
+  }
+
+  .composer__tabs[data-ready="true"] .composer__tab[aria-selected="true"]::before,
+  .composer__tabs[data-ready="true"] .composer__tab[aria-selected="true"]::after {
+    display: none;
+  }
+
+  .composer[data-first-active="true"] .composer__tab[aria-selected="true"]::before {
+    display: none;
+  }
+
+  @media (max-width: 599px) {
+    /* Icon-only tabs keep all four modes on one row without clipping the
+     * inverse corners; the hidden label still names each tab. */
+    .composer__tab {
+      gap: 0;
+      padding: 0 var(--spacing-12);
+    }
+
+    .composer__tab-label {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      padding: 0;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
+      border: 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .composer__indicator[data-ready="true"][data-animate="true"],
+    .composer__indicator::before {
+      transition: none;
+    }
+
+    .composer__tab,
+    .composer__tab-icon {
+      transition: none;
+    }
+  }
+}
