@@ -34,7 +34,6 @@
 
   .mode-index {
     padding-block: var(--spacing-80);
-    border-top: 1px solid var(--color-border-subtle);
   }
 
   .mode-index__head {
@@ -174,7 +173,6 @@
 
   .landing-showcase-band {
     padding-block: var(--spacing-80);
-    border-top: 1px solid var(--color-border-subtle);
   }
 
   .landing-showcase-band__head {
@@ -273,7 +271,6 @@
 
   .landing-faq {
     padding-block: var(--spacing-80);
-    border-top: 1px solid var(--color-border-subtle);
   }
 
   .landing-faq__list {
