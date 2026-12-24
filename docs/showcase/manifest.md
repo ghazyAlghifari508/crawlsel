@@ -94,3 +94,49 @@ No new screenshots or external images were added. All image references are local
 - UI-06.2 removed the simultaneous four-panel code layout, the tall DESIGN.md sidebar, image metadata, the five-page miniature grid and the tiny uppercase status labels. UI-06.3 removes the remaining Column 02 sidebar and browser chrome, and moves typography, palette, CTA and photography into the shared animation stage.
 - Visual readability and motion quality were not manually verified in a browser; only static checks and the production build were run. Remaining visual acceptance criteria require manual inspection.
 - Outstanding permission requirements: none blocking. The Fraunces font is SIL OFL 1.1; the Unsplash photos remain under the Unsplash License. Re-check both licenses before redistribution outside this landing showcase.
+
+## UI-08 — Website Inspiration Showcase asset manifest
+
+Added 2026-12-25. The section is a client-side marketing presentation only; it never runs an extraction, browser session, AI request or credit charge on the landing page.
+
+### Asset sources and capture method
+
+- Twelve real websites were captured from their publicly accessible desktop homepages with Playwright 1.62 (local Chromium, headless), viewport 1440×900, deviceScaleFactor 2 (2880×1800 PNG).
+- Cookie banners, region prompts and newsletter overlays were dismissed with the page's own controls before capture; no site protection, login or paywall was bypassed.
+- `stripe.webp` keeps the top 1440×800 of the 1440×900 capture to exclude the site's floating chat widget.
+- Captures were converted to 880 px wide WebP (quality 82, libwebp) with FFmpeg, which is 2× the widest rendered size (440 px). Total landing payload: 307 KB for all twelve files.
+- No screenshot is hotlinked or fetched at runtime; every file lives in `public/showcase/inspiration/`.
+
+### Manifest
+
+The implementation manifest is `src/features/landing/components/inspiration-data.ts` (name, source URL, category, local asset path, intrinsic dimensions, capture date and viewport, attribution, permission note, display width token, alt text). Summary:
+
+| Asset (`public/showcase/inspiration/`) | Website | Category | Source URL | Captured | Original viewport | Local size | Display token (desktop) | Attribution |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `linear.webp` | Linear | SaaS | https://linear.app/ | 2026-12-25 | 1440×900 | 880×550 | wide (440 px) | Linear (linear.app) |
+| `kinfolk.webp` | Kinfolk | Editorial | https://www.kinfolk.com/ | 2026-12-25 | 1440×900 | 880×550 | regular (400 px) | Kinfolk (kinfolk.com) |
+| `aesop.webp` | Aesop | E-commerce | https://www.aesop.com/ | 2026-12-25 | 1440×900 | 880×550 | wide (440 px) | Aesop (aesop.com) |
+| `instrument.webp` | Instrument | Portfolio | https://www.instrument.com/ | 2026-12-25 | 1440×900 | 880×550 | compact (360 px) | Instrument (instrument.com) |
+| `bellroy.webp` | Bellroy | E-commerce | https://bellroy.com/ | 2026-12-25 | 1440×900 | 880×550 | wide (440 px) | Bellroy (bellroy.com) |
+| `monocle.webp` | Monocle | Editorial | https://monocle.com/ | 2026-12-25 | 1440×900 | 880×550 | regular (400 px) | Monocle (monocle.com) |
+| `resend.webp` | Resend | SaaS | https://resend.com/ | 2026-12-25 | 1440×900 | 880×550 | regular (400 px) | Resend (resend.com) |
+| `gentlewoman.webp` | The Gentlewoman | Editorial | https://thegentlewoman.co.uk/ | 2026-12-25 | 1440×900 | 880×550 | compact (360 px) | The Gentlewoman (thegentlewoman.co.uk) |
+| `our-legacy.webp` | Our Legacy | E-commerce | https://www.ourlegacy.com/ | 2026-12-25 | 1440×900 | 880×550 | wide (440 px) | Our Legacy (ourlegacy.com) |
+| `pentagram.webp` | Pentagram | Portfolio | https://www.pentagram.com/ | 2026-12-25 | 1440×900 | 880×550 | regular (400 px) | Pentagram (pentagram.com) |
+| `stripe.webp` | Stripe | SaaS | https://stripe.com/ | 2026-12-25 | 1440×900, top 1440×800 kept | 880×488 | wide (440 px) | Stripe (stripe.com) |
+| `basic-dept.webp` | BASIC/DEPT | Portfolio | https://basicagency.com/ | 2026-12-25 | 1440×900 | 880×550 | regular (400 px) | BASIC/DEPT (basicagency.com) |
+
+Display proportions: every screenshot keeps its natural aspect ratio; the width token only varies the rendered width (desktop wide/regular/compact 440/400/360 px, tablet 360/330/300 px, mobile 300/280/260 px) and the height follows from the intrinsic ratio.
+
+### Attribution and permission status
+
+No written reproduction licence was obtained from any of the twelve sites. Each image is a screenshot of a publicly accessible marketing page, shown as an editorial design reference with attribution. Trademarks and design rights remain with the site owners; nothing implies a partnership, customer relationship, endorsement or that the site was generated or cloned by Crawlsel. Confirm trademark and copyright clearance before commercial publication, or replace an entry with a licensed asset.
+
+### Reference study
+
+Landing pages studied before implementation: Mobbin, Godly, Framer, Wonder Design, Apify and Firecrawl. Findings that shaped the section:
+
+- Mobbin and Godly lead with the real interface at large scale; curation carries the message and metadata stays out of the visual field.
+- Framer and Apify alternate compact, technical sections with generous negative space and a single wide showcase band.
+- Wonder Design sets the typography (Uncut Sans display, Inter body), dark canvas and hairline restraint; no reference design system was imported.
+- The section therefore uses two continuous, opposing rows of large real screenshots with a subtle edge mask, no cards, no labels, no browser chrome and no CTA.
