@@ -1,0 +1,217 @@
+@layer components {
+  /* ---------------------------------------------------------------- Aurora */
+
+  .landing-hero__aurora {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  .landing-hero__aurora-canvas {
+    position: absolute;
+    inset: -6% -5%;
+    width: 110%;
+    height: 112%;
+    max-width: none;
+    overflow: visible;
+    opacity: 0.92;
+  }
+
+  .aurora-ribbon {
+    transform-box: fill-box;
+    transform-origin: center;
+    will-change: transform, opacity;
+  }
+
+  /* The blur is static per ribbon; the animated wrapper only transforms the
+   * painted result, never the blur radius. */
+  .aurora-ribbon__paint {
+    overflow: visible;
+    filter: blur(52px);
+  }
+
+  .aurora-ribbon--left {
+    opacity: 0.78;
+    animation: aurora-drift-left 22s ease-in-out infinite;
+  }
+
+  .aurora-ribbon--right {
+    opacity: 0.8;
+    animation: aurora-drift-right 26s ease-in-out infinite;
+    animation-delay: -7s;
+  }
+
+  .aurora-ribbon--low {
+    opacity: 0.62;
+    animation: aurora-drift-low 24s ease-in-out infinite;
+    animation-delay: -11s;
+  }
+
+  .aurora-ribbon--detail {
+    opacity: 0.5;
+    animation: aurora-drift-detail 18s ease-in-out infinite;
+    animation-delay: -4s;
+  }
+
+  /* Phones crop the wide desktop viewBox around its center; these two ribbons
+   * sit inside that crop so the outer-left/right glow remains present. */
+  .aurora-ribbon--mobile-left,
+  .aurora-ribbon--mobile-right {
+    display: none;
+  }
+
+  .aurora-ribbon--mobile-left {
+    opacity: 0.72;
+    animation: aurora-drift-left 22s ease-in-out infinite;
+  }
+
+  .aurora-ribbon--mobile-right {
+    opacity: 0.74;
+    animation: aurora-drift-right 26s ease-in-out infinite;
+    animation-delay: -7s;
+  }
+
+  @keyframes aurora-drift-left {
+    0%,
+    100% {
+      transform: translate(-1.4%, -1%) rotate(-1.8deg) scale(1.02);
+      opacity: 0.7;
+    }
+    50% {
+      transform: translate(1.6%, 1.4%) rotate(0.6deg) scale(1.04);
+      opacity: 0.84;
+    }
+  }
+
+  @keyframes aurora-drift-right {
+    0%,
+    100% {
+      transform: translate(1.5%, 1%) rotate(1.6deg) scale(1.02);
+      opacity: 0.74;
+    }
+    50% {
+      transform: translate(-1.6%, -1.2%) rotate(-0.5deg) scale(1.03);
+      opacity: 0.86;
+    }
+  }
+
+  @keyframes aurora-drift-low {
+    0%,
+    100% {
+      transform: translate(-1.2%, 1.4%) rotate(0.8deg) scale(1.02);
+      opacity: 0.56;
+    }
+    50% {
+      transform: translate(1.4%, -1.2%) rotate(-0.6deg) scale(1.03);
+      opacity: 0.7;
+    }
+  }
+
+  @keyframes aurora-drift-detail {
+    0%,
+    100% {
+      transform: translate(1%, -1.2%) rotate(-1.4deg) scale(1.02);
+      opacity: 0.44;
+    }
+    50% {
+      transform: translate(-1.2%, 1%) rotate(1deg) scale(1.04);
+      opacity: 0.58;
+    }
+  }
+
+  /* Keeps the headline/description area dark and fades the aurora into the
+   * page background before the next section starts. */
+  .landing-hero__aurora-shade {
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(
+        ellipse 68% 62% at 50% 42%,
+        rgba(13, 13, 13, 0.94) 0%,
+        rgba(13, 13, 13, 0.8) 36%,
+        rgba(13, 13, 13, 0.3) 68%,
+        rgba(13, 13, 13, 0) 100%
+      ),
+      linear-gradient(
+        180deg,
+        rgba(13, 13, 13, 0.42) 0%,
+        rgba(13, 13, 13, 0) 16%,
+        rgba(13, 13, 13, 0) 72%,
+        var(--color-bg) 100%
+      );
+  }
+
+  @media (max-width: 599px) {
+    .landing-hero__aurora-canvas {
+      inset: -4% -14%;
+      width: 128%;
+      opacity: 0.78;
+    }
+
+    .aurora-ribbon__paint {
+      filter: blur(38px);
+    }
+
+    .aurora-ribbon--left,
+    .aurora-ribbon--right,
+    .aurora-ribbon--detail {
+      display: none;
+    }
+
+    .aurora-ribbon--mobile-left,
+    .aurora-ribbon--mobile-right {
+      display: block;
+    }
+
+    .landing-hero__aurora-shade {
+      background:
+        radial-gradient(
+          ellipse 76% 60% at 50% 40%,
+          rgba(13, 13, 13, 0.95) 0%,
+          rgba(13, 13, 13, 0.84) 42%,
+          rgba(13, 13, 13, 0.34) 74%,
+          rgba(13, 13, 13, 0) 100%
+        ),
+        linear-gradient(
+          180deg,
+          rgba(13, 13, 13, 0.46) 0%,
+          rgba(13, 13, 13, 0) 15%,
+          rgba(13, 13, 13, 0) 70%,
+          var(--color-bg) 100%
+        );
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .aurora-ribbon {
+      animation: none;
+      will-change: auto;
+    }
+
+    .aurora-ribbon--left {
+      opacity: 0.76;
+    }
+
+    .aurora-ribbon--right {
+      opacity: 0.78;
+    }
+
+    .aurora-ribbon--low {
+      opacity: 0.6;
+    }
+
+    .aurora-ribbon--detail {
+      opacity: 0.48;
+    }
+
+    .aurora-ribbon--mobile-left {
+      opacity: 0.7;
+    }
+
+    .aurora-ribbon--mobile-right {
+      opacity: 0.72;
+    }
+  }
+}
