@@ -180,19 +180,6 @@
 
   /* ------------------------------------------------------ Shared demo chrome */
 
-  .showcase-demo__caption {
-    margin: var(--spacing-8) 0 0;
-    overflow: hidden;
-    color: var(--color-fg-tertiary);
-    font-family: var(--font-mono);
-    font-size: 10px;
-    letter-spacing: 0.04em;
-    line-height: 1.5;
-    text-overflow: ellipsis;
-    text-transform: uppercase;
-    white-space: nowrap;
-  }
-
   @keyframes showcase-demo-in {
     from {
       opacity: 0;
@@ -343,9 +330,9 @@
       display: none;
     }
 
-    .feature-showcase__frame[data-live="false"] .feature-showcase__panel *,
-    .feature-showcase__frame[data-live="false"] .feature-showcase__panel *::before,
-    .feature-showcase__frame[data-live="false"] .feature-showcase__panel *::after {
+    .feature-showcase__panel *,
+    .feature-showcase__panel *::before,
+    .feature-showcase__panel *::after {
       animation: none;
       transition: none;
     }

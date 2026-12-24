@@ -1,13 +1,29 @@
 import { buildHtmlSourceView, HTML_SOURCE_TOKEN_CLASS } from "~/features/scrape/utils/html-source";
 import { HTML_SHOWCASE } from "./showcase-data";
-import { boxStyle } from "./showcase-style";
+import { boxStyle, type ShowcaseStyle } from "./showcase-style";
 
 const HTML_VIEW = buildHtmlSourceView(HTML_SHOWCASE.excerpt);
 const { image: IMAGE_LINES, title: TITLE_LINES, button: BUTTON_LINES } = HTML_SHOWCASE.lineRanges;
+const { probes } = HTML_SHOWCASE;
+
+const SELECTION_STYLE: ShowcaseStyle = {
+  "--title-x": `${probes.title.x}%`,
+  "--title-y": `${probes.title.y}%`,
+  "--title-w": `${probes.title.w}%`,
+  "--title-h": `${probes.title.h}%`,
+  "--button-x": `${probes.button.x}%`,
+  "--button-y": `${probes.button.y}%`,
+  "--button-w": `${probes.button.w}%`,
+  "--button-h": `${probes.button.h}%`,
+  "--image-x": `${probes.image.x}%`,
+  "--image-y": `${probes.image.y}%`,
+  "--image-w": `${probes.image.w}%`,
+  "--image-h": `${probes.image.h}%`,
+};
 
 /** Rendered interface and its real markup, linked by synchronized emphasis. */
 export function ShowcaseHtml() {
-  const { screenshot, probes } = HTML_SHOWCASE;
+  const { screenshot } = HTML_SHOWCASE;
   return (
     <div className="showcase-html">
       <figure className="showcase-html__source">
@@ -20,24 +36,32 @@ export function ShowcaseHtml() {
             decoding="async"
           />
           <span
-            className="showcase-html__probe showcase-html__probe--title"
+            className="showcase-html__outline showcase-html__outline--title"
             style={boxStyle(probes.title)}
             aria-hidden="true"
           />
           <span
-            className="showcase-html__probe showcase-html__probe--button"
+            className="showcase-html__outline showcase-html__outline--button"
             style={boxStyle(probes.button)}
             aria-hidden="true"
           />
           <span
-            className="showcase-html__probe showcase-html__probe--image"
+            className="showcase-html__outline showcase-html__outline--image"
             style={boxStyle(probes.image)}
             aria-hidden="true"
           />
+          <div className="showcase-html__selection" style={SELECTION_STYLE} aria-hidden="true">
+            <span className="showcase-html__selection-tag showcase-html__selection-tag--title">
+              h2
+            </span>
+            <span className="showcase-html__selection-tag showcase-html__selection-tag--button">
+              a.button
+            </span>
+            <span className="showcase-html__selection-tag showcase-html__selection-tag--image">
+              img
+            </span>
+          </div>
         </div>
-        <figcaption className="showcase-demo__caption">
-          Source · {HTML_SHOWCASE.sourceLabel}
-        </figcaption>
       </figure>
 
       <section className="showcase-html__code" aria-label="Rendered HTML excerpt">

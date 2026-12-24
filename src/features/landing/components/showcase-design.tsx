@@ -1,9 +1,19 @@
 import { DESIGN_SHOWCASE } from "./showcase-data";
-import { boxStyle, timingStyle } from "./showcase-style";
+import { boxStyle, type ShowcaseStyle, timingStyle } from "./showcase-style";
 
 /** Interface inspection and measured property extraction from the demo site. */
 export function ShowcaseDesign() {
   const { screenshot, probes, typography, palette, spacing, button } = DESIGN_SHOWCASE;
+  const previewStyle: ShowcaseStyle = {
+    "--preview-fill": button.fill,
+    "--preview-text": button.text,
+    "--preview-border": button.border,
+    "--preview-radius": button.radius,
+    "--preview-size-base": button.size,
+    "--preview-line-height-base": button.lineHeight,
+    "--preview-weight": button.weight,
+    "--preview-padding-base": button.padding,
+  };
   return (
     <div className="showcase-design">
       <figure className="showcase-design__source">
@@ -36,9 +46,6 @@ export function ShowcaseDesign() {
             aria-hidden="true"
           />
         </div>
-        <figcaption className="showcase-demo__caption">
-          Source · {DESIGN_SHOWCASE.sourceLabel}
-        </figcaption>
       </figure>
 
       <section className="showcase-design__spec" aria-label="Extracted design specification">
@@ -113,20 +120,7 @@ export function ShowcaseDesign() {
         >
           <h3 className="showcase-design__block-title">Button component</h3>
           <div className="showcase-design__component">
-            <span
-              className="showcase-design__button-preview"
-              style={{
-                backgroundColor: button.fill,
-                color: button.text,
-                fontFamily: "var(--font-sans)",
-                fontSize: button.size,
-                lineHeight: button.lineHeight,
-                fontWeight: button.weight,
-                padding: button.padding,
-                borderRadius: button.radius,
-                border: button.border,
-              }}
-            >
+            <span className="showcase-design__button-preview" style={previewStyle}>
               {button.label}
             </span>
             <dl className="showcase-design__facts showcase-design__facts--component">

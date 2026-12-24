@@ -136,43 +136,46 @@ export function ShowcaseImages({ reduced }: { reduced: boolean }) {
             );
           })}
         </div>
-        <figcaption className="showcase-demo__caption">
-          Source · {IMAGES_SHOWCASE.sourceLabel}
-        </figcaption>
       </figure>
 
-      <ul className="showcase-images__collection" aria-label="Collected images">
-        {IMAGES.map((image, index) => {
-          const cardStyle: ShowcaseStyle = { "--delay": `${FLIGHT_DELAYS[index]}s` };
-          return (
-            <li key={image.filename} className="showcase-images__card" style={cardStyle}>
-              <div className="showcase-images__thumb-frame">
-                <img
-                  ref={(element) => {
-                    targetRefs.current[index] = element;
-                  }}
-                  className="showcase-images__thumb"
-                  src={image.src}
-                  alt={image.alt}
-                  width={image.width}
-                  height={image.height}
-                  decoding="async"
-                />
-              </div>
-              <div className="showcase-images__meta">
-                <span className="showcase-images__filename">{image.filename}</span>
-                <span className="showcase-images__facts">
-                  {image.format} · {image.width}×{image.height}
-                </span>
-                <span className="showcase-images__origin">
-                  {IMAGES_SHOWCASE.sourceLabel}
-                  {image.sourcePath}
-                </span>
-              </div>
-            </li>
-          );
-        })}
-      </ul>
+      <section className="showcase-images__card-shell" aria-label="Collected images">
+        <div className="showcase-images__card-head">
+          <span className="showcase-images__card-file">images</span>
+          <span className="showcase-images__card-meta">{IMAGES.length} files</span>
+        </div>
+        <ul className="showcase-images__collection">
+          {IMAGES.map((image, index) => {
+            const cardStyle: ShowcaseStyle = { "--delay": `${FLIGHT_DELAYS[index]}s` };
+            return (
+              <li key={image.filename} className="showcase-images__card" style={cardStyle}>
+                <div className="showcase-images__thumb-frame">
+                  <img
+                    ref={(element) => {
+                      targetRefs.current[index] = element;
+                    }}
+                    className="showcase-images__thumb"
+                    src={image.src}
+                    alt={image.alt}
+                    width={image.width}
+                    height={image.height}
+                    decoding="async"
+                  />
+                </div>
+                <div className="showcase-images__meta">
+                  <span className="showcase-images__filename">{image.filename}</span>
+                  <span className="showcase-images__facts">
+                    {image.format} · {image.width}×{image.height}
+                  </span>
+                  <span className="showcase-images__origin">
+                    {IMAGES_SHOWCASE.sourceLabel}
+                    {image.sourcePath}
+                  </span>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
 
       {ready && !reduced
         ? IMAGES.map((image, index) => {

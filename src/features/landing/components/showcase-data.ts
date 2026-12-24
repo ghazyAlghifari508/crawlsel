@@ -147,7 +147,6 @@ export interface DesignColorSpec {
 }
 
 export const DESIGN_SHOWCASE = {
-  sourceLabel: "northlight.press",
   screenshot: {
     src: "/showcase/northlight-hero.webp",
     width: 1440,
@@ -220,36 +219,38 @@ export const DESIGN_SHOWCASE = {
  * Rendered DOM excerpt of `#featured-story` on the Northlight home page,
  * whitespace-normalized for display. Lines are 1-based in `lineRanges`.
  */
-const HTML_EXCERPT = `<article class="feature" id="featured-story">
+const HTML_EXCERPT = `<article class="feature"
+  id="featured-story">
   <figure class="feature__media">
     <img
       src="/photos/quiet-architecture.jpg"
-      alt="White concrete building with a shaded courtyard"
-      width="1400" height="933"
-    >
+      alt="White concrete building with a
+           shaded courtyard"
+      width="1400" height="933">
   </figure>
   <div class="feature__body">
     <p class="kicker">Story · Issue 04</p>
     <h2 class="feature__title">
       <a href="/stories/quiet-architecture">
-        Quiet architecture in the high country
+        Quiet architecture in the high
+        country
       </a>
     </h2>
     <p class="feature__excerpt">
-      On white walls, long shadows, and the rooms that ask you to lower
-      your voice. A conversation with three architects who build slowly.
+      On white walls, long shadows, and
+      the rooms that ask you to lower
+      your voice. A conversation with
+      three architects who build slowly.
     </p>
-    <a
-      class="button button--ghost"
-      href="/stories/quiet-architecture"
-    >
-      Read the story <span aria-hidden="true">→</span>
+    <a class="button button--ghost"
+       href="/stories/quiet-architecture">
+      Read the story
+      <span aria-hidden="true">→</span>
     </a>
   </div>
 </article>`;
 
 export const HTML_SHOWCASE = {
-  sourceLabel: "Rendered DOM · northlight.press",
   screenshot: {
     src: "/showcase/northlight-feature.webp",
     width: 1440,
@@ -257,16 +258,16 @@ export const HTML_SHOWCASE = {
     alt: "Northlight featured story section with an architectural photograph, headline and outlined button",
   },
   probes: {
-    image: { x: 8.9, y: 24, w: 45.7, h: 54.8 },
-    title: { x: 58.5, y: 38.4, w: 32.6, h: 9.8 },
-    button: { x: 58.5, y: 62.8, w: 11.6, h: 5.1 },
+    image: { x: 8.89, y: 26.44, w: 45.69, h: 54.83 },
+    title: { x: 58.47, y: 40.52, w: 29.86, h: 10.33 },
+    button: { x: 58.47, y: 65.31, w: 11.6, h: 5.11 },
   },
   excerpt: HTML_EXCERPT,
   /** 1-based inclusive line ranges inside the excerpt. */
   lineRanges: {
-    image: [3, 7],
-    title: [11, 15],
-    button: [20, 25],
+    image: [4, 8],
+    title: [12, 17],
+    button: [24, 28],
   },
 } as const;
 
