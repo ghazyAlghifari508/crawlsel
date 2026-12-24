@@ -1,40 +1,49 @@
 import { useTypewriter } from "../hooks/use-typewriter";
 
-export const HEADLINE_PHRASES = [
-  "website designs",
-  "HTML source",
-  "image assets",
-  "entire websites",
+const STATIC_HEADLINE = "The web is your reference.";
+const ANIMATED_PREFIX = "Turn it into";
+const HEADLINE_PHRASES = [
+  "design systems.",
+  "HTML source.",
+  "image collections.",
+  "site blueprints.",
 ] as const;
 
+const SIZER_PHRASE = HEADLINE_PHRASES.reduce((longest, phrase) =>
+  phrase.length > longest.length ? phrase : longest,
+);
+const ACCESSIBLE_HEADLINE = `${STATIC_HEADLINE} ${ANIMATED_PREFIX} ${HEADLINE_PHRASES[0]}`;
+
 /**
- * Centered hero headline. "Extract" stays fixed while the highlighted phrase
- * types and deletes. Every phrase is rendered invisibly in the same grid cell
- * as the typed text, so the longest phrase reserves the width and height and
- * the headline never reflows as characters change.
+ * Two-line hero headline. The first line is static. The second line pairs a
+ * static prefix with a typed phrase.
+ *
+ * Layout stabilization and visible alignment are intentionally separate:
+ * an invisible sizer containing the longest phrase reserves the second line's
+ * responsive height, while the visible line is absolutely overlaid and
+ * centered on its own. The visible text therefore stays centered at every
+ * character while the description and composer never move vertically.
  */
 export function HeroHeadline() {
   const { text, animated } = useTypewriter(HEADLINE_PHRASES);
 
   return (
-    <h1 id="landing-title" className="landing-hero__title">
-      <span className="landing-hero__static" aria-hidden="true">
-        Extract
-      </span>{" "}
-      <span className="landing-hero__dynamic" aria-hidden="true">
-        {HEADLINE_PHRASES.map((phrase) => (
-          <span key={phrase} className="landing-hero__sizer">
-            {phrase}
-          </span>
-        ))}
-        <span className="landing-hero__typed">
-          {text}
-          {animated ? <span className="landing-hero__caret" /> : null}
-        </span>
-      </span>{" "}
-      <span className="visually-hidden">
-        Extract website designs, HTML source, image assets, or entire websites.
+    <h1 id="landing-title" className="hero-headline">
+      <span className="hero-headline__line" aria-hidden="true">
+        {STATIC_HEADLINE}
       </span>
+      <span className="hero-headline__line hero-headline__line--animated" aria-hidden="true">
+        <span className="hero-headline__sizer" aria-hidden="true">
+          {ANIMATED_PREFIX} {SIZER_PHRASE}
+        </span>
+        <span className="hero-headline__visible">
+          <span className="hero-headline__visible-inner">
+            {ANIMATED_PREFIX} <span className="hero-headline__phrase">{text}</span>
+            {animated ? <span className="hero-headline__caret" /> : null}
+          </span>
+        </span>
+      </span>
+      <span className="visually-hidden">{ACCESSIBLE_HEADLINE}</span>
     </h1>
   );
 }

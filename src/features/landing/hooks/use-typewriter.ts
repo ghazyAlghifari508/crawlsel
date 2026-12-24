@@ -7,10 +7,13 @@ export interface TypewriterState {
   animated: boolean;
 }
 
-const TYPING_SPEED_MS = 85;
-const DELETING_SPEED_MS = 45;
-const COMPLETED_PHRASE_DELAY_MS = 2200;
-const NEXT_PHRASE_DELAY_MS = 250;
+const TYPEWRITER_CONFIG = {
+  typingSpeed: 85,
+  deletingSpeed: 45,
+  holdDuration: 2200,
+  nextPhraseDelay: 250,
+} as const;
+
 const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
 
 function subscribeReducedMotion(onChange: () => void): () => void {
@@ -27,7 +30,7 @@ function getServerReducedMotion(): boolean {
   return false;
 }
 
-export function usePrefersReducedMotion(): boolean {
+function usePrefersReducedMotion(): boolean {
   return useSyncExternalStore(subscribeReducedMotion, getReducedMotion, getServerReducedMotion);
 }
 
@@ -50,9 +53,10 @@ export function useTypewriter(phrases: readonly string[]): TypewriterState {
 
     let delay: number;
     if (deleting) {
-      delay = charIndex > 0 ? DELETING_SPEED_MS : NEXT_PHRASE_DELAY_MS;
+      delay = charIndex > 0 ? TYPEWRITER_CONFIG.deletingSpeed : TYPEWRITER_CONFIG.nextPhraseDelay;
     } else {
-      delay = charIndex < phrase.length ? TYPING_SPEED_MS : COMPLETED_PHRASE_DELAY_MS;
+      delay =
+        charIndex < phrase.length ? TYPEWRITER_CONFIG.typingSpeed : TYPEWRITER_CONFIG.holdDuration;
     }
 
     const timer = window.setTimeout(() => {
