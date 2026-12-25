@@ -130,3 +130,14 @@
   --duration-composer-layout: 300ms;
   --duration-composer-tab: 320ms;
 }
+
+/* Semantic aliases for the vendored Knowns UI FAQ block. They resolve only
+ * inside .landing-faq, where landing-faq.css supplies the raw variables. */
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-ring: var(--ring);
+}

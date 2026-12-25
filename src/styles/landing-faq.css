@@ -1,0 +1,31 @@
+@layer components {
+  /* ------------------------------------------------------------------- FAQ
+   * The Knowns UI FAQ block reads semantic variables. Map them to Wonder
+   * Design only inside this section so no global token changes are needed.
+   */
+
+  .landing-faq {
+    --background: var(--color-bg);
+    --foreground: var(--color-fg);
+    --card: var(--color-bg-elevated);
+    --muted: var(--color-surface);
+    --muted-foreground: var(--color-fg-secondary);
+    --border: var(--color-border-subtle);
+    --ring: var(--color-accent);
+    --primary: var(--color-primary);
+    --primary-foreground: var(--color-primary-fg);
+
+    /* The one non-inline theme token this block overrides locally. */
+    --color-border: var(--color-border-subtle);
+
+    --kn-accent: var(--color-accent);
+    --kn-accent-foreground: var(--color-fg);
+    --kn-dur-fast: var(--duration-fast);
+    --kn-dur: var(--duration-base);
+    --kn-dur-glide: var(--duration-slow);
+    --kn-ease-out: var(--ease-standard);
+    --kn-ease-in: var(--ease-standard);
+    --kn-ease-inout: var(--ease-standard);
+    --kn-ease-glide: var(--ease-emphasized);
+  }
+}
