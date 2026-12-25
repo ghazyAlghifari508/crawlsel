@@ -197,19 +197,3 @@ export const INSPIRATION_ROWS: readonly InspirationRow[] = [
     references: [RESEND, GENTLEWOMAN, OUR_LEGACY, PENTAGRAM, STRIPE, BASIC_DEPT],
   },
 ];
-
-/** Direct lookup for sections that reuse a specific captured reference. */
-export const INSPIRATION_BY_ID = {
-  linear: LINEAR,
-  kinfolk: KINFOLK,
-  aesop: AESOP,
-  instrument: INSTRUMENT,
-  bellroy: BELLROY,
-  monocle: MONOCLE,
-  resend: RESEND,
-  gentlewoman: GENTLEWOMAN,
-  "our-legacy": OUR_LEGACY,
-  pentagram: PENTAGRAM,
-  stripe: STRIPE,
-  "basic-dept": BASIC_DEPT,
-} satisfies Record<string, InspirationReference>;

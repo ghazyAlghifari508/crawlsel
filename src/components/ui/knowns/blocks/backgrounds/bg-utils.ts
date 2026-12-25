@@ -1,4 +1,4 @@
-/** @registry part-of="backgrounds-core" (trimmed to the Aurora dependency closure) */
+/** @registry part-of="backgrounds-core" (trimmed to the Aurora and Dither Field dependency closure) */
 import type { CSSProperties, ReactNode } from "react";
 
 /** Pure helpers shared by the backgrounds: colour tokens, fade masks, density and seeded randomness. */
@@ -138,4 +138,189 @@ export function mulberry32(seed: number): () => number {
     t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
+}
+
+/* ── Dither field ── */
+
+/**
+ * Ordered-dither thresholds: the n×n Bayer matrix (n = 2, 4 or 8), row-major, normalised to (0, 1) as
+ * (v + 0.5) / n². A cell is on when its intensity is above its threshold.
+ */
+export function bayerMatrix(n: 2 | 4 | 8 = 8): Float32Array {
+  let m = [0, 2, 3, 1];
+  let size = 2;
+  while (size < n) {
+    const next = new Array<number>(size * 2 * size * 2);
+    for (let y = 0; y < size; y++)
+      for (let x = 0; x < size; x++) {
+        const v = 4 * (m[y * size + x] ?? 0);
+        next[y * 2 * size + x] = v;
+        next[y * 2 * size + x + size] = v + 2;
+        next[(y + size) * 2 * size + x] = v + 3;
+        next[(y + size) * 2 * size + x + size] = v + 1;
+      }
+    m = next;
+    size *= 2;
+  }
+  const out = new Float32Array(n * n);
+  for (let i = 0; i < out.length; i++) out[i] = ((m[i] ?? 0) + 0.5) / (n * n);
+  return out;
+}
+
+/**
+ * Ordered dither of one channel value (0 to 255) to one of `levels` evenly spaced steps (2 to 8). `t` is
+ * the Bayer threshold in (0, 1). The step is floor(v / 255 * (levels - 1) + t), so a value between two
+ * steps lands on the upper one for a share of cells equal to its distance from the lower one.
+ */
+export function ditherChannel(v: number, t: number, levels: number): number {
+  const n = Math.max(2, Math.min(8, Math.round(levels))) - 1;
+  const step = Math.min(n, Math.floor((Math.max(0, Math.min(255, v)) / 255) * n + t));
+  return Math.round((step / n) * 255);
+}
+
+/** How an image is thresholded: each RGB channel on its own, or the luminance only (chroma kept as it is). */
+export type DitherTone = "channel" | "luma";
+
+/**
+ * Dithers an RGBA image in place, one Bayer threshold per cell. "channel" quantises R, G and B separately
+ * against it: colour is limited to a palette, but near a step the channels can round in different
+ * directions, which shows as pink or green speckle. "luma" dithers only the luminance (Rec. 709) and
+ * rescales the cell's own colour to that brightness, so the hue never flips between neighbours and only the
+ * lightness is patterned. Alpha is left alone. `thr` is a bayerMatrix of size `matrix`.
+ */
+export function ditherImage(
+  data: Uint8ClampedArray,
+  cols: number,
+  rows: number,
+  thr: Float32Array,
+  matrix: 2 | 4 | 8,
+  levels: number,
+  tone: DitherTone = "channel",
+): void {
+  const m = matrix - 1;
+  const shift = matrix === 8 ? 3 : matrix === 4 ? 2 : 1;
+  for (let y = 0; y < rows; y++) {
+    const row = (y & m) << shift;
+    for (let x = 0; x < cols; x++) {
+      const t = thr[row + (x & m)] ?? 0.5;
+      const i = (y * cols + x) * 4;
+      const r = data[i] ?? 0;
+      const g = data[i + 1] ?? 0;
+      const b = data[i + 2] ?? 0;
+      if (tone === "luma") {
+        const l = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        const d = ditherChannel(l, t, levels);
+        if (l < 1) {
+          data[i] = data[i + 1] = data[i + 2] = d;
+        } else {
+          // Scale the colour to the dithered brightness. Past white the channels clip, so push the
+          // excess into the others as grey rather than let one channel carry the hue.
+          const k = d / l;
+          const rr = r * k;
+          const gg = g * k;
+          const bb = b * k;
+          const over = Math.max(0, Math.max(rr, gg, bb) - 255);
+          const lift = over / 3;
+          data[i] = Math.min(255, Math.round(rr + lift));
+          data[i + 1] = Math.min(255, Math.round(gg + lift));
+          data[i + 2] = Math.min(255, Math.round(bb + lift));
+        }
+      } else {
+        data[i] = ditherChannel(r, t, levels);
+        data[i + 1] = ditherChannel(g, t, levels);
+        data[i + 2] = ditherChannel(b, t, levels);
+      }
+    }
+  }
+}
+
+/**
+ * Where an image lands in a box: [x, y, w, h] in the box's units. "cover" fills the box and crops, "contain"
+ * fits inside it. `pos` is the focal point as fractions of the free space; [0.5, 0.5] is centred.
+ */
+export function imageRect(
+  imgW: number,
+  imgH: number,
+  boxW: number,
+  boxH: number,
+  fit: "cover" | "contain" = "cover",
+  pos: [number, number] = [0.5, 0.5],
+): [number, number, number, number] {
+  if (imgW <= 0 || imgH <= 0 || boxW <= 0 || boxH <= 0)
+    return [0, 0, Math.max(0, boxW), Math.max(0, boxH)];
+  const k =
+    fit === "cover" ? Math.max(boxW / imgW, boxH / imgH) : Math.min(boxW / imgW, boxH / imgH);
+  const w = imgW * k;
+  const h = imgH * k;
+  const px = Math.max(0, Math.min(1, pos[0]));
+  const py = Math.max(0, Math.min(1, pos[1]));
+  // + 0 turns a -0 (free space times a 0 focal point) into 0.
+  return [(boxW - w) * px + 0, (boxH - h) * py + 0, w, h];
+}
+
+/** Soft radial falloff: 1 at the centre, easing to 0 at `radius`. */
+export function glowFalloff(dist: number, radius: number): number {
+  if (radius <= 0 || dist >= radius) return 0;
+  const t = 1 - dist / radius;
+  return t * t * (3 - 2 * t);
+}
+
+/**
+ * Like holeField, for many boxes (in dots): 0 inside the copy, easing to 1 across `feather`.
+ * The edge is one soft shape, not per-line boxes: each box is a rounded rectangle (signed distance with
+ * corner radius `round`), and nearby boxes melt together with a smooth minimum of width `smooth`, so the
+ * lines of a paragraph, its buttons and a chip below form one organic contour. Each box only touches the
+ * dots within reach, so measuring stays cheap with dozens of lines.
+ */
+export function holeFieldRects(
+  cols: number,
+  rows: number,
+  boxes: [number, number, number, number][],
+  feather: number,
+  o: { round?: number; smooth?: number } = {},
+): Float32Array {
+  const f = Math.max(1e-6, feather);
+  const k = Math.max(0, o.smooth ?? f * 0.75);
+  const dist = new Float32Array(cols * rows).fill(Infinity);
+  const reach = f + k;
+  for (const [bx0, by0, bx1, by1] of boxes) {
+    const hw = (bx1 - bx0) / 2;
+    const hh = (by1 - by0) / 2;
+    const cx = bx0 + hw;
+    const cy = by0 + hh;
+    const r = Math.max(0, Math.min(o.round ?? f * 0.25, hw, hh));
+    const x0 = Math.max(0, Math.floor(bx0 - reach));
+    const x1 = Math.min(cols - 1, Math.ceil(bx1 + reach));
+    const y0 = Math.max(0, Math.floor(by0 - reach));
+    const y1 = Math.min(rows - 1, Math.ceil(by1 + reach));
+    for (let y = y0; y <= y1; y++) {
+      const qy = Math.abs(y + 0.5 - cy) - (hh - r);
+      for (let x = x0; x <= x1; x++) {
+        const qx = Math.abs(x + 0.5 - cx) - (hw - r);
+        // Rounded-rectangle signed distance: negative inside, 0 on the edge.
+        const s = Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - r;
+        const i = y * cols + x;
+        const a = dist[i] ?? Infinity;
+        if (a === Infinity || k === 0) {
+          if (s < a) dist[i] = s;
+          continue;
+        }
+        // Polynomial smooth minimum: melts boxes closer than k into one shape.
+        const h = Math.max(k - Math.abs(a - s), 0) / k;
+        dist[i] = Math.min(a, s) - h * h * k * 0.25;
+      }
+    }
+  }
+  const hole = new Float32Array(cols * rows);
+  for (let i = 0; i < hole.length; i++) {
+    const d = Math.min(1, Math.max(0, (dist[i] ?? 0) / f));
+    hole[i] = d * d * (3 - 2 * d);
+  }
+  return hole;
+}
+
+/** Size of the working copy of a picture: the same shape, its longest side no more than `max`. Never enlarges. */
+export function workingSize(w: number, h: number, max: number) {
+  const k = Math.min(1, max / Math.max(w, h, 1));
+  return { w: Math.max(1, Math.round(w * k)), h: Math.max(1, Math.round(h * k)), scaled: k < 1 };
 }

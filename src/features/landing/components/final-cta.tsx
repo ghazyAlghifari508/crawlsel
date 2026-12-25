@@ -1,51 +1,35 @@
 import { Link } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
-import { useLive } from "~/components/ui/knowns/illustrations/use-in-view";
+import { DitherField } from "~/components/ui/knowns/blocks/backgrounds/dither-field";
 import { PageContainer } from "~/components/ui/page-container";
 import { buildSignInSearch } from "~/features/auth/guards";
-import {
-  FINAL_CTA_FIRST_HOLD_MS,
-  FINAL_CTA_LAST_STEP,
-  FINAL_CTA_LEFT,
-  FINAL_CTA_RIGHT,
-  FINAL_CTA_STEP_MS,
-} from "./final-cta-data";
-import type { InspirationReference } from "./inspiration-data";
 
 /**
- * UI-11: the closing brand banner. The headline and CTA never move; two
- * website layers rotate through a finite carousel and settle. Reduced motion
- * keeps the composed first frame.
+ * UI-11: the closing brand banner. The Knowns UI Dither Field turns the purple
+ * surface into crisp ordered-dither dots that ease toward the pointer and hold
+ * a still frame under reduced motion. Its measured clear zone keeps the dots
+ * off the headline and the single CTA.
  */
+const FINAL_CTA_DITHER_RAMP = [
+  "color-mix(in oklab, var(--color-fg) 24%, transparent)",
+  "color-mix(in oklab, var(--color-fg) 62%, transparent)",
+  "var(--color-fg)",
+] as const;
+
 export function FinalCta({ authenticated }: { authenticated: boolean }) {
-  const bannerRef = useRef<HTMLDivElement>(null);
-  const { live, reduced } = useLive(bannerRef);
-  const [step, setStep] = useState(0);
-
-  useEffect(() => {
-    if (reduced) setStep(0);
-  }, [reduced]);
-
-  useEffect(() => {
-    if (reduced || !live || step >= FINAL_CTA_LAST_STEP) return;
-    const delay = step === 0 ? FINAL_CTA_FIRST_HOLD_MS : FINAL_CTA_STEP_MS;
-    const timer = window.setTimeout(() => {
-      setStep((current) => Math.min(current + 1, FINAL_CTA_LAST_STEP));
-    }, delay);
-    return () => window.clearTimeout(timer);
-  }, [live, reduced, step]);
-
   return (
     <section className="final-cta" aria-labelledby="final-cta-title">
       <PageContainer>
-        <div
-          ref={bannerRef}
+        <DitherField
           className="final-cta__banner"
-          data-reduced={reduced ? "true" : "false"}
+          shape="glow"
+          color={FINAL_CTA_DITHER_RAMP}
+          dot={4}
+          matrix={4}
+          center={[0.5, 0.5]}
+          mask="radial"
+          follow
+          drift
         >
-          <CarouselSide side="left" previews={FINAL_CTA_LEFT} step={reduced ? 0 : step} />
-          <CarouselSide side="right" previews={FINAL_CTA_RIGHT} step={reduced ? 0 : step} />
-
           <div className="final-cta__content">
             <h2 id="final-cta-title" className="final-cta__title">
               <span className="final-cta__line">Your next project</span>
@@ -65,38 +49,8 @@ export function FinalCta({ authenticated }: { authenticated: boolean }) {
               </Link>
             )}
           </div>
-        </div>
+        </DitherField>
       </PageContainer>
     </section>
-  );
-}
-
-function CarouselSide({
-  side,
-  previews,
-  step,
-}: {
-  side: "left" | "right";
-  previews: readonly InspirationReference[];
-  step: number;
-}) {
-  return (
-    <div className={`final-cta__side final-cta__side--${side}`} aria-hidden="true">
-      {previews.map((preview, index) => {
-        const slot = (index - step + previews.length) % previews.length;
-        return (
-          <div key={preview.id} className="final-cta__layer" data-slot={slot}>
-            <img
-              src={preview.asset}
-              width={preview.assetWidth}
-              height={preview.assetHeight}
-              alt=""
-              loading="lazy"
-              decoding="async"
-            />
-          </div>
-        );
-      })}
-    </div>
   );
 }
