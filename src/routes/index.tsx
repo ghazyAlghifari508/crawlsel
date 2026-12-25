@@ -38,8 +38,8 @@ function HomePage() {
       <FeatureShowcase />
       <BuildYourOwn />
       <InspirationShowcase />
-      <LandingFaq />
       <LandingPricing authenticated={authenticated} />
+      <LandingFaq />
       <LandingFooter authenticated={authenticated} />
     </>
   );
