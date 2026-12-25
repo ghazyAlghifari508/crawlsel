@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { publicConfig } from "~/config/public";
+import { PricingFaq } from "~/features/billing/components/pricing-faq";
 import { PricingView } from "~/features/billing/components/pricing-view";
 import { loadPricingPageData } from "~/features/billing/services/server-fn";
 
@@ -23,5 +24,10 @@ export const Route = createFileRoute("/pricing")({
 
 function PricingPage() {
   const data = Route.useLoaderData();
-  return <PricingView data={data} />;
+  return (
+    <>
+      <PricingView data={data} />
+      <PricingFaq />
+    </>
+  );
 }
