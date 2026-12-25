@@ -149,7 +149,7 @@ export function AccordionTrigger({
         onClick={() => acc.toggle(value)}
         onKeyDown={onKeyDown}
         className={cn(
-          "flex w-full items-center justify-between gap-4 py-4 text-left text-[length:var(--text-body)] font-medium outline-none transition-colors duration-(--kn-dur-fast) ease-(--kn-ease-out) hover:text-foreground motion-reduce:transition-none",
+          "flex w-full items-center justify-between gap-[var(--spacing-16)] py-[var(--spacing-16)] text-left text-[length:var(--text-body)] font-medium outline-none transition-colors duration-(--kn-dur-fast) ease-(--kn-ease-out) hover:text-foreground motion-reduce:transition-none",
           on ? "text-foreground" : "text-foreground/90",
           focusRing,
           className,
@@ -166,7 +166,7 @@ export function AccordionTrigger({
           strokeLinecap="round"
           aria-hidden="true"
           className={cn(
-            "size-4 shrink-0 text-muted-foreground transition-transform ease-(--kn-ease-out) duration-(--kn-dur) motion-reduce:transition-none",
+            "size-[var(--spacing-16)] shrink-0 text-muted-foreground transition-transform ease-(--kn-ease-out) duration-(--kn-dur) motion-reduce:transition-none",
             on ? "rotate-180" : "rotate-0",
           )}
         >

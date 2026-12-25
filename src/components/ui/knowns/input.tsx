@@ -26,8 +26,8 @@ type InputSize = "sm" | "md" | "lg";
 // 28 / 32 / 36px, taller on touch screens; matches Button sizes so they line up in an InputGroup.
 const SIZE: Record<InputSize, string> = {
   sm: "h-7 gap-1.5 rounded-[8px] px-2.5 text-[12.5px] [&_svg]:size-3.5 pointer-coarse:h-9",
-  md: "h-8 gap-2 rounded-[9px] px-3 text-[13.5px] [&_svg]:size-4 pointer-coarse:h-10",
-  lg: "h-9 gap-2 rounded-[var(--radius-inputs)] px-3.5 text-sm [&_svg]:size-[17px] pointer-coarse:h-11",
+  md: "h-[var(--spacing-32)] gap-[var(--spacing-8)] rounded-[9px] px-3 text-[13.5px] [&_svg]:size-[var(--spacing-16)] pointer-coarse:h-10",
+  lg: "h-9 gap-[var(--spacing-8)] rounded-[var(--radius-inputs)] px-3.5 text-sm [&_svg]:size-[17px] pointer-coarse:h-11",
 };
 
 function assignRef<T>(r: Ref<T> | undefined, el: T | null) {

@@ -137,7 +137,7 @@ export function FaqSection({
     ) : null;
 
   const list = (
-    <div className="flex min-w-0 flex-col gap-4">
+    <div className="flex min-w-0 flex-col gap-[var(--spacing-16)]">
       {(search || cats.length > 0) && (
         <div className="flex flex-col gap-3">
           {search && (
@@ -151,7 +151,7 @@ export function FaqSection({
               icon={
                 <svg
                   viewBox="0 0 16 16"
-                  className="size-4"
+                  className="size-[var(--spacing-16)]"
                   fill="none"
                   stroke="currentColor"
                   strokeWidth="1.6"
@@ -165,8 +165,12 @@ export function FaqSection({
             />
           )}
           {cats.length > 0 && (
-            <fieldset className="m-0 flex min-w-0 flex-wrap gap-2 border-0 p-0">
-              <legend className="visually-hidden">Filter by topic</legend>
+            // biome-ignore lint/a11y/useSemanticElements: a set of toggle buttons, not form fields; a fieldset with a visually hidden legend collapses in the flex layout.
+            <div
+              role="group"
+              aria-label="Filter by topic"
+              className="flex min-w-0 flex-wrap gap-[var(--spacing-8)]"
+            >
               {["all", ...cats].map((c) => (
                 <button
                   key={c}
@@ -174,7 +178,7 @@ export function FaqSection({
                   aria-pressed={cat === c}
                   onClick={() => setCat(c)}
                   className={cn(
-                    "h-8 flex-none rounded-full px-3 text-[13px] transition-colors duration-(--kn-dur-fast) ease-(--kn-ease-out) pointer-coarse:h-9 motion-reduce:transition-none",
+                    "h-[var(--spacing-32)] flex-none rounded-full px-3 text-[13px] transition-colors duration-(--kn-dur-fast) ease-(--kn-ease-out) pointer-coarse:h-[var(--spacing-40)] motion-reduce:transition-none",
                     cat === c
                       ? "bg-foreground text-background"
                       : "shadow-[0_0_0_1px_color-mix(in_srgb,var(--foreground)_14%,transparent)] bg-card text-muted-foreground hover:text-foreground",
@@ -184,7 +188,7 @@ export function FaqSection({
                   {c === "all" ? "All" : c}
                 </button>
               ))}
-            </fieldset>
+            </div>
           )}
         </div>
       )}
@@ -192,7 +196,7 @@ export function FaqSection({
         {q || cat !== "all" ? `${shown.length} question${shown.length === 1 ? "" : "s"} shown` : ""}
       </p>
       {shown.length === 0 ? (
-        <div className="py-8 text-center text-[14px] text-muted-foreground">
+        <div className="py-[var(--spacing-32)] text-center text-[14px] text-muted-foreground">
           No matching questions.{" "}
           <button
             type="button"
@@ -219,7 +223,7 @@ export function FaqSection({
             {shown.map((it) => {
               const id = faqId(it);
               return (
-                <div key={id} id={`${idPrefix}${id}`} className="scroll-mt-24">
+                <div key={id} id={`${idPrefix}${id}`} className="scroll-mt-[96px]">
                   <AccordionItem value={id}>
                     <AccordionTrigger>{it.question}</AccordionTrigger>
                     <AccordionContent>
@@ -233,7 +237,7 @@ export function FaqSection({
                         onClick={() => copyLink(id)}
                         aria-label={copied === id ? "Link copied" : `Copy link to "${it.question}"`}
                         className={cn(
-                          "mt-3 flex w-fit items-center gap-2 rounded-md text-[13px] text-muted-foreground transition-colors duration-(--kn-dur-fast) ease-(--kn-ease-out) hover:text-foreground motion-reduce:transition-none",
+                          "mt-3 flex w-fit items-center gap-[var(--spacing-8)] rounded-md text-[13px] text-muted-foreground transition-colors duration-(--kn-dur-fast) ease-(--kn-ease-out) hover:text-foreground motion-reduce:transition-none",
                           focusRing,
                         )}
                       >
@@ -288,13 +292,17 @@ export function FaqSection({
       )}
     >
       {layout === "columns" ? (
-        <div className="flex flex-col gap-12">
+        <div className="flex flex-col gap-[var(--spacing-48)]">
           {heading}
-          <dl className="grid gap-x-12 gap-y-8 @[720px]:grid-cols-2">
+          <dl className="grid gap-x-[var(--spacing-48)] gap-y-[var(--spacing-32)] @[720px]:grid-cols-2">
             {items.map((it) => {
               const id = faqId(it);
               return (
-                <div key={id} id={`${idPrefix}${id}`} className="flex scroll-mt-24 flex-col gap-2">
+                <div
+                  key={id}
+                  id={`${idPrefix}${id}`}
+                  className="flex scroll-mt-[96px] flex-col gap-[var(--spacing-8)]"
+                >
                   <dt className="text-[16px] font-medium">{it.question}</dt>
                   <dd className="text-[15px] leading-relaxed text-muted-foreground">{it.answer}</dd>
                 </div>
@@ -304,7 +312,7 @@ export function FaqSection({
           {card}
         </div>
       ) : layout === "split" ? (
-        <div className="grid gap-x-12 gap-y-8 @[820px]:grid-cols-[minmax(0,1fr)_minmax(0,1.8fr)]">
+        <div className="grid gap-x-[var(--spacing-48)] gap-y-[var(--spacing-32)] @[820px]:grid-cols-[minmax(0,1fr)_minmax(0,1.8fr)]">
           <div className="flex flex-col gap-6">
             {heading}
             <div className="hidden @[820px]:block">{card}</div>
@@ -313,7 +321,7 @@ export function FaqSection({
           <div className="@[820px]:hidden">{card}</div>
         </div>
       ) : (
-        <div className="mx-auto flex max-w-[960px] flex-col gap-8">
+        <div className="mx-auto flex max-w-[960px] flex-col gap-[var(--spacing-32)]">
           {heading}
           {list}
           {card}
