@@ -6,6 +6,15 @@
   }
 
   .final-cta__banner {
+    /* UI-13: a slightly deeper brand purple than the previous bright surface,
+     * so the near-white dither dots read at the banner edges. Local to the CTA;
+     * the global accent tokens are unchanged. */
+    --final-cta-surface: color-mix(in oklab, var(--color-accent) 78%, var(--color-accent-muted));
+    --final-cta-surface-deep: color-mix(
+      in oklab,
+      var(--color-accent) 60%,
+      var(--color-accent-muted)
+    );
     position: relative;
     display: grid;
     min-height: 420px;
@@ -13,14 +22,13 @@
     overflow: hidden;
     border-radius: var(--radius-cards);
     background: radial-gradient(
-      72% 128% at 50% 50%,
-      color-mix(in oklab, var(--color-accent) 68%, var(--color-accent-muted)) 0%,
-      var(--color-accent) 68%,
-      color-mix(in oklab, var(--color-accent) 78%, var(--color-accent-muted)) 100%
+      95% 130% at 50% 45%,
+      var(--final-cta-surface) 0%,
+      var(--final-cta-surface-deep) 100%
     );
     box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.26),
-      inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+      inset 0 1px 0 rgba(255, 255, 255, 0.2),
+      inset 0 0 0 1px rgba(255, 255, 255, 0.07);
     isolation: isolate;
   }
 

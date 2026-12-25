@@ -4,29 +4,32 @@ import { PageContainer } from "~/components/ui/page-container";
 import { buildSignInSearch } from "~/features/auth/guards";
 
 /**
- * UI-11: the closing brand banner. The Knowns UI Dither Field turns the purple
- * surface into crisp ordered-dither dots that ease toward the pointer and hold
- * a still frame under reduced motion. Its measured clear zone keeps the dots
- * off the headline and the single CTA.
+ * UI-13: the closing brand banner. The Knowns UI Dither Field draws ordered
+ * cloud banks across the full purple surface, easing toward the pointer and
+ * holding a still frame under reduced motion. Its measured clear zone keeps
+ * the dots off the headline and the single CTA.
+ *
+ * The ramp starts at a visible lavender (52% white) instead of the previous
+ * near-invisible 24%, and reaches near-white only in the dense banks.
  */
 const FINAL_CTA_DITHER_RAMP = [
-  "color-mix(in oklab, var(--color-fg) 24%, transparent)",
-  "color-mix(in oklab, var(--color-fg) 62%, transparent)",
+  "color-mix(in oklab, var(--color-fg) 52%, transparent)",
+  "color-mix(in oklab, var(--color-fg) 78%, transparent)",
   "var(--color-fg)",
 ] as const;
 
 export function FinalCta({ authenticated }: { authenticated: boolean }) {
   return (
     <section className="final-cta" aria-labelledby="final-cta-title">
-      <PageContainer>
+      <PageContainer width="wide">
         <DitherField
           className="final-cta__banner"
-          shape="glow"
+          shape="clouds"
           color={FINAL_CTA_DITHER_RAMP}
           dot={4}
           matrix={4}
-          center={[0.5, 0.5]}
-          mask="radial"
+          mask="none"
+          clear
           follow
           drift
         >
