@@ -1,43 +1,15 @@
-<svg
-  xmlns="http://www.w3.org/2000/svg"
-  viewBox="32 20 96 74"
-  fill="none"
->
-  <g
-    stroke="#AD48CE"
-    stroke-width="3.5"
-    stroke-linejoin="round"
-  >
-    <rect
-      x="40"
-      y="36"
-      width="34"
-      height="43"
-      rx="6"
-      fill="#101010"
-      transform="rotate(-18 57 57)"
-    />
-    <rect
-      x="86"
-      y="36"
-      width="34"
-      height="43"
-      rx="6"
-      fill="#101010"
-      transform="rotate(18 103 57)"
-    />
-    <rect
-      x="61"
-      y="27"
-      width="38"
-      height="55"
-      rx="6"
-      fill="#AD48CE"
-    />
-    <path
-      d="M70 39H90M70 48H85"
-      stroke="#101010"
-      stroke-linecap="round"
-    />
-  </g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="19.5 19 121 88" fill="none">
+  <title>Crawlsel</title>
+  <path
+    d="M64 19H96A7 7 0 0 1 103 26V100A7 7 0 0 1 96 107H64A7 7 0 0 1 57 100V26A7 7 0 0 1 64 19Z"
+    fill="#b54cdb"
+  />
+  <path
+    d="M43.94 30.39L21.94 41.74A4.5 4.5 0 0 0 19.5 45.74V99.61A4.5 4.5 0 0 0 26.06 103.61L48.06 92.26A4.5 4.5 0 0 0 50.5 88.26V34.39A4.5 4.5 0 0 0 43.94 30.39Z"
+    fill="#8f3cb7"
+  />
+  <path
+    d="M116.06 30.39L138.06 41.74A4.5 4.5 0 0 1 140.5 45.74V99.61A4.5 4.5 0 0 1 133.94 103.61L111.94 92.26A4.5 4.5 0 0 1 109.5 88.26V34.39A4.5 4.5 0 0 1 116.06 30.39Z"
+    fill="#8f3cb7"
+  />
 </svg>

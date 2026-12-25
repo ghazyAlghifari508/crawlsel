@@ -1,0 +1,601 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Crawlsel — UI-14 Brand Specimen</title>
+    <style>
+      @font-face {
+        font-family: "Uncut Sans";
+        font-style: normal;
+        font-weight: 600;
+        font-display: swap;
+        src: url("../../node_modules/@fontsource/uncut-sans/files/uncut-sans-latin-600-normal.woff2")
+          format("woff2");
+      }
+
+      @font-face {
+        font-family: "Inter Variable";
+        font-style: normal;
+        font-weight: 100 900;
+        font-display: swap;
+        src: url("../../node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2")
+          format("woff2-variations");
+      }
+
+      :root {
+        --bg: #0d0d0d;
+        --fg: #ffffff;
+        --muted: rgba(255, 255, 255, 0.62);
+        --line: rgba(255, 255, 255, 0.1);
+        --surface: #141414;
+        --light: #f6f6f6;
+        --light-fg: #161616;
+        --purple: #6a1791;
+        --brand-center: #b54cdb;
+        --brand-support: #8f3cb7;
+        --mono-light: #f4f4f5;
+        --mono-dark: #161616;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        padding: 40px;
+        background: var(--bg);
+        color: var(--fg);
+        font-family: "Inter Variable", Inter, ui-sans-serif, system-ui, sans-serif;
+        font-size: 14px;
+        line-height: 1.5;
+      }
+
+      main {
+        max-width: 1180px;
+        margin: 0 auto;
+      }
+
+      h1 {
+        margin: 0;
+        font-family: "Uncut Sans", sans-serif;
+        font-size: 30px;
+        font-weight: 600;
+        letter-spacing: -0.02em;
+      }
+
+      h2 {
+        margin: 0 0 16px;
+        font-family: "Uncut Sans", sans-serif;
+        font-size: 18px;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+      }
+
+      p {
+        margin: 8px 0 0;
+        color: var(--muted);
+      }
+
+      .meta {
+        margin-bottom: 32px;
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        gap: 16px;
+        margin-bottom: 32px;
+      }
+
+      .card {
+        display: flex;
+        min-height: 210px;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 24px;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        background: var(--surface);
+      }
+
+      .card--light {
+        border-color: rgba(0, 0, 0, 0.1);
+        background: var(--light);
+        color: var(--light-fg);
+      }
+
+      .card--light p {
+        color: rgba(0, 0, 0, 0.56);
+      }
+
+      .card--purple {
+        border-color: rgba(255, 255, 255, 0.16);
+        background: var(--purple);
+      }
+
+      .card__label {
+        font-size: 12px;
+        font-weight: 500;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        opacity: 0.66;
+      }
+
+      .card__specimen {
+        display: flex;
+        min-height: 116px;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .mark {
+        display: block;
+        flex: none;
+      }
+
+      .mark--brand {
+        --mark-center: var(--brand-center);
+        --mark-support: var(--brand-support);
+      }
+
+      .mark--light {
+        --mark-center: var(--mono-light);
+        --mark-support: var(--mono-light);
+      }
+
+      .mark--dark {
+        --mark-center: var(--mono-dark);
+        --mark-support: var(--mono-dark);
+      }
+
+      .lockup {
+        display: inline-flex;
+        align-items: center;
+        gap: calc(var(--mark-size) / 3);
+      }
+
+      .lockup__wordmark {
+        color: var(--fg);
+        font-family: "Uncut Sans", sans-serif;
+        font-size: calc(var(--mark-size) * 0.75);
+        font-weight: 600;
+        letter-spacing: -0.025em;
+        line-height: 1;
+        white-space: nowrap;
+      }
+
+      .lockup--light .lockup__wordmark {
+        color: var(--mono-light);
+      }
+
+      .lockup--dark .lockup__wordmark {
+        color: var(--mono-dark);
+      }
+
+      .surfaces {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 16px;
+        margin-bottom: 32px;
+      }
+
+      .surface {
+        display: flex;
+        min-height: 96px;
+        align-items: center;
+        padding: 0 24px;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+      }
+
+      .surface--dark {
+        background: var(--bg);
+      }
+
+      .surface--light {
+        border-color: rgba(0, 0, 0, 0.1);
+        background: var(--light);
+      }
+
+      .surface--purple {
+        border-color: rgba(255, 255, 255, 0.16);
+        background: var(--purple);
+      }
+
+      .surface__caption {
+        margin-left: auto;
+        font-size: 12px;
+        color: var(--muted);
+      }
+
+      .surface--light .surface__caption {
+        color: rgba(0, 0, 0, 0.56);
+      }
+
+      .sizes {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        margin-bottom: 32px;
+      }
+
+      .size-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        gap: 28px;
+        padding: 20px 24px;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+      }
+
+      .size-row--dark {
+        background: var(--bg);
+      }
+
+      .size-row--light {
+        border-color: rgba(0, 0, 0, 0.1);
+        background: var(--light);
+      }
+
+      .size-row--purple {
+        border-color: rgba(255, 255, 255, 0.16);
+        background: var(--purple);
+      }
+
+      .size-item {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .size-item span {
+        font-size: 11px;
+        font-variant-numeric: tabular-nums;
+        opacity: 0.62;
+      }
+
+      .favicon-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 24px;
+        padding: 20px 24px;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        background: var(--surface);
+      }
+
+      .tab-mock {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 12px;
+        border-radius: 8px;
+        background: #202020;
+        color: var(--fg);
+        font-size: 12px;
+      }
+
+      .notes {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        gap: 12px 24px;
+        margin-top: 32px;
+        padding-top: 20px;
+        border-top: 1px solid var(--line);
+        color: var(--muted);
+        font-size: 12px;
+      }
+
+      .notes strong {
+        color: var(--fg);
+        font-weight: 500;
+      }
+
+      code {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 0.95em;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header class="meta">
+        <h1>Crawlsel — Solid Carousel brand specimen</h1>
+        <p>
+          UI-14 static review artifact. Uses the production SVG geometry and Uncut Sans 600.
+          No route, no script, no external asset. If a browser blocks local
+          <code>file://</code> fonts, serve the repository root over HTTP and open
+          <code>/docs/brand/ui-14-specimen.html</code>.
+        </p>
+      </header>
+
+      <svg width="0" height="0" aria-hidden="true" style="position: absolute">
+        <defs>
+          <g id="mark-default">
+            <path
+              d="M64 19H96A7 7 0 0 1 103 26V100A7 7 0 0 1 96 107H64A7 7 0 0 1 57 100V26A7 7 0 0 1 64 19Z"
+              fill="var(--mark-center)"
+            />
+            <path
+              d="M43.94 30.39L21.94 41.74A4.5 4.5 0 0 0 19.5 45.74V99.61A4.5 4.5 0 0 0 26.06 103.61L48.06 92.26A4.5 4.5 0 0 0 50.5 88.26V34.39A4.5 4.5 0 0 0 43.94 30.39Z"
+              fill="var(--mark-support)"
+            />
+            <path
+              d="M116.06 30.39L138.06 41.74A4.5 4.5 0 0 1 140.5 45.74V99.61A4.5 4.5 0 0 1 133.94 103.61L111.94 92.26A4.5 4.5 0 0 1 109.5 88.26V34.39A4.5 4.5 0 0 1 116.06 30.39Z"
+              fill="var(--mark-support)"
+            />
+          </g>
+          <g id="mark-compact">
+            <path
+              d="M63.5 13H96.5A7.5 7.5 0 0 1 104 20.5V109.5A7.5 7.5 0 0 1 96.5 117H63.5A7.5 7.5 0 0 1 56 109.5V20.5A7.5 7.5 0 0 1 63.5 13Z"
+              fill="var(--mark-center)"
+            />
+            <path
+              d="M37.43 33.27L14.43 45.45A5.5 5.5 0 0 0 11.5 50.31V107.87A5.5 5.5 0 0 0 19.57 112.73L42.57 100.55A5.5 5.5 0 0 0 45.5 95.69V38.13A5.5 5.5 0 0 0 37.43 33.27Z"
+              fill="var(--mark-support)"
+            />
+            <path
+              d="M122.57 33.27L145.57 45.45A5.5 5.5 0 0 1 148.5 50.31V107.87A5.5 5.5 0 0 1 140.43 112.73L117.43 100.55A5.5 5.5 0 0 1 114.5 95.69V38.13A5.5 5.5 0 0 1 122.57 33.27Z"
+              fill="var(--mark-support)"
+            />
+          </g>
+        </defs>
+      </svg>
+
+      <section class="grid">
+        <article class="card">
+          <span class="card__label">Primary logomark</span>
+          <div class="card__specimen">
+            <svg class="mark mark--brand" width="121" height="88" viewBox="19.5 19 121 88">
+              <use href="#mark-default" />
+            </svg>
+          </div>
+          <p>Center #B54CDB · supporting #8F3CB7 · transparent gaps.</p>
+        </article>
+
+        <article class="card">
+          <span class="card__label">Horizontal brand lockup</span>
+          <div class="card__specimen">
+            <span class="lockup" style="--mark-size: 32px">
+              <svg
+                class="mark mark--brand"
+                width="44"
+                height="32"
+                viewBox="19.5 19 121 88"
+                aria-hidden="true"
+              >
+                <use href="#mark-default" />
+              </svg>
+              <span class="lockup__wordmark">Crawlsel</span>
+            </span>
+          </div>
+          <p>Uncut Sans 600 · wordmark 0.75× mark height · gap 0.333×.</p>
+        </article>
+
+        <article class="card card--purple">
+          <span class="card__label">Monochrome light</span>
+          <div class="card__specimen">
+            <svg class="mark mark--light" width="121" height="88" viewBox="19.5 19 121 88">
+              <use href="#mark-default" />
+            </svg>
+          </div>
+          <p>Near-white #F4F4F5 for dark and purple surfaces.</p>
+        </article>
+
+        <article class="card card--light">
+          <span class="card__label">Monochrome dark</span>
+          <div class="card__specimen">
+            <svg class="mark mark--dark" width="121" height="88" viewBox="19.5 19 121 88">
+              <use href="#mark-default" />
+            </svg>
+          </div>
+          <p>Dark #161616 for light surfaces; separation comes from gaps.</p>
+        </article>
+      </section>
+
+      <h2>Surface applications</h2>
+      <section class="surfaces">
+        <div class="surface surface--dark">
+          <span class="lockup" style="--mark-size: 24px">
+            <svg
+              class="mark mark--brand"
+              width="33"
+              height="24"
+              viewBox="19.5 19 121 88"
+              aria-hidden="true"
+            >
+              <use href="#mark-default" />
+            </svg>
+            <span class="lockup__wordmark">Crawlsel</span>
+          </span>
+          <span class="surface__caption">Dark application · primary</span>
+        </div>
+        <div class="surface surface--light">
+          <span class="lockup lockup--dark" style="--mark-size: 24px">
+            <svg
+              class="mark mark--dark"
+              width="33"
+              height="24"
+              viewBox="19.5 19 121 88"
+              aria-hidden="true"
+            >
+              <use href="#mark-default" />
+            </svg>
+            <span class="lockup__wordmark">Crawlsel</span>
+          </span>
+          <span class="surface__caption">Light application · monochrome dark</span>
+        </div>
+        <div class="surface surface--purple">
+          <span class="lockup lockup--light" style="--mark-size: 24px">
+            <svg
+              class="mark mark--light"
+              width="33"
+              height="24"
+              viewBox="19.5 19 121 88"
+              aria-hidden="true"
+            >
+              <use href="#mark-default" />
+            </svg>
+            <span class="lockup__wordmark">Crawlsel</span>
+          </span>
+          <span class="surface__caption">Purple application · monochrome light</span>
+        </div>
+      </section>
+
+      <h2>Small-size specimens</h2>
+      <section class="sizes">
+        <div class="size-row size-row--dark">
+          <div class="size-item">
+            <svg class="mark mark--brand" width="21" height="16" viewBox="11.5 13 137 104">
+              <use href="#mark-compact" />
+            </svg>
+            <span>16px · compact</span>
+          </div>
+          <div class="size-item">
+            <svg class="mark mark--brand" width="26" height="20" viewBox="11.5 13 137 104">
+              <use href="#mark-compact" />
+            </svg>
+            <span>20px · compact</span>
+          </div>
+          <div class="size-item">
+            <svg class="mark mark--brand" width="33" height="24" viewBox="19.5 19 121 88">
+              <use href="#mark-default" />
+            </svg>
+            <span>24px</span>
+          </div>
+          <div class="size-item">
+            <svg class="mark mark--brand" width="44" height="32" viewBox="19.5 19 121 88">
+              <use href="#mark-default" />
+            </svg>
+            <span>32px</span>
+          </div>
+          <div class="size-item">
+            <svg class="mark mark--brand" width="66" height="48" viewBox="19.5 19 121 88">
+              <use href="#mark-default" />
+            </svg>
+            <span>48px</span>
+          </div>
+          <div class="size-item">
+            <svg class="mark mark--brand" width="88" height="64" viewBox="19.5 19 121 88">
+              <use href="#mark-default" />
+            </svg>
+            <span>64px</span>
+          </div>
+        </div>
+
+        <div class="size-row size-row--light">
+          <div class="size-item">
+            <svg class="mark mark--dark" width="21" height="16" viewBox="11.5 13 137 104">
+              <use href="#mark-compact" />
+            </svg>
+            <span>16px</span>
+          </div>
+          <div class="size-item">
+            <svg class="mark mark--dark" width="26" height="20" viewBox="11.5 13 137 104">
+              <use href="#mark-compact" />
+            </svg>
+            <span>20px</span>
+          </div>
+          <div class="size-item">
+            <svg class="mark mark--dark" width="33" height="24" viewBox="19.5 19 121 88">
+              <use href="#mark-default" />
+            </svg>
+            <span>24px</span>
+          </div>
+          <div class="size-item">
+            <svg class="mark mark--dark" width="44" height="32" viewBox="19.5 19 121 88">
+              <use href="#mark-default" />
+            </svg>
+            <span>32px</span>
+          </div>
+          <div class="size-item">
+            <svg class="mark mark--dark" width="66" height="48" viewBox="19.5 19 121 88">
+              <use href="#mark-default" />
+            </svg>
+            <span>48px</span>
+          </div>
+          <div class="size-item">
+            <svg class="mark mark--dark" width="88" height="64" viewBox="19.5 19 121 88">
+              <use href="#mark-default" />
+            </svg>
+            <span>64px</span>
+          </div>
+        </div>
+
+        <div class="size-row size-row--purple">
+          <div class="size-item">
+            <svg class="mark mark--light" width="21" height="16" viewBox="11.5 13 137 104">
+              <use href="#mark-compact" />
+            </svg>
+            <span>16px</span>
+          </div>
+          <div class="size-item">
+            <svg class="mark mark--light" width="26" height="20" viewBox="11.5 13 137 104">
+              <use href="#mark-compact" />
+            </svg>
+            <span>20px</span>
+          </div>
+          <div class="size-item">
+            <svg class="mark mark--light" width="33" height="24" viewBox="19.5 19 121 88">
+              <use href="#mark-default" />
+            </svg>
+            <span>24px</span>
+          </div>
+          <div class="size-item">
+            <svg class="mark mark--light" width="44" height="32" viewBox="19.5 19 121 88">
+              <use href="#mark-default" />
+            </svg>
+            <span>32px</span>
+          </div>
+          <div class="size-item">
+            <svg class="mark mark--light" width="66" height="48" viewBox="19.5 19 121 88">
+              <use href="#mark-default" />
+            </svg>
+            <span>48px</span>
+          </div>
+          <div class="size-item">
+            <svg class="mark mark--light" width="88" height="64" viewBox="19.5 19 121 88">
+              <use href="#mark-default" />
+            </svg>
+            <span>64px</span>
+          </div>
+        </div>
+      </section>
+
+      <h2>Favicon specimen</h2>
+      <section class="favicon-row">
+        <img src="../../public/favicon.svg" width="16" height="16" alt="Crawlsel favicon 16px" />
+        <img src="../../public/favicon.svg" width="32" height="32" alt="Crawlsel favicon 32px" />
+        <img src="../../public/favicon.svg" width="64" height="64" alt="Crawlsel favicon 64px" />
+        <span class="tab-mock">
+          <img src="../../public/favicon.svg" width="16" height="16" alt="" />
+          Crawlsel — Website extraction workspace
+        </span>
+        <span class="tab-mock">
+          <img src="../../public/crawlsel-logo.svg" width="33" height="24" alt="" />
+          public/crawlsel-logo.svg
+        </span>
+      </section>
+
+      <section class="notes">
+        <div>
+          <strong>Geometry:</strong> explicit rounded paths, no strokes, no masks, no background.
+          Default gaps 6.5 units; compact gaps 10.5 units.
+        </div>
+        <div>
+          <strong>Wordmark:</strong> Uncut Sans 600, <code>-0.025em</code>, wordmark size
+          <code>0.75 ×</code> mark height, gap <code>0.333 ×</code> mark height.
+        </div>
+        <div>
+          <strong>Assets:</strong> <code>public/crawlsel-logo.svg</code> and
+          <code>public/favicon.svg</code> mirror the same production paths.
+        </div>
+      </section>
+    </main>
+  </body>
+</html>
