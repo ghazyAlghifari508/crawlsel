@@ -18,4 +18,8 @@
     font-size: var(--text-body);
     line-height: var(--leading-body);
   }
+
+  .landing-faq {
+    scroll-margin-top: 96px;
+  }
 }

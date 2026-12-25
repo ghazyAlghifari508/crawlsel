@@ -3,6 +3,7 @@
 
   .feature-showcase {
     --showcase-cycle: 11s;
+    scroll-margin-top: 96px;
     padding-block: var(--spacing-120);
   }
 

@@ -3,5 +3,9 @@ import { generalFaqItems } from "../content";
 
 /** General product FAQ for the landing page, below the pricing section. */
 export function LandingFaq() {
-  return <FaqSection idPrefix="faq-" items={generalFaqItems} />;
+  return (
+    <div id="faq" className="landing-faq">
+      <FaqSection idPrefix="faq-" items={generalFaqItems} />
+    </div>
+  );
 }

@@ -1,0 +1,199 @@
+@layer components {
+  /* ------------------------------------------------- Manual image collection */
+
+  .workflow-image-target {
+    position: absolute;
+    pointer-events: none;
+    border: 1.5px solid var(--color-fg);
+    border-radius: 3px;
+    background-color: rgba(255, 255, 255, 0.07);
+  }
+
+  .workflow-image-target--one {
+    opacity: 0.3;
+    animation: workflow-image-target-one var(--workflow-scenario) var(--ease-standard) both;
+  }
+
+  .workflow-image-target--two {
+    animation: workflow-image-target-two var(--workflow-scenario) var(--ease-standard) both;
+  }
+
+  .workflow-context-menu {
+    position: absolute;
+    z-index: 4;
+    padding: 7px 10px;
+    border: 1px solid var(--color-border-strong);
+    border-radius: 6px;
+    background-color: var(--color-bg-elevated);
+    box-shadow: var(--shadow-popover);
+    color: var(--color-fg);
+    font-family: var(--font-sans);
+    font-size: 12px;
+    line-height: 1.3;
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .workflow-context-menu--one {
+    animation: workflow-menu-one var(--workflow-scenario) var(--ease-emphasized) both;
+  }
+
+  .workflow-context-menu--two {
+    animation: workflow-menu-two var(--workflow-scenario) var(--ease-emphasized) both;
+  }
+
+  .workflow-downloads {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 12px;
+    min-height: 110px;
+    padding: 12px 14px;
+    border: 1px solid var(--workflow-border);
+    border-radius: var(--radius-md);
+    background-color: var(--workflow-surface-deep);
+  }
+
+  .workflow-downloads__label {
+    flex: none;
+    color: var(--workflow-faint);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    line-height: 1.3;
+  }
+
+  .workflow-downloads__list {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .workflow-downloads__item {
+    width: 96px;
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+    border-radius: 4px;
+    background-color: var(--color-surface);
+    box-shadow: 0 0 0 1px var(--workflow-border);
+  }
+
+  .workflow-downloads__item img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .workflow-downloads__item--one {
+    animation: workflow-download-one var(--workflow-scenario) var(--ease-emphasized) both;
+  }
+
+  .workflow-downloads__item--two {
+    animation: workflow-download-two var(--workflow-scenario) var(--ease-emphasized) both;
+  }
+
+  /* ------------------------------------------------------------- Keyframes */
+
+  @keyframes workflow-image-target-one {
+    0%,
+    8% {
+      opacity: 0;
+    }
+    12%,
+    24% {
+      opacity: 1;
+    }
+    30%,
+    100% {
+      opacity: 0.3;
+    }
+  }
+
+  @keyframes workflow-image-target-two {
+    0%,
+    38% {
+      opacity: 0;
+    }
+    44%,
+    100% {
+      opacity: 1;
+    }
+  }
+
+  @keyframes workflow-menu-one {
+    0%,
+    10% {
+      opacity: 0;
+      transform: translateY(-2px);
+    }
+    14%,
+    24% {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    28%,
+    100% {
+      opacity: 0;
+      transform: translateY(-2px);
+    }
+  }
+
+  @keyframes workflow-menu-two {
+    0%,
+    40% {
+      opacity: 0;
+      transform: translateY(-2px);
+    }
+    44%,
+    54% {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    58%,
+    100% {
+      opacity: 0;
+      transform: translateY(-2px);
+    }
+  }
+
+  @keyframes workflow-download-one {
+    0%,
+    16% {
+      opacity: 0;
+      transform: scale(0.92);
+    }
+    22%,
+    100% {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+
+  @keyframes workflow-download-two {
+    0%,
+    46% {
+      opacity: 0;
+      transform: scale(0.92);
+    }
+    52%,
+    100% {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+
+  @media (max-width: 639px) {
+    .workflow-downloads {
+      min-height: 96px;
+    }
+
+    .workflow-downloads__item {
+      width: 76px;
+    }
+  }
+}

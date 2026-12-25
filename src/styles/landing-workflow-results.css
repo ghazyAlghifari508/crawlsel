@@ -1,0 +1,211 @@
+@layer components {
+  /* ---------------------------------------------------------- HTML result */
+
+  .workflow-result--html {
+    padding: 0;
+  }
+
+  .workflow-result--html .workflow-result__head {
+    padding: 10px 14px;
+  }
+
+  .workflow-result--html .workflow-code {
+    flex: 1;
+    min-height: 0;
+    border: 0;
+    border-radius: 0;
+    background-color: transparent;
+  }
+
+  .workflow-result--html .workflow-code__line--active {
+    border-left-color: color-mix(in srgb, var(--color-accent) 55%, transparent);
+    background-color: color-mix(in srgb, var(--color-accent) 6%, transparent);
+  }
+
+  /* -------------------------------------------------------- Images result */
+
+  .workflow-result--images {
+    padding: 10px;
+  }
+
+  .workflow-gallery {
+    display: grid;
+    flex: 1;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .workflow-gallery__item {
+    position: relative;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+    border-radius: 6px;
+    background-color: var(--color-surface);
+    animation: workflow-gallery-item-in 0.4s var(--ease-emphasized) var(--delay) both;
+  }
+
+  .workflow-gallery__item img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .workflow-gallery__item--selected {
+    box-shadow:
+      inset 0 0 0 2px var(--color-accent),
+      0 0 0 1px color-mix(in srgb, var(--color-accent) 45%, transparent);
+  }
+
+  .workflow-gallery__download {
+    position: absolute;
+    right: 8px;
+    bottom: 8px;
+    padding: 4px 8px;
+    border-radius: 4px;
+    background-color: rgba(13, 13, 13, 0.86);
+    color: var(--color-fg);
+    font-family: var(--font-sans);
+    font-size: 12px;
+    font-weight: var(--font-weight-medium);
+    line-height: 1.2;
+    animation: workflow-download-chip-in 0.35s var(--ease-emphasized) 4.2s both;
+  }
+
+  /* --------------------------------------------------------- Crawl result */
+
+  .workflow-result--crawl {
+    gap: 2px;
+  }
+
+  .workflow-tree,
+  .workflow-tree__children {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .workflow-tree {
+    flex: 1;
+    min-height: 0;
+    padding-top: 4px;
+  }
+
+  .workflow-tree__children {
+    margin-left: 8px;
+    padding-left: 14px;
+    border-left: 1px solid var(--color-border-strong);
+  }
+
+  .workflow-tree__item {
+    position: relative;
+    min-width: 0;
+  }
+
+  .workflow-tree__children > .workflow-tree__item::before {
+    content: "";
+    position: absolute;
+    top: 16px;
+    left: -14px;
+    width: 10px;
+    height: 1px;
+    background-color: var(--color-border-strong);
+  }
+
+  .workflow-tree__row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 10px;
+    min-width: 0;
+    padding: 5px 0;
+    animation: workflow-tree-row-in 0.35s var(--ease-emphasized) var(--delay) both;
+  }
+
+  .workflow-tree__row code {
+    min-width: 0;
+    color: var(--color-fg);
+    font-family: var(--font-mono);
+    font-size: 13px;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+  }
+
+  .workflow-tree__row span {
+    color: var(--color-fg-secondary);
+    font-size: 12.5px;
+    line-height: 1.4;
+  }
+
+  /* ------------------------------------------------------------ Keyframes */
+
+  @keyframes workflow-gallery-item-in {
+    from {
+      opacity: 0;
+      transform: scale(0.97);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+
+  @keyframes workflow-download-chip-in {
+    from {
+      opacity: 0;
+      transform: translateY(3px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes workflow-tree-row-in {
+    from {
+      opacity: 0;
+      transform: translateX(-4px);
+    }
+    to {
+      opacity: 1;
+      transform: translateX(0);
+    }
+  }
+
+  @keyframes workflow-result-in {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes workflow-result-section-in {
+    from {
+      opacity: 0;
+      transform: translateY(5px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  @media (max-width: 480px) {
+    .workflow-result--html {
+      padding: 0;
+    }
+
+    .workflow-result--images {
+      padding: 8px;
+    }
+  }
+}

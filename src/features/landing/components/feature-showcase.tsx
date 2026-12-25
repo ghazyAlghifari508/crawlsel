@@ -98,7 +98,12 @@ export function FeatureShowcase() {
   }
 
   return (
-    <section ref={sectionRef} className="feature-showcase" aria-labelledby="feature-showcase-title">
+    <section
+      ref={sectionRef}
+      id="features"
+      className="feature-showcase"
+      aria-labelledby="feature-showcase-title"
+    >
       <PageContainer>
         <header className="feature-showcase__head">
           <h2 id="feature-showcase-title" className="feature-showcase__title">

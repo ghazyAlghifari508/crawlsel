@@ -1,58 +1,74 @@
-import { Link } from "@tanstack/react-router";
+import { useNavigate } from "@tanstack/react-router";
+import type { MouseEvent } from "react";
 import { BrandLogo } from "~/components/brand/brand-logo";
-import { PageContainer } from "~/components/ui/page-container";
+import type { FooterLinkColumn } from "~/components/ui/knowns/blocks/marketing/footer-parts";
+import { FooterWordmark } from "~/components/ui/knowns/blocks/marketing/footer-wordmark";
 import { publicConfig } from "~/config/public";
 
-/** Footer with only real destinations: no placeholder docs, socials or legal pages. */
-export function LandingFooter({ authenticated }: { authenticated: boolean }) {
+/**
+ * UI-12: Knowns UI FooterWordmark wired to the real Crawlsel destinations.
+ * Product and Resources groups stay two links each; no socials or legal
+ * documents exist yet, so both arrays stay empty rather than inventing links.
+ */
+const FOOTER_GROUPS: FooterLinkColumn[] = [
+  {
+    title: "Product",
+    links: [
+      { label: "Workspace", href: "/scrape" },
+      { label: "Pricing", href: "/pricing" },
+    ],
+  },
+  {
+    title: "Resources",
+    links: [
+      { label: "Features", href: "/#features" },
+      { label: "FAQ", href: "/#faq" },
+    ],
+  },
+];
+
+export function LandingFooter() {
+  const navigate = useNavigate();
+
+  function handleNavigate(href: string, event: MouseEvent<HTMLAnchorElement>) {
+    switch (href) {
+      case "/":
+        if (window.location.pathname === "/") return;
+        event.preventDefault();
+        void navigate({ to: "/" });
+        return;
+      case "/scrape":
+        event.preventDefault();
+        void navigate({ to: "/scrape" });
+        return;
+      case "/pricing":
+        event.preventDefault();
+        void navigate({ to: "/pricing" });
+        return;
+      case "/#features":
+        event.preventDefault();
+        void navigate({ to: "/", hash: "features" });
+        return;
+      case "/#faq":
+        event.preventDefault();
+        void navigate({ to: "/", hash: "faq" });
+        return;
+      default:
+        return;
+    }
+  }
+
   return (
-    <footer className="landing-footer">
-      <PageContainer>
-        <div className="landing-footer__grid">
-          <div className="landing-footer__brand">
-            <Link to="/" className="brand" aria-label={`${publicConfig.appName} home`}>
-              <BrandLogo size={24} showWordmark />
-            </Link>
-            <p className="landing-footer__line">
-              Website extraction for developers and designers. Public HTTP(S) targets only.
-            </p>
-          </div>
-          <nav aria-label="Product" className="landing-footer__nav">
-            <p className="landing-footer__heading">Product</p>
-            <ul>
-              <li>
-                <Link to="/scrape">Workspace</Link>
-              </li>
-              <li>
-                <Link to="/pricing">Pricing</Link>
-              </li>
-            </ul>
-          </nav>
-          <nav aria-label="Account" className="landing-footer__nav">
-            <p className="landing-footer__heading">Account</p>
-            <ul>
-              {authenticated ? (
-                <>
-                  <li>
-                    <Link to="/scrape/history">Extraction history</Link>
-                  </li>
-                  <li>
-                    <Link to="/account">Account and billing</Link>
-                  </li>
-                </>
-              ) : (
-                <li>
-                  <Link to="/sign-in">Sign in</Link>
-                </li>
-              )}
-            </ul>
-          </nav>
-        </div>
-        <div className="landing-footer__base">
-          <p>© {new Date().getFullYear()} Crawlsel</p>
-          <p>Built for inspectable artifacts, not black-box output.</p>
-        </div>
-      </PageContainer>
-    </footer>
+    <FooterWordmark
+      word={publicConfig.appName}
+      brand={<BrandLogo size={24} showWordmark />}
+      tagline="Website extraction for designers and developers."
+      groups={FOOTER_GROUPS}
+      socials={[]}
+      copyright="© 2026 Crawlsel"
+      legal={[]}
+      fill={0.98}
+      onNavigate={handleNavigate}
+    />
   );
 }

@@ -1,0 +1,272 @@
+@layer components {
+  /* ------------------------------------------------------------- Keyframes */
+
+  @keyframes workflow-outline-heading {
+    0%,
+    12% {
+      opacity: 0;
+    }
+    18%,
+    100% {
+      opacity: 0.55;
+    }
+  }
+
+  @keyframes workflow-outline-cta {
+    0%,
+    34% {
+      opacity: 0;
+    }
+    40%,
+    100% {
+      opacity: 1;
+    }
+  }
+
+  @keyframes workflow-outline-title {
+    0%,
+    12% {
+      opacity: 0;
+    }
+    18%,
+    100% {
+      opacity: 1;
+    }
+  }
+
+  @keyframes workflow-cursor-design {
+    0% {
+      opacity: 0;
+      transform: translate3d(76%, 88%, 0);
+    }
+    5% {
+      opacity: 1;
+    }
+    18%,
+    30% {
+      transform: translate3d(var(--heading-x), var(--heading-y), 0);
+    }
+    40%,
+    100% {
+      transform: translate3d(var(--cta-x), var(--cta-y), 0);
+    }
+  }
+
+  @keyframes workflow-cursor-html {
+    0% {
+      opacity: 0;
+      transform: translate3d(86%, 84%, 0);
+    }
+    5% {
+      opacity: 1;
+    }
+    16%,
+    100% {
+      transform: translate3d(var(--title-x), var(--title-y), 0);
+    }
+  }
+
+  @keyframes workflow-cursor-images {
+    0% {
+      opacity: 0;
+      transform: translate3d(82%, 84%, 0);
+    }
+    5% {
+      opacity: 1;
+    }
+    12%,
+    28% {
+      transform: translate3d(var(--first-x), var(--first-y), 0);
+    }
+    42%,
+    100% {
+      transform: translate3d(var(--second-x), var(--second-y), 0);
+    }
+  }
+
+  @keyframes workflow-cursor-crawl {
+    0% {
+      opacity: 0;
+      transform: translate3d(8%, 50%, 0);
+    }
+    5% {
+      opacity: 1;
+    }
+    14%,
+    30% {
+      transform: translate3d(var(--stories-x), var(--stories-y), 0);
+    }
+    36%,
+    52% {
+      transform: translate3d(var(--collections-x), var(--collections-y), 0);
+    }
+    58%,
+    100% {
+      transform: translate3d(var(--about-x), var(--about-y), 0);
+    }
+  }
+
+  @keyframes workflow-ripple-one {
+    0%,
+    14% {
+      opacity: 0;
+      transform: scale(0.4);
+    }
+    17% {
+      opacity: 0.8;
+      transform: scale(0.55);
+    }
+    23%,
+    100% {
+      opacity: 0;
+      transform: scale(1.5);
+    }
+  }
+
+  @keyframes workflow-ripple-two {
+    0%,
+    36% {
+      opacity: 0;
+      transform: scale(0.4);
+    }
+    39% {
+      opacity: 0.8;
+      transform: scale(0.55);
+    }
+    45%,
+    100% {
+      opacity: 0;
+      transform: scale(1.5);
+    }
+  }
+
+  @keyframes workflow-ripple-three {
+    0%,
+    58% {
+      opacity: 0;
+      transform: scale(0.4);
+    }
+    61% {
+      opacity: 0.8;
+      transform: scale(0.55);
+    }
+    67%,
+    100% {
+      opacity: 0;
+      transform: scale(1.5);
+    }
+  }
+
+  @keyframes workflow-detail-heading {
+    0%,
+    16% {
+      opacity: 0;
+    }
+    22%,
+    36% {
+      opacity: 1;
+    }
+    42%,
+    100% {
+      opacity: 0;
+    }
+  }
+
+  @keyframes workflow-detail-cta {
+    0%,
+    36% {
+      opacity: 0;
+    }
+    42%,
+    100% {
+      opacity: 1;
+    }
+  }
+
+  @keyframes workflow-count-one {
+    0%,
+    18% {
+      opacity: 0;
+    }
+    24%,
+    38% {
+      opacity: 1;
+    }
+    44%,
+    100% {
+      opacity: 0;
+    }
+  }
+
+  @keyframes workflow-count-two {
+    0%,
+    38% {
+      opacity: 0;
+    }
+    44%,
+    100% {
+      opacity: 1;
+    }
+  }
+
+  @keyframes workflow-recorded-one {
+    0%,
+    18% {
+      opacity: 0;
+      transform: translateY(3px);
+    }
+    24%,
+    100% {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes workflow-recorded-two {
+    0%,
+    38% {
+      opacity: 0;
+      transform: translateY(3px);
+    }
+    44%,
+    100% {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes workflow-code-in {
+    0%,
+    14% {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+    22%,
+    100% {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes workflow-copy-idle {
+    0%,
+    46% {
+      opacity: 1;
+    }
+    52%,
+    100% {
+      opacity: 0;
+    }
+  }
+
+  @keyframes workflow-copy-done {
+    0%,
+    46% {
+      opacity: 0;
+    }
+    52%,
+    100% {
+      opacity: 1;
+    }
+  }
+}
