@@ -13,23 +13,14 @@ import {
 } from "~/features/payments/client";
 import { Notice } from "~/features/scrape/components/shared/notice";
 import { BillingIntervalSelector } from "./billing-interval-selector";
-import { PricingCreditRules } from "./pricing-credit-rules";
-import { PricingPlanCard } from "./pricing-plan-card";
+import { PricingOuterCard } from "./pricing-outer-card";
+import { UnifiedPricingPanel } from "./unified-pricing-panel";
 
-export interface PricingViewProps {
+export interface PricingSectionProps {
   data: PricingPageData;
 }
 
-function formatUtcDate(iso: string): string {
-  return new Date(iso).toLocaleDateString("en-US", {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-    timeZone: "UTC",
-  });
-}
-
-export function PricingView({ data }: PricingViewProps) {
+export function PricingSection({ data }: PricingSectionProps) {
   const router = useRouter();
   const [billingInterval, setBillingInterval] = useState<BillingInterval>("monthly");
   const [hasChangedInterval, setHasChangedInterval] = useState(false);
@@ -56,7 +47,7 @@ export function PricingView({ data }: PricingViewProps) {
       if (synced.order.status === "paid") {
         setStatusMessage({
           tone: "info",
-          text: `Payment verified (${synced.order.orderId}). ${synced.billing.planCatalog.name} is active (${synced.billing.activePeriod.availableCredits.toLocaleString("en-US")} credits available).`,
+          text: `Payment verified (${synced.order.orderId}). ${synced.billing.planCatalog.name} is active (${synced.billing.activePeriod.availableCredits.toLocaleString("en-US")} credits available). Renewals are manual and unused credits expire at the end of the period.`,
         });
         idemKeys.current = {};
       } else {
@@ -176,61 +167,16 @@ export function PricingView({ data }: PricingViewProps) {
           </div>
         ) : null}
 
-        <ul
-          className="pricing-plans"
-          id="pricing-plans"
-          aria-label="Crawlsel subscription tiers"
-          data-price-motion={hasChangedInterval ? "true" : "false"}
-        >
-          {data.catalog.plans.map((plan) => (
-            <PricingPlanCard
-              key={plan.id}
-              plan={plan}
-              interval={effectiveInterval}
-              data={data}
-              isCurrent={data.billing?.currentPlan === plan.id}
-              busyPlan={busyPlan}
-              onCheckout={(planId) => void handlePlanCheckout(planId)}
-            />
-          ))}
-        </ul>
-
-        {effectiveInterval === "yearly" ? (
-          <p className="pricing-annual-note" role="status">
-            Annual billing is not available yet. Prices shown are a preview.
-          </p>
-        ) : null}
-
-        {data.billing ? (
-          <section
-            className="billing-summary-bar pricing-status-bar"
-            aria-label="Current subscription status"
-          >
-            <div className="billing-summary-bar__meta">
-              <span className="status-pill status-pill--positive">
-                {data.billing.planCatalog.name} active
-              </span>
-              <span>
-                {data.billing.activePeriod.availableCredits.toLocaleString("en-US")} available /{" "}
-                {data.billing.activePeriod.allocatedCredits.toLocaleString("en-US")} credits
-              </span>
-              <span>Ends {formatUtcDate(data.billing.activePeriod.periodEnd)} UTC</span>
-              {data.billing.scheduledPeriod ? (
-                <span>
-                  Next: {data.billing.scheduledPeriod.planName} starts{" "}
-                  {formatUtcDate(data.billing.scheduledPeriod.periodStart)} UTC
-                </span>
-              ) : null}
-            </div>
-            <Link to="/account" className="button-ghost">
-              Billing details
-            </Link>
-          </section>
-        ) : null}
-      </PageContainer>
-
-      <PageContainer>
-        <PricingCreditRules />
+        <PricingOuterCard>
+          <UnifiedPricingPanel
+            plans={data.catalog.plans}
+            interval={effectiveInterval}
+            data={data}
+            busyPlan={busyPlan}
+            priceMotion={hasChangedInterval}
+            onCheckout={(planId) => void handlePlanCheckout(planId)}
+          />
+        </PricingOuterCard>
       </PageContainer>
     </section>
   );

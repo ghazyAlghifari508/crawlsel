@@ -52,7 +52,7 @@ function planFeatures(plan: PlanCatalogEntry): string[] {
   return features;
 }
 
-export interface PricingPlanCardProps {
+export interface PricingPlanColumnProps {
   plan: PlanCatalogEntry;
   interval: BillingInterval;
   data: Pick<PricingPageData, "billing" | "payments">;
@@ -61,14 +61,14 @@ export interface PricingPlanCardProps {
   onCheckout: (plan: PaidPlanId) => void;
 }
 
-export function PricingPlanCard({
+export function PricingPlanColumn({
   plan,
   interval,
   data,
   isCurrent,
   busyPlan,
   onCheckout,
-}: PricingPlanCardProps) {
+}: PricingPlanColumnProps) {
   const annualPreviewActive =
     interval === "yearly" && ANNUAL_PRICING_PREVIEW.enabled && plan.paymentRequired;
   const annualPreview = annualPreviewActive ? getAnnualPricePreview(plan.monthlyPriceIdr) : null;
@@ -94,13 +94,11 @@ export function PricingPlanCard({
       data-paid={plan.paymentRequired ? "true" : "false"}
     >
       <div className="pricing-plan__head">
-        <div>
-          <h2 id={`pricing-plan-${plan.id}`} className="pricing-plan__name">
-            {plan.name}
-          </h2>
-          <p className="pricing-plan__description">{plan.tagline}</p>
-        </div>
+        <h2 id={`pricing-plan-${plan.id}`} className="pricing-plan__name">
+          {plan.name}
+        </h2>
         {isCurrent ? <span className="pricing-plan__current">Current plan</span> : null}
+        <p className="pricing-plan__description">{plan.tagline}</p>
       </div>
 
       <div className="pricing-plan__price">

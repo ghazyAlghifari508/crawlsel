@@ -1,18 +1,40 @@
 @layer components {
-  /* ------------------------------------------------- UI-15 pricing cards */
+  /* ------------------------------------------------- UI-16 pricing panel */
+
+  .pricing-panel {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    border-radius: 16px;
+    background-color: var(--color-bg-elevated);
+    box-shadow: inset 0 0 0 1px var(--color-border-subtle);
+    list-style: none;
+  }
+
+  @media (min-width: 1024px) {
+    .pricing-panel {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
 
   .pricing-plan {
     display: flex;
     flex-direction: column;
     min-width: 0;
     padding: var(--spacing-24);
-    border: 1px solid var(--color-border-subtle);
-    border-radius: var(--radius-cards);
-    background-color: var(--color-bg-elevated);
   }
 
-  .pricing-plan--featured {
-    border-color: color-mix(in srgb, var(--color-accent) 42%, var(--color-border-subtle));
+  .pricing-plan + .pricing-plan {
+    border-top: 1px solid var(--color-border-subtle);
+  }
+
+  @media (min-width: 1024px) {
+    .pricing-plan + .pricing-plan {
+      border-top: 0;
+      border-left: 1px solid var(--color-border-subtle);
+    }
   }
 
   @media (min-width: 1280px) {
@@ -21,14 +43,35 @@
     }
   }
 
+  .pricing-plan--featured {
+    position: relative;
+  }
+
+  .pricing-plan--featured::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    height: 2px;
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      color-mix(in srgb, var(--color-accent) 55%, transparent) 18%,
+      var(--color-accent) 50%,
+      color-mix(in srgb, var(--color-accent) 55%, transparent) 82%,
+      transparent 100%
+    );
+  }
+
   .pricing-plan__head {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: var(--spacing-12);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    column-gap: var(--spacing-12);
+    row-gap: var(--spacing-4);
   }
 
   .pricing-plan__name {
+    grid-column: 1;
     margin: 0;
     color: var(--color-fg);
     font-family: var(--font-heading);
@@ -39,7 +82,8 @@
   }
 
   .pricing-plan__description {
-    margin: var(--spacing-4) 0 0;
+    grid-column: 1 / -1;
+    margin: 0;
     min-height: 2.9em;
     color: var(--color-fg-secondary);
     font-size: 15px;
@@ -47,6 +91,7 @@
   }
 
   .pricing-plan__current {
+    grid-column: 2;
     flex: none;
     padding-top: 4px;
     color: var(--color-fg-tertiary);
@@ -127,9 +172,9 @@
     color: var(--color-success);
   }
 
-  .pricing-plans[data-price-motion="true"] .pricing-plan[data-paid="true"] .pricing-plan__amount,
-  .pricing-plans[data-price-motion="true"] .pricing-plan[data-paid="true"] .pricing-plan__was,
-  .pricing-plans[data-price-motion="true"] .pricing-plan[data-paid="true"] .pricing-plan__billing {
+  .pricing-panel[data-price-motion="true"] .pricing-plan[data-paid="true"] .pricing-plan__amount,
+  .pricing-panel[data-price-motion="true"] .pricing-plan[data-paid="true"] .pricing-plan__was,
+  .pricing-panel[data-price-motion="true"] .pricing-plan[data-paid="true"] .pricing-plan__billing {
     animation: pricing-value-in var(--duration-base) var(--ease-standard);
   }
 
@@ -246,6 +291,10 @@
   }
 
   @media (max-width: 639px) {
+    .pricing-plan__amount {
+      font-size: clamp(30px, 9vw, 34px);
+    }
+
     .pricing-plan__price-line {
       column-gap: 4px;
     }
@@ -267,9 +316,9 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .pricing-plans[data-price-motion="true"] .pricing-plan[data-paid="true"] .pricing-plan__amount,
-    .pricing-plans[data-price-motion="true"] .pricing-plan[data-paid="true"] .pricing-plan__was,
-    .pricing-plans[data-price-motion="true"]
+    .pricing-panel[data-price-motion="true"] .pricing-plan[data-paid="true"] .pricing-plan__amount,
+    .pricing-panel[data-price-motion="true"] .pricing-plan[data-paid="true"] .pricing-plan__was,
+    .pricing-panel[data-price-motion="true"]
       .pricing-plan[data-paid="true"]
       .pricing-plan__billing {
       animation: none;

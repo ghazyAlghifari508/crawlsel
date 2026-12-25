@@ -11,7 +11,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { getPublicPricingCatalog } from "~/features/billing/catalog";
-import { PricingView } from "~/features/billing/components/pricing-view";
+import { PricingSection } from "~/features/billing/components/pricing-section";
 import { resolvePlanEligibility } from "~/features/billing/services/subscriptions";
 import type { PricingPageData, WorkspaceBillingSnapshot } from "~/features/billing/types";
 import { WorkspaceForm } from "~/features/scrape/components/workspace/workspace-form";
@@ -74,21 +74,22 @@ function makePricingData(overrides: Partial<PricingPageData> = {}): PricingPageD
   };
 }
 
-describe("PricingView and workspace billing experience", () => {
+describe("PricingSection and workspace billing experience", () => {
   it("renders authoritative plans, disclosures, and preserves /pricing return on sign-in when unauthenticated", async () => {
-    renderWithRouter(<PricingView data={makePricingData()} />);
+    renderWithRouter(<PricingSection data={makePricingData()} />);
 
     expect(await screen.findByText("Rp0")).toBeDefined();
     expect(screen.getByText("Rp49,000")).toBeDefined();
     expect(screen.getByText("Rp129,000")).toBeDefined();
-    expect(screen.getByText(/Unused monthly credits expire cleanly/i)).toBeDefined();
+    expect(screen.getByText("Free forever")).toBeDefined();
+    expect(screen.getAllByText("Billed monthly")).toHaveLength(2);
 
     const proLink = screen.getByRole("link", { name: /Sign in to choose Pro/i });
     expect(proLink.getAttribute("href")).toBe("/sign-in?next=%2Fpricing");
   });
 
   it("switches all paid plans to the annual preview and disables annual checkout", async () => {
-    renderWithRouter(<PricingView data={makePricingData()} />);
+    renderWithRouter(<PricingSection data={makePricingData()} />);
 
     fireEvent.click(await screen.findByRole("radio", { name: /Yearly/i }));
 
@@ -114,7 +115,7 @@ describe("PricingView and workspace billing experience", () => {
     if (!freePlan) throw new Error("Expected free catalog entry");
 
     renderWithRouter(
-      <PricingView
+      <PricingSection
         data={makePricingData({
           billing: {
             currentPlan: "free",
@@ -149,7 +150,7 @@ describe("PricingView and workspace billing experience", () => {
       />,
     );
 
-    expect(await screen.findByText(/Free active/i)).toBeDefined();
+    expect(await screen.findByRole("heading", { name: "Free" })).toBeDefined();
     const unavailableBtns = screen.getAllByRole("button", { name: "Checkout unavailable" });
     expect(unavailableBtns).toHaveLength(2);
     expect(unavailableBtns[0]?.hasAttribute("disabled")).toBe(true);
