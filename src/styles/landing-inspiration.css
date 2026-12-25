@@ -115,31 +115,25 @@
     animation-name: inspiration-drift-right;
   }
 
+  /* One identical box per reference; the capture is cropped from the top. */
   .inspiration-row__item {
     flex: none;
+    width: 420px;
+    aspect-ratio: 16 / 10;
     margin-right: var(--inspiration-gap);
+    overflow: hidden;
+    border-radius: var(--radius-md);
+    background-color: var(--color-bg-elevated);
+    box-shadow: 0 0 0 1px var(--color-border-subtle);
     scroll-snap-align: start;
-  }
-
-  .inspiration-row__item[data-width="wide"] {
-    width: 440px;
-  }
-
-  .inspiration-row__item[data-width="regular"] {
-    width: 400px;
-  }
-
-  .inspiration-row__item[data-width="compact"] {
-    width: 360px;
   }
 
   .inspiration-row__image {
     display: block;
     width: 100%;
-    height: auto;
-    border-radius: var(--radius-md);
-    background-color: var(--color-bg-elevated);
-    box-shadow: 0 0 0 1px var(--color-border-subtle);
+    height: 100%;
+    object-fit: cover;
+    object-position: center top;
     user-select: none;
   }
 
@@ -191,16 +185,8 @@
       margin-left: -96px;
     }
 
-    .inspiration-row__item[data-width="wide"] {
-      width: 360px;
-    }
-
-    .inspiration-row__item[data-width="regular"] {
-      width: 330px;
-    }
-
-    .inspiration-row__item[data-width="compact"] {
-      width: 300px;
+    .inspiration-row__item {
+      width: 340px;
     }
   }
 
@@ -224,16 +210,8 @@
       margin-left: 0;
     }
 
-    .inspiration-row__item[data-width="wide"] {
-      width: 300px;
-    }
-
-    .inspiration-row__item[data-width="regular"] {
+    .inspiration-row__item {
       width: 280px;
-    }
-
-    .inspiration-row__item[data-width="compact"] {
-      width: 260px;
     }
   }
 

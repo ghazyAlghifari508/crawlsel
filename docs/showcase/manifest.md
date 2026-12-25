@@ -109,24 +109,24 @@ Added 2026-12-25. The section is a client-side marketing presentation only; it n
 
 ### Manifest
 
-The implementation manifest is `src/features/landing/components/inspiration-data.ts` (name, source URL, category, local asset path, intrinsic dimensions, capture date and viewport, attribution, permission note, display width token, alt text). Summary:
+The implementation manifest is `src/features/landing/components/inspiration-data.ts` (name, source URL, category, local asset path, intrinsic dimensions, capture date and viewport, attribution, permission note, alt text). Summary:
 
-| Asset (`public/showcase/inspiration/`) | Website | Category | Source URL | Captured | Original viewport | Local size | Display token (desktop) | Attribution |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `linear.webp` | Linear | SaaS | https://linear.app/ | 2026-12-25 | 1440×900 | 880×550 | wide (440 px) | Linear (linear.app) |
-| `kinfolk.webp` | Kinfolk | Editorial | https://www.kinfolk.com/ | 2026-12-25 | 1440×900 | 880×550 | regular (400 px) | Kinfolk (kinfolk.com) |
-| `aesop.webp` | Aesop | E-commerce | https://www.aesop.com/ | 2026-12-25 | 1440×900 | 880×550 | wide (440 px) | Aesop (aesop.com) |
-| `instrument.webp` | Instrument | Portfolio | https://www.instrument.com/ | 2026-12-25 | 1440×900 | 880×550 | compact (360 px) | Instrument (instrument.com) |
-| `bellroy.webp` | Bellroy | E-commerce | https://bellroy.com/ | 2026-12-25 | 1440×900 | 880×550 | wide (440 px) | Bellroy (bellroy.com) |
-| `monocle.webp` | Monocle | Editorial | https://monocle.com/ | 2026-12-25 | 1440×900 | 880×550 | regular (400 px) | Monocle (monocle.com) |
-| `resend.webp` | Resend | SaaS | https://resend.com/ | 2026-12-25 | 1440×900 | 880×550 | regular (400 px) | Resend (resend.com) |
-| `gentlewoman.webp` | The Gentlewoman | Editorial | https://thegentlewoman.co.uk/ | 2026-12-25 | 1440×900 | 880×550 | compact (360 px) | The Gentlewoman (thegentlewoman.co.uk) |
-| `our-legacy.webp` | Our Legacy | E-commerce | https://www.ourlegacy.com/ | 2026-12-25 | 1440×900 | 880×550 | wide (440 px) | Our Legacy (ourlegacy.com) |
-| `pentagram.webp` | Pentagram | Portfolio | https://www.pentagram.com/ | 2026-12-25 | 1440×900 | 880×550 | regular (400 px) | Pentagram (pentagram.com) |
-| `stripe.webp` | Stripe | SaaS | https://stripe.com/ | 2026-12-25 | 1440×900, top 1440×800 kept | 880×488 | wide (440 px) | Stripe (stripe.com) |
-| `basic-dept.webp` | BASIC/DEPT | Portfolio | https://basicagency.com/ | 2026-12-25 | 1440×900 | 880×550 | regular (400 px) | BASIC/DEPT (basicagency.com) |
+| Asset (`public/showcase/inspiration/`) | Website | Category | Source URL | Captured | Original viewport | Local size | Attribution |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `linear.webp` | Linear | SaaS | https://linear.app/ | 2026-12-25 | 1440×900 | 880×550 | Linear (linear.app) |
+| `kinfolk.webp` | Kinfolk | Editorial | https://www.kinfolk.com/ | 2026-12-25 | 1440×900 | 880×550 | Kinfolk (kinfolk.com) |
+| `aesop.webp` | Aesop | E-commerce | https://www.aesop.com/ | 2026-12-25 | 1440×900 | 880×550 | Aesop (aesop.com) |
+| `instrument.webp` | Instrument | Portfolio | https://www.instrument.com/ | 2026-12-25 | 1440×900 | 880×550 | Instrument (instrument.com) |
+| `bellroy.webp` | Bellroy | E-commerce | https://bellroy.com/ | 2026-12-25 | 1440×900 | 880×550 | Bellroy (bellroy.com) |
+| `monocle.webp` | Monocle | Editorial | https://monocle.com/ | 2026-12-25 | 1440×900 | 880×550 | Monocle (monocle.com) |
+| `resend.webp` | Resend | SaaS | https://resend.com/ | 2026-12-25 | 1440×900 | 880×550 | Resend (resend.com) |
+| `gentlewoman.webp` | The Gentlewoman | Editorial | https://thegentlewoman.co.uk/ | 2026-12-25 | 1440×900 | 880×550 | The Gentlewoman (thegentlewoman.co.uk) |
+| `our-legacy.webp` | Our Legacy | E-commerce | https://www.ourlegacy.com/ | 2026-12-25 | 1440×900 | 880×550 | Our Legacy (ourlegacy.com) |
+| `pentagram.webp` | Pentagram | Portfolio | https://www.pentagram.com/ | 2026-12-25 | 1440×900 | 880×550 | Pentagram (pentagram.com) |
+| `stripe.webp` | Stripe | SaaS | https://stripe.com/ | 2026-12-25 | 1440×900, top 1440×800 kept | 880×488 | Stripe (stripe.com) |
+| `basic-dept.webp` | BASIC/DEPT | Portfolio | https://basicagency.com/ | 2026-12-25 | 1440×900 | 880×550 | BASIC/DEPT (basicagency.com) |
 
-Display proportions: every screenshot keeps its natural aspect ratio; the width token only varies the rendered width (desktop wide/regular/compact 440/400/360 px, tablet 360/330/300 px, mobile 300/280/260 px) and the height follows from the intrinsic ratio.
+Display boxes: every reference renders in the same 16:10 box (desktop 420 px, tablet 340 px, mobile 280 px wide) with the screenshot cropped from the top (`object-fit: cover; object-position: center top`); the intrinsic asset ratio is kept only for the `width`/`height` attributes that reserve the box before load.
 
 ### Attribution and permission status
 

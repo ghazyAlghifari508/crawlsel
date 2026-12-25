@@ -94,7 +94,6 @@ function InspirationItem({
   return (
     <li
       className="inspiration-row__item"
-      data-width={reference.width}
       aria-hidden={duplicate ? "true" : undefined}
     >
       <img
