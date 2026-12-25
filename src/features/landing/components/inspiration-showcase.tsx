@@ -92,10 +92,7 @@ function InspirationItem({
   duplicate: boolean;
 }) {
   return (
-    <li
-      className="inspiration-row__item"
-      aria-hidden={duplicate ? "true" : undefined}
-    >
+    <li className="inspiration-row__item" aria-hidden={duplicate ? "true" : undefined}>
       <img
         className="inspiration-row__image"
         src={reference.asset}

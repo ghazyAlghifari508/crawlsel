@@ -9,7 +9,6 @@
 
 type InspirationCategory = "saas" | "portfolio" | "ecommerce" | "editorial";
 
-
 type InspirationDirection = "left" | "right";
 
 export interface InspirationReference {
