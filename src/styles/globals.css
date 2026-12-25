@@ -142,6 +142,24 @@
     }
   }
 
+  /* UI-13: landing sections use a wider boundary and a narrower tablet gutter;
+   * both stay inside the same 20px mobile gutter as application pages. */
+  .page-container--wide {
+    max-width: var(--landing-max-width);
+  }
+
+  @media (min-width: 640px) {
+    .page-container--wide {
+      padding-inline: var(--spacing-32);
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .page-container--wide {
+      padding-inline: var(--spacing-48);
+    }
+  }
+
   .visually-hidden {
     position: absolute;
     width: 1px;

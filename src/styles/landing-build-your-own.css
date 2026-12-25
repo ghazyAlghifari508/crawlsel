@@ -86,7 +86,7 @@
   .build-ill {
     position: relative;
     width: 100%;
-    max-width: 420px;
+    max-width: 480px;
     height: 100%;
     margin-inline: auto;
     overflow: hidden;
@@ -141,7 +141,7 @@
     }
 
     .build-ill {
-      max-width: 440px;
+      max-width: 520px;
     }
 
     .build-ill.build-design {

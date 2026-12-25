@@ -104,7 +104,7 @@ export function FeatureShowcase() {
       className="feature-showcase"
       aria-labelledby="feature-showcase-title"
     >
-      <PageContainer>
+      <PageContainer width="wide">
         <header className="feature-showcase__head">
           <h2 id="feature-showcase-title" className="feature-showcase__title">
             Every website, <span className="feature-showcase__accent">in more detail.</span>

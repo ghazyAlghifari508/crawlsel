@@ -11,7 +11,7 @@ import { BUILD_COLUMNS } from "./build-your-own-data";
 export function BuildYourOwn() {
   return (
     <section className="build-your-own" aria-labelledby="build-your-own-title">
-      <PageContainer>
+      <PageContainer width="wide">
         <header className="build-your-own__head">
           <h2 id="build-your-own-title" className="build-your-own__title">
             <span className="build-your-own__title-line">Start with a reference.</span>

@@ -96,6 +96,9 @@
 
   /* Layout */
   --page-max-width: 1280px;
+  /* UI-13: the landing sections share one wider content boundary; application
+   * pages keep --page-max-width. */
+  --landing-max-width: 1480px;
   --reading-max-width: 672px;
   --card-padding: 24px;
 

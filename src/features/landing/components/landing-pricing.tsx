@@ -20,7 +20,7 @@ export function LandingPricing({ authenticated }: { authenticated: boolean }) {
   const plans = catalog.plans;
   return (
     <section className="landing-pricing" aria-labelledby="landing-pricing-title">
-      <PageContainer>
+      <PageContainer width="wide">
         <header className="landing-pricing__head">
           <h2 id="landing-pricing-title" className="section-title">
             Start free. Scale as you need.

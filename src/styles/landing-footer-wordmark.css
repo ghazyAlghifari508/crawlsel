@@ -15,7 +15,7 @@
 
   .footer-wordmark__inner {
     width: 100%;
-    max-width: var(--page-max-width);
+    max-width: var(--landing-max-width);
     margin-inline: auto;
     padding: var(--spacing-80) var(--spacing-20) 0;
   }
@@ -91,7 +91,7 @@
   .footer-wordmark__word-wrap {
     container-type: inline-size;
     width: 100%;
-    max-width: var(--page-max-width);
+    max-width: var(--landing-max-width);
     margin-inline: auto;
     padding: var(--spacing-32) var(--spacing-20) 0;
     overflow: hidden;
@@ -125,7 +125,14 @@
   @media (min-width: 640px) {
     .footer-wordmark__inner,
     .footer-wordmark__word-wrap {
-      padding-inline: var(--spacing-40);
+      padding-inline: var(--spacing-32);
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .footer-wordmark__inner,
+    .footer-wordmark__word-wrap {
+      padding-inline: var(--spacing-48);
     }
   }
 

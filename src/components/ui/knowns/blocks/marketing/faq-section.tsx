@@ -38,11 +38,11 @@ export function FaqSection({
       data-slot="faq-section"
       aria-labelledby={headingId}
       className={cn(
-        "faq-section mx-auto w-full max-w-[var(--page-max-width)] px-[var(--spacing-20)] py-[var(--spacing-64)] sm:px-[var(--spacing-40)] sm:py-[var(--spacing-80)]",
+        "faq-section mx-auto w-full max-w-[var(--faq-max-width)] px-[var(--faq-gutter)] py-[var(--spacing-64)] sm:px-[var(--faq-gutter-wide)] sm:py-[var(--spacing-80)]",
         className,
       )}
     >
-      <div className="mx-auto flex max-w-[960px] flex-col gap-[var(--spacing-32)]">
+      <div className="mx-auto flex max-w-[var(--faq-content-max-width)] flex-col gap-[var(--spacing-32)]">
         <SectionHeading id={headingId} title={title} />
         <Accordion type="single" collapsible className="border-t border-[color:var(--border)]">
           {items.map((it) => {

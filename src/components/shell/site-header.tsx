@@ -38,7 +38,9 @@ export function SiteHeader({ session, onSignOut }: SiteHeaderProps) {
 
   return (
     <header className="site-header">
-      <PageContainer>
+      {/* The landing page shares the wide section boundary; app pages keep the
+       * standard application container. */}
+      <PageContainer width={location.pathname === "/" ? "wide" : "default"}>
         <div className="site-header__inner">
           <Link
             to="/"

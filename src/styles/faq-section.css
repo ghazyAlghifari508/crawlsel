@@ -10,6 +10,12 @@
     --border: var(--color-border-subtle);
     --ring: var(--color-accent);
 
+    /* Container defaults; the landing page widens these on its own wrapper. */
+    --faq-max-width: var(--page-max-width);
+    --faq-content-max-width: 960px;
+    --faq-gutter: var(--spacing-20);
+    --faq-gutter-wide: var(--spacing-40);
+
     --kn-dur-fast: var(--duration-fast);
     --kn-dur: var(--duration-base);
     --kn-dur-glide: var(--duration-slow);

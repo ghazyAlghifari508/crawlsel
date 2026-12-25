@@ -39,7 +39,8 @@
 
   .feature-showcase__frame {
     display: grid;
-    grid-template-columns: minmax(0, 29%) minmax(0, 71%);
+    /* The wider container mostly grows the demonstration, not the navigation. */
+    grid-template-columns: minmax(0, 27%) minmax(0, 73%);
     margin-top: var(--spacing-64);
     overflow: hidden;
     border: 1px solid var(--color-border-subtle);
