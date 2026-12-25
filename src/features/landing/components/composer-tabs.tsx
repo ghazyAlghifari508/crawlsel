@@ -1,8 +1,8 @@
 import type { KeyboardEvent as ReactKeyboardEvent } from "react";
 import { nextTabTarget } from "~/components/ui/tab-navigation";
+import { useTabIndicator } from "~/components/ui/use-tab-indicator";
 import { ModeIcon } from "~/features/scrape/components/shared/mode-icon";
 import type { ScrapeMode } from "~/features/scrape/types/status";
-import { useTabIndicator } from "../hooks/use-tab-indicator";
 import { COMPOSER_FIRST_MODE, COMPOSER_MODE_ORDER, COMPOSER_TAB_LABELS } from "./composer-config";
 
 interface ComposerTabsProps {

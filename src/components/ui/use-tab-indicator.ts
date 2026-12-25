@@ -17,10 +17,10 @@ interface TabIndicatorState {
 const useIsomorphicLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
 /**
- * Measures the active tab relative to the tablist. CSS transitions the single
+ * Measures the active item relative to its group. CSS transitions the single
  * indicator between measurements, so one element owns the active underline or
- * surface instead of swapping independent active-button styles. The vertical
- * geometry lets a wrapped tab list keep the indicator on the selected row.
+ * surface instead of swapping independent active-item styles. The vertical
+ * geometry lets a wrapped group keep the indicator on the selected row.
  */
 export function useTabIndicator<T extends string>(
   value: T,
