@@ -3,6 +3,7 @@ import { publicConfig } from "~/config/public";
 import { PricingFaq } from "~/features/billing/components/pricing-faq";
 import { PricingSection } from "~/features/billing/components/pricing-section";
 import { loadPricingPageData } from "~/features/billing/services/server-fn";
+import { LandingFooter } from "~/features/landing/components/landing-footer";
 
 export const Route = createFileRoute("/pricing")({
   preload: false,
@@ -27,6 +28,7 @@ function PricingPage() {
     <>
       <PricingSection data={data} />
       <PricingFaq />
+      <LandingFooter />
     </>
   );
 }
