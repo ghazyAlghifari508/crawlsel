@@ -40,7 +40,7 @@ export const PRICING_CATALOG: Readonly<Record<PlanId, PlanCatalogEntry>> = {
   free: {
     id: "free",
     name: "Free",
-    tagline: "Essential monthly allowance to inspect and extract public websites.",
+    tagline: "For exploring the web.",
     monthlyPriceIdr: 0,
     monthlyCredits: 50,
     billingInterval: "monthly",
@@ -58,7 +58,7 @@ export const PRICING_CATALOG: Readonly<Record<PlanId, PlanCatalogEntry>> = {
   pro: {
     id: "pro",
     name: "Pro",
-    tagline: "Expanded monthly credits, parallel extractions, and deeper site crawls.",
+    tagline: "For your everyday projects.",
     monthlyPriceIdr: 49_000,
     monthlyCredits: 1_000,
     billingInterval: "monthly",
@@ -76,7 +76,7 @@ export const PRICING_CATALOG: Readonly<Record<PlanId, PlanCatalogEntry>> = {
   max: {
     id: "max",
     name: "Max",
-    tagline: "Highest concurrency, maximum 50-page crawls, and 3,000 monthly credits.",
+    tagline: "For larger, more demanding projects.",
     monthlyPriceIdr: 129_000,
     monthlyCredits: 3_000,
     billingInterval: "monthly",

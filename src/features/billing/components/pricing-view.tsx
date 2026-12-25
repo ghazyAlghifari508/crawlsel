@@ -1,9 +1,9 @@
-import { ArrowRightIcon, CheckIcon, CircleNotchIcon } from "@phosphor-icons/react";
+import { CircleNotchIcon } from "@phosphor-icons/react";
 import { Link, useRouter } from "@tanstack/react-router";
 import { useRef, useState } from "react";
 import { PageContainer } from "~/components/ui/page-container";
-import { buildSignInSearch } from "~/features/auth/guards";
-import { formatIdr, type PaidPlanId, type PlanCatalogEntry } from "~/features/billing/catalog";
+import type { PaidPlanId } from "~/features/billing/catalog";
+import { ANNUAL_PRICING_PREVIEW, type BillingInterval } from "~/features/billing/pricing-preview";
 import type { PaymentOrderSummary, PricingPageData } from "~/features/billing/types";
 import {
   launchSnapCheckout,
@@ -12,6 +12,9 @@ import {
   syncPaymentOrder,
 } from "~/features/payments/client";
 import { Notice } from "~/features/scrape/components/shared/notice";
+import { BillingIntervalSelector } from "./billing-interval-selector";
+import { PricingCreditRules } from "./pricing-credit-rules";
+import { PricingPlanCard } from "./pricing-plan-card";
 
 export interface PricingViewProps {
   data: PricingPageData;
@@ -26,89 +29,10 @@ function formatUtcDate(iso: string): string {
   });
 }
 
-function planFeatureList(plan: PlanCatalogEntry): string[] {
-  return [
-    `${plan.entitlements.supportedModes.length} extraction workflows (Crawl, DESIGN.md, HTML, Images)`,
-    `${plan.entitlements.concurrentJobs} concurrent ${plan.entitlements.concurrentJobs === 1 ? "job" : "jobs"} in workspace`,
-    `Up to ${plan.entitlements.maxPagesPerCrawl} pages per crawl`,
-    "Visual sitemap, website blueprint, copy and download",
-  ];
-}
-
-function ctaLabel(
-  entry: PlanCatalogEntry,
-  data: PricingPageData,
-): { label: string; disabled: boolean; note: string } {
-  const { billing, payments } = data;
-  if (!billing) {
-    if (entry.id === "free") {
-      return {
-        label: "Sign in to start Free",
-        disabled: false,
-        note: "Provisioned automatically on sign-in.",
-      };
-    }
-    return {
-      label: `Sign in to choose ${entry.name}`,
-      disabled: false,
-      note: `${formatIdr(entry.monthlyPriceIdr)}/month paid monthly via Midtrans.`,
-    };
-  }
-
-  if (entry.id === "free") {
-    const isCurrent = billing.currentPlan === "free";
-    return {
-      label: isCurrent ? "Current plan" : "Default fallback tier",
-      disabled: true,
-      note: isCurrent
-        ? `Renews ${formatUtcDate(billing.activePeriod.periodEnd)} UTC.`
-        : "Applies automatically when paid periods expire without renewal.",
-    };
-  }
-
-  const eligibility = billing.eligibility[entry.id];
-  if (!payments.configured) {
-    return {
-      label: "Checkout unavailable",
-      disabled: true,
-      note: "Midtrans credentials are not configured in this environment.",
-    };
-  }
-  if (!eligibility.allowed) {
-    return {
-      label:
-        eligibility.reasonCode === "already_scheduled"
-          ? "Scheduled next period"
-          : eligibility.reasonCode === "pending_checkout_exists"
-            ? "Pending payment exists"
-            : "Plan change locked",
-      disabled: true,
-      note: eligibility.message,
-    };
-  }
-
-  if (eligibility.purchaseKind === "upgrade") {
-    return { label: `Upgrade to ${entry.name} now`, disabled: false, note: eligibility.message };
-  }
-  if (eligibility.purchaseKind === "renewal") {
-    return {
-      label: `Renew ${entry.name} for next month`,
-      disabled: false,
-      note: eligibility.message,
-    };
-  }
-  if (eligibility.purchaseKind === "scheduled_downgrade") {
-    return {
-      label: `Schedule ${entry.name} next period`,
-      disabled: false,
-      note: eligibility.message,
-    };
-  }
-  return { label: `Choose ${entry.name}`, disabled: false, note: eligibility.message };
-}
-
 export function PricingView({ data }: PricingViewProps) {
   const router = useRouter();
+  const [billingInterval, setBillingInterval] = useState<BillingInterval>("monthly");
+  const [hasChangedInterval, setHasChangedInterval] = useState(false);
   const [busyPlan, setBusyPlan] = useState<PaidPlanId | "sync" | null>(null);
   const [statusMessage, setStatusMessage] = useState<{
     tone: "info" | "error";
@@ -116,6 +40,13 @@ export function PricingView({ data }: PricingViewProps) {
   } | null>(null);
   const [activeOrder, setActiveOrder] = useState<PaymentOrderSummary | null>(null);
   const idemKeys = useRef<Partial<Record<PaidPlanId, string>>>({});
+
+  const effectiveInterval = ANNUAL_PRICING_PREVIEW.enabled ? billingInterval : "monthly";
+
+  function handleIntervalChange(nextInterval: BillingInterval) {
+    setHasChangedInterval(true);
+    setBillingInterval(nextInterval);
+  }
 
   async function refreshAfterOrder(orderId: string) {
     setBusyPlan("sync");
@@ -146,7 +77,7 @@ export function PricingView({ data }: PricingViewProps) {
   }
 
   async function handlePlanCheckout(targetPlan: PaidPlanId) {
-    if (busyPlan) return;
+    if (busyPlan || effectiveInterval !== "monthly") return;
     setBusyPlan(targetPlan);
     setStatusMessage(null);
 
@@ -188,20 +119,93 @@ export function PricingView({ data }: PricingViewProps) {
     activeOrder?.status === "pending"
       ? activeOrder.orderId
       : (data.billing?.pendingCheckoutOrderId ?? null);
+  const checkoutUnavailable = Boolean(data.billing && !data.payments.configured);
+  const hasNotices = Boolean(pendingOrderId || statusMessage || checkoutUnavailable);
 
   return (
-    <section className="billing-page">
-      <PageContainer>
-        <header className="billing-hero">
-          <h1 className="type-heading-lg">Plans for structured web extraction.</h1>
-          <p className="type-body billing-hero__lead">
-            Every account includes 50 monthly Free credits. Paid plans grant a fixed monthly credit
-            allocation and higher concurrency with transparent IDR checkout.
+    <section className="pricing-page">
+      <PageContainer width="wide">
+        <header className="pricing-hero">
+          <h1 className="pricing-hero__title">Start free. Scale as you need.</h1>
+          <p className="pricing-hero__lead">
+            All extraction modes, on every plan. Choose the capacity that fits your projects.
           </p>
+          {ANNUAL_PRICING_PREVIEW.enabled ? (
+            <BillingIntervalSelector value={billingInterval} onChange={handleIntervalChange} />
+          ) : null}
         </header>
 
+        {hasNotices ? (
+          <div className="pricing-notices">
+            {pendingOrderId ? (
+              <div className="billing-banner">
+                <Notice title="Pending checkout waiting for settlement">
+                  Order <code>{pendingOrderId}</code> is currently pending payment confirmation.{" "}
+                  {activeOrder?.redirectUrl ? (
+                    <a href={activeOrder.redirectUrl} className="inline-link">
+                      Open payment page
+                    </a>
+                  ) : (
+                    <Link to="/account" className="inline-link">
+                      Open payment details in Account
+                    </Link>
+                  )}
+                </Notice>
+                <button
+                  type="button"
+                  className="button-secondary"
+                  disabled={busyPlan !== null}
+                  onClick={() => void refreshAfterOrder(pendingOrderId)}
+                >
+                  {busyPlan === "sync" ? (
+                    <CircleNotchIcon size={16} weight="bold" className="spin" aria-hidden="true" />
+                  ) : null}
+                  <span>Check payment status</span>
+                </button>
+              </div>
+            ) : null}
+
+            {statusMessage ? <Notice tone={statusMessage.tone}>{statusMessage.text}</Notice> : null}
+
+            {checkoutUnavailable ? (
+              <Notice title="Checkout unavailable">
+                Midtrans is not configured in this environment, so paid plan changes cannot be
+                started.
+              </Notice>
+            ) : null}
+          </div>
+        ) : null}
+
+        <ul
+          className="pricing-plans"
+          id="pricing-plans"
+          aria-label="Crawlsel subscription tiers"
+          data-price-motion={hasChangedInterval ? "true" : "false"}
+        >
+          {data.catalog.plans.map((plan) => (
+            <PricingPlanCard
+              key={plan.id}
+              plan={plan}
+              interval={effectiveInterval}
+              data={data}
+              isCurrent={data.billing?.currentPlan === plan.id}
+              busyPlan={busyPlan}
+              onCheckout={(planId) => void handlePlanCheckout(planId)}
+            />
+          ))}
+        </ul>
+
+        {effectiveInterval === "yearly" ? (
+          <p className="pricing-annual-note" role="status">
+            Annual billing is not available yet. Prices shown are a preview.
+          </p>
+        ) : null}
+
         {data.billing ? (
-          <section className="billing-summary-bar" aria-label="Current subscription status">
+          <section
+            className="billing-summary-bar pricing-status-bar"
+            aria-label="Current subscription status"
+          >
             <div className="billing-summary-bar__meta">
               <span className="status-pill status-pill--positive">
                 {data.billing.planCatalog.name} active
@@ -223,188 +227,10 @@ export function PricingView({ data }: PricingViewProps) {
             </Link>
           </section>
         ) : null}
+      </PageContainer>
 
-        {pendingOrderId ? (
-          <div className="billing-banner">
-            <Notice title="Pending checkout waiting for settlement">
-              Order <code>{pendingOrderId}</code> is currently pending payment confirmation.{" "}
-              {activeOrder?.redirectUrl ? (
-                <a href={activeOrder.redirectUrl} className="inline-link">
-                  Open payment page
-                </a>
-              ) : (
-                <Link to="/account" className="inline-link">
-                  Open payment details in Account
-                </Link>
-              )}
-            </Notice>
-            <button
-              type="button"
-              className="button-secondary"
-              disabled={busyPlan !== null}
-              onClick={() => void refreshAfterOrder(pendingOrderId)}
-            >
-              {busyPlan === "sync" ? (
-                <CircleNotchIcon size={16} weight="bold" className="spin" aria-hidden="true" />
-              ) : null}
-              <span>Check payment status</span>
-            </button>
-          </div>
-        ) : null}
-
-        {statusMessage ? (
-          <div className="billing-feedback">
-            <Notice tone={statusMessage.tone}>{statusMessage.text}</Notice>
-          </div>
-        ) : null}
-
-        <ul className="pricing-grid" aria-label="Crawlsel subscription tiers">
-          {data.catalog.plans.map((plan) => {
-            const isCurrent = data.billing?.currentPlan === plan.id;
-            const action = ctaLabel(plan, data);
-            const isFeatured = plan.id === "pro";
-
-            return (
-              <li
-                key={plan.id}
-                className={`pricing-card${isFeatured ? " pricing-card--featured" : ""}`}
-              >
-                <div className="pricing-card__head">
-                  <div>
-                    <h2 className="pricing-card__title">{plan.name}</h2>
-                    <p className="pricing-card__summary">{plan.tagline}</p>
-                  </div>
-                  {isCurrent ? (
-                    <span className="status-pill status-pill--positive">Active</span>
-                  ) : null}
-                </div>
-
-                <div className="pricing-card__price">
-                  <span className="pricing-card__amount">{formatIdr(plan.monthlyPriceIdr)}</span>
-                  <span className="pricing-card__interval">/ month</span>
-                </div>
-
-                <dl className="pricing-specs">
-                  <div className="pricing-specs__row">
-                    <dt>Monthly credits</dt>
-                    <dd>{plan.monthlyCredits.toLocaleString("en-US")}</dd>
-                  </div>
-                  <div className="pricing-specs__row">
-                    <dt>Concurrent extractions</dt>
-                    <dd>{plan.entitlements.concurrentJobs}</dd>
-                  </div>
-                  <div className="pricing-specs__row">
-                    <dt>Max pages per crawl</dt>
-                    <dd>{plan.entitlements.maxPagesPerCrawl}</dd>
-                  </div>
-                </dl>
-
-                <ul className="pricing-features">
-                  {planFeatureList(plan).map((item) => (
-                    <li key={item}>
-                      <CheckIcon size={15} weight="bold" aria-hidden="true" />
-                      <span>{item}</span>
-                    </li>
-                  ))}
-                </ul>
-
-                <div className="pricing-card__footer">
-                  {!data.billing ? (
-                    <Link
-                      to="/sign-in"
-                      search={buildSignInSearch("/pricing")}
-                      className={
-                        isFeatured
-                          ? "button-primary pricing-card__cta"
-                          : "button-secondary pricing-card__cta"
-                      }
-                    >
-                      <span>{action.label}</span>
-                      <ArrowRightIcon size={16} weight="bold" aria-hidden="true" />
-                    </Link>
-                  ) : plan.id === "free" ? (
-                    <button type="button" disabled className="button-secondary pricing-card__cta">
-                      {action.label}
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      disabled={action.disabled || busyPlan !== null}
-                      className={
-                        isFeatured
-                          ? "button-primary pricing-card__cta"
-                          : "button-secondary pricing-card__cta"
-                      }
-                      onClick={() => void handlePlanCheckout(plan.id as PaidPlanId)}
-                    >
-                      {busyPlan === plan.id ? (
-                        <CircleNotchIcon
-                          size={16}
-                          weight="bold"
-                          className="spin"
-                          aria-hidden="true"
-                        />
-                      ) : (
-                        <ArrowRightIcon size={16} weight="bold" aria-hidden="true" />
-                      )}
-                      <span>{busyPlan === plan.id ? "Opening checkout…" : action.label}</span>
-                    </button>
-                  )}
-                  <p className="pricing-card__note">{action.note}</p>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-
-        <section className="billing-section" aria-labelledby="credit-rules-heading">
-          <h2 id="credit-rules-heading" className="type-heading-sm">
-            Extraction credit costs &amp; monthly policy
-          </h2>
-          <div className="billing-rules-grid">
-            <div className="billing-card">
-              <h3 className="billing-card__title">Credits per workflow</h3>
-              <dl className="account-details">
-                <div className="account-details__row">
-                  <dt className="account-details__label">Scrape HTML</dt>
-                  <dd className="account-details__value">2 credits / extraction</dd>
-                </div>
-                <div className="account-details__row">
-                  <dt className="account-details__label">Scrape Images</dt>
-                  <dd className="account-details__value">3 credits / extraction</dd>
-                </div>
-                <div className="account-details__row">
-                  <dt className="account-details__label">Generate DESIGN.md</dt>
-                  <dd className="account-details__value">
-                    5 credits / extraction (includes AI synthesis when available)
-                  </dd>
-                </div>
-                <div className="account-details__row">
-                  <dt className="account-details__label">Crawl Website</dt>
-                  <dd className="account-details__value">
-                    1 credit / unique completed page (reserves max pages upfront, refunds unused)
-                  </dd>
-                </div>
-              </dl>
-            </div>
-
-            <div className="billing-card">
-              <h3 className="billing-card__title">Billing terms</h3>
-              <ul className="billing-policy-list">
-                <li>No auto-recurring charges: you initiate renewals manually each month.</li>
-                <li>Unused monthly credits expire cleanly at period end (no credit rollover).</li>
-                <li>
-                  Upgrading from Pro to Max activates immediately at Rp129,000 with 3,000 new
-                  credits.
-                </li>
-                <li>
-                  Downgrading or renewing while active schedules your next period seamlessly at
-                  current period end.
-                </li>
-              </ul>
-            </div>
-          </div>
-        </section>
+      <PageContainer>
+        <PricingCreditRules />
       </PageContainer>
     </section>
   );

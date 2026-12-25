@@ -2,6 +2,8 @@
 @import "./tokens.css";
 @import "./auth.css";
 @import "./billing.css";
+@import "./pricing.css";
+@import "./pricing-cards.css";
 @import "./html-result.css";
 @import "./design-result.css";
 @import "./design-inspector.css";

@@ -9,6 +9,7 @@ import {
   isPlanId,
   PRICING_CATALOG,
 } from "~/features/billing/catalog";
+import { ANNUAL_PRICING_PREVIEW, getAnnualPricePreview } from "~/features/billing/pricing-preview";
 
 describe("authoritative pricing catalog", () => {
   it("defines the exact approved plans, prices, credits, and entitlements", () => {
@@ -89,6 +90,25 @@ describe("authoritative pricing catalog", () => {
       reservedCredits: 30,
       minimumCredits: 0,
       includesEnrichment: false,
+    });
+  });
+
+  it("calculates the approved annual preview with integer IDR values", () => {
+    expect(ANNUAL_PRICING_PREVIEW.discountPercent).toBe(20);
+    expect(getAnnualPricePreview(0)).toEqual({
+      monthlyEquivalentIdr: 0,
+      annualTotalIdr: 0,
+      annualSavingsIdr: 0,
+    });
+    expect(getAnnualPricePreview(49_000)).toEqual({
+      monthlyEquivalentIdr: 39_200,
+      annualTotalIdr: 470_400,
+      annualSavingsIdr: 117_600,
+    });
+    expect(getAnnualPricePreview(129_000)).toEqual({
+      monthlyEquivalentIdr: 103_200,
+      annualTotalIdr: 1_238_400,
+      annualSavingsIdr: 309_600,
     });
   });
 

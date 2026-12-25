@@ -13,8 +13,7 @@ export const Route = createFileRoute("/pricing")({
       { title: `Pricing — ${publicConfig.appName}` },
       {
         name: "description",
-        content:
-          "Compare Free, Pro, and Max monthly plans and extraction credit rules for Crawlsel.",
+        content: "Compare Free, Pro, and Max plans and extraction credit rules for Crawlsel.",
       },
     ],
   }),

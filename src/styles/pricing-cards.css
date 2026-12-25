@@ -1,0 +1,278 @@
+@layer components {
+  /* ------------------------------------------------- UI-15 pricing cards */
+
+  .pricing-plan {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    padding: var(--spacing-24);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-cards);
+    background-color: var(--color-bg-elevated);
+  }
+
+  .pricing-plan--featured {
+    border-color: color-mix(in srgb, var(--color-accent) 42%, var(--color-border-subtle));
+  }
+
+  @media (min-width: 1280px) {
+    .pricing-plan {
+      padding: var(--spacing-28);
+    }
+  }
+
+  .pricing-plan__head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--spacing-12);
+  }
+
+  .pricing-plan__name {
+    margin: 0;
+    color: var(--color-fg);
+    font-family: var(--font-heading);
+    font-size: 22px;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+    font-weight: var(--font-weight-medium);
+  }
+
+  .pricing-plan__description {
+    margin: var(--spacing-4) 0 0;
+    min-height: 2.9em;
+    color: var(--color-fg-secondary);
+    font-size: 15px;
+    line-height: 1.45;
+  }
+
+  .pricing-plan__current {
+    flex: none;
+    padding-top: 4px;
+    color: var(--color-fg-tertiary);
+    font-size: 12px;
+    line-height: 1.4;
+    font-weight: var(--font-weight-medium);
+    white-space: nowrap;
+  }
+
+  .pricing-plan__price {
+    padding-top: var(--spacing-16);
+  }
+
+  .pricing-plan__price-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 6px;
+  }
+
+  .pricing-plan__amount {
+    color: var(--color-fg);
+    font-family: var(--font-heading);
+    font-size: 34px;
+    line-height: 1.05;
+    letter-spacing: -0.03em;
+    font-weight: var(--font-weight-semibold);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .pricing-plan__unit {
+    color: var(--color-fg-tertiary);
+    font-size: 14px;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+
+  .pricing-plan__was {
+    display: flex;
+    align-items: baseline;
+    gap: 4px;
+    min-height: 1.45em;
+    margin-top: 2px;
+    color: var(--color-fg-tertiary);
+    font-size: 14px;
+    line-height: 1.45;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .pricing-plan__was-price {
+    text-decoration: line-through;
+    text-decoration-thickness: 1px;
+    text-decoration-color: color-mix(in srgb, var(--color-fg-tertiary) 70%, transparent);
+  }
+
+  .pricing-plan__was-unit {
+    font-size: 12px;
+  }
+
+  .pricing-plan__billing {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-height: 2.9em;
+    margin: var(--spacing-8) 0 0;
+    color: var(--color-fg-secondary);
+    font-size: 13px;
+    line-height: 1.45;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .pricing-plan__billing > span:first-child {
+    color: var(--color-fg-body);
+  }
+
+  .pricing-plan__savings {
+    color: var(--color-success);
+  }
+
+  .pricing-plans[data-price-motion="true"] .pricing-plan[data-paid="true"] .pricing-plan__amount,
+  .pricing-plans[data-price-motion="true"] .pricing-plan[data-paid="true"] .pricing-plan__was,
+  .pricing-plans[data-price-motion="true"] .pricing-plan[data-paid="true"] .pricing-plan__billing {
+    animation: pricing-value-in var(--duration-base) var(--ease-standard);
+  }
+
+  .pricing-plan__action {
+    margin-top: var(--spacing-8);
+  }
+
+  .pricing-plan__cta {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .pricing-plan__divider {
+    width: 100%;
+    margin: var(--spacing-24) 0 var(--spacing-20);
+    border: 0;
+    border-top: 1px solid var(--color-border-subtle);
+  }
+
+  .pricing-plan__metrics {
+    display: grid;
+    gap: 10px;
+    margin: 0;
+  }
+
+  .pricing-plan__metric {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--spacing-12);
+  }
+
+  .pricing-plan__metric dt {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--spacing-8);
+    color: var(--color-fg-secondary);
+    font-size: 14px;
+    line-height: 1.45;
+  }
+
+  .pricing-plan__metric dt svg {
+    flex: none;
+    color: var(--color-fg-tertiary);
+  }
+
+  .pricing-plan__metric dd {
+    margin: 0;
+    color: var(--color-fg);
+    font-size: 14px;
+    line-height: 1.45;
+    font-weight: var(--font-weight-medium);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .pricing-plan__features-title {
+    margin: 0 0 var(--spacing-12);
+    color: var(--color-fg-tertiary);
+    font-size: 12px;
+    line-height: 1.4;
+    font-weight: var(--font-weight-medium);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .pricing-plan__features ul {
+    display: grid;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .pricing-plan__features li {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--spacing-8);
+    color: var(--color-fg-secondary);
+    font-size: 14px;
+    line-height: 1.45;
+  }
+
+  .pricing-plan__features li svg {
+    flex: none;
+    margin-top: 3px;
+    color: var(--color-accent);
+  }
+
+  @media (min-width: 640px) and (max-width: 1023px) {
+    .pricing-plan__amount {
+      font-size: clamp(40px, 3.2vw, 46px);
+    }
+  }
+
+  @media (min-width: 1024px) and (max-width: 1199px) {
+    .pricing-plan__amount {
+      font-size: 36px;
+    }
+
+    .pricing-plan__price-line {
+      column-gap: 4px;
+    }
+
+    .pricing-plan__unit {
+      font-size: 13px;
+    }
+  }
+
+  @media (min-width: 1200px) {
+    .pricing-plan__amount {
+      font-size: clamp(40px, 3.2vw, 46px);
+    }
+  }
+
+  @media (max-width: 639px) {
+    .pricing-plan__price-line {
+      column-gap: 4px;
+    }
+
+    .pricing-plan__unit {
+      font-size: 13px;
+    }
+  }
+
+  @keyframes pricing-value-in {
+    from {
+      opacity: 0;
+      transform: translateY(2px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .pricing-plans[data-price-motion="true"] .pricing-plan[data-paid="true"] .pricing-plan__amount,
+    .pricing-plans[data-price-motion="true"] .pricing-plan[data-paid="true"] .pricing-plan__was,
+    .pricing-plans[data-price-motion="true"]
+      .pricing-plan[data-paid="true"]
+      .pricing-plan__billing {
+      animation: none;
+    }
+  }
+}

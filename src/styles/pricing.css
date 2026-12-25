@@ -1,0 +1,204 @@
+@layer components {
+  /* ---------------------------------------------------- UI-15 pricing page */
+
+  .pricing-page {
+    padding-block: var(--spacing-80);
+  }
+
+  .pricing-hero {
+    max-width: 640px;
+    margin-inline: auto;
+    text-align: center;
+  }
+
+  .pricing-hero__title {
+    margin: 0;
+    color: var(--color-fg);
+    font-family: var(--font-heading);
+    font-size: clamp(30px, 4vw, var(--text-heading-lg));
+    line-height: 1.1;
+    letter-spacing: var(--tracking-heading-lg);
+    font-weight: var(--font-weight-semibold);
+    text-wrap: balance;
+  }
+
+  .pricing-hero__lead {
+    max-width: 540px;
+    margin: var(--spacing-16) auto 0;
+    color: var(--color-fg-secondary);
+    font-size: var(--text-body);
+    line-height: var(--leading-body);
+    text-wrap: pretty;
+  }
+
+  .pricing-annual-note {
+    max-width: 520px;
+    margin: var(--spacing-16) auto 0;
+    color: var(--color-fg-tertiary);
+    font-size: var(--text-caption);
+    line-height: 1.5;
+    text-align: center;
+  }
+
+  /* ------------------------------------------- Shared billing interval */
+
+  .pricing-billing {
+    position: relative;
+    display: flex;
+    width: max-content;
+    max-width: 100%;
+    align-items: center;
+    gap: var(--spacing-2);
+    margin: var(--spacing-32) auto 0;
+    padding: 3px;
+    border-radius: var(--radius-full);
+    background-color: var(--color-bg-elevated);
+    box-shadow: inset 0 0 0 1px var(--color-border-subtle);
+  }
+
+  .pricing-billing__indicator {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 0;
+    border-radius: var(--radius-full);
+    background-color: var(--color-surface);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    will-change: transform, width;
+  }
+
+  .pricing-billing__indicator[data-ready="true"] {
+    opacity: 1;
+    visibility: visible;
+  }
+
+  .pricing-billing__indicator[data-ready="true"][data-animate="true"] {
+    transition:
+      transform var(--duration-base) var(--ease-emphasized),
+      width var(--duration-base) var(--ease-emphasized),
+      height var(--duration-base) var(--ease-emphasized);
+  }
+
+  .pricing-billing__option {
+    position: relative;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--spacing-4);
+    height: 36px;
+    padding: 0 var(--spacing-16);
+    border-radius: var(--radius-full);
+    color: var(--color-fg-secondary);
+    font-family: var(--font-sans);
+    font-size: var(--text-body-sm);
+    line-height: 1;
+    font-weight: var(--font-weight-medium);
+    white-space: nowrap;
+    cursor: pointer;
+    transition: color var(--duration-fast) var(--ease-standard);
+  }
+
+  .pricing-billing__option:hover,
+  .pricing-billing__option[data-selected="true"] {
+    color: var(--color-fg);
+  }
+
+  .pricing-billing__option:has(input:focus-visible) {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+
+  .pricing-billing__save {
+    color: var(--color-success);
+    font-size: 11px;
+    font-weight: var(--font-weight-medium);
+  }
+
+  .pricing-billing[data-ready="false"] .pricing-billing__option[data-selected="true"] {
+    background-color: var(--color-surface);
+  }
+
+  /* ------------------------------------------------------ Notices and grid */
+
+  .pricing-notices {
+    display: grid;
+    gap: var(--spacing-12);
+    margin-top: var(--spacing-24);
+  }
+
+  .pricing-notices .billing-banner {
+    margin: 0;
+  }
+
+  .pricing-plans {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--spacing-16);
+    max-width: 560px;
+    margin: var(--spacing-32) auto 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  @media (min-width: 1024px) {
+    .pricing-plans {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 20px;
+      max-width: none;
+      margin-top: var(--spacing-40);
+    }
+  }
+
+  .pricing-status-bar {
+    margin-top: var(--spacing-24);
+    margin-bottom: 0;
+  }
+
+  /* ------------------------------------------------------------ Responsive */
+
+  @media (max-width: 1023px) {
+    .pricing-page {
+      padding-block: var(--spacing-64) var(--spacing-80);
+    }
+  }
+
+  @media (max-width: 639px) {
+    .pricing-page {
+      padding-block: var(--spacing-48) var(--spacing-64);
+    }
+
+    .pricing-hero__title {
+      font-size: clamp(28px, 8vw, 36px);
+    }
+
+    .pricing-hero__lead {
+      font-size: 15px;
+      line-height: 1.5;
+    }
+
+    .pricing-billing {
+      margin-top: var(--spacing-24);
+    }
+
+    .pricing-billing__option {
+      padding: 0 var(--spacing-12);
+      font-size: 13px;
+    }
+
+    .pricing-plans {
+      margin-top: var(--spacing-28);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .pricing-billing__option {
+      transition: none;
+    }
+
+    .pricing-billing__indicator[data-ready="true"][data-animate="true"] {
+      transition: none;
+    }
+  }
+}

@@ -87,6 +87,27 @@ describe("PricingView and workspace billing experience", () => {
     expect(proLink.getAttribute("href")).toBe("/sign-in?next=%2Fpricing");
   });
 
+  it("switches all paid plans to the annual preview and disables annual checkout", async () => {
+    renderWithRouter(<PricingView data={makePricingData()} />);
+
+    fireEvent.click(await screen.findByRole("radio", { name: /Yearly/i }));
+
+    expect(screen.getByText("Rp39,200")).toBeDefined();
+    expect(screen.getByText("Rp103,200")).toBeDefined();
+    expect(screen.getByText("Rp470,400 billed yearly")).toBeDefined();
+    expect(screen.getByText("Rp1,238,400 billed yearly")).toBeDefined();
+    expect(screen.getByText("Save Rp117,600 per year")).toBeDefined();
+    expect(screen.getByText("Save Rp309,600 per year")).toBeDefined();
+    expect(screen.getByText("Rp0")).toBeDefined();
+    expect(screen.getByText("Free forever")).toBeDefined();
+
+    const annualButtons = screen.getAllByRole("button", { name: "Yearly coming soon" });
+    expect(annualButtons).toHaveLength(2);
+    for (const button of annualButtons) {
+      expect(button.hasAttribute("disabled")).toBe(true);
+    }
+  });
+
   it("shows honest unavailable checkout notice without fake actions when Midtrans is not configured", async () => {
     const catalog = getPublicPricingCatalog();
     const freePlan = catalog.plans[0];
