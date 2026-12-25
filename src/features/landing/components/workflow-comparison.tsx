@@ -58,7 +58,7 @@ export function WorkflowComparison() {
           <div className="workflow-compare__side">
             <header className="workflow-compare__side-head">
               <span className="workflow-compare__side-label workflow-compare__side-label--brand">
-                <BrandLogo size={14} label="" />
+                <BrandLogo size={16} label="" />
                 With Crawlsel
               </span>
             </header>
