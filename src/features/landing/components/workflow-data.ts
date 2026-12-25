@@ -17,15 +17,13 @@ import {
 
 export type WorkflowScenarioId = "design" | "html" | "images" | "crawl";
 
+/** Shared tab order for the comparison; HTML is the default scenario. */
 export const WORKFLOW_SCENARIO_ORDER = [
-  "design",
   "html",
+  "design",
   "images",
   "crawl",
 ] as const satisfies readonly WorkflowScenarioId[];
-
-/** One synchronized scenario beat for both sides of the comparison. */
-export const WORKFLOW_SCENARIO_MS = 6400;
 
 /**
  * The comparison previews crop each 1440x900 capture to its top 720px so the

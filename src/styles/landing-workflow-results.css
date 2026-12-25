@@ -92,9 +92,12 @@
   }
 
   .workflow-tree {
+    display: flex;
     flex: 1;
+    flex-direction: column;
+    justify-content: center;
     min-height: 0;
-    padding-top: 4px;
+    padding-block: 8px;
   }
 
   .workflow-tree__children {
@@ -124,7 +127,7 @@
     align-items: baseline;
     gap: 2px 10px;
     min-width: 0;
-    padding: 5px 0;
+    padding: 7px 0;
     animation: workflow-tree-row-in 0.35s var(--ease-emphasized) var(--delay) both;
   }
 

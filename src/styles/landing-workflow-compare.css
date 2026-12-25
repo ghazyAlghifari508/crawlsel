@@ -39,11 +39,82 @@
     text-wrap: pretty;
   }
 
+  /* ------------------------------------------------ Shared scenario tabs */
+
+  .workflow-tabs {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0 var(--spacing-8);
+    margin-top: var(--spacing-32);
+  }
+
+  .workflow-tabs__tab {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--spacing-8);
+    min-height: 44px;
+    padding: 0 var(--spacing-12);
+    border: 0;
+    border-radius: var(--radius-buttons);
+    background: transparent;
+    color: var(--color-fg-secondary);
+    font-family: var(--font-sans);
+    font-size: var(--text-body-sm);
+    font-weight: var(--font-weight-medium);
+    line-height: 1;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: color var(--duration-fast) var(--ease-standard);
+  }
+
+  .workflow-tabs__tab:hover,
+  .workflow-tabs__tab[aria-selected="true"] {
+    color: var(--color-fg);
+  }
+
+  .workflow-tabs__tab:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+
+  .workflow-tabs__icon {
+    display: inline-flex;
+    color: var(--color-fg-tertiary);
+    transition: color var(--duration-fast) var(--ease-standard);
+  }
+
+  .workflow-tabs__tab[aria-selected="true"] .workflow-tabs__icon {
+    color: var(--color-accent);
+  }
+
+  .workflow-tabs__indicator {
+    position: absolute;
+    top: 0;
+    left: 0;
+    height: 2px;
+    border-radius: var(--radius-full);
+    background-color: var(--color-accent);
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .workflow-tabs__indicator[data-ready="true"] {
+    opacity: 1;
+  }
+
+  .workflow-tabs__indicator[data-animate="true"] {
+    transition:
+      transform var(--duration-base) var(--ease-emphasized),
+      width var(--duration-base) var(--ease-emphasized);
+  }
+
   .workflow-compare__frame {
     position: relative;
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    margin-top: var(--spacing-48);
+    margin-top: var(--spacing-24);
     overflow: hidden;
     border: 1px solid var(--workflow-border);
     border-radius: var(--radius-cards);
@@ -220,8 +291,18 @@
       line-height: var(--leading-body-sm);
     }
 
+    .workflow-tabs {
+      margin-top: var(--spacing-24);
+    }
+
+    .workflow-tabs__tab {
+      gap: 6px;
+      padding: 0 10px;
+      font-size: 13px;
+    }
+
     .workflow-compare__frame {
-      margin-top: var(--spacing-32);
+      margin-top: var(--spacing-20);
     }
 
     .workflow-compare__side {

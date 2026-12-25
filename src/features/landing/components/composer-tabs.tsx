@@ -2,7 +2,7 @@ import type { KeyboardEvent as ReactKeyboardEvent } from "react";
 import { nextTabTarget } from "~/components/ui/tab-navigation";
 import { ModeIcon } from "~/features/scrape/components/shared/mode-icon";
 import type { ScrapeMode } from "~/features/scrape/types/status";
-import { useComposerTabIndicator } from "../hooks/use-composer-tab-indicator";
+import { useTabIndicator } from "../hooks/use-tab-indicator";
 import { COMPOSER_FIRST_MODE, COMPOSER_MODE_ORDER, COMPOSER_TAB_LABELS } from "./composer-config";
 
 interface ComposerTabsProps {
@@ -18,7 +18,7 @@ interface ComposerTabsProps {
  * transition their text/icon colors.
  */
 export function ComposerTabs({ mode, panelId, onModeChange }: ComposerTabsProps) {
-  const { tabsRef, indicator, animated } = useComposerTabIndicator(mode);
+  const { tabsRef, indicator, animated } = useTabIndicator(mode, "data-composer-tab");
   const ready = indicator !== null;
 
   function onTabKeyDown(event: ReactKeyboardEvent<HTMLButtonElement>) {

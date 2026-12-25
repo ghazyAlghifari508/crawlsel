@@ -13,46 +13,9 @@
     --composer-surface: var(--color-bg-elevated);
     --composer-edge-top: rgba(255, 255, 255, 0.14);
     --composer-edge-bottom: rgba(255, 255, 255, 0.06);
-    --composer-highlight: rgba(255, 255, 255, 0.06);
     --composer-radius: 14px;
-    --composer-tab-radius: 8px;
-    --composer-join-radius: 8px;
     flex: none;
     width: 100%;
-  }
-
-  .workflow-composer__tabs {
-    height: 30px;
-  }
-
-  .workflow-composer__tab {
-    height: 30px;
-    gap: 5px;
-    padding: 0 8px;
-    font-size: 12px;
-    cursor: default;
-  }
-
-  .workflow-composer__tab:hover {
-    color: var(--color-fg-secondary);
-  }
-
-  .workflow-composer__tab--active,
-  .workflow-composer__tab--active:hover {
-    border-color: var(--color-border-subtle);
-    border-bottom-color: transparent;
-    border-radius: 8px 8px 0 0;
-    background-color: var(--color-bg-elevated);
-    color: var(--color-fg);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
-  }
-
-  .workflow-composer__tab--active .composer__tab-icon {
-    color: var(--color-accent);
-  }
-
-  .workflow-composer[data-mode="design"] .workflow-composer__tab--active {
-    animation: workflow-tab-activate 0.35s var(--ease-standard) 0.95s both;
   }
 
   .workflow-composer__body {
@@ -61,7 +24,7 @@
 
   .workflow-composer__url {
     gap: 10px;
-    padding: 10px 14px 4px;
+    padding: 12px 16px 6px;
   }
 
   .workflow-composer__url-text {
@@ -92,7 +55,7 @@
 
   .workflow-composer__toolbar {
     gap: 8px;
-    padding: 2px 10px 10px 14px;
+    padding: 4px 12px 12px 16px;
   }
 
   .workflow-composer__meta {
@@ -282,15 +245,6 @@
 
   /* ------------------------------------------------------------ Keyframes */
 
-  @keyframes workflow-tab-activate {
-    from {
-      border-color: transparent;
-      background-color: transparent;
-      color: var(--color-fg-secondary);
-      box-shadow: none;
-    }
-  }
-
   @keyframes workflow-url-type {
     from {
       clip-path: inset(0 100% 0 0);
@@ -358,16 +312,7 @@
   /* ------------------------------------------------------------ Responsive */
 
   @media (max-width: 480px) {
-    .workflow-composer__tab {
-      gap: 0;
-      padding: 0 6px;
-    }
-
     .workflow-composer__meta {
-      display: none;
-    }
-
-    .workflow-composer__tab .composer__tab-icon {
       display: none;
     }
 
