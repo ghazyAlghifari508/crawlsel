@@ -116,7 +116,7 @@ export function FaqSection({
   );
   const card =
     contact !== false && (contact.title || contact.text || contact.action) ? (
-      <div className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-5 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 rounded-[var(--radius-cards)] border border-border bg-card p-5 sm:flex-row sm:items-center sm:justify-between">
         {(contact.title || contact.text) && (
           <div>
             {contact.title && <p className="text-[15px] font-medium">{contact.title}</p>}

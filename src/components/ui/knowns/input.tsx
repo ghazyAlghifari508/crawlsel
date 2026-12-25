@@ -27,7 +27,7 @@ type InputSize = "sm" | "md" | "lg";
 const SIZE: Record<InputSize, string> = {
   sm: "h-7 gap-1.5 rounded-[8px] px-2.5 text-[12.5px] [&_svg]:size-3.5 pointer-coarse:h-9",
   md: "h-8 gap-2 rounded-[9px] px-3 text-[13.5px] [&_svg]:size-4 pointer-coarse:h-10",
-  lg: "h-9 gap-2 rounded-[10px] px-3.5 text-sm [&_svg]:size-[17px] pointer-coarse:h-11",
+  lg: "h-9 gap-2 rounded-[var(--radius-inputs)] px-3.5 text-sm [&_svg]:size-[17px] pointer-coarse:h-11",
 };
 
 function assignRef<T>(r: Ref<T> | undefined, el: T | null) {

@@ -27,8 +27,8 @@ const VARIANT: Record<ButtonVariant, string> = {
 const SIZE: Record<ButtonSize, string> = {
   xs: "h-6 gap-1 rounded-[7px] px-2 text-[12px] [&_svg]:size-3.5 pointer-coarse:h-8",
   sm: "h-7 gap-1.5 rounded-[8px] px-3 text-[12.5px] [&_svg]:size-3.5 pointer-coarse:h-9",
-  md: "h-8 gap-2 rounded-[9px] px-3.5 text-[13.5px] [&_svg]:size-4 pointer-coarse:h-10",
-  lg: "h-9 gap-2 rounded-[10px] px-4.5 text-sm [&_svg]:size-[17px] pointer-coarse:h-11",
+  md: "h-8 gap-2 rounded-[var(--radius-buttons)] px-3.5 text-[13.5px] [&_svg]:size-4 pointer-coarse:h-10",
+  lg: "h-9 gap-2 rounded-[var(--radius-buttons)] px-4.5 text-sm [&_svg]:size-[17px] pointer-coarse:h-11",
 };
 const SQUARE: Record<ButtonSize, string> = {
   xs: "w-6 px-0 pointer-coarse:w-8",
