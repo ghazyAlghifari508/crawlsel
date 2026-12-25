@@ -136,8 +136,6 @@ export function LandingPricing({ authenticated }: { authenticated: boolean }) {
             </tbody>
           </table>
         </div>
-
-        <p className="landing-pricing__renewal">Paid plans renew manually. No automatic charges.</p>
       </PageContainer>
     </section>
   );
