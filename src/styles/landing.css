@@ -22,17 +22,4 @@
   .landing-faq {
     scroll-margin-top: 96px;
   }
-
-  /* The FAQ follows the landing boundary but keeps a narrower reading column. */
-  .landing-faq .faq-section {
-    --faq-max-width: var(--landing-max-width);
-    --faq-content-max-width: 1040px;
-    --faq-gutter-wide: var(--spacing-32);
-  }
-
-  @media (min-width: 1024px) {
-    .landing-faq .faq-section {
-      --faq-gutter-wide: var(--spacing-48);
-    }
-  }
 }

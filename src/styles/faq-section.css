@@ -10,7 +10,7 @@
     --border: var(--color-border-subtle);
     --ring: var(--color-accent);
 
-    /* Container defaults; the landing page widens these on its own wrapper. */
+    /* Container defaults; .faq-section--wide overrides these for Pricing and Landing. */
     --faq-max-width: var(--page-max-width);
     --faq-content-max-width: 960px;
     --faq-gutter: var(--spacing-20);
@@ -21,5 +21,25 @@
     --kn-dur-glide: var(--duration-slow);
     --kn-ease-out: var(--ease-standard);
     --kn-ease-glide: var(--ease-emphasized);
+  }
+
+  /* Shared wide layout for the Pricing and Landing FAQs: the accordion spans
+   * the full landing boundary inset, while answer paragraphs keep a reading measure. */
+  .faq-section--wide {
+    --faq-max-width: var(--landing-max-width);
+    --faq-content-max-width: none;
+    --faq-gutter: calc(var(--spacing-20) + var(--spacing-20));
+    --faq-gutter-wide: calc(var(--spacing-32) + var(--spacing-20));
+  }
+
+  .faq-section__answer {
+    max-width: 72ch;
+    margin: 0;
+  }
+
+  @media (min-width: 1024px) {
+    .faq-section--wide {
+      --faq-gutter-wide: calc(var(--spacing-48) + var(--spacing-28));
+    }
   }
 }
