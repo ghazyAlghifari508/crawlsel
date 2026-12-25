@@ -1,23 +1,22 @@
-import { PageContainer } from "~/components/ui/page-container";
-import { LANDING_FAQ } from "../content";
+import { FaqSection } from "~/components/ui/knowns/blocks/marketing/faq-section";
+import { LANDING_FAQ_CATEGORIES, LANDING_FAQ_ITEMS } from "../content";
 
-/** Short product FAQ: auth, credits, scope and network policy, nothing invented. */
+/**
+ * UI-09 landing FAQ: the Knowns UI stacked block, wired to Crawlsel's product
+ * content and Wonder Design tokens. Search and category filters are local; no
+ * request or credit is involved.
+ */
 export function LandingFaq() {
   return (
-    <section className="landing-faq" aria-labelledby="landing-faq-title">
-      <PageContainer>
-        <h2 id="landing-faq-title" className="section-title">
-          Questions, answered plainly.
-        </h2>
-        <div className="landing-faq__list">
-          {LANDING_FAQ.map((item) => (
-            <details key={item.question} className="landing-faq__item">
-              <summary>{item.question}</summary>
-              <p>{item.answer}</p>
-            </details>
-          ))}
-        </div>
-      </PageContainer>
-    </section>
+    <FaqSection
+      className="landing-faq"
+      layout="stacked"
+      idPrefix="faq-"
+      title="Frequently asked questions"
+      lead="Everything you need to know about Crawlsel, credits, and website extraction."
+      categories={LANDING_FAQ_CATEGORIES}
+      items={LANDING_FAQ_ITEMS}
+      contact={false}
+    />
   );
 }
