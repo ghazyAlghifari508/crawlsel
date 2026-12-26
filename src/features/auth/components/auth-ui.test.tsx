@@ -75,8 +75,10 @@ describe("Authentication UI components", () => {
     expect(await screen.findByText(copy.auth.signIn.providerUnavailableTitle)).toBeDefined();
     expect(screen.queryByRole("button", { name: copy.auth.signIn.continueWithGoogle })).toBeNull();
     expect(
-      screen.getByRole("link", { name: copy.auth.signIn.backToWorkspace }).getAttribute("href"),
-    ).toBe("/scrape");
+      screen.getByRole("link", { name: copy.auth.signIn.returnHome }).getAttribute("href"),
+    ).toBe("/");
+    expect(screen.queryByText(copy.auth.signIn.backToWorkspace)).toBeNull();
+    expect(screen.getByRole("heading", { name: copy.auth.signIn.heading })).toBeDefined();
   });
 
   it("prevents duplicate Google sign-in submissions and displays sanitized errors", async () => {
@@ -101,10 +103,13 @@ describe("Authentication UI components", () => {
 
     expect(await screen.findByText(copy.auth.errors.accessDenied)).toBeDefined();
     const button = screen.getByRole("button", { name: copy.auth.signIn.continueWithGoogle });
+    expect(button.querySelector('img[src="/google-g-logo.png"]')).not.toBeNull();
     fireEvent.click(button);
     fireEvent.click(button);
     expect(onSignIn).toHaveBeenCalledTimes(1);
     expect(button.hasAttribute("disabled")).toBe(true);
+    expect(button.querySelector('img[src="/google-g-logo.png"]')).toBeNull();
+    expect(button.querySelector(".spin")).not.toBeNull();
 
     resolveAuth?.({ ok: false, error: copy.auth.errors.genericSignIn });
     await waitFor(() => {

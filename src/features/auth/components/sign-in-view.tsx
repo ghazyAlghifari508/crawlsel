@@ -1,9 +1,9 @@
-import { ArrowLeftIcon, CircleNotchIcon, GoogleLogoIcon } from "@phosphor-icons/react";
+import { ArrowLeftIcon, CircleNotchIcon } from "@phosphor-icons/react";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { BrandLogo } from "~/components/brand/brand-logo";
-import { PageContainer } from "~/components/ui/page-container";
 import { copy } from "~/config/copy";
+import { publicConfig } from "~/config/public";
 import { type AuthActionResult, signInWithGoogle } from "~/features/auth/client";
 import { Notice } from "~/features/scrape/components/shared/notice";
 
@@ -59,61 +59,70 @@ export function SignInView({
   }
 
   return (
-    <section className="auth-page">
-      <PageContainer>
-        <div className="auth-page__frame">
-          <div className="auth-card">
-            <div className="auth-card__brand">
-              <BrandLogo size={28} showWordmark />
-            </div>
-            <h1 className="auth-card__title">{copy.auth.signIn.heading}</h1>
-            <p className="type-body auth-card__lead">{copy.auth.signIn.lead}</p>
+    <main id="main-content" tabIndex={-1} className="auth-shell">
+      <header className="auth-shell__top">
+        <Link to="/" className="auth-back-link">
+          <ArrowLeftIcon size={14} weight="bold" aria-hidden="true" />
+          <span>{copy.auth.signIn.returnHome}</span>
+        </Link>
+      </header>
 
-            {error ? (
-              <div className="auth-card__notice">
-                <Notice tone="error">{error}</Notice>
-              </div>
-            ) : null}
-
-            {googleEnabled ? (
-              <div className="auth-card__actions">
-                <button
-                  type="button"
-                  className="button-primary auth-card__submit"
-                  disabled={submitting}
-                  aria-busy={submitting}
-                  onClick={() => void handleGoogleSignIn()}
-                >
-                  {submitting ? (
-                    <CircleNotchIcon size={18} weight="bold" aria-hidden="true" className="spin" />
-                  ) : (
-                    <GoogleLogoIcon size={18} weight="bold" aria-hidden="true" />
-                  )}
-                  <span>
-                    {submitting ? copy.auth.signIn.connecting : copy.auth.signIn.continueWithGoogle}
-                  </span>
-                </button>
-              </div>
-            ) : (
-              <div className="auth-card__notice">
-                <Notice title={copy.auth.signIn.providerUnavailableTitle}>
-                  {copy.auth.signIn.providerUnavailableBody}
-                </Notice>
-              </div>
-            )}
-
-            <div className="auth-card__links">
-              <Link to="/scrape" className="button-ghost">
-                <ArrowLeftIcon size={16} weight="bold" aria-hidden="true" />
-                {copy.auth.signIn.backToWorkspace}
-              </Link>
-              <Link to="/" className="nav-link">
-                {copy.auth.signIn.returnHome}
-              </Link>
-            </div>
+      <div className="auth-shell__center">
+        <section className="auth-panel" aria-labelledby="sign-in-title">
+          <BrandLogo size={44} label={publicConfig.appName} />
+          <div className="auth-panel__copy">
+            <h1 id="sign-in-title" className="auth-panel__title">
+              {copy.auth.signIn.heading}
+            </h1>
+            <p className="auth-panel__lead">{copy.auth.signIn.lead}</p>
           </div>
-        </div>
-      </PageContainer>
-    </section>
+
+          {error ? (
+            <div className="auth-panel__notice">
+              <Notice tone="error">{error}</Notice>
+            </div>
+          ) : null}
+
+          {googleEnabled ? (
+            <button
+              type="button"
+              className="google-button"
+              disabled={submitting}
+              aria-busy={submitting}
+              onClick={() => void handleGoogleSignIn()}
+            >
+              {submitting ? (
+                <CircleNotchIcon
+                  size={18}
+                  weight="bold"
+                  aria-hidden="true"
+                  className="spin google-button__spinner"
+                />
+              ) : (
+                <img
+                  src="/google-g-logo.png"
+                  alt=""
+                  width={18}
+                  height={18}
+                  className="google-button__mark"
+                  aria-hidden="true"
+                />
+              )}
+              <span>
+                {submitting ? copy.auth.signIn.connecting : copy.auth.signIn.continueWithGoogle}
+              </span>
+            </button>
+          ) : (
+            <div className="auth-panel__notice">
+              <Notice title={copy.auth.signIn.providerUnavailableTitle}>
+                {copy.auth.signIn.providerUnavailableBody}
+              </Notice>
+            </div>
+          )}
+        </section>
+      </div>
+
+      <footer className="auth-shell__bottom" aria-hidden="true" />
+    </main>
   );
 }

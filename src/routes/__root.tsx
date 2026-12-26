@@ -2,7 +2,14 @@ import "@fontsource-variable/inter/wght.css";
 import "@fontsource-variable/jetbrains-mono/wght.css";
 import "@fontsource/uncut-sans/500.css";
 import "@fontsource/uncut-sans/600.css";
-import { createRootRoute, HeadContent, Link, Outlet, Scripts } from "@tanstack/react-router";
+import {
+  createRootRoute,
+  HeadContent,
+  Link,
+  Outlet,
+  Scripts,
+  useRouterState,
+} from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { SiteHeader } from "~/components/shell/site-header";
 import { PageContainer } from "~/components/ui/page-container";
@@ -36,8 +43,15 @@ export const Route = createRootRoute({
 
 function RootComponent() {
   const { session } = Route.useRouteContext();
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const notFound = useRouterState({
+    select: (state) => state.matches.some((match) => match.status === "notFound"),
+  });
+  // Authentication and not-found routes own a complete standalone document
+  // frame; the public site header only belongs to the marketing routes.
+  const standalone = pathname === "/sign-in" || notFound;
   return (
-    <RootLayout session={session}>
+    <RootLayout session={session} standalone={standalone}>
       <Outlet />
     </RootLayout>
   );
@@ -45,9 +59,11 @@ function RootComponent() {
 
 function RootLayout({
   session,
+  standalone,
   children,
 }: {
   session: SessionIdentity | null;
+  standalone: boolean;
   children: ReactNode;
 }) {
   return (
@@ -57,10 +73,14 @@ function RootLayout({
       </head>
       <body>
         <SkipLink />
-        <SiteHeader session={session} />
-        <main id="main-content" tabIndex={-1}>
-          {children}
-        </main>
+        {standalone ? null : <SiteHeader session={session} />}
+        {standalone ? (
+          children
+        ) : (
+          <main id="main-content" tabIndex={-1}>
+            {children}
+          </main>
+        )}
         <Scripts />
       </body>
     </html>

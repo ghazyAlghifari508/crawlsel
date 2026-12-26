@@ -18,9 +18,9 @@ export const authCopy = {
   auth: {
     signIn: {
       metaTitle: `Sign in — ${publicConfig.appName}`,
-      metaDescription: "Sign in with Google to run extractions and inspect your saved history.",
-      heading: "Sign in to continue.",
-      lead: "Use your Google account to run extractions, view stored results, and manage your history.",
+      metaDescription: "Sign in to Crawlsel with your Google account.",
+      heading: "Sign in to Crawlsel",
+      lead: "Continue with your Google account.",
       continueWithGoogle: "Continue with Google",
       connecting: "Connecting to Google…",
       providerUnavailableTitle: "Google sign-in is not configured",
