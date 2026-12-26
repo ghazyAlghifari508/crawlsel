@@ -139,6 +139,13 @@
     }
   }
 
+  @media (min-width: 1280px) {
+    .footer-wordmark__inner,
+    .footer-wordmark__word-wrap {
+      padding-inline: var(--spacing-64);
+    }
+  }
+
   @media (max-width: 767px) {
     .footer-wordmark__inner {
       padding-top: var(--spacing-48);

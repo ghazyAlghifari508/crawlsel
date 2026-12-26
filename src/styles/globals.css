@@ -164,6 +164,12 @@
     }
   }
 
+  @media (min-width: 1280px) {
+    .page-container--wide {
+      padding-inline: var(--spacing-64);
+    }
+  }
+
   .visually-hidden {
     position: absolute;
     width: 1px;

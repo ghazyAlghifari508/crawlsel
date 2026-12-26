@@ -42,4 +42,10 @@
       --faq-gutter-wide: calc(var(--spacing-48) + var(--spacing-28));
     }
   }
+
+  @media (min-width: 1280px) {
+    .faq-section--wide {
+      --faq-gutter-wide: calc(var(--spacing-64) + var(--spacing-28));
+    }
+  }
 }
