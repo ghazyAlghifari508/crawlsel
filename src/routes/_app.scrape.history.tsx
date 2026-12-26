@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
-import { PageContainer } from "~/components/ui/page-container";
 import { copy } from "~/config/copy";
+import { HistoryPageHeader } from "~/features/scrape/components/history/history-page-header";
 import { HistoryView } from "~/features/scrape/components/history/history-view";
 import { Notice } from "~/features/scrape/components/shared/notice";
 import { SignInNotice } from "~/features/scrape/components/shared/sign-in-notice";
@@ -32,35 +32,31 @@ function HistoryPage() {
   const loaded = Route.useLoaderData();
   if (loaded.kind === "unauthenticated") {
     return (
-      <PageContainer>
-        <div className="route-state">
-          <SignInNotice nextPath="/scrape/history" />
-        </div>
-      </PageContainer>
+      <div className="route-state">
+        <SignInNotice nextPath="/scrape/history" />
+      </div>
     );
   }
-  return (
-    <PageContainer>
-      <HistoryView search={loaded.search} items={loaded.items} total={loaded.total} />
-    </PageContainer>
-  );
+  return <HistoryView search={loaded.search} items={loaded.items} total={loaded.total} />;
 }
 
 function HistoryPending() {
   return (
-    <PageContainer>
-      <div className="route-state" role="status" aria-live="polite">
+    <section className="history-page">
+      <HistoryPageHeader />
+      <div className="route-state route-state--inline" role="status" aria-live="polite">
         <Notice>{copy.history.loading}</Notice>
       </div>
-    </PageContainer>
+    </section>
   );
 }
 
 function HistoryError({ onRetry }: { onRetry: () => void }) {
   const router = useRouter();
   return (
-    <PageContainer>
-      <div className="route-state">
+    <section className="history-page">
+      <HistoryPageHeader />
+      <div className="route-state route-state--inline">
         <Notice tone="error" title={copy.history.loadErrorTitle}>
           {copy.history.loadErrorBody}
         </Notice>
@@ -80,6 +76,6 @@ function HistoryError({ onRetry }: { onRetry: () => void }) {
           </Link>
         </div>
       </div>
-    </PageContainer>
+    </section>
   );
 }

@@ -64,7 +64,11 @@ export function AppShell({ session, billing, recent, children }: AppShellProps) 
 
   useEffect(() => {
     setCollapsed(readSidebarCollapsed());
-    setHydrated(true);
+  }, []);
+
+  useEffect(() => {
+    const frame = window.requestAnimationFrame(() => setHydrated(true));
+    return () => window.cancelAnimationFrame(frame);
   }, []);
 
   useEffect(() => {

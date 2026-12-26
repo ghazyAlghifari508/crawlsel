@@ -1,0 +1,42 @@
+@layer components {
+  /* ------------------------------------------------------------ Typography */
+
+  .eyebrow {
+    margin: 0 0 var(--spacing-12);
+    color: var(--color-fg-tertiary);
+    font-family: var(--font-mono);
+    font-size: 10px;
+    line-height: var(--leading-caption);
+    font-weight: var(--font-weight-regular);
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+  }
+
+  .type-heading-lg {
+    margin: 0;
+    color: var(--color-fg);
+    font-family: var(--font-heading);
+    font-size: clamp(28px, 4vw, var(--text-heading-lg));
+    line-height: var(--leading-heading-lg);
+    letter-spacing: var(--tracking-heading-lg);
+    font-weight: var(--font-weight-semibold);
+  }
+
+  .type-heading-sm {
+    margin: 0;
+    color: var(--color-fg);
+    font-family: var(--font-heading);
+    font-size: var(--text-heading-sm);
+    line-height: var(--leading-heading-sm);
+    letter-spacing: var(--tracking-heading-sm);
+    font-weight: var(--font-weight-medium);
+  }
+
+  .type-body {
+    color: var(--color-fg-body);
+    font-family: var(--font-sans);
+    font-size: var(--text-body);
+    line-height: var(--leading-body);
+    font-weight: var(--font-weight-regular);
+  }
+}

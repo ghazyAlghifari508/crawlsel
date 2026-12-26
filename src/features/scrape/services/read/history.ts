@@ -147,7 +147,7 @@ async function listScrapeHistory(
   };
 }
 
-export const RECENT_EXTRACTIONS_LIMIT = 5;
+const RECENT_EXTRACTIONS_LIMIT = 5;
 
 /** Latest owner-scoped extractions for the application sidebar, newest first. */
 export async function listRecentScrapeHistory(

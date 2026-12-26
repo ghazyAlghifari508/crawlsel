@@ -1,0 +1,214 @@
+@layer components {
+  /* --------------------------------------------------------- Sidebar footer */
+
+  .app-sidebar__footer {
+    display: grid;
+    flex: none;
+    gap: var(--spacing-12);
+    padding: var(--spacing-12);
+    border-top: 1px solid var(--color-border-subtle);
+  }
+
+  .app-sidebar[data-collapsed="true"] .app-sidebar__footer {
+    padding-inline: var(--spacing-4);
+    justify-items: center;
+  }
+
+  .app-plan {
+    display: grid;
+    gap: var(--spacing-8);
+    padding: var(--spacing-12);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-cards);
+    background-color: var(--color-bg);
+  }
+
+  .app-plan__head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--spacing-8);
+  }
+
+  .app-plan__name {
+    color: var(--color-fg);
+    font-size: var(--text-body-sm);
+    font-weight: var(--font-weight-medium);
+  }
+
+  .app-plan__balance {
+    color: var(--color-fg-secondary);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .app-plan__meter {
+    height: 3px;
+    overflow: hidden;
+    border-radius: var(--radius-full);
+    background-color: var(--color-surface);
+  }
+
+  .app-plan__meter-fill {
+    display: block;
+    height: 100%;
+    background-color: var(--color-accent);
+    transition: width var(--duration-slow) var(--ease-emphasized);
+  }
+
+  .app-plan__caption {
+    margin: 0;
+    color: var(--color-fg-tertiary);
+    font-size: 11px;
+    line-height: 1.4;
+  }
+
+  .app-plan__action {
+    display: inline-flex;
+    height: 30px;
+    align-items: center;
+    justify-content: center;
+    padding: 0 10px;
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-md);
+    color: var(--color-fg-secondary);
+    font-size: var(--text-caption);
+    font-weight: var(--font-weight-medium);
+    transition:
+      background-color var(--duration-fast) var(--ease-standard),
+      color var(--duration-fast) var(--ease-standard),
+      border-color var(--duration-fast) var(--ease-standard);
+  }
+
+  .app-plan__action:hover {
+    border-color: var(--color-border-strong);
+    background-color: var(--color-surface-hover);
+    color: var(--color-fg);
+  }
+
+  .app-plan--collapsed {
+    display: grid;
+    justify-items: center;
+    gap: 1px;
+    padding: 8px 2px;
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-md);
+    background-color: var(--color-bg);
+    color: var(--color-fg-secondary);
+  }
+
+  .app-plan--collapsed:hover {
+    border-color: var(--color-border-strong);
+    color: var(--color-fg);
+  }
+
+  .app-plan__collapsed-count {
+    color: var(--color-fg);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: var(--font-weight-medium);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .app-plan__collapsed-unit {
+    color: var(--color-fg-tertiary);
+    font-size: 9px;
+    line-height: 1;
+  }
+
+  .app-sidebar__signin {
+    display: flex;
+    height: 34px;
+    align-items: center;
+    gap: var(--spacing-8);
+    padding: 0 10px;
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-md);
+    color: var(--color-fg-secondary);
+    font-size: var(--text-body-sm);
+    font-weight: var(--font-weight-medium);
+    transition:
+      background-color var(--duration-fast) var(--ease-standard),
+      color var(--duration-fast) var(--ease-standard);
+  }
+
+  .app-sidebar__signin:hover {
+    background-color: var(--color-surface-hover);
+    color: var(--color-fg);
+  }
+
+  .app-sidebar[data-collapsed="true"] .app-sidebar__signin {
+    justify-content: center;
+    padding: 0;
+  }
+
+  .account-menu--sidebar {
+    width: 100%;
+  }
+
+  .account-menu--sidebar .account-menu__trigger {
+    width: 100%;
+    justify-content: flex-start;
+    gap: var(--spacing-8);
+    padding: 6px 8px;
+    border-color: transparent;
+  }
+
+  .account-menu--sidebar .account-menu__trigger:hover,
+  .account-menu--sidebar .account-menu__trigger[aria-expanded="true"] {
+    border-color: var(--color-border-subtle);
+    background-color: var(--color-surface-hover);
+  }
+
+  .account-menu__avatar {
+    display: inline-flex;
+    width: 24px;
+    height: 24px;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--radius-full);
+    background-color: var(--color-accent-subtle);
+    color: var(--color-fg);
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: var(--font-weight-medium);
+  }
+
+  .account-menu--sidebar .account-menu__email {
+    display: inline;
+    max-width: none;
+    flex: 1;
+    font-size: var(--text-caption);
+    text-align: left;
+  }
+
+  .account-menu--sidebar .account-menu__panel {
+    top: auto;
+    right: auto;
+    bottom: calc(100% + var(--spacing-8));
+    left: 0;
+    transform-origin: bottom left;
+  }
+
+  .app-sidebar[data-collapsed="true"] .account-menu--sidebar .account-menu__trigger {
+    width: 40px;
+    justify-content: center;
+    padding: 6px;
+  }
+
+  .app-sidebar[data-collapsed="true"] .account-menu--sidebar .account-menu__email,
+  .app-sidebar[data-collapsed="true"] .account-menu--sidebar .account-menu__caret {
+    display: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .app-plan__meter-fill,
+    .app-plan__action,
+    .app-sidebar__signin,
+    .account-menu--sidebar .account-menu__trigger {
+      transition: none;
+    }
+  }
+}

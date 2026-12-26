@@ -1,6 +1,7 @@
 import { CircleNotchIcon } from "@phosphor-icons/react";
 import { Link, useRouter } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
+import { copy } from "~/config/copy";
 import { formatIdr } from "~/features/billing/catalog";
 import type {
   AccountBillingData,
@@ -62,6 +63,7 @@ export function AccountBillingSection({ data, highlightOrderId }: AccountBilling
 
   const { billing, orders, ledger, payments } = data;
   const active = billing.activePeriod;
+  const netGranted = active.allocatedCredits + active.adjustedCredits;
 
   async function handleSyncOrder(orderId: string) {
     if (syncingOrderId) return;
@@ -118,74 +120,85 @@ export function AccountBillingSection({ data, highlightOrderId }: AccountBilling
   }
 
   return (
-    <section className="billing-section" aria-label="Plan, credits, payments, and usage history">
+    <section
+      id="billing"
+      className="settings-section account-billing"
+      aria-label="Plan, credits, payments, and usage history"
+    >
       {feedback ? <Notice tone={feedback.tone}>{feedback.text}</Notice> : null}
 
-      <section className="billing-card" aria-labelledby="account-plan-heading">
-        <div className="pricing-card__head">
-          <div>
-            <h2 id="account-plan-heading" className="billing-card__title">
-              Subscription &amp; Monthly Credits
-            </h2>
-            <p className="pricing-card__summary">
-              All billing periods run on UTC calendar months without automatic renewal charges.
-            </p>
-          </div>
-          <span className="status-pill status-pill--positive">
-            {billing.planCatalog.name} active
-          </span>
+      <header className="settings-section__head settings-section__head--split">
+        <div>
+          <h2 id="account-plan-heading" className="settings-section__title">
+            {copy.auth.account.planTitle}
+          </h2>
+          <p className="settings-section__lead">
+            Monthly billing runs on UTC calendar months. Renewals are manual; unused credits do not
+            roll over.
+          </p>
         </div>
+        <span className="status-pill status-pill--positive">{billing.planCatalog.name} active</span>
+      </header>
 
-        <dl className="account-details account-details--spaced">
-          <div className="account-details__row">
-            <dt className="account-details__label">Billing window (UTC)</dt>
-            <dd className="account-details__value">
-              {formatUtcTimestamp(active.periodStart)} — {formatUtcTimestamp(active.periodEnd)}
-            </dd>
-          </div>
-          <div className="account-details__row">
-            <dt className="account-details__label">Credit balance</dt>
-            <dd className="account-details__value">
-              {active.availableCredits.toLocaleString("en-US")} available ·{" "}
-              {active.consumedCredits.toLocaleString("en-US")} consumed ·{" "}
-              {active.reservedCredits.toLocaleString("en-US")} reserved (of{" "}
-              {(active.allocatedCredits + active.adjustedCredits).toLocaleString("en-US")} net
-              granted)
-            </dd>
-          </div>
-          <div className="account-details__row">
-            <dt className="account-details__label">Workspace entitlements</dt>
-            <dd className="account-details__value">
-              {billing.activeJobsCount} / {active.concurrentJobsLimit} active jobs ·{" "}
-              {active.maxPagesPerCrawl} max pages per crawl
-            </dd>
-          </div>
-        </dl>
-
-        {billing.scheduledPeriod ? (
-          <div className="billing-spaced">
-            <Notice title={`Scheduled next period: ${billing.scheduledPeriod.planName}`}>
-              Activates automatically at {formatUtcTimestamp(billing.scheduledPeriod.periodStart)}{" "}
-              UTC with {billing.scheduledPeriod.allocatedCredits.toLocaleString("en-US")} fresh
-              credits through {formatUtcTimestamp(billing.scheduledPeriod.periodEnd)} UTC.
-            </Notice>
-          </div>
-        ) : null}
-
-        <div className="account-card__actions">
-          <Link to="/pricing" className="button-secondary">
-            {billing.currentPlan === "free" ? "Compare paid plans" : "Renew or change plan"}
-          </Link>
+      <dl className="billing-stats" aria-label="Credit balance summary">
+        <div className="billing-stat">
+          <dt>Available credits</dt>
+          <dd>{active.availableCredits.toLocaleString("en-US")} available</dd>
         </div>
-      </section>
+        <div className="billing-stat">
+          <dt>Monthly allowance</dt>
+          <dd>{netGranted.toLocaleString("en-US")} credits</dd>
+        </div>
+        <div className="billing-stat">
+          <dt>Consumed</dt>
+          <dd>{active.consumedCredits.toLocaleString("en-US")}</dd>
+        </div>
+        <div className="billing-stat">
+          <dt>Reserved</dt>
+          <dd>{active.reservedCredits.toLocaleString("en-US")}</dd>
+        </div>
+      </dl>
 
-      <section
-        aria-labelledby="account-payments-heading"
-        className="billing-section billing-section--flush"
-      >
-        <h2 id="account-payments-heading" className="type-heading-sm">
+      <dl className="settings-list billing-details">
+        <div className="settings-list__row">
+          <dt>Billing window (UTC)</dt>
+          <dd>
+            {formatUtcTimestamp(active.periodStart)} — {formatUtcTimestamp(active.periodEnd)}
+          </dd>
+        </div>
+        <div className="settings-list__row">
+          <dt>Workspace entitlements</dt>
+          <dd>
+            {billing.activeJobsCount} / {active.concurrentJobsLimit} active jobs ·{" "}
+            {active.maxPagesPerCrawl} max pages per crawl
+          </dd>
+        </div>
+        <div className="settings-list__row">
+          <dt>Renewal</dt>
+          <dd>Manual monthly renewal · credits expire at the end of each period</dd>
+        </div>
+      </dl>
+
+      {billing.scheduledPeriod ? (
+        <div className="billing-spaced">
+          <Notice title={`Scheduled next period: ${billing.scheduledPeriod.planName}`}>
+            Activates automatically at {formatUtcTimestamp(billing.scheduledPeriod.periodStart)} UTC
+            with {billing.scheduledPeriod.allocatedCredits.toLocaleString("en-US")} fresh credits
+            through {formatUtcTimestamp(billing.scheduledPeriod.periodEnd)} UTC.
+          </Notice>
+        </div>
+      ) : null}
+
+      <div className="settings-actions">
+        <Link to="/pricing" className="button-secondary button--small">
+          {billing.currentPlan === "free" ? "Compare paid plans" : "Renew or change plan"}
+        </Link>
+      </div>
+
+      <section className="settings-subsection" aria-labelledby="account-payments-heading">
+        <h3 id="account-payments-heading" className="settings-subsection__title">
           Payment history
-        </h2>
+        </h3>
         {orders.length === 0 ? (
           <Notice title="No payment orders yet">
             Monthly Pro and Max checkouts via Midtrans appear here with live verification status.
@@ -234,7 +247,7 @@ export function AccountBillingSection({ data, highlightOrderId }: AccountBilling
                         {order.canReopen && payments.configured ? (
                           <button
                             type="button"
-                            className="button-primary"
+                            className="button-primary button--small"
                             onClick={() => handleResumeOrder(order)}
                           >
                             Resume checkout
@@ -243,7 +256,7 @@ export function AccountBillingSection({ data, highlightOrderId }: AccountBilling
                         {order.status === "pending" && payments.configured ? (
                           <button
                             type="button"
-                            className="button-secondary"
+                            className="button-secondary button--small"
                             disabled={syncingOrderId === order.orderId}
                             onClick={() => void handleSyncOrder(order.orderId)}
                           >
@@ -273,13 +286,10 @@ export function AccountBillingSection({ data, highlightOrderId }: AccountBilling
         )}
       </section>
 
-      <section
-        aria-labelledby="account-ledger-heading"
-        className="billing-section billing-section--flush"
-      >
-        <h2 id="account-ledger-heading" className="type-heading-sm">
+      <section className="settings-subsection" aria-labelledby="account-ledger-heading">
+        <h3 id="account-ledger-heading" className="settings-subsection__title">
           Credit activity ledger
-        </h2>
+        </h3>
         {ledger.length === 0 ? (
           <Notice>No credit ledger entries recorded yet.</Notice>
         ) : (

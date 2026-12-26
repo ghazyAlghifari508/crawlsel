@@ -104,6 +104,14 @@ export function HistoryList(props: HistoryListProps) {
               {loading ? copy.history.loading : `${range.start}–${range.end} of ${total}`}
             </p>
           </div>
+          <div className="history-columns" aria-hidden="true">
+            <span />
+            <span>{copy.history.columnExtraction}</span>
+            <span>{copy.history.columnMode}</span>
+            <span>{copy.history.columnStatus}</span>
+            <span>{copy.history.columnCreated}</span>
+            <span />
+          </div>
           <ul className="history-list">
             {items.map((item) => (
               <HistoryRow

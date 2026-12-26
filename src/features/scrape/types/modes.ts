@@ -41,8 +41,6 @@ const MODE_CATALOG: ReadonlyArray<{ mode: ScrapeMode; label: string; description
   },
 ];
 
-export const SCRAPE_MODE_ORDER: ReadonlyArray<ScrapeMode> = MODE_CATALOG.map((entry) => entry.mode);
-
 /** Pure availability rule shared by the server boundary and the workspace UI. */
 export function isModeAvailable(
   mode: ScrapeMode,

@@ -14,6 +14,7 @@ import {
 } from "~/features/scrape/types/history";
 import type { DeleteRequest } from "./delete-dialog";
 import { HistoryList } from "./history-list";
+import { HistoryPageHeader } from "./history-page-header";
 
 function formatSingleDeleteMessage(deleted: boolean, cleanupPending: number): string {
   if (!deleted) {
@@ -150,10 +151,7 @@ export function HistoryView({
 
   return (
     <section className="history-page">
-      <header className="history-page__head">
-        <h1 className="type-heading-lg">{copy.history.heading}</h1>
-        <p className="type-body">{copy.history.lead}</p>
-      </header>
+      <HistoryPageHeader />
       <HistoryList
         search={search}
         items={items}

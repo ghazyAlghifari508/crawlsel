@@ -6,7 +6,6 @@ import {
 } from "@phosphor-icons/react";
 import { Link, useNavigate, useRouter } from "@tanstack/react-router";
 import { useRef, useState } from "react";
-import { PageContainer } from "~/components/ui/page-container";
 import { copy } from "~/config/copy";
 import { type AuthActionResult, signOutAccount } from "~/features/auth/client";
 import type { AccountSummary } from "~/features/auth/types";
@@ -77,85 +76,96 @@ export function AccountView({
   }
 
   return (
-    <section className="account-page">
-      <PageContainer>
-        <div className="account-page__intro">
-          <h1 className="type-heading-lg">{copy.auth.account.heading}</h1>
-          <p className="type-body account-page__lead">{copy.auth.account.lead}</p>
-        </div>
+    <div className="account-page">
+      <header className="account-page__head">
+        <h1 className="account-page__title">{copy.auth.account.heading}</h1>
+        <p className="account-page__lead">{copy.auth.account.lead}</p>
+      </header>
 
-        <div className="account-grid">
-          <section className="account-card" aria-label="Account profile">
-            <dl className="account-details">
-              <div className="account-details__row">
-                <dt className="account-details__label">{copy.auth.account.emailLabel}</dt>
-                <dd className="account-details__value">{account.email}</dd>
-              </div>
-              <div className="account-details__row">
-                <dt className="account-details__label">{copy.auth.account.providerLabel}</dt>
-                <dd className="account-details__value account-details__provider">
-                  {account.provider === "google" && account.emailVerified ? (
-                    <ShieldCheckIcon size={16} weight="bold" aria-hidden="true" />
-                  ) : null}
-                  <span>{providerLabel(account)}</span>
-                </dd>
-              </div>
-              <div className="account-details__row">
-                <dt className="account-details__label">{copy.auth.account.createdAtLabel}</dt>
-                <dd className="account-details__value">
-                  <time dateTime={account.createdAt}>
-                    {new Date(account.createdAt).toLocaleDateString()}
-                  </time>
-                </dd>
-              </div>
-            </dl>
-            <div className="account-card__actions">
-              <Link to="/scrape/history" className="button-secondary">
-                {copy.auth.account.historyLink}
-              </Link>
-              <Link to="/scrape" className="button-primary">
-                <span>{copy.auth.account.workspaceLink}</span>
-                <ArrowRightIcon size={16} weight="bold" aria-hidden="true" />
-              </Link>
-              {billingData?.isAdmin ? (
-                <Link to="/admin" className="button-ghost">
-                  Admin console
-                </Link>
-              ) : null}
-            </div>
-          </section>
-
-          <section className="account-session" aria-labelledby="account-session-title">
-            <h2 id="account-session-title" className="account-session__title">
-              {copy.auth.account.sessionTitle}
+      <div className="account-sections">
+        <section className="settings-section" aria-labelledby="account-profile-title">
+          <header className="settings-section__head">
+            <h2 id="account-profile-title" className="settings-section__title">
+              {copy.auth.account.profileTitle}
             </h2>
-            <p className="account-session__body">{copy.auth.account.sessionBody}</p>
-            {signOutError ? (
-              <div className="account-session__notice">
-                <Notice tone="error">{signOutError}</Notice>
-              </div>
+          </header>
+          <dl className="settings-list">
+            <div className="settings-list__row">
+              <dt>{copy.auth.account.emailLabel}</dt>
+              <dd>{account.email}</dd>
+            </div>
+            <div className="settings-list__row">
+              <dt>{copy.auth.account.providerLabel}</dt>
+              <dd className="settings-list__provider">
+                {account.provider === "google" && account.emailVerified ? (
+                  <ShieldCheckIcon size={15} weight="bold" aria-hidden="true" />
+                ) : null}
+                <span>{providerLabel(account)}</span>
+              </dd>
+            </div>
+            <div className="settings-list__row">
+              <dt>{copy.auth.account.createdAtLabel}</dt>
+              <dd>
+                <time dateTime={account.createdAt}>
+                  {new Date(account.createdAt).toLocaleDateString("en-US", {
+                    year: "numeric",
+                    month: "short",
+                    day: "numeric",
+                  })}
+                </time>
+              </dd>
+            </div>
+          </dl>
+          <div className="settings-actions">
+            <Link to="/scrape/history" className="button-secondary button--small">
+              {copy.auth.account.historyLink}
+            </Link>
+            <Link to="/scrape" className="button-primary button--small">
+              <span>{copy.auth.account.workspaceLink}</span>
+              <ArrowRightIcon size={14} weight="bold" aria-hidden="true" />
+            </Link>
+            {billingData?.isAdmin ? (
+              <Link to="/admin" className="button-ghost button--small">
+                Admin console
+              </Link>
             ) : null}
+          </div>
+        </section>
+
+        <section className="settings-section" aria-labelledby="account-session-title">
+          <div className="settings-section__head settings-section__head--split">
+            <div>
+              <h2 id="account-session-title" className="settings-section__title">
+                {copy.auth.account.sessionTitle}
+              </h2>
+              <p className="settings-section__lead">{copy.auth.account.sessionBody}</p>
+            </div>
             <button
               type="button"
-              className="button-secondary"
+              className="button-secondary button--small"
               disabled={signingOut}
               aria-busy={signingOut}
               onClick={() => void handleSignOut()}
             >
               {signingOut ? (
-                <CircleNotchIcon size={16} weight="bold" aria-hidden="true" className="spin" />
+                <CircleNotchIcon size={15} weight="bold" aria-hidden="true" className="spin" />
               ) : (
-                <SignOutIcon size={16} weight="bold" aria-hidden="true" />
+                <SignOutIcon size={15} weight="bold" aria-hidden="true" />
               )}
               <span>{signingOut ? copy.navigation.signingOut : copy.navigation.signOut}</span>
             </button>
-          </section>
-        </div>
+          </div>
+          {signOutError ? (
+            <div className="settings-section__notice">
+              <Notice tone="error">{signOutError}</Notice>
+            </div>
+          ) : null}
+        </section>
 
         {billingData ? (
           <AccountBillingSection data={billingData} highlightOrderId={highlightOrderId} />
         ) : null}
-      </PageContainer>
-    </section>
+      </div>
+    </div>
   );
 }

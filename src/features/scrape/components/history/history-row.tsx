@@ -4,8 +4,9 @@ import { copy } from "~/config/copy";
 import type { ScrapeHistoryItem } from "~/features/scrape/services/read/history";
 import { resolveHistoryStatusGroup } from "~/features/scrape/types/history";
 import { scrapeModeLabel } from "~/features/scrape/types/modes";
+import { formatTimestamp } from "~/features/scrape/utils/format-timestamp";
 
-/** One real history row: checkbox, status, mode, source and a detail link. */
+/** One real history row aligned to the shared activity table columns. */
 export function HistoryRow({
   item,
   checked,
@@ -29,19 +30,23 @@ export function HistoryRow({
       />
       <div className="history-row__main">
         <p className="history-row__title">{item.title ?? item.domain}</p>
-        <p className="history-row__url">{item.sourceUrl}</p>
-        <p className="history-row__meta">
-          <span className={`status-tag status-tag--${group}`}>{item.status}</span>
-          <span>{scrapeModeLabel(item.mode)}</span>
-          <time dateTime={item.createdAt}>{new Date(item.createdAt).toLocaleString()}</time>
+        <p className="history-row__url" title={item.sourceUrl}>
+          {item.sourceUrl}
         </p>
       </div>
+      <div className="history-row__meta">
+        <span className="history-row__mode">{scrapeModeLabel(item.mode)}</span>
+        <span className={`history-row__status status-tag status-tag--${group}`}>{item.status}</span>
+        <time className="history-row__created" dateTime={item.createdAt}>
+          {formatTimestamp(item.createdAt)}
+        </time>
+      </div>
       <div className="history-row__actions">
-        <Link to="/scrape/$id" params={{ id: item.id }} className="button-ghost">
+        <Link to="/scrape/$id" params={{ id: item.id }} className="button-ghost button--small">
           {copy.history.open}
           <ArrowRightIcon size={14} weight="bold" aria-hidden="true" />
         </Link>
-        <button type="button" className="button-ghost" onClick={onDelete}>
+        <button type="button" className="button-ghost button--small" onClick={onDelete}>
           {copy.history.deleteOne}
         </button>
       </div>

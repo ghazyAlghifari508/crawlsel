@@ -1,0 +1,82 @@
+@layer components {
+  /* ----------------------------------------------------------------- Fields */
+
+  .field-group {
+    display: grid;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .field-label {
+    color: var(--color-fg);
+    font-size: var(--text-body-sm);
+    font-weight: var(--font-weight-medium);
+  }
+
+  .field-unit {
+    color: var(--color-fg-tertiary);
+    font-weight: var(--font-weight-regular);
+  }
+
+  .field {
+    width: 100%;
+    min-height: 36px;
+    padding: 7px 10px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-inputs);
+    background-color: var(--color-bg);
+    color: var(--color-fg);
+    font-family: var(--font-sans);
+    font-size: var(--text-body-sm);
+    transition: border-color var(--duration-fast) var(--ease-standard);
+  }
+
+  .field:hover {
+    border-color: var(--color-border-strong);
+  }
+
+  .field:focus-visible {
+    border-color: var(--color-accent);
+    outline: 1px solid var(--color-accent);
+    outline-offset: 1px;
+  }
+
+  .field--mono {
+    font-family: var(--font-mono);
+    font-size: var(--text-caption);
+  }
+
+  .field[aria-invalid="true"] {
+    border-color: var(--color-danger);
+  }
+
+  .field-helper {
+    color: var(--color-fg-tertiary);
+    font-size: 12px;
+    line-height: 1.4;
+  }
+
+  .field-error {
+    color: var(--color-danger);
+    font-size: 12px;
+    font-weight: var(--font-weight-medium);
+  }
+
+  .toggle-field {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--spacing-12);
+    padding: var(--spacing-8) var(--spacing-12);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-inputs);
+    background-color: var(--color-bg);
+    cursor: pointer;
+  }
+
+  .toggle-field input {
+    margin-top: 3px;
+    flex: none;
+    accent-color: var(--color-accent);
+  }
+}

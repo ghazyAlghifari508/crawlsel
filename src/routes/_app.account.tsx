@@ -1,5 +1,4 @@
 import { createFileRoute, Link, redirect, useRouter } from "@tanstack/react-router";
-import { PageContainer } from "~/components/ui/page-container";
 import { copy } from "~/config/copy";
 import { AccountView } from "~/features/auth/components/account-view";
 import { DEFAULT_SIGN_IN_PATH, resolveAuthGuard } from "~/features/auth/guards";
@@ -48,11 +47,9 @@ function AccountPage() {
   const { accountResult, billingData } = Route.useLoaderData();
   if (accountResult.kind === "unauthenticated") {
     return (
-      <PageContainer>
-        <div className="route-state">
-          <SignInNotice nextPath="/account" reason="expired" />
-        </div>
-      </PageContainer>
+      <div className="route-state">
+        <SignInNotice nextPath="/account" reason="expired" />
+      </div>
     );
   }
   return (
@@ -66,38 +63,34 @@ function AccountPage() {
 
 function AccountPending() {
   return (
-    <PageContainer>
-      <div className="route-state" role="status" aria-live="polite">
-        <Notice>{copy.auth.account.loading}</Notice>
-      </div>
-    </PageContainer>
+    <div className="route-state" role="status" aria-live="polite">
+      <Notice>{copy.auth.account.loading}</Notice>
+    </div>
   );
 }
 
 function AccountError({ onRetry }: { onRetry: () => void }) {
   const router = useRouter();
   return (
-    <PageContainer>
-      <div className="route-state">
-        <Notice tone="error" title={copy.auth.account.loadErrorTitle}>
-          {copy.auth.account.loadErrorBody}
-        </Notice>
-        <div className="route-state__actions">
-          <button
-            type="button"
-            className="button-secondary"
-            onClick={() => {
-              onRetry();
-              void router.invalidate();
-            }}
-          >
-            {copy.auth.account.retry}
-          </button>
-          <Link to="/scrape" className="button-ghost">
-            {copy.auth.signIn.backToWorkspace}
-          </Link>
-        </div>
+    <div className="route-state">
+      <Notice tone="error" title={copy.auth.account.loadErrorTitle}>
+        {copy.auth.account.loadErrorBody}
+      </Notice>
+      <div className="route-state__actions">
+        <button
+          type="button"
+          className="button-secondary"
+          onClick={() => {
+            onRetry();
+            void router.invalidate();
+          }}
+        >
+          {copy.auth.account.retry}
+        </button>
+        <Link to="/scrape" className="button-ghost">
+          {copy.auth.signIn.backToWorkspace}
+        </Link>
       </div>
-    </PageContainer>
+    </div>
   );
 }
