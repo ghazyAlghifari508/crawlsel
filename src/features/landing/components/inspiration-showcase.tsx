@@ -1,11 +1,8 @@
 import { type RefObject, useEffect, useRef, useState } from "react";
 import { useLive } from "~/components/ui/knowns/illustrations/use-in-view";
 import { PageContainer } from "~/components/ui/page-container";
-import {
-  INSPIRATION_ROWS,
-  type InspirationReference,
-  type InspirationRow,
-} from "./inspiration-data";
+import type { InspirationWebsite } from "~/features/inspiration/types";
+import { INSPIRATION_ROWS, type InspirationRow } from "./inspiration-data";
 
 /** Calm editorial drift; the CSS loop is measured so this speed holds at every width. */
 const MARQUEE_SPEED_PX_PER_SECOND = 16;
@@ -73,7 +70,7 @@ function MarqueeRow({ row }: { row: InspirationRow }) {
         {LOOP_COPIES.map((copy) =>
           row.references.map((reference) => (
             <InspirationItem
-              key={`${copy}-${reference.id}`}
+              key={`${copy}-${reference.slug}`}
               reference={reference}
               duplicate={copy > 0}
             />
@@ -88,17 +85,17 @@ function InspirationItem({
   reference,
   duplicate,
 }: {
-  reference: InspirationReference;
+  reference: InspirationWebsite;
   duplicate: boolean;
 }) {
   return (
     <li className="inspiration-row__item" aria-hidden={duplicate ? "true" : undefined}>
       <img
         className="inspiration-row__image"
-        src={reference.asset}
-        alt={duplicate ? "" : reference.alt}
-        width={reference.assetWidth}
-        height={reference.assetHeight}
+        src={reference.thumbnail.src}
+        alt={duplicate ? "" : reference.thumbnail.alt}
+        width={reference.thumbnail.width}
+        height={reference.thumbnail.height}
         loading="lazy"
         decoding="async"
         draggable={false}

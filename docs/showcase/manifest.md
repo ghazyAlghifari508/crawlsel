@@ -140,3 +140,56 @@ Landing pages studied before implementation: Mobbin, Godly, Framer, Wonder Desig
 - Framer and Apify alternate compact, technical sections with generous negative space and a single wide showcase band.
 - Wonder Design sets the typography (Uncut Sans display, Inter body), dark canvas and hairline restraint; no reference design system was imported.
 - The section therefore uses two continuous, opposing rows of large real screenshots with a subtle edge mask, no cards, no labels, no browser chrome and no CTA.
+
+## UI-17 — Public Inspiration gallery asset manifest
+
+Added 2026-12-26. The catalogue lives in `src/features/inspiration/catalog.ts`; the landing marquee (UI-08) now reads the same entries, so one manifest and one set of files serve both surfaces.
+
+### Sources and capture method
+
+- 20 real websites captured from their publicly accessible desktop homepages with Playwright 1.62 (local Chromium, headless) at viewport 1440×900, device scale factor 2 (2880×1800 PNG), light color scheme.
+- Consenting or closing each site's own cookie/newsletter overlays with its visible controls (`Accept all`, `Opt out`, the dialog's close button) was the only interaction; no protection, login or paywall was bypassed.
+- Two further candidates were dropped: `bruno-simon.com` never left its WebGL loading state in headless Chromium, and `emilkowalski.com` refused the connection.
+- Screenshots converted with Pillow to 880×550 WebP (quality 80) thumbnails in `public/showcase/inspiration/` and 1760×1100 WebP (quality 78) detail previews in `public/inspiration/preview/`. Total: 0.48 MB thumbnails plus 1.20 MB previews.
+- Nothing is hotlinked or fetched at runtime; the gallery never runs an extraction.
+
+### Catalogue
+
+| Slug (`public/showcase/inspiration/<slug>.webp`) | Website | Category | Source URL | Captured |
+| --- | --- | --- | --- | --- |
+| `linear` | Linear | SaaS | https://linear.app/ | 2026-12-26 |
+| `resend` | Resend | SaaS | https://resend.com/ | 2026-12-26 |
+| `stripe` | Stripe | SaaS | https://stripe.com/ | 2026-12-26 |
+| `vercel` | Vercel | SaaS | https://vercel.com/ | 2026-12-26 |
+| `raycast` | Raycast | SaaS | https://www.raycast.com/ | 2026-12-26 |
+| `rauno` | Rauno Freiberg | Portfolio | https://rauno.me/ | 2026-12-26 |
+| `paco` | Paco Coursey | Portfolio | https://paco.me/ | 2026-12-26 |
+| `lynn-fisher` | Lynn Fisher | Portfolio | https://lynnandtonic.com/ | 2026-12-26 |
+| `maggie-appleton` | Maggie Appleton | Portfolio | https://maggieappleton.com/ | 2026-12-26 |
+| `aesop` | Aesop | E-commerce | https://www.aesop.com/ | 2026-12-26 |
+| `bellroy` | Bellroy | E-commerce | https://bellroy.com/ | 2026-12-26 |
+| `our-legacy` | Our Legacy | E-commerce | https://www.ourlegacy.com/ | 2026-12-26 |
+| `studio-nicholson` | Studio Nicholson | E-commerce | https://www.studionicholson.com/ | 2026-12-26 |
+| `kinfolk` | Kinfolk | Editorial | https://www.kinfolk.com/ | 2026-12-26 |
+| `monocle` | Monocle | Editorial | https://monocle.com/ | 2026-12-26 |
+| `the-gentlewoman` | The Gentlewoman | Editorial | https://thegentlewoman.co.uk/ | 2026-12-26 |
+| `cereal` | Cereal | Editorial | https://www.readcereal.com/ | 2026-12-26 |
+| `instrument` | Instrument | Agency | https://www.instrument.com/ | 2026-12-26 |
+| `pentagram` | Pentagram | Agency | https://www.pentagram.com/ | 2026-12-26 |
+| `basic-dept` | BASIC/DEPT | Agency | https://www.basicagency.com/ | 2026-12-26 |
+| `studio-freight` | Studio Freight | Agency | https://studiofreight.com/ | 2026-12-26 |
+
+Every asset renders in a fixed 16:10 box (880×550 intrinsic) with the screenshot cropped from the top; the detail page uses the 1760×1100 preview at the wide content width.
+
+### Attribution and permission status
+
+No written reproduction licence was obtained for any of the 21 sites. Each file is a screenshot of a publicly accessible marketing page, shown as an editorial design reference with attribution; trademarks and design rights remain with the site owners, and nothing implies a partnership, endorsement or that the site was generated or cloned by Crawlsel. Confirm trademark and copyright clearance before commercial publication, or replace an entry with a licensed asset.
+
+### Reference study
+
+Godly, Land-book, Mobbin, Siteinspire, Awwwards and Wonder Design were inspected as live pages at 1440×900, not from marketing copy. What shaped this page:
+
+- Godly, Siteinspire and Land-book keep the screenshot as the only visual weight: no card frames, 2–4 px rounding, metadata outside the image, and a single quiet underline or text signal for the selected filter.
+- Mobbin's grid is dense but everything else on the page is muted; Land-book's category row sits directly above the grid and wraps on narrow widths.
+- Awwwards dims metadata and uses very small type for secondary labels, which reads as clutter at gallery scale; those labels were dropped rather than copied.
+- Wonder Design sets the dark canvas, Uncut Sans display, Inter body and hairline borders already used by Crawlsel, so the new page inherits the existing tokens rather than importing a look.
