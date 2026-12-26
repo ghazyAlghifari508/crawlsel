@@ -5,16 +5,14 @@ import "@fontsource/uncut-sans/600.css";
 import {
   createRootRoute,
   HeadContent,
-  Link,
   Outlet,
   Scripts,
   useRouterState,
 } from "@tanstack/react-router";
 import type { ReactNode } from "react";
+import { NotFoundView } from "~/components/shell/not-found-view";
 import { SiteHeader } from "~/components/shell/site-header";
-import { PageContainer } from "~/components/ui/page-container";
 import { SkipLink } from "~/components/ui/skip-link";
-import { copy } from "~/config/copy";
 import { publicConfig } from "~/config/public";
 import { getAuthSession } from "~/features/auth/session-fn";
 import type { SessionIdentity } from "~/features/auth/types";
@@ -38,14 +36,15 @@ export const Route = createRootRoute({
     ],
   }),
   component: RootComponent,
-  notFoundComponent: NotFound,
+  notFoundComponent: NotFoundView,
 });
 
 function RootComponent() {
   const { session } = Route.useRouteContext();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const notFound = useRouterState({
-    select: (state) => state.matches.some((match) => match.status === "notFound"),
+    select: (state) =>
+      state.matches.some((match) => match.status === "notFound" || match._notFound === true),
   });
   // Authentication and not-found routes own a complete standalone document
   // frame; the public site header only belongs to the marketing routes.
@@ -84,20 +83,5 @@ function RootLayout({
         <Scripts />
       </body>
     </html>
-  );
-}
-
-function NotFound() {
-  return (
-    <PageContainer>
-      <section className="not-found">
-        <p className="eyebrow">404</p>
-        <h1 className="type-heading-lg">Page not found</h1>
-        <p className="type-body">The page you requested does not exist.</p>
-        <Link to="/" className="button-primary">
-          {copy.navigation.home}
-        </Link>
-      </section>
-    </PageContainer>
   );
 }

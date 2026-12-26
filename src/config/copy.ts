@@ -10,6 +10,11 @@ export const copy = {
     metaTitle: `${publicConfig.appName} — ${publicConfig.appTagline}`,
     metaDescription: publicConfig.productDescription,
   },
+  notFound: {
+    title: "Page not found",
+    description: "This page may have moved or no longer exists.",
+    home: "Back to home",
+  },
   workspace: {
     metaTitle: `Workspace — ${publicConfig.appName}`,
     metaDescription: "Run a website extraction in the Crawlsel workspace.",

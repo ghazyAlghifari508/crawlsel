@@ -1,0 +1,82 @@
+@layer components {
+  /* ------------------------------------------------------ Standalone 404 */
+
+  .error-shell {
+    display: grid;
+    grid-template-rows: 1fr auto 1fr;
+    min-height: 100dvh;
+    padding: var(--spacing-16) var(--spacing-20);
+    background-color: var(--color-bg);
+  }
+
+  .error-shell__top {
+    width: 100%;
+    max-width: var(--page-max-width);
+    margin-inline: auto;
+  }
+
+  .error-shell__brand {
+    width: fit-content;
+  }
+
+  .error-shell__center {
+    display: grid;
+    width: min(420px, 100%);
+    margin-inline: auto;
+    justify-items: center;
+    gap: var(--spacing-20);
+    padding-block: var(--spacing-32);
+    text-align: center;
+  }
+
+  .error-shell__copy {
+    display: grid;
+    justify-items: center;
+    gap: var(--spacing-8);
+  }
+
+  .error-shell__title {
+    margin: 0;
+    color: var(--color-fg);
+    font-family: var(--font-heading);
+    font-size: var(--text-heading-sm);
+    line-height: var(--leading-heading-sm);
+    letter-spacing: var(--tracking-heading-sm);
+    font-weight: var(--font-weight-semibold);
+  }
+
+  .error-shell__body {
+    margin: 0;
+    color: var(--color-fg-secondary);
+    font-size: var(--text-body);
+    line-height: var(--leading-body);
+  }
+
+  .error-shell__action {
+    min-height: 36px;
+  }
+
+  .error-shell__bottom {
+    min-height: 32px;
+  }
+
+  .not-found-art {
+    display: block;
+    width: min(220px, 64vw);
+    height: auto;
+  }
+
+  .not-found-art__code {
+    fill: #0d0d0d;
+    font-family: var(--font-heading);
+    font-size: 40px;
+    font-weight: var(--font-weight-semibold);
+    letter-spacing: -1px;
+  }
+
+  @media (max-width: 420px) {
+    .error-shell {
+      padding-inline: var(--spacing-16);
+    }
+  }
+}
