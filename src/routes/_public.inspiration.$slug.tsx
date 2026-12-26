@@ -17,7 +17,7 @@ import { loadWorkspaceModes } from "~/features/scrape/services/server/workspace"
  * creates a job and never charges credits: the embedded composer only carries
  * the URL and the chosen mode into the existing workspace flow.
  */
-export const Route = createFileRoute("/inspiration/$slug")({
+export const Route = createFileRoute("/_public/inspiration/$slug")({
   loader: async ({ params }) => {
     const website = getInspirationWebsite(params.slug);
     if (!website) {
@@ -54,7 +54,7 @@ function InspirationDetailPage() {
   return (
     <>
       <article className="inspiration-detail" aria-labelledby="inspiration-detail-title">
-        <InspirationDetailHeader website={website} />
+        <InspirationDetailHeader website={website} showWorkspaceBack={session !== null} />
 
         <PageContainer width="wide">
           <figure className="inspiration-detail__preview">

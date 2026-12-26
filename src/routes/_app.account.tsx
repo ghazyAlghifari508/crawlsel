@@ -8,7 +8,7 @@ import { loadAccountBillingData } from "~/features/billing/services/server-fn";
 import { Notice } from "~/features/scrape/components/shared/notice";
 import { SignInNotice } from "~/features/scrape/components/shared/sign-in-notice";
 
-export const Route = createFileRoute("/account")({
+export const Route = createFileRoute("/_app/account")({
   preload: false,
   gcTime: 0,
   staleTime: 0,

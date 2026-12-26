@@ -20,6 +20,7 @@ export const inspirationCopy = {
     agency: "Agency",
   },
   back: "Back to Inspiration",
+  backToWorkspace: "Back to extraction",
   visit: "Visit website",
   more: "More to explore",
   extractionLabel: "Start an extraction",

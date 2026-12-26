@@ -1,11 +1,12 @@
-import { Link, useLocation, useNavigate, useRouter } from "@tanstack/react-router";
+import { Link, useLocation } from "@tanstack/react-router";
 import { BrandLogo } from "~/components/brand/brand-logo";
 import { AccountMenu } from "~/components/shell/account-menu";
 import { PageContainer } from "~/components/ui/page-container";
 import { copy } from "~/config/copy";
 import { publicConfig } from "~/config/public";
-import { type AuthActionResult, signOutAccount } from "~/features/auth/client";
+import type { AuthActionResult } from "~/features/auth/client";
 import { buildSignInSearch } from "~/features/auth/guards";
+import { useSignOutAction } from "~/features/auth/hooks/use-sign-out-action";
 import type { SessionIdentity } from "~/features/auth/types";
 
 export interface SiteHeaderProps {
@@ -15,26 +16,9 @@ export interface SiteHeaderProps {
 
 export function SiteHeader({ session, onSignOut }: SiteHeaderProps) {
   const location = useLocation();
-  const navigate = useNavigate();
-  const router = useRouter();
   const currentPath = `${location.pathname}${location.searchStr}`;
   const signInSearch = buildSignInSearch(currentPath);
-
-  async function handleSignOut(): Promise<AuthActionResult> {
-    if (onSignOut) {
-      return onSignOut();
-    }
-    const result = await signOutAccount();
-    if (!result.ok) {
-      return result;
-    }
-    router.clearCache();
-    await router.invalidate();
-    if (location.pathname !== "/" && location.pathname !== "/scrape") {
-      await navigate({ to: "/" });
-    }
-    return result;
-  }
+  const handleSignOut = useSignOutAction(onSignOut);
 
   return (
     <header className="site-header">

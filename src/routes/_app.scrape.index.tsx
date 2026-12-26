@@ -1,6 +1,6 @@
-import { createFileRoute, useRouter } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi, useRouter } from "@tanstack/react-router";
+import { useAppShellResetVersion } from "~/components/shell/app-shell-context";
 import { copy } from "~/config/copy";
-import { loadWorkspaceBillingSnapshot } from "~/features/billing/services/server-fn";
 import { WorkspaceView } from "~/features/scrape/components/workspace/workspace-view";
 import { useWorkspaceMode } from "~/features/scrape/hooks/use-workspace-mode";
 import { loadWorkspaceModes } from "~/features/scrape/services/server/workspace";
@@ -14,7 +14,9 @@ import {
   type ScrapeWorkspaceSearch,
 } from "~/features/scrape/types/workspace";
 
-export const Route = createFileRoute("/scrape/")({
+const appRoute = getRouteApi("/_app");
+
+export const Route = createFileRoute("/_app/scrape/")({
   preload: false,
   gcTime: 0,
   staleTime: 0,
@@ -25,13 +27,7 @@ export const Route = createFileRoute("/scrape/")({
       { name: "description", content: copy.workspace.metaDescription },
     ],
   }),
-  loader: async () => {
-    const [modes, billing] = await Promise.all([
-      loadWorkspaceModes(),
-      loadWorkspaceBillingSnapshot(),
-    ]);
-    return { modes, billing };
-  },
+  loader: async () => ({ modes: await loadWorkspaceModes() }),
   component: WorkspacePage,
 });
 
@@ -57,7 +53,9 @@ function WorkspacePage() {
   const router = useRouter();
   const search = Route.useSearch();
   const { mode, setMode } = useWorkspaceMode();
-  const { modes, billing } = Route.useLoaderData();
+  const { modes } = Route.useLoaderData();
+  const { billing } = appRoute.useLoaderData();
+  const resetVersion = useAppShellResetVersion();
   return (
     <WorkspaceView
       modes={modes}
@@ -74,6 +72,7 @@ function WorkspacePage() {
       }}
       initialUrl={search.url}
       initialSettings={initialSettingsFor(mode, search)}
+      resetVersion={resetVersion}
     />
   );
 }

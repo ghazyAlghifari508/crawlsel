@@ -11,6 +11,16 @@
     max-width: 640px;
   }
 
+  .inspiration-page__back {
+    margin-bottom: var(--spacing-16);
+  }
+
+  .inspiration-detail__back-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-8) var(--spacing-20);
+  }
+
   .inspiration-page__title {
     margin: 0;
     color: var(--color-fg);

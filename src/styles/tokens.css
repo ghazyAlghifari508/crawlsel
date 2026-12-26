@@ -96,6 +96,9 @@
 
   /* Layout */
   --page-max-width: 1280px;
+  --app-sidebar-width: 252px;
+  --app-sidebar-collapsed-width: 64px;
+  --app-header-height: 56px;
   /* UI-13: the landing sections share one wider content boundary; application
    * pages keep --page-max-width. Kept narrow enough that the wide boundary
    * still leaves a visible gutter on desktop viewports. */

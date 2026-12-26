@@ -6,7 +6,7 @@ import { Notice } from "~/features/scrape/components/shared/notice";
 import { SignInNotice } from "~/features/scrape/components/shared/sign-in-notice";
 import { loadScrapeDetail } from "~/features/scrape/services/server/loaders";
 
-export const Route = createFileRoute("/scrape/$id")({
+export const Route = createFileRoute("/_app/scrape/$id")({
   preload: false,
   gcTime: 0,
   staleTime: 0,
@@ -46,7 +46,7 @@ function DetailPage() {
     <PageContainer>
       <DetailView
         initial={loaded.detail}
-        onStatusTransition={() => router.invalidate({ filter: (m) => m.routeId === "/scrape/" })}
+        onStatusTransition={() => router.invalidate({ filter: (m) => m.routeId === "/_app" })}
         onUnauthenticated={() => {
           router.clearCache();
           return router.invalidate();

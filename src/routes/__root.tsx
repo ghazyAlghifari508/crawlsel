@@ -2,16 +2,9 @@ import "@fontsource-variable/inter/wght.css";
 import "@fontsource-variable/jetbrains-mono/wght.css";
 import "@fontsource/uncut-sans/500.css";
 import "@fontsource/uncut-sans/600.css";
-import {
-  createRootRoute,
-  HeadContent,
-  Outlet,
-  Scripts,
-  useRouterState,
-} from "@tanstack/react-router";
+import { createRootRoute, HeadContent, Outlet, Scripts } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { NotFoundView } from "~/components/shell/not-found-view";
-import { SiteHeader } from "~/components/shell/site-header";
 import { SkipLink } from "~/components/ui/skip-link";
 import { publicConfig } from "~/config/public";
 import { getAuthSession } from "~/features/auth/session-fn";
@@ -40,31 +33,14 @@ export const Route = createRootRoute({
 });
 
 function RootComponent() {
-  const { session } = Route.useRouteContext();
-  const pathname = useRouterState({ select: (state) => state.location.pathname });
-  const notFound = useRouterState({
-    select: (state) =>
-      state.matches.some((match) => match.status === "notFound" || match._notFound === true),
-  });
-  // Authentication and not-found routes own a complete standalone document
-  // frame; the public site header only belongs to the marketing routes.
-  const standalone = pathname === "/sign-in" || notFound;
   return (
-    <RootLayout session={session} standalone={standalone}>
+    <RootLayout>
       <Outlet />
     </RootLayout>
   );
 }
 
-function RootLayout({
-  session,
-  standalone,
-  children,
-}: {
-  session: SessionIdentity | null;
-  standalone: boolean;
-  children: ReactNode;
-}) {
+function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
       <head>
@@ -72,14 +48,7 @@ function RootLayout({
       </head>
       <body>
         <SkipLink />
-        {standalone ? null : <SiteHeader session={session} />}
-        {standalone ? (
-          children
-        ) : (
-          <main id="main-content" tabIndex={-1}>
-            {children}
-          </main>
-        )}
+        {children}
         <Scripts />
       </body>
     </html>

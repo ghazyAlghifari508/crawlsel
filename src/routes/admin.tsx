@@ -1,4 +1,5 @@
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
+import { SiteHeader } from "~/components/shell/site-header";
 import { publicConfig } from "~/config/public";
 import { AdminForbiddenView, AdminShell } from "~/features/admin/components/admin-shell";
 import { loadAdminAccess } from "~/features/admin/services/server-fn";
@@ -34,13 +35,19 @@ export const Route = createFileRoute("/admin")({
 });
 
 function AdminLayout() {
-  const { adminAccess } = Route.useRouteContext();
-  if (adminAccess.status !== "allowed") {
-    return <AdminForbiddenView />;
-  }
+  const { adminAccess, session } = Route.useRouteContext();
   return (
-    <AdminShell adminEmail={adminAccess.email}>
-      <Outlet />
-    </AdminShell>
+    <>
+      <SiteHeader session={session} />
+      <main id="main-content" tabIndex={-1}>
+        {adminAccess.status !== "allowed" ? (
+          <AdminForbiddenView />
+        ) : (
+          <AdminShell adminEmail={adminAccess.email}>
+            <Outlet />
+          </AdminShell>
+        )}
+      </main>
+    </>
   );
 }

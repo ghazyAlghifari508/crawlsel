@@ -51,6 +51,7 @@ export function WorkspaceForm({
   header,
   initialUrl,
   initialSettings,
+  resetVersion = 0,
 }: {
   mode: ScrapeMode;
   groups: ReadonlyArray<AdvancedParameterGroup>;
@@ -62,6 +63,7 @@ export function WorkspaceForm({
   header: ReactNode;
   initialUrl?: string;
   initialSettings?: Partial<AnySettings>;
+  resetVersion?: number;
 }) {
   const navigate = useNavigate();
   const initialUrlParts = splitUrlInput(initialUrl ?? "");
@@ -77,6 +79,7 @@ export function WorkspaceForm({
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<{ message: string; code?: string } | null>(null);
   const [prevAuthenticated, setPrevAuthenticated] = useState(authenticated);
+  const [prevResetVersion, setPrevResetVersion] = useState(resetVersion);
   const [sessionExpired, setSessionExpired] = useState(false);
   const [fieldIssues, setFieldIssues] = useState<Record<string, string>>({});
   const submitting = useRef(false);
@@ -93,6 +96,17 @@ export function WorkspaceForm({
     setDisclosureMode(mode);
     setAdvancedOpen(false);
     setFieldIssues({});
+  }
+
+  if (resetVersion !== prevResetVersion) {
+    setPrevResetVersion(resetVersion);
+    setUrlText("");
+    setProtocol("https://");
+    setSettingsByMode(defaultSettingsByMode());
+    setAdvancedOpen(false);
+    setError(null);
+    setFieldIssues({});
+    setSessionExpired(false);
   }
 
   const settings = settingsByMode[mode];

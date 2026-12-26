@@ -12,7 +12,7 @@ import { LandingPricing } from "~/features/landing/components/landing-pricing";
 import { WorkflowComparison } from "~/features/landing/components/workflow-comparison";
 import { loadWorkspaceModes } from "~/features/scrape/services/server/workspace";
 
-export const Route = createFileRoute("/")({
+export const Route = createFileRoute("/_public/")({
   head: () => ({
     meta: [
       { title: copy.home.metaTitle },

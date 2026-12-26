@@ -1,8 +1,11 @@
 import { createServerFn } from "@tanstack/react-start";
+import { getRequestHeaders } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { getDb } from "~/db/index.server";
+import { getSession } from "~/features/auth/session.server";
 import { readScrapeDetail, type ScrapeDetail } from "~/features/scrape/services/read/detail";
 import {
+  listRecentScrapeHistory,
   loadScrapeHistoryPage,
   prepareScrapeHistorySelection,
   type ScrapeHistoryItem,
@@ -63,6 +66,15 @@ export const loadScrapeDetail = createServerFn({ method: "GET" })
       }
     }
   });
+
+/** Owner-scoped recent extractions for the shared app shell; empty when signed out. */
+export const loadRecentExtractions = createServerFn({ method: "GET" }).handler(
+  async (): Promise<ScrapeHistoryItem[]> => {
+    const session = await getSession(getRequestHeaders());
+    if (!session) return [];
+    return listRecentScrapeHistory(getDb(), session.id);
+  },
+);
 
 /** Owner-scoped history page with validated filters and clamped pagination. */
 export const loadScrapeHistory = createServerFn({ method: "GET" })

@@ -2,6 +2,7 @@ import {
   CaretDownIcon,
   CircleNotchIcon,
   ClockCounterClockwiseIcon,
+  CoinsIcon,
   GearSixIcon,
   SignOutIcon,
   UserCircleIcon,
@@ -15,9 +16,18 @@ import type { SessionIdentity } from "~/features/auth/types";
 export interface AccountMenuProps {
   session: SessionIdentity;
   onSignOut: () => Promise<AuthActionResult>;
+  variant?: "header" | "sidebar";
+  onNavigate?: () => void;
 }
 
-export function AccountMenu({ session, onSignOut }: AccountMenuProps) {
+export function AccountMenu({
+  session,
+  onSignOut,
+  variant = "header",
+  onNavigate,
+}: AccountMenuProps) {
+  const sidebar = variant === "sidebar";
+  const initial = session.email.trim().slice(0, 1).toUpperCase() || "?";
   const [open, setOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState<string | null>(null);
@@ -72,10 +82,32 @@ export function AccountMenu({ session, onSignOut }: AccountMenuProps) {
     signingOutRef.current = false;
     setSigningOut(false);
     setOpen(false);
+    onNavigate?.();
+  }
+
+  function handleMenuKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
+    if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) {
+      return;
+    }
+    const items = Array.from(
+      containerRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]:not(:disabled)') ?? [],
+    );
+    if (items.length === 0) return;
+    event.preventDefault();
+    const current = items.indexOf(document.activeElement as HTMLElement);
+    let next = 0;
+    if (event.key === "ArrowDown") next = current < 0 ? 0 : (current + 1) % items.length;
+    else if (event.key === "ArrowUp")
+      next = current < 0 ? items.length - 1 : (current - 1 + items.length) % items.length;
+    else if (event.key === "End") next = items.length - 1;
+    items[next]?.focus();
   }
 
   return (
-    <div ref={containerRef} className="account-menu">
+    <div
+      ref={containerRef}
+      className={sidebar ? "account-menu account-menu--sidebar" : "account-menu"}
+    >
       <button
         ref={triggerRef}
         type="button"
@@ -89,7 +121,13 @@ export function AccountMenu({ session, onSignOut }: AccountMenuProps) {
           setOpen((current) => !current);
         }}
       >
-        <UserCircleIcon size={18} weight="bold" aria-hidden="true" />
+        {sidebar ? (
+          <span className="account-menu__avatar" aria-hidden="true">
+            {initial}
+          </span>
+        ) : (
+          <UserCircleIcon size={18} weight="bold" aria-hidden="true" />
+        )}
         <span className="account-menu__email">{session.email}</span>
         <CaretDownIcon
           size={14}
@@ -105,6 +143,7 @@ export function AccountMenu({ session, onSignOut }: AccountMenuProps) {
           role="menu"
           aria-label={copy.navigation.accountMenuLabel}
           className="account-menu__panel"
+          onKeyDown={handleMenuKeyDown}
         >
           <div className="account-menu__identity">
             <p className="account-menu__caption">{copy.navigation.signedInAs}</p>
@@ -114,16 +153,35 @@ export function AccountMenu({ session, onSignOut }: AccountMenuProps) {
             to="/account"
             role="menuitem"
             className="account-menu__item"
-            onClick={() => setOpen(false)}
+            onClick={() => {
+              setOpen(false);
+              onNavigate?.();
+            }}
           >
             <GearSixIcon size={16} weight="regular" aria-hidden="true" />
             <span>{copy.navigation.account}</span>
           </Link>
           <Link
+            to="/account"
+            hash="billing"
+            role="menuitem"
+            className="account-menu__item"
+            onClick={() => {
+              setOpen(false);
+              onNavigate?.();
+            }}
+          >
+            <CoinsIcon size={16} weight="regular" aria-hidden="true" />
+            <span>{copy.navigation.billing}</span>
+          </Link>
+          <Link
             to="/scrape/history"
             role="menuitem"
             className="account-menu__item"
-            onClick={() => setOpen(false)}
+            onClick={() => {
+              setOpen(false);
+              onNavigate?.();
+            }}
           >
             <ClockCounterClockwiseIcon size={16} weight="regular" aria-hidden="true" />
             <span>{copy.navigation.history}</span>

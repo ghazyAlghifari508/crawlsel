@@ -147,6 +147,34 @@ async function listScrapeHistory(
   };
 }
 
+export const RECENT_EXTRACTIONS_LIMIT = 5;
+
+/** Latest owner-scoped extractions for the application sidebar, newest first. */
+export async function listRecentScrapeHistory(
+  db: Database,
+  userId: string,
+  limit = RECENT_EXTRACTIONS_LIMIT,
+): Promise<ScrapeHistoryItem[]> {
+  const safeLimit = Number.isFinite(limit)
+    ? Math.min(Math.max(Math.trunc(limit), 1), SCRAPE_HISTORY_MAX_LIMIT)
+    : RECENT_EXTRACTIONS_LIMIT;
+  const rows = await db
+    .select({
+      id: scrapes.id,
+      sourceUrl: scrapes.sourceUrl,
+      domain: scrapes.domain,
+      title: scrapes.title,
+      mode: scrapes.mode,
+      status: scrapes.status,
+      createdAt: scrapes.createdAt,
+    })
+    .from(scrapes)
+    .where(and(eq(scrapes.userId, userId), isNull(scrapes.deletedAt)))
+    .orderBy(...historyOrdering("newest"))
+    .limit(safeLimit);
+  return rows.map((row) => ({ ...row, createdAt: row.createdAt.toISOString() }));
+}
+
 /** Bounded id snapshot for "select all matching": carries ids, never re-evaluates filters later. */
 export async function prepareScrapeHistorySelection(
   db: Database,

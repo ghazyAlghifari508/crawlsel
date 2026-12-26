@@ -9,21 +9,23 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as IndexRouteImport } from './routes/index'
-import { Route as AccountRouteImport } from './routes/account'
+import { Route as AppRouteImport } from './routes/_app'
+import { Route as PublicRouteImport } from './routes/_public'
 import { Route as AdminRouteImport } from './routes/admin'
-import { Route as PricingRouteImport } from './routes/pricing'
 import { Route as SignInRouteImport } from './routes/sign-in'
+import { Route as AppAccountRouteImport } from './routes/_app.account'
+import { Route as PublicIndexRouteImport } from './routes/_public.index'
+import { Route as PublicPricingRouteImport } from './routes/_public.pricing'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
 import { Route as AdminJobsRouteImport } from './routes/admin/jobs'
 import { Route as AdminPaymentsRouteImport } from './routes/admin/payments'
 import { Route as AdminUsersRouteImport } from './routes/admin/users'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
-import { Route as InspirationIndexRouteImport } from './routes/inspiration/index'
-import { Route as InspirationSlugRouteImport } from './routes/inspiration/$slug'
-import { Route as ScrapeIndexRouteImport } from './routes/scrape/index'
-import { Route as ScrapeIdRouteImport } from './routes/scrape/$id'
-import { Route as ScrapeHistoryRouteImport } from './routes/scrape/history'
+import { Route as AppScrapeIndexRouteImport } from './routes/_app.scrape.index'
+import { Route as AppScrapeIdRouteImport } from './routes/_app.scrape.$id'
+import { Route as AppScrapeHistoryRouteImport } from './routes/_app.scrape.history'
+import { Route as PublicInspirationIndexRouteImport } from './routes/_public.inspiration.index'
+import { Route as PublicInspirationSlugRouteImport } from './routes/_public.inspiration.$slug'
 import { Route as AdminUsersUserIdRouteImport } from './routes/admin/users.$userId'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiPaymentsCheckoutRouteImport } from './routes/api/payments/checkout'
@@ -40,14 +42,12 @@ import { Route as ApiPaymentsOrdersOrderIdSyncRouteImport } from './routes/api/p
 import { Route as ApiScrapeIdArtifactArtifactIdRouteImport } from './routes/api/scrape/$id.artifact.$artifactId'
 import { Route as ApiScrapeIdPagePageIdRouteImport } from './routes/api/scrape/$id.page.$pageId'
 
-const IndexRoute = IndexRouteImport.update({
-  id: '/',
-  path: '/',
+const AppRoute = AppRouteImport.update({
+  id: '/_app',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AccountRoute = AccountRouteImport.update({
-  id: '/account',
-  path: '/account',
+const PublicRoute = PublicRouteImport.update({
+  id: '/_public',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AdminRoute = AdminRouteImport.update({
@@ -55,15 +55,25 @@ const AdminRoute = AdminRouteImport.update({
   path: '/admin',
   getParentRoute: () => rootRouteImport,
 } as any)
-const PricingRoute = PricingRouteImport.update({
-  id: '/pricing',
-  path: '/pricing',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const SignInRoute = SignInRouteImport.update({
   id: '/sign-in',
   path: '/sign-in',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AppAccountRoute = AppAccountRouteImport.update({
+  id: '/account',
+  path: '/account',
+  getParentRoute: () => AppRoute,
+} as any)
+const PublicIndexRoute = PublicIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => PublicRoute,
+} as any)
+const PublicPricingRoute = PublicPricingRouteImport.update({
+  id: '/pricing',
+  path: '/pricing',
+  getParentRoute: () => PublicRoute,
 } as any)
 const AdminIndexRoute = AdminIndexRouteImport.update({
   id: '/',
@@ -90,30 +100,30 @@ const ApiHealthRoute = ApiHealthRouteImport.update({
   path: '/api/health',
   getParentRoute: () => rootRouteImport,
 } as any)
-const InspirationIndexRoute = InspirationIndexRouteImport.update({
-  id: '/inspiration/',
-  path: '/inspiration/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const InspirationSlugRoute = InspirationSlugRouteImport.update({
-  id: '/inspiration/$slug',
-  path: '/inspiration/$slug',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ScrapeIndexRoute = ScrapeIndexRouteImport.update({
+const AppScrapeIndexRoute = AppScrapeIndexRouteImport.update({
   id: '/scrape/',
   path: '/scrape/',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AppRoute,
 } as any)
-const ScrapeIdRoute = ScrapeIdRouteImport.update({
+const AppScrapeIdRoute = AppScrapeIdRouteImport.update({
   id: '/scrape/$id',
   path: '/scrape/$id',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AppRoute,
 } as any)
-const ScrapeHistoryRoute = ScrapeHistoryRouteImport.update({
+const AppScrapeHistoryRoute = AppScrapeHistoryRouteImport.update({
   id: '/scrape/history',
   path: '/scrape/history',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AppRoute,
+} as any)
+const PublicInspirationIndexRoute = PublicInspirationIndexRouteImport.update({
+  id: '/inspiration/',
+  path: '/inspiration/',
+  getParentRoute: () => PublicRoute,
+} as any)
+const PublicInspirationSlugRoute = PublicInspirationSlugRouteImport.update({
+  id: '/inspiration/$slug',
+  path: '/inspiration/$slug',
+  getParentRoute: () => PublicRoute,
 } as any)
 const AdminUsersUserIdRoute = AdminUsersUserIdRouteImport.update({
   id: '/$userId',
@@ -197,25 +207,25 @@ const ApiScrapeIdPagePageIdRoute = ApiScrapeIdPagePageIdRouteImport.update({
 } as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof IndexRoute
-  '/account': typeof AccountRoute
+  '/': typeof PublicIndexRoute
   '/admin': typeof AdminRouteWithChildren
-  '/pricing': typeof PricingRoute
   '/sign-in': typeof SignInRoute
+  '/account': typeof AppAccountRoute
+  '/pricing': typeof PublicPricingRoute
   '/admin/jobs': typeof AdminJobsRoute
   '/admin/payments': typeof AdminPaymentsRoute
   '/admin/users': typeof AdminUsersRouteWithChildren
   '/api/health': typeof ApiHealthRoute
-  '/inspiration/$slug': typeof InspirationSlugRoute
-  '/scrape/$id': typeof ScrapeIdRoute
-  '/scrape/history': typeof ScrapeHistoryRoute
   '/admin/': typeof AdminIndexRoute
-  '/inspiration/': typeof InspirationIndexRoute
-  '/scrape/': typeof ScrapeIndexRoute
+  '/scrape/$id': typeof AppScrapeIdRoute
+  '/scrape/history': typeof AppScrapeHistoryRoute
+  '/inspiration/$slug': typeof PublicInspirationSlugRoute
   '/admin/users/$userId': typeof AdminUsersUserIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/payments/checkout': typeof ApiPaymentsCheckoutRoute
   '/api/scrape/$id': typeof ApiScrapeIdRouteWithChildren
+  '/scrape/': typeof AppScrapeIndexRoute
+  '/inspiration/': typeof PublicInspirationIndexRoute
   '/api/scrape/': typeof ApiScrapeIndexRoute
   '/api/payments/midtrans/webhook': typeof ApiPaymentsMidtransWebhookRoute
   '/api/scrape/$id/enrich': typeof ApiScrapeIdEnrichRoute
@@ -229,24 +239,24 @@ export interface FileRoutesByFullPath {
   '/api/scrape/$id/page/$pageId': typeof ApiScrapeIdPagePageIdRoute
 }
 export interface FileRoutesByTo {
-  '/': typeof IndexRoute
-  '/account': typeof AccountRoute
-  '/pricing': typeof PricingRoute
+  '/': typeof PublicIndexRoute
   '/sign-in': typeof SignInRoute
+  '/account': typeof AppAccountRoute
+  '/pricing': typeof PublicPricingRoute
   '/admin/jobs': typeof AdminJobsRoute
   '/admin/payments': typeof AdminPaymentsRoute
   '/admin/users': typeof AdminUsersRouteWithChildren
   '/api/health': typeof ApiHealthRoute
-  '/inspiration/$slug': typeof InspirationSlugRoute
-  '/scrape/$id': typeof ScrapeIdRoute
-  '/scrape/history': typeof ScrapeHistoryRoute
   '/admin': typeof AdminIndexRoute
-  '/inspiration': typeof InspirationIndexRoute
-  '/scrape': typeof ScrapeIndexRoute
+  '/scrape/$id': typeof AppScrapeIdRoute
+  '/scrape/history': typeof AppScrapeHistoryRoute
+  '/inspiration/$slug': typeof PublicInspirationSlugRoute
   '/admin/users/$userId': typeof AdminUsersUserIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/payments/checkout': typeof ApiPaymentsCheckoutRoute
   '/api/scrape/$id': typeof ApiScrapeIdRouteWithChildren
+  '/scrape': typeof AppScrapeIndexRoute
+  '/inspiration': typeof PublicInspirationIndexRoute
   '/api/scrape': typeof ApiScrapeIndexRoute
   '/api/payments/midtrans/webhook': typeof ApiPaymentsMidtransWebhookRoute
   '/api/scrape/$id/enrich': typeof ApiScrapeIdEnrichRoute
@@ -261,25 +271,27 @@ export interface FileRoutesByTo {
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
-  '/': typeof IndexRoute
-  '/account': typeof AccountRoute
+  '/_app': typeof AppRouteWithChildren
+  '/_public': typeof PublicRouteWithChildren
   '/admin': typeof AdminRouteWithChildren
-  '/pricing': typeof PricingRoute
   '/sign-in': typeof SignInRoute
+  '/_app/account': typeof AppAccountRoute
+  '/_public/pricing': typeof PublicPricingRoute
   '/admin/jobs': typeof AdminJobsRoute
   '/admin/payments': typeof AdminPaymentsRoute
   '/admin/users': typeof AdminUsersRouteWithChildren
   '/api/health': typeof ApiHealthRoute
-  '/inspiration/$slug': typeof InspirationSlugRoute
-  '/scrape/$id': typeof ScrapeIdRoute
-  '/scrape/history': typeof ScrapeHistoryRoute
+  '/_public/': typeof PublicIndexRoute
   '/admin/': typeof AdminIndexRoute
-  '/inspiration/': typeof InspirationIndexRoute
-  '/scrape/': typeof ScrapeIndexRoute
+  '/_app/scrape/$id': typeof AppScrapeIdRoute
+  '/_app/scrape/history': typeof AppScrapeHistoryRoute
+  '/_public/inspiration/$slug': typeof PublicInspirationSlugRoute
   '/admin/users/$userId': typeof AdminUsersUserIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/payments/checkout': typeof ApiPaymentsCheckoutRoute
   '/api/scrape/$id': typeof ApiScrapeIdRouteWithChildren
+  '/_app/scrape/': typeof AppScrapeIndexRoute
+  '/_public/inspiration/': typeof PublicInspirationIndexRoute
   '/api/scrape/': typeof ApiScrapeIndexRoute
   '/api/payments/midtrans/webhook': typeof ApiPaymentsMidtransWebhookRoute
   '/api/scrape/$id/enrich': typeof ApiScrapeIdEnrichRoute
@@ -296,24 +308,24 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
-    | '/account'
     | '/admin'
-    | '/pricing'
     | '/sign-in'
+    | '/account'
+    | '/pricing'
     | '/admin/jobs'
     | '/admin/payments'
     | '/admin/users'
     | '/api/health'
-    | '/inspiration/$slug'
+    | '/admin/'
     | '/scrape/$id'
     | '/scrape/history'
-    | '/admin/'
-    | '/inspiration/'
-    | '/scrape/'
+    | '/inspiration/$slug'
     | '/admin/users/$userId'
     | '/api/auth/$'
     | '/api/payments/checkout'
     | '/api/scrape/$id'
+    | '/scrape/'
+    | '/inspiration/'
     | '/api/scrape/'
     | '/api/payments/midtrans/webhook'
     | '/api/scrape/$id/enrich'
@@ -328,23 +340,23 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/sign-in'
     | '/account'
     | '/pricing'
-    | '/sign-in'
     | '/admin/jobs'
     | '/admin/payments'
     | '/admin/users'
     | '/api/health'
-    | '/inspiration/$slug'
+    | '/admin'
     | '/scrape/$id'
     | '/scrape/history'
-    | '/admin'
-    | '/inspiration'
-    | '/scrape'
+    | '/inspiration/$slug'
     | '/admin/users/$userId'
     | '/api/auth/$'
     | '/api/payments/checkout'
     | '/api/scrape/$id'
+    | '/scrape'
+    | '/inspiration'
     | '/api/scrape'
     | '/api/payments/midtrans/webhook'
     | '/api/scrape/$id/enrich'
@@ -358,25 +370,27 @@ export interface FileRouteTypes {
     | '/api/scrape/$id/page/$pageId'
   id:
     | '__root__'
-    | '/'
-    | '/account'
+    | '/_app'
+    | '/_public'
     | '/admin'
-    | '/pricing'
     | '/sign-in'
+    | '/_app/account'
+    | '/_public/pricing'
     | '/admin/jobs'
     | '/admin/payments'
     | '/admin/users'
     | '/api/health'
-    | '/inspiration/$slug'
-    | '/scrape/$id'
-    | '/scrape/history'
+    | '/_public/'
     | '/admin/'
-    | '/inspiration/'
-    | '/scrape/'
+    | '/_app/scrape/$id'
+    | '/_app/scrape/history'
+    | '/_public/inspiration/$slug'
     | '/admin/users/$userId'
     | '/api/auth/$'
     | '/api/payments/checkout'
     | '/api/scrape/$id'
+    | '/_app/scrape/'
+    | '/_public/inspiration/'
     | '/api/scrape/'
     | '/api/payments/midtrans/webhook'
     | '/api/scrape/$id/enrich'
@@ -391,17 +405,11 @@ export interface FileRouteTypes {
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
-  IndexRoute: typeof IndexRoute
-  AccountRoute: typeof AccountRoute
+  AppRoute: typeof AppRouteWithChildren
+  PublicRoute: typeof PublicRouteWithChildren
   AdminRoute: typeof AdminRouteWithChildren
-  PricingRoute: typeof PricingRoute
   SignInRoute: typeof SignInRoute
   ApiHealthRoute: typeof ApiHealthRoute
-  InspirationSlugRoute: typeof InspirationSlugRoute
-  ScrapeIdRoute: typeof ScrapeIdRoute
-  ScrapeHistoryRoute: typeof ScrapeHistoryRoute
-  InspirationIndexRoute: typeof InspirationIndexRoute
-  ScrapeIndexRoute: typeof ScrapeIndexRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiPaymentsCheckoutRoute: typeof ApiPaymentsCheckoutRoute
   ApiScrapeIdRoute: typeof ApiScrapeIdRouteWithChildren
@@ -414,18 +422,18 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/': {
-      id: '/'
-      path: '/'
+    '/_app': {
+      id: '/_app'
+      path: ''
       fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
+      preLoaderRoute: typeof AppRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/account': {
-      id: '/account'
-      path: '/account'
-      fullPath: '/account'
-      preLoaderRoute: typeof AccountRouteImport
+    '/_public': {
+      id: '/_public'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof PublicRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/admin': {
@@ -435,19 +443,33 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/pricing': {
-      id: '/pricing'
-      path: '/pricing'
-      fullPath: '/pricing'
-      preLoaderRoute: typeof PricingRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/sign-in': {
       id: '/sign-in'
       path: '/sign-in'
       fullPath: '/sign-in'
       preLoaderRoute: typeof SignInRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_app/account': {
+      id: '/_app/account'
+      path: '/account'
+      fullPath: '/account'
+      preLoaderRoute: typeof AppAccountRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_public/': {
+      id: '/_public/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof PublicIndexRouteImport
+      parentRoute: typeof PublicRoute
+    }
+    '/_public/pricing': {
+      id: '/_public/pricing'
+      path: '/pricing'
+      fullPath: '/pricing'
+      preLoaderRoute: typeof PublicPricingRouteImport
+      parentRoute: typeof PublicRoute
     }
     '/admin/': {
       id: '/admin/'
@@ -484,40 +506,40 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiHealthRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/inspiration/': {
-      id: '/inspiration/'
-      path: '/inspiration'
-      fullPath: '/inspiration/'
-      preLoaderRoute: typeof InspirationIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/inspiration/$slug': {
-      id: '/inspiration/$slug'
-      path: '/inspiration/$slug'
-      fullPath: '/inspiration/$slug'
-      preLoaderRoute: typeof InspirationSlugRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/scrape/': {
-      id: '/scrape/'
+    '/_app/scrape/': {
+      id: '/_app/scrape/'
       path: '/scrape'
       fullPath: '/scrape/'
-      preLoaderRoute: typeof ScrapeIndexRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AppScrapeIndexRouteImport
+      parentRoute: typeof AppRoute
     }
-    '/scrape/$id': {
-      id: '/scrape/$id'
+    '/_app/scrape/$id': {
+      id: '/_app/scrape/$id'
       path: '/scrape/$id'
       fullPath: '/scrape/$id'
-      preLoaderRoute: typeof ScrapeIdRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AppScrapeIdRouteImport
+      parentRoute: typeof AppRoute
     }
-    '/scrape/history': {
-      id: '/scrape/history'
+    '/_app/scrape/history': {
+      id: '/_app/scrape/history'
       path: '/scrape/history'
       fullPath: '/scrape/history'
-      preLoaderRoute: typeof ScrapeHistoryRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AppScrapeHistoryRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_public/inspiration/': {
+      id: '/_public/inspiration/'
+      path: '/inspiration'
+      fullPath: '/inspiration/'
+      preLoaderRoute: typeof PublicInspirationIndexRouteImport
+      parentRoute: typeof PublicRoute
+    }
+    '/_public/inspiration/$slug': {
+      id: '/_public/inspiration/$slug'
+      path: '/inspiration/$slug'
+      fullPath: '/inspiration/$slug'
+      preLoaderRoute: typeof PublicInspirationSlugRouteImport
+      parentRoute: typeof PublicRoute
     }
     '/admin/users/$userId': {
       id: '/admin/users/$userId'
@@ -627,6 +649,39 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AppRouteChildren {
+  AppAccountRoute: typeof AppAccountRoute
+  AppScrapeIdRoute: typeof AppScrapeIdRoute
+  AppScrapeHistoryRoute: typeof AppScrapeHistoryRoute
+  AppScrapeIndexRoute: typeof AppScrapeIndexRoute
+}
+
+const AppRouteChildren: AppRouteChildren = {
+  AppAccountRoute: AppAccountRoute,
+  AppScrapeIdRoute: AppScrapeIdRoute,
+  AppScrapeHistoryRoute: AppScrapeHistoryRoute,
+  AppScrapeIndexRoute: AppScrapeIndexRoute,
+}
+
+const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
+
+interface PublicRouteChildren {
+  PublicPricingRoute: typeof PublicPricingRoute
+  PublicIndexRoute: typeof PublicIndexRoute
+  PublicInspirationSlugRoute: typeof PublicInspirationSlugRoute
+  PublicInspirationIndexRoute: typeof PublicInspirationIndexRoute
+}
+
+const PublicRouteChildren: PublicRouteChildren = {
+  PublicPricingRoute: PublicPricingRoute,
+  PublicIndexRoute: PublicIndexRoute,
+  PublicInspirationSlugRoute: PublicInspirationSlugRoute,
+  PublicInspirationIndexRoute: PublicInspirationIndexRoute,
+}
+
+const PublicRouteWithChildren =
+  PublicRoute._addFileChildren(PublicRouteChildren)
+
 interface AdminUsersRouteChildren {
   AdminUsersUserIdRoute: typeof AdminUsersUserIdRoute
 }
@@ -678,17 +733,11 @@ const ApiScrapeIdRouteWithChildren = ApiScrapeIdRoute._addFileChildren(
 )
 
 const rootRouteChildren: RootRouteChildren = {
-  IndexRoute: IndexRoute,
-  AccountRoute: AccountRoute,
+  AppRoute: AppRouteWithChildren,
+  PublicRoute: PublicRouteWithChildren,
   AdminRoute: AdminRouteWithChildren,
-  PricingRoute: PricingRoute,
   SignInRoute: SignInRoute,
   ApiHealthRoute: ApiHealthRoute,
-  InspirationSlugRoute: InspirationSlugRoute,
-  ScrapeIdRoute: ScrapeIdRoute,
-  ScrapeHistoryRoute: ScrapeHistoryRoute,
-  InspirationIndexRoute: InspirationIndexRoute,
-  ScrapeIndexRoute: ScrapeIndexRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiPaymentsCheckoutRoute: ApiPaymentsCheckoutRoute,
   ApiScrapeIdRoute: ApiScrapeIdRouteWithChildren,

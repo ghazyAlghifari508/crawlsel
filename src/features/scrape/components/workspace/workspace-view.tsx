@@ -19,6 +19,7 @@ export function WorkspaceView({
   onUnauthenticated,
   initialUrl,
   initialSettings,
+  resetVersion = 0,
 }: {
   modes: readonly ScrapeModeInfo[];
   mode: ScrapeMode;
@@ -31,6 +32,7 @@ export function WorkspaceView({
   onUnauthenticated?: () => Promise<void> | void;
   initialUrl?: string;
   initialSettings?: Partial<AnySettings>;
+  resetVersion?: number;
 }) {
   return (
     <section className="workspace">
@@ -53,6 +55,7 @@ export function WorkspaceView({
               header={null}
               initialUrl={initialUrl}
               initialSettings={initialSettings}
+              resetVersion={resetVersion}
             />
           </div>
         </div>

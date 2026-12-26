@@ -5,7 +5,7 @@ import { PricingSection } from "~/features/billing/components/pricing-section";
 import { loadPricingPageData } from "~/features/billing/services/server-fn";
 import { LandingFooter } from "~/features/landing/components/landing-footer";
 
-export const Route = createFileRoute("/pricing")({
+export const Route = createFileRoute("/_public/pricing")({
   preload: false,
   gcTime: 0,
   staleTime: 0,

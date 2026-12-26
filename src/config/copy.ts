@@ -1,11 +1,13 @@
 import { publicConfig } from "~/config/public";
 import { authCopy } from "./copy-auth";
 import { crawlCopy } from "./copy-crawl";
+import { shellCopy } from "./copy-shell";
 
 export const copy = {
   skipToContent: "Skip to content",
   ...authCopy,
   ...crawlCopy,
+  ...shellCopy,
   home: {
     metaTitle: `${publicConfig.appName} — ${publicConfig.appTagline}`,
     metaDescription: publicConfig.productDescription,

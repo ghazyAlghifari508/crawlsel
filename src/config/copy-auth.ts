@@ -9,6 +9,7 @@ export const authCopy = {
     pricing: "Pricing",
     history: "History",
     account: "Account",
+    billing: "Usage & billing",
     signIn: "Sign in",
     signOut: "Sign out",
     signingOut: "Signing out…",

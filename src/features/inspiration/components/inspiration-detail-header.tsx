@@ -9,14 +9,28 @@ import type { InspirationWebsite } from "../types";
  * Compact detail header: back link, website name, source domain, category and a
  * single external action. No ratings, counters, badges or sharing controls.
  */
-export function InspirationDetailHeader({ website }: { website: InspirationWebsite }) {
+export function InspirationDetailHeader({
+  website,
+  showWorkspaceBack = false,
+}: {
+  website: InspirationWebsite;
+  showWorkspaceBack?: boolean;
+}) {
   return (
     <PageContainer width="wide">
       <div className="inspiration-detail__header">
-        <Link to="/inspiration" className="inspiration-detail__back">
-          <ArrowLeftIcon size={14} weight="bold" aria-hidden="true" />
-          <span>{inspirationCopy.back}</span>
-        </Link>
+        <div className="inspiration-detail__back-links">
+          <Link to="/inspiration" className="inspiration-detail__back">
+            <ArrowLeftIcon size={14} weight="bold" aria-hidden="true" />
+            <span>{inspirationCopy.back}</span>
+          </Link>
+          {showWorkspaceBack ? (
+            <Link to="/scrape" className="inspiration-detail__back">
+              <ArrowLeftIcon size={14} weight="bold" aria-hidden="true" />
+              <span>{inspirationCopy.backToWorkspace}</span>
+            </Link>
+          ) : null}
+        </div>
 
         <div className="inspiration-detail__identity">
           <div className="inspiration-detail__titles">

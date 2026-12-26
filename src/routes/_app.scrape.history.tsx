@@ -10,7 +10,7 @@ import {
   toScrapeHistorySearchParams,
 } from "~/features/scrape/types/history";
 
-export const Route = createFileRoute("/scrape/history")({
+export const Route = createFileRoute("/_app/scrape/history")({
   preload: false,
   gcTime: 0,
   staleTime: 0,
