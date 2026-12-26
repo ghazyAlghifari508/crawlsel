@@ -1,11 +1,12 @@
 import { LinkSimpleIcon } from "@phosphor-icons/react";
 import { useNavigate } from "@tanstack/react-router";
-import { type SubmitEvent, useEffect, useId, useRef, useState } from "react";
+import { type SubmitEvent, useId, useRef, useState } from "react";
 import { buildSignInSearch } from "~/features/auth/guards";
 import { EXTRACTION_CREDIT_COSTS, getPlanDefinition } from "~/features/billing/catalog";
 import type { WorkspaceBillingSnapshot } from "~/features/billing/types";
 import { COMPOSER_FIRST_MODE } from "~/features/scrape/components/composer/composer-config";
 import { ComposerTabs } from "~/features/scrape/components/composer/composer-tabs";
+import { useComposerFocusContour } from "~/features/scrape/components/composer/use-composer-focus-contour";
 import { ADVANCED_PARAMETER_GROUPS } from "~/features/scrape/services/workspace/parameter-groups";
 import { SCRAPE_LIMITS } from "~/features/scrape/types/limits";
 import type { ScrapeModeInfo } from "~/features/scrape/types/modes";
@@ -76,8 +77,7 @@ export function ExtractionComposer({
     isScrapeWorkspaceTheme(designDefaults.theme) ? designDefaults.theme : "auto",
   );
   const [error, setError] = useState<string | null>(null);
-  const [keyboardFocus, setKeyboardFocus] = useState(false);
-  const pointerFocusRef = useRef(false);
+  const { keyboardFocus, focusProps } = useComposerFocusContour();
   const inputRef = useRef<HTMLInputElement>(null);
   const panelId = useId();
 
@@ -91,23 +91,6 @@ export function ExtractionComposer({
     modeCost.kind === "per_page"
       ? `${modeCost.creditsPerPage} credit per completed page`
       : `${modeCost.credits} credits`;
-
-  useEffect(() => {
-    function markPointer() {
-      pointerFocusRef.current = true;
-    }
-    function markKeyboard(event: KeyboardEvent) {
-      if (event.key === "Tab") {
-        pointerFocusRef.current = false;
-      }
-    }
-    document.addEventListener("pointerdown", markPointer, true);
-    document.addEventListener("keydown", markKeyboard, true);
-    return () => {
-      document.removeEventListener("pointerdown", markPointer, true);
-      document.removeEventListener("keydown", markKeyboard, true);
-    };
-  }, []);
 
   function selectMode(next: ScrapeMode) {
     setMode(next);
@@ -140,6 +123,7 @@ export function ExtractionComposer({
       className="composer"
       data-first-active={mode === COMPOSER_FIRST_MODE ? "true" : "false"}
       data-keyboard-focus={keyboardFocus ? "true" : "false"}
+      {...focusProps}
     >
       <ComposerTabs mode={mode} panelId={panelId} idPrefix={idPrefix} onModeChange={selectMode} />
 
@@ -169,12 +153,6 @@ export function ExtractionComposer({
               setUrlText(event.currentTarget.value);
               setError(null);
             }}
-            onPointerDown={() => setKeyboardFocus(false)}
-            onFocus={() => {
-              setKeyboardFocus(!pointerFocusRef.current);
-              pointerFocusRef.current = false;
-            }}
-            onBlur={() => setKeyboardFocus(false)}
             aria-invalid={Boolean(error)}
             aria-describedby={error ? `${idPrefix}-url-error` : undefined}
             className="composer__input"

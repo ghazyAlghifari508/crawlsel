@@ -2,6 +2,7 @@ import { copy } from "~/config/copy";
 import type { WorkspaceBillingSnapshot } from "~/features/billing/types";
 import { COMPOSER_FIRST_MODE } from "~/features/scrape/components/composer/composer-config";
 import { ComposerTabs } from "~/features/scrape/components/composer/composer-tabs";
+import { useComposerFocusContour } from "~/features/scrape/components/composer/use-composer-focus-contour";
 import type { AdvancedParameterGroup, AnySettings } from "~/features/scrape/types/parameter-spec";
 import type { ScrapeMode } from "~/features/scrape/types/status";
 import { WorkspaceForm } from "./workspace-form";
@@ -31,6 +32,7 @@ export function WorkspaceView({
   initialSettings?: Partial<AnySettings>;
   resetVersion?: number;
 }) {
+  const { keyboardFocus, focusProps } = useComposerFocusContour();
   return (
     <section className="workspace">
       <div className="workspace__inner">
@@ -38,6 +40,8 @@ export function WorkspaceView({
         <div
           className="composer composer--workspace"
           data-first-active={mode === COMPOSER_FIRST_MODE ? "true" : "false"}
+          data-keyboard-focus={keyboardFocus ? "true" : "false"}
+          {...focusProps}
         >
           <ComposerTabs
             mode={mode}

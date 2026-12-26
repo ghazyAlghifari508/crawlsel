@@ -25,7 +25,7 @@ export function WorkspaceCostEstimateLine({
     <div className="workspace-cost-line">
       <span>
         {estimate.kind === "per_page"
-          ? `Reserves ${estimate.reservedCredits} credits (${maxPages} max pages × 1 credit; unused credits returned on completion)`
+          ? `Reserves ${estimate.reservedCredits} credits for up to ${maxPages} ${maxPages === 1 ? "page" : "pages"} (1 credit per completed page; unused credits returned)`
           : `Estimated cost: ${estimate.reservedCredits} credits${estimate.includesEnrichment ? " (includes AI enrichment when available)" : ""}`}
       </span>
       {exceedsPages && billing ? (

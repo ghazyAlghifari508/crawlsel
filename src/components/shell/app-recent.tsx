@@ -3,20 +3,7 @@ import { copy } from "~/config/copy";
 import type { ScrapeHistoryItem } from "~/features/scrape/services/read/history";
 import { resolveHistoryStatusGroup } from "~/features/scrape/types/history";
 import { scrapeModeLabel } from "~/features/scrape/types/modes";
-
-function shortDate(iso: string): string {
-  return new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric" });
-}
-
-function fullDate(iso: string): string {
-  return new Date(iso).toLocaleString("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-}
+import { formatShortDate, formatTimestamp } from "~/features/scrape/utils/format-timestamp";
 
 function statusLabel(status: ScrapeHistoryItem["status"]): string {
   const group = resolveHistoryStatusGroup(status);
@@ -45,7 +32,7 @@ export function AppRecent({
         {items.map((item) => {
           const status = statusLabel(item.status);
           const mode = scrapeModeLabel(item.mode);
-          const when = fullDate(item.createdAt);
+          const when = formatTimestamp(item.createdAt);
           return (
             <li key={item.id}>
               <Link
@@ -60,7 +47,7 @@ export function AppRecent({
               >
                 <span className="app-recent__item-domain">{item.domain}</span>
                 <span className="app-recent__item-meta">
-                  {mode} · {shortDate(item.createdAt)}
+                  {mode} · {formatShortDate(item.createdAt)}
                 </span>
               </Link>
             </li>
