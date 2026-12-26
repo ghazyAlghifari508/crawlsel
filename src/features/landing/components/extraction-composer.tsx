@@ -54,14 +54,20 @@ export function ExtractionComposer({
   modes,
   billing,
   authenticated,
+  initialUrl = "",
+  idPrefix = "landing",
 }: {
   modes: readonly ScrapeModeInfo[];
   billing: WorkspaceBillingSnapshot | null;
   authenticated: boolean;
+  /** Prefills the URL field; the visitor still chooses the mode and submits. */
+  initialUrl?: string;
+  /** Keeps the tab, panel and input ids unique when the composer repeats. */
+  idPrefix?: string;
 }) {
   const navigate = useNavigate();
   const [mode, setMode] = useState<ScrapeMode>("design");
-  const [urlText, setUrlText] = useState("");
+  const [urlText, setUrlText] = useState(initialUrl);
   const [maxPages, setMaxPages] = useState(crawlDefaults.maxPages);
   const [viewport, setViewport] = useState<ScrapeWorkspaceViewport>(
     isScrapeWorkspaceViewport(designDefaults.viewport) ? designDefaults.viewport : "desktop",
@@ -135,23 +141,23 @@ export function ExtractionComposer({
       data-first-active={mode === COMPOSER_FIRST_MODE ? "true" : "false"}
       data-keyboard-focus={keyboardFocus ? "true" : "false"}
     >
-      <ComposerTabs mode={mode} panelId={panelId} onModeChange={selectMode} />
+      <ComposerTabs mode={mode} panelId={panelId} idPrefix={idPrefix} onModeChange={selectMode} />
 
       <form
         id={panelId}
         role="tabpanel"
-        aria-labelledby={`landing-${mode}-tab`}
+        aria-labelledby={`${idPrefix}-${mode}-tab`}
         className="composer__body"
         onSubmit={submit}
       >
         <div className="composer__url">
           <LinkSimpleIcon size={18} aria-hidden="true" className="composer__url-icon" />
-          <label htmlFor="landing-url" className="visually-hidden">
+          <label htmlFor={`${idPrefix}-url`} className="visually-hidden">
             Website URL
           </label>
           <input
             ref={inputRef}
-            id="landing-url"
+            id={`${idPrefix}-url`}
             name="url"
             type="text"
             inputMode="url"
@@ -170,13 +176,13 @@ export function ExtractionComposer({
             }}
             onBlur={() => setKeyboardFocus(false)}
             aria-invalid={Boolean(error)}
-            aria-describedby={error ? "landing-url-error" : undefined}
+            aria-describedby={error ? `${idPrefix}-url-error` : undefined}
             className="composer__input"
           />
         </div>
 
         {error ? (
-          <p id="landing-url-error" className="composer__error" role="alert">
+          <p id={`${idPrefix}-url-error`} className="composer__error" role="alert">
             {error}
           </p>
         ) : null}

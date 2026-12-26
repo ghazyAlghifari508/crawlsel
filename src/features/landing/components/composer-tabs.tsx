@@ -8,6 +8,8 @@ import { COMPOSER_FIRST_MODE, COMPOSER_MODE_ORDER, COMPOSER_TAB_LABELS } from ".
 interface ComposerTabsProps {
   mode: ScrapeMode;
   panelId: string;
+  /** Prefixes tab ids so two composers can coexist on one page. */
+  idPrefix: string;
   onModeChange: (mode: ScrapeMode) => void;
 }
 
@@ -17,7 +19,7 @@ interface ComposerTabsProps {
  * it slides and resizes; the tabs themselves stay transparent and only
  * transition their text/icon colors.
  */
-export function ComposerTabs({ mode, panelId, onModeChange }: ComposerTabsProps) {
+export function ComposerTabs({ mode, panelId, idPrefix, onModeChange }: ComposerTabsProps) {
   const { tabsRef, indicator, animated } = useTabIndicator(mode, "data-composer-tab");
   const ready = indicator !== null;
 
@@ -27,7 +29,7 @@ export function ComposerTabs({ mode, panelId, onModeChange }: ComposerTabsProps)
     event.preventDefault();
     onModeChange(next);
     window.requestAnimationFrame(() => {
-      document.getElementById(`landing-${next}-tab`)?.focus();
+      document.getElementById(`${idPrefix}-${next}-tab`)?.focus();
     });
   }
 
@@ -54,7 +56,7 @@ export function ComposerTabs({ mode, panelId, onModeChange }: ComposerTabsProps)
       {COMPOSER_MODE_ORDER.map((entry) => (
         <button
           key={entry}
-          id={`landing-${entry}-tab`}
+          id={`${idPrefix}-${entry}-tab`}
           type="button"
           role="tab"
           aria-selected={entry === mode}
