@@ -58,7 +58,6 @@ function WorkspacePage() {
   const resetVersion = useAppShellResetVersion();
   return (
     <WorkspaceView
-      modes={modes}
       mode={mode}
       onModeChange={setMode}
       groups={ADVANCED_PARAMETER_GROUPS[mode]}

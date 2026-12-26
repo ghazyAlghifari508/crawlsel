@@ -1,5 +1,8 @@
+import {
+  COMPOSER_ACTION_LABELS,
+  COMPOSER_MODE_ORDER,
+} from "~/features/scrape/components/composer/composer-config";
 import type { ScrapeMode } from "~/features/scrape/types/status";
-import { COMPOSER_ACTION_LABELS, COMPOSER_MODE_ORDER } from "./composer-config";
 
 /**
  * The hidden sizers reserve the widest action label, so changing modes swaps

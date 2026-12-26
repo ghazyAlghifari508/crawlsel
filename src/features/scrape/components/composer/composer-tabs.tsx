@@ -1,6 +1,7 @@
 import type { KeyboardEvent as ReactKeyboardEvent } from "react";
 import { nextTabTarget } from "~/components/ui/tab-navigation";
 import { useTabIndicator } from "~/components/ui/use-tab-indicator";
+import { copy } from "~/config/copy";
 import { ModeIcon } from "~/features/scrape/components/shared/mode-icon";
 import type { ScrapeMode } from "~/features/scrape/types/status";
 import { COMPOSER_FIRST_MODE, COMPOSER_MODE_ORDER, COMPOSER_TAB_LABELS } from "./composer-config";
@@ -37,7 +38,7 @@ export function ComposerTabs({ mode, panelId, idPrefix, onModeChange }: Composer
     <div
       ref={tabsRef}
       role="tablist"
-      aria-label="Extraction mode"
+      aria-label={copy.workspace.form.modeLabel}
       className="composer__tabs"
       data-ready={ready ? "true" : "false"}
     >

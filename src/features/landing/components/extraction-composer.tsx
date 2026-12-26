@@ -4,6 +4,8 @@ import { type SubmitEvent, useEffect, useId, useRef, useState } from "react";
 import { buildSignInSearch } from "~/features/auth/guards";
 import { EXTRACTION_CREDIT_COSTS, getPlanDefinition } from "~/features/billing/catalog";
 import type { WorkspaceBillingSnapshot } from "~/features/billing/types";
+import { COMPOSER_FIRST_MODE } from "~/features/scrape/components/composer/composer-config";
+import { ComposerTabs } from "~/features/scrape/components/composer/composer-tabs";
 import { ADVANCED_PARAMETER_GROUPS } from "~/features/scrape/services/workspace/parameter-groups";
 import { SCRAPE_LIMITS } from "~/features/scrape/types/limits";
 import type { ScrapeModeInfo } from "~/features/scrape/types/modes";
@@ -19,9 +21,7 @@ import {
 } from "~/features/scrape/types/workspace";
 import { joinUrlInput } from "~/features/scrape/utils/url-input";
 import { ComposerAction } from "./composer-action";
-import { COMPOSER_FIRST_MODE } from "./composer-config";
 import { ComposerModeOptions } from "./composer-mode-options";
-import { ComposerTabs } from "./composer-tabs";
 
 const maxPagesSpec = ADVANCED_PARAMETER_GROUPS.crawl
   .flatMap((group) => group.numbers)

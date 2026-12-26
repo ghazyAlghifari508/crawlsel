@@ -1,8 +1,8 @@
 import type { KeyboardEvent } from "react";
 import { nextTabTarget } from "~/components/ui/tab-navigation";
 import { useTabIndicator } from "~/components/ui/use-tab-indicator";
+import { COMPOSER_TAB_LABELS } from "~/features/scrape/components/composer/composer-config";
 import { ModeIcon } from "~/features/scrape/components/shared/mode-icon";
-import { COMPOSER_TAB_LABELS } from "./composer-config";
 import { WORKFLOW_SCENARIO_ORDER, type WorkflowScenarioId } from "./workflow-data";
 
 /**

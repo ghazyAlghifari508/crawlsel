@@ -1,5 +1,5 @@
 import { LinkSimpleIcon } from "@phosphor-icons/react";
-import { COMPOSER_ACTION_LABELS } from "./composer-config";
+import { COMPOSER_ACTION_LABELS } from "~/features/scrape/components/composer/composer-config";
 import { WORKFLOW_REFERENCE, type WorkflowScenarioId } from "./workflow-data";
 
 const MODE_META: Record<WorkflowScenarioId, string> = {

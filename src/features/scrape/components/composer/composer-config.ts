@@ -20,6 +20,6 @@ export const COMPOSER_TAB_LABELS: Record<ScrapeMode, string> = {
 export const COMPOSER_ACTION_LABELS: Record<ScrapeMode, string> = {
   html: "Scrape HTML",
   design: "Generate DESIGN.md",
-  images: "Scrape Images",
-  crawl: "Crawl Website",
+  images: "Scrape images",
+  crawl: "Start crawling",
 };

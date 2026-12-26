@@ -1,14 +1,11 @@
-import { ArrowRightIcon, CircleNotchIcon } from "@phosphor-icons/react";
-import { Link, useNavigate } from "@tanstack/react-router";
-import type { ReactNode } from "react";
-import { type FormEvent, useRef, useState } from "react";
+import { CircleNotchIcon, LinkSimpleIcon } from "@phosphor-icons/react";
+import { Link, useNavigate, useRouter } from "@tanstack/react-router";
+import { type SubmitEvent, useRef, useState } from "react";
 import { copy } from "~/config/copy";
 import { buildSignInSearch } from "~/features/auth/guards";
-import {
-  WorkspaceCostEstimateLine,
-  WorkspaceEntitlementBar,
-} from "~/features/billing/components/workspace-credit-bar";
+import { WorkspaceCostEstimateLine } from "~/features/billing/components/workspace-credit-bar";
 import type { WorkspaceBillingSnapshot } from "~/features/billing/types";
+import { COMPOSER_ACTION_LABELS } from "~/features/scrape/components/composer/composer-config";
 import { ScrapeApiError, submitScrape } from "~/features/scrape/services/http/client";
 import { SCRAPE_LIMITS } from "~/features/scrape/types/limits";
 import {
@@ -48,10 +45,10 @@ export function WorkspaceForm({
   billing = null,
   authenticated = true,
   onUnauthenticated,
-  header,
   initialUrl,
   initialSettings,
   resetVersion = 0,
+  panelId,
 }: {
   mode: ScrapeMode;
   groups: ReadonlyArray<AdvancedParameterGroup>;
@@ -60,12 +57,13 @@ export function WorkspaceForm({
   billing?: WorkspaceBillingSnapshot | null;
   authenticated?: boolean;
   onUnauthenticated?: () => Promise<void> | void;
-  header: ReactNode;
   initialUrl?: string;
   initialSettings?: Partial<AnySettings>;
   resetVersion?: number;
+  panelId?: string;
 }) {
   const navigate = useNavigate();
+  const router = useRouter();
   const initialUrlParts = splitUrlInput(initialUrl ?? "");
   const [settingsByMode, setSettingsByMode] = useState<Record<ScrapeMode, AnySettings>>(() => {
     const defaults = defaultSettingsByMode();
@@ -175,7 +173,7 @@ export function WorkspaceForm({
     return issues;
   }
 
-  async function submit(event: FormEvent) {
+  async function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     if (submitting.current || !available || !authenticated) return;
     const issues = validate();
@@ -208,6 +206,7 @@ export function WorkspaceForm({
         params: { id: parsed.data.scrape.id },
         search: { mode },
       });
+      void router.invalidate({ filter: (match) => match.routeId === "/_app" });
     } catch (cause) {
       if (cause instanceof ScrapeApiError && cause.code === "UNAUTHENTICATED") {
         setSessionExpired(true);
@@ -229,14 +228,20 @@ export function WorkspaceForm({
 
   const signInSearch = buildSignInSearch(`/scrape?mode=${mode}`);
   const requiresAuthNotice = !authenticated || sessionExpired;
+  const submitLabel = pending ? copy.workspace.form.submitting : COMPOSER_ACTION_LABELS[mode];
 
   return (
-    <form className="workspace-form" onSubmit={(event) => void submit(event)}>
-      {header}
-      {billing && authenticated ? <WorkspaceEntitlementBar billing={billing} /> : null}
-      <fieldset disabled={pending || !available} className="workspace-form__fieldset">
-        <div className="url-field">
-          <span className="url-field__protocol" aria-hidden="true">
+    <form
+      id={panelId}
+      role={panelId ? "tabpanel" : undefined}
+      aria-labelledby={panelId ? `workspace-${mode}-tab` : undefined}
+      className="composer__body workspace-composer"
+      onSubmit={(event) => void submit(event)}
+    >
+      <fieldset disabled={pending || !available} className="workspace-composer__fieldset">
+        <div className="composer__url workspace-composer__url">
+          <LinkSimpleIcon size={18} aria-hidden="true" className="composer__url-icon" />
+          <span className="workspace-composer__protocol" aria-hidden="true">
             {protocol}
           </span>
           <label htmlFor="scrape-url" className="visually-hidden">
@@ -253,23 +258,12 @@ export function WorkspaceForm({
             value={urlText}
             onChange={(event) => onUrlChange(event.currentTarget.value)}
             aria-invalid={Boolean(error)}
-            className="url-field__input"
+            className="composer__input"
           />
-          <button
-            type="submit"
-            className="button-primary url-field__submit"
-            disabled={pending || !available || !authenticated || urlText.trim().length === 0}
-          >
-            {pending ? (
-              <CircleNotchIcon size={16} weight="bold" aria-hidden="true" className="spin" />
-            ) : (
-              <ArrowRightIcon size={16} weight="bold" aria-hidden="true" />
-            )}
-            <span>{pending ? copy.workspace.form.submitting : copy.workspace.form.submit}</span>
-          </button>
         </div>
+
         {requiresAuthNotice ? (
-          <div className="workspace-form__auth">
+          <div className="workspace-composer__notice">
             <Notice
               tone={sessionExpired ? "error" : "info"}
               title={
@@ -279,17 +273,21 @@ export function WorkspaceForm({
               {sessionExpired ? copy.auth.notice.expiredBody : copy.workspace.form.signInBody}
             </Notice>
             <div className="sign-in-notice__actions">
-              <Link to="/sign-in" search={signInSearch} className="button-primary">
+              <Link to="/sign-in" search={signInSearch} className="button-primary button--small">
                 {copy.workspace.form.signIn}
               </Link>
             </div>
           </div>
         ) : null}
+
         {!available ? (
-          <Notice title={copy.workspace.form.unavailable}>
-            {copy.workspace.form.unavailableHint}
-          </Notice>
+          <div className="workspace-composer__notice">
+            <Notice title={copy.workspace.form.unavailable}>
+              {copy.workspace.form.unavailableHint}
+            </Notice>
+          </div>
         ) : null}
+
         {groups.length > 0 ? (
           <AdvancedPanel
             open={advancedOpen}
@@ -306,24 +304,40 @@ export function WorkspaceForm({
           />
         ) : null}
       </fieldset>
-      <WorkspaceCostEstimateLine
-        mode={mode}
-        settings={settings}
-        billing={authenticated ? billing : null}
-      />
-      {error ? (
-        <Notice tone="error">
-          {error.message}{" "}
-          {error.code === "INSUFFICIENT_CREDITS" || error.code === "PLAN_ENTITLEMENT_EXCEEDED" ? (
-            <Link to="/pricing" className="inline-link">
-              View plans
-            </Link>
-          ) : error.code === "QUEUE_CAPACITY" ? (
-            <Link to="/scrape/history" className="inline-link">
-              View active jobs
-            </Link>
+
+      <div className="workspace-composer__footer">
+        <WorkspaceCostEstimateLine
+          mode={mode}
+          settings={settings}
+          billing={authenticated ? billing : null}
+        />
+        <button
+          type="submit"
+          className="button-primary workspace-composer__submit"
+          disabled={pending || !available || !authenticated || urlText.trim().length === 0}
+        >
+          {pending ? (
+            <CircleNotchIcon size={16} weight="bold" aria-hidden="true" className="spin" />
           ) : null}
-        </Notice>
+          <span>{submitLabel}</span>
+        </button>
+      </div>
+
+      {error ? (
+        <div className="workspace-composer__notice workspace-composer__notice--footer">
+          <Notice tone="error">
+            {error.message}{" "}
+            {error.code === "INSUFFICIENT_CREDITS" || error.code === "PLAN_ENTITLEMENT_EXCEEDED" ? (
+              <Link to="/pricing" className="inline-link">
+                View plans
+              </Link>
+            ) : error.code === "QUEUE_CAPACITY" ? (
+              <Link to="/scrape/history" className="inline-link">
+                View active jobs
+              </Link>
+            ) : null}
+          </Notice>
+        </div>
       ) : null}
     </form>
   );

@@ -1,19 +1,19 @@
-import { CaretDownIcon } from "@phosphor-icons/react";
+import { CaretDownIcon, SlidersHorizontalIcon } from "@phosphor-icons/react";
 import { useId } from "react";
 import { copy } from "~/config/copy";
 import { SCRAPE_LIMITS } from "~/features/scrape/types/limits";
-import type {
-  AdvancedParameterGroup,
-  AnySettings,
-  NumericParameterSpec,
-  ToggleParameterSpec,
+import {
+  type AdvancedParameterGroup,
+  type AnySettings,
+  type NumericParameterSpec,
+  type ToggleParameterSpec,
+  URL_FILTER_SPEC,
 } from "~/features/scrape/types/parameter-spec";
-import { URL_FILTER_SPEC } from "~/features/scrape/types/parameter-spec";
 import { ParameterGroup } from "./parameter-group";
 
 /**
- * Controlled disclosure: a real button with aria-expanded and a rotating
- * chevron instead of a native details element.
+ * Controlled inline disclosure: a real button with aria-expanded and a rotating
+ * chevron. Only the active mode's schema-driven groups are rendered.
  */
 export function AdvancedPanel({
   open,
@@ -51,9 +51,10 @@ export function AdvancedPanel({
           aria-controls={panelId}
           className="advanced-panel__trigger"
         >
+          <SlidersHorizontalIcon size={15} weight="regular" aria-hidden="true" />
           <span>{copy.workspace.form.advanced}</span>
           <CaretDownIcon
-            size={16}
+            size={14}
             weight="bold"
             aria-hidden="true"
             className={

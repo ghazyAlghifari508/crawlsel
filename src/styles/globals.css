@@ -4,6 +4,7 @@
 @import "./sign-in.css";
 @import "./not-found.css";
 @import "./app-shell.css";
+@import "./workspace-composer.css";
 @import "./billing.css";
 @import "./pricing.css";
 @import "./pricing-cards.css";
@@ -22,8 +23,8 @@
 @import "./landing.css";
 @import "./faq-section.css";
 @import "./landing-hero.css";
-@import "./landing-composer.css";
-@import "./landing-composer-tabs.css";
+@import "./composer.css";
+@import "./composer-tabs.css";
 @import "./landing-pricing.css";
 @import "./landing-showcase-crawl.css";
 @import "./landing-showcase-design.css";
@@ -511,167 +512,6 @@
     }
   }
 
-  /* -------------------------------------------------------------- Workspace */
-
-  .workspace {
-    padding-block: var(--spacing-56) var(--spacing-120);
-  }
-
-  .workspace__intro {
-    max-width: var(--reading-max-width);
-  }
-
-  .workspace__lead {
-    margin: var(--spacing-16) 0 0;
-  }
-
-  .workspace__panel {
-    margin-top: var(--spacing-40);
-    overflow: hidden;
-    border: 1px solid var(--color-border-subtle);
-    border-radius: var(--radius-cards);
-    background-color: var(--color-bg-elevated);
-  }
-
-  /* ------------------------------------------------------------ Mode tabs */
-
-  .mode-switcher {
-    padding: var(--spacing-12) var(--spacing-20) 0;
-    border-bottom: 1px solid var(--color-border-subtle);
-  }
-
-  .mode-switcher__list {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--spacing-4);
-  }
-
-  .mode-switcher__tab {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    gap: var(--spacing-8);
-    padding: 10px 12px;
-    border: 0;
-    border-radius: var(--radius-buttons) var(--radius-buttons) 0 0;
-    background: none;
-    color: var(--color-fg-secondary);
-    font-family: var(--font-sans);
-    font-size: var(--text-body-sm);
-    line-height: 1.2;
-    font-weight: var(--font-weight-medium);
-    cursor: pointer;
-    transition: color var(--duration-fast) var(--ease-standard);
-  }
-
-  .mode-switcher__tab:hover {
-    color: var(--color-fg);
-  }
-
-  .mode-switcher__tab[aria-selected="true"] {
-    color: var(--color-fg);
-  }
-
-  .mode-switcher__tab::after {
-    content: "";
-    position: absolute;
-    inset-inline: 10px;
-    bottom: -1px;
-    height: 1px;
-    background-color: transparent;
-    transition: background-color var(--duration-fast) var(--ease-standard);
-  }
-
-  .mode-switcher__tab[aria-selected="true"]::after {
-    background-color: var(--color-fg);
-  }
-
-  .mode-switcher__pending {
-    padding: 1px 7px;
-    border: 1px solid var(--color-border-subtle);
-    border-radius: var(--radius-tags);
-    color: var(--color-fg-tertiary);
-    font-family: var(--font-mono);
-    font-size: 10px;
-    font-weight: var(--font-weight-regular);
-    letter-spacing: 0.2px;
-  }
-
-  .mode-switcher__description {
-    margin: var(--spacing-8) 0 var(--spacing-12);
-    color: var(--color-fg-tertiary);
-    font-size: var(--text-body-sm);
-    line-height: var(--leading-body-sm);
-  }
-
-  /* --------------------------------------------------------------- Composer */
-
-  .workspace-form {
-    display: grid;
-    gap: var(--spacing-16);
-    padding: var(--spacing-20);
-  }
-
-  .workspace-form__fieldset {
-    display: grid;
-    gap: var(--spacing-16);
-    margin: 0;
-    padding: 0;
-    border: 0;
-    min-width: 0;
-  }
-
-  .url-field {
-    display: flex;
-    align-items: stretch;
-    overflow: hidden;
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-inputs);
-    background-color: var(--color-bg);
-    transition: border-color var(--duration-fast) var(--ease-standard);
-  }
-
-  .url-field:focus-within {
-    border-color: var(--color-accent);
-    outline: 1px solid var(--color-accent);
-    outline-offset: 1px;
-  }
-
-  .url-field__protocol {
-    display: inline-flex;
-    align-items: center;
-    padding-inline: var(--spacing-12);
-    border-right: 1px solid var(--color-border-subtle);
-    color: var(--color-fg-tertiary);
-    font-family: var(--font-mono);
-    font-size: var(--text-caption);
-    white-space: nowrap;
-  }
-
-  .url-field__input {
-    flex: 1;
-    min-width: 0;
-    padding: var(--spacing-12);
-    border: 0;
-    background: none;
-    color: var(--color-fg);
-    font-family: var(--font-mono);
-    font-size: var(--text-body-sm);
-  }
-
-  .url-field__input::placeholder {
-    color: var(--color-fg-tertiary);
-  }
-
-  .url-field__input:focus-visible {
-    outline: none;
-  }
-
-  .url-field__submit {
-    margin: 4px;
-    flex: none;
-  }
-
   /* ----------------------------------------------------------------- Fields */
 
   .field-group {
@@ -751,89 +591,6 @@
     margin-top: 3px;
     flex: none;
     accent-color: var(--color-accent);
-  }
-
-  /* --------------------------------------------------------- Advanced panel */
-
-  .advanced-panel {
-    padding-top: var(--spacing-8);
-  }
-
-  .advanced-panel__heading {
-    margin: 0;
-    font-family: var(--font-sans);
-    font-size: inherit;
-    font-weight: inherit;
-  }
-
-  .advanced-panel__trigger {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--spacing-8);
-    padding: 4px 0;
-    border: 0;
-    background: none;
-    color: var(--color-fg-secondary);
-    font-family: var(--font-sans);
-    font-size: var(--text-body-sm);
-    font-weight: var(--font-weight-medium);
-    cursor: pointer;
-    transition: color var(--duration-fast) var(--ease-standard);
-  }
-
-  .advanced-panel__trigger:hover {
-    color: var(--color-fg);
-  }
-
-  .advanced-panel__chevron {
-    transition: transform var(--duration-base) var(--ease-emphasized);
-  }
-
-  .advanced-panel__chevron--open {
-    transform: rotate(180deg);
-  }
-
-  .advanced-panel__body {
-    display: grid;
-    gap: var(--spacing-24);
-    margin-top: var(--spacing-16);
-    animation: crawlsel-reveal var(--duration-base) var(--ease-emphasized);
-  }
-
-  .advanced-panel__footer {
-    display: flex;
-    justify-content: flex-start;
-  }
-
-  /* ------------------------------------------------------- Parameter groups */
-
-  .parameter-group {
-    margin: 0;
-    padding: 0;
-    border: 0;
-    min-width: 0;
-  }
-
-  .parameter-group__title {
-    padding: 0;
-    color: var(--color-fg);
-    font-family: var(--font-mono);
-    font-size: 10px;
-    font-weight: var(--font-weight-regular);
-    letter-spacing: 0.5px;
-    text-transform: uppercase;
-  }
-
-  .parameter-group__description {
-    margin: var(--spacing-4) 0 var(--spacing-12);
-    color: var(--color-fg-tertiary);
-    font-size: var(--text-caption);
-  }
-
-  .parameter-group__grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-    gap: var(--spacing-12);
   }
 
   /* ---------------------------------------------------------------- Notices */

@@ -20,14 +20,12 @@ export const copy = {
   workspace: {
     metaTitle: `Workspace — ${publicConfig.appName}`,
     metaDescription: "Run a website extraction in the Crawlsel workspace.",
-    heading: "Extract a website into an artifact.",
-    lead: "Choose what to extract, enter a public URL, and adjust the options when the defaults do not fit.",
+    heading: "What would you like to extract?",
     form: {
       urlLabel: "Website URL",
-      urlPlaceholder: "example.com/page",
-      submit: "Start extraction",
+      urlPlaceholder: "Enter a website URL",
       submitting: "Starting…",
-      advanced: "Advanced parameters",
+      advanced: "Options",
       reset: "Reset to defaults",
       modeLabel: "Extraction mode",
       signInRequired: "Sign in to start an extraction.",

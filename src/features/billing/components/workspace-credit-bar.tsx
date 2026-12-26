@@ -4,30 +4,6 @@ import type { WorkspaceBillingSnapshot } from "~/features/billing/types";
 import type { AnySettings } from "~/features/scrape/types/parameter-spec";
 import type { ScrapeMode } from "~/features/scrape/types/status";
 
-export function WorkspaceEntitlementBar({ billing }: { billing: WorkspaceBillingSnapshot }) {
-  return (
-    <aside className="workspace-entitlement" aria-label="Plan and credit balance">
-      <div className="workspace-entitlement__items">
-        <span className="status-pill status-pill--positive">{billing.planName}</span>
-        <span>
-          <strong>{billing.availableCredits.toLocaleString("en-US")}</strong> /{" "}
-          {billing.allocatedCredits.toLocaleString("en-US")} credits available
-        </span>
-        {billing.reservedCredits > 0 ? (
-          <span>({billing.reservedCredits.toLocaleString("en-US")} reserved)</span>
-        ) : null}
-        <span>
-          Active jobs: {billing.activeJobsCount} / {billing.concurrentJobsLimit}
-        </span>
-        <span>Crawl cap: {billing.maxPagesPerCrawl} pages</span>
-      </div>
-      <Link to="/pricing" className="inline-link">
-        {billing.plan === "free" ? "Upgrade plan" : "Manage plan"}
-      </Link>
-    </aside>
-  );
-}
-
 export function WorkspaceCostEstimateLine({
   mode,
   settings,

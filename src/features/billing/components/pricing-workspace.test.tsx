@@ -14,6 +14,7 @@ import { getPublicPricingCatalog } from "~/features/billing/catalog";
 import { PricingSection } from "~/features/billing/components/pricing-section";
 import { resolvePlanEligibility } from "~/features/billing/services/subscriptions";
 import type { PricingPageData, WorkspaceBillingSnapshot } from "~/features/billing/types";
+import { COMPOSER_ACTION_LABELS } from "~/features/scrape/components/composer/composer-config";
 import { WorkspaceForm } from "~/features/scrape/components/workspace/workspace-form";
 import { ADVANCED_PARAMETER_GROUPS } from "~/features/scrape/services/workspace/parameter-groups";
 
@@ -187,17 +188,15 @@ describe("PricingSection and workspace billing experience", () => {
           maxDesignViews={4}
           billing={billing}
           authenticated={true}
-          header={null}
         />,
         "/scrape",
       );
 
-      expect(await screen.findByLabelText("Plan and credit balance")).toBeDefined();
-      expect(screen.getByText(/Estimated cost: 5 credits/i)).toBeDefined();
+      expect(await screen.findByText(/Estimated cost: 5 credits/i)).toBeDefined();
 
       const input = screen.getByLabelText("Website URL") as HTMLInputElement;
       fireEvent.change(input, { target: { value: "example.com/design" } });
-      fireEvent.click(screen.getByRole("button", { name: "Start extraction" }));
+      fireEvent.click(screen.getByRole("button", { name: COMPOSER_ACTION_LABELS.design }));
 
       expect(await screen.findByText(/Insufficient credits/i)).toBeDefined();
       expect(screen.getByRole("link", { name: "View plans" }).getAttribute("href")).toBe(

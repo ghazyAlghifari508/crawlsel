@@ -11,6 +11,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { copy } from "~/config/copy";
+import { COMPOSER_ACTION_LABELS } from "~/features/scrape/components/composer/composer-config";
 import { DetailView } from "~/features/scrape/components/detail/detail-view";
 import { DeleteDialog } from "~/features/scrape/components/history/delete-dialog";
 import { HistoryList } from "~/features/scrape/components/history/history-list";
@@ -61,7 +62,6 @@ describe("Workspace, detail, and history authentication integration", () => {
         available={true}
         maxDesignViews={4}
         authenticated={false}
-        header={null}
       />,
     );
 
@@ -71,7 +71,7 @@ describe("Workspace, detail, and history authentication integration", () => {
 
     const input = screen.getByLabelText(copy.workspace.form.urlLabel);
     fireEvent.change(input, { target: { value: "example.com" } });
-    const submitBtn = screen.getByRole("button", { name: copy.workspace.form.submit });
+    const submitBtn = screen.getByRole("button", { name: COMPOSER_ACTION_LABELS.html });
     expect(submitBtn.hasAttribute("disabled")).toBe(true);
 
     // Advanced parameters remain inspectable while signed out.
@@ -96,13 +96,12 @@ describe("Workspace, detail, and history authentication integration", () => {
           maxDesignViews={4}
           authenticated={true}
           onUnauthenticated={onUnauthenticated}
-          header={null}
         />,
       );
 
       const input = await screen.findByLabelText(copy.workspace.form.urlLabel);
       fireEvent.change(input, { target: { value: "example.com" } });
-      fireEvent.click(screen.getByRole("button", { name: copy.workspace.form.submit }));
+      fireEvent.click(screen.getByRole("button", { name: COMPOSER_ACTION_LABELS.design }));
 
       await waitFor(() => {
         expect(onUnauthenticated).toHaveBeenCalledTimes(1);
