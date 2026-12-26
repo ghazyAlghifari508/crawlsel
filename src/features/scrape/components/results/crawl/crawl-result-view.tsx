@@ -121,8 +121,8 @@ export function CrawlResultView({
           {downloadNotice.text}
         </p>
       ) : null}
-      <section className="crawl-panel crawl-result__sitemap" aria-labelledby="crawl-sitemap-title">
-        <h2 id="crawl-sitemap-title" className="crawl-panel__title">
+      <section className="crawl-result__sitemap" aria-labelledby="crawl-sitemap-title">
+        <h2 id="crawl-sitemap-title" className="crawl-section-title">
           {copy.crawlResult.sitemapTitle}
         </h2>
         <CrawlSitemapGraph
@@ -138,7 +138,7 @@ export function CrawlResultView({
           <p className="crawl-detail__muted">{copy.crawlResult.emptyBody}</p>
         </div>
       ) : (
-        <div className="crawl-layout">
+        <div className="crawl-split">
           <CrawlPageInventory pages={pages} selectedId={selectedId} onSelect={setSelectedId} />
           <CrawlPageExplorer
             scrapeId={detail.id}

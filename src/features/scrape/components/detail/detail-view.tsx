@@ -1,18 +1,15 @@
-import { ArrowLeftIcon } from "@phosphor-icons/react";
-import { Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { copy } from "~/config/copy";
 import { useNow } from "~/features/scrape/hooks/use-now";
 import { useScrapeStatus } from "~/features/scrape/hooks/use-scrape-status";
 import { retryScrape, ScrapeApiError } from "~/features/scrape/services/http/client";
 import type { ScrapeDetail } from "~/features/scrape/services/read/detail";
-import { resolveHistoryStatusGroup } from "~/features/scrape/types/history";
-import { scrapeModeLabel } from "~/features/scrape/types/modes";
 import { isTerminalScrapeStatus } from "~/features/scrape/types/status";
 import { ErrorCard } from "../progress/error-card";
 import { ProgressView } from "../progress/progress-view";
 import { SignInNotice } from "../shared/sign-in-notice";
+import { ExtractionNotFound } from "./extraction-not-found";
 import { ResultBoundary } from "./result-boundary";
+import { ResultHeader } from "./result-header";
 
 /**
  * Shared orchestration for one extraction: metadata, real progress while
@@ -62,18 +59,8 @@ export function DetailView({
 
   if (notFound) {
     return (
-      <section className="not-found">
-        <p className="eyebrow">404</p>
-        <h1 className="type-heading-lg">{copy.detail.notFoundTitle}</h1>
-        <p className="type-body">{copy.detail.notFoundBody}</p>
-        <div className="route-state__actions">
-          <Link to="/scrape/history" className="button-secondary">
-            {copy.detail.backToHistory}
-          </Link>
-          <Link to="/scrape" className="button-primary">
-            {copy.detail.backToWorkspace}
-          </Link>
-        </div>
+      <section className="detail">
+        <ExtractionNotFound />
       </section>
     );
   }
@@ -96,28 +83,11 @@ export function DetailView({
     }
   }
 
+  const wide = current.mode === "design" || current.mode === "crawl";
+
   return (
-    <section className="detail">
-      <div className="detail__toolbar">
-        <Link to="/scrape/history" className="button-ghost">
-          <ArrowLeftIcon size={16} weight="bold" aria-hidden="true" />
-          {copy.detail.backToHistory}
-        </Link>
-        <Link to="/scrape" search={{ mode: initial.mode }} className="button-secondary">
-          {copy.detail.backToWorkspace}
-        </Link>
-      </div>
-      <header className="detail__head">
-        <h1 className="detail__title">{initial.title ?? initial.domain}</h1>
-        <p className="detail__url">{initial.sourceUrl}</p>
-        <p className="detail__meta">
-          <span className={`status-tag status-tag--${resolveHistoryStatusGroup(current.status)}`}>
-            {current.status}
-          </span>
-          <span>{scrapeModeLabel(initial.mode)}</span>
-          <span>Started {new Date(initial.createdAt).toLocaleString()}</span>
-        </p>
-      </header>
+    <section className={wide ? "detail detail--wide" : "detail"}>
+      <ResultHeader detail={initial} status={current.status} updatedAt={current.updatedAt} />
       {terminal ? null : <ProgressView current={current} now={now} />}
       {current.status === "failed" ? (
         <ErrorCard detail={current} now={now} retrying={retrying} onRetry={() => void retry()} />

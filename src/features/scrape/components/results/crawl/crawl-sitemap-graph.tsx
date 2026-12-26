@@ -97,6 +97,18 @@ export function CrawlSitemapGraph({
     fitToView();
   }, [layout.width, layout.height, fitToView]);
 
+  // Sidebar expansion/collapse changes the canvas width without changing the
+  // crawl graph; refit only while the reader has not taken manual control.
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => {
+      if (!userAdjustedRef.current) fitToView();
+    });
+    observer.observe(canvas);
+    return () => observer.disconnect();
+  }, [fitToView]);
+
   const handlePointerDown = useCallback(
     (event: React.PointerEvent) => {
       dragOriginRef.current = { x: event.clientX, y: event.clientY };

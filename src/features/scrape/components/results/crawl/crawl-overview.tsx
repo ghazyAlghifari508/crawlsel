@@ -38,7 +38,6 @@ export function CrawlOverview({
     <header className="crawl-overview">
       <div className="crawl-overview__head">
         <div className="crawl-overview__identity">
-          <p className="eyebrow">Crawl Website</p>
           <h2 id="result-title" className="crawl-overview__title">
             {copy.crawlResult.title}
           </h2>
