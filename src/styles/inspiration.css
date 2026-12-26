@@ -1,0 +1,335 @@
+@layer components {
+  /* -------------------------------------------------- UI-17 Inspiration */
+
+  /* The gallery shares the landing wide boundary, so the intro, filter and
+   * columns line up with the navbar and every other public page. */
+  .inspiration-page {
+    padding-block: var(--spacing-56) 0;
+  }
+
+  .inspiration-page__intro {
+    max-width: 640px;
+  }
+
+  .inspiration-page__title {
+    margin: 0;
+    color: var(--color-fg);
+    font-family: var(--font-heading);
+    font-size: clamp(30px, 3.6vw, var(--text-heading-lg));
+    line-height: 1.1;
+    letter-spacing: var(--tracking-heading-lg);
+    font-weight: var(--font-weight-semibold);
+    text-wrap: balance;
+  }
+
+  .inspiration-page__lead {
+    margin: var(--spacing-12) 0 0;
+    color: var(--color-fg-secondary);
+    font-size: var(--text-body);
+    line-height: var(--leading-body);
+    text-wrap: pretty;
+  }
+
+  .inspiration-page__empty {
+    margin: var(--spacing-40) 0 0;
+    color: var(--color-fg-secondary);
+    font-size: var(--text-body);
+    line-height: var(--leading-body);
+  }
+
+  /* -------------------------------------------------- Category browsing */
+
+  .inspiration-categories {
+    margin-top: var(--spacing-32);
+    border-bottom: 1px solid var(--color-border-subtle);
+  }
+
+  .inspiration-categories__list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--spacing-24);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  /* Text links with one hairline underline for the current view; no pills. */
+  .inspiration-categories__link {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    height: 40px;
+    color: var(--color-fg-tertiary);
+    font-size: var(--text-body-sm);
+    line-height: 1;
+    text-decoration: none;
+    transition: color var(--duration-fast) var(--ease-standard);
+  }
+
+  .inspiration-categories__link:hover {
+    color: var(--color-fg);
+  }
+
+  .inspiration-categories__link[data-status="active"] {
+    color: var(--color-fg);
+  }
+
+  .inspiration-categories__link[data-status="active"]::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    bottom: -1px;
+    height: 1px;
+    background-color: var(--color-fg);
+  }
+
+  /* --------------------------------------------------------- Gallery grid */
+
+  .inspiration-gallery {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 28px 22px;
+    margin: 0;
+    padding: var(--spacing-28) 0 var(--spacing-120);
+    list-style: none;
+  }
+
+  .inspiration-item__link {
+    display: grid;
+    gap: var(--spacing-12);
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .inspiration-item__image {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 10;
+    border-radius: var(--radius-md);
+    background-color: var(--color-bg-elevated);
+    box-shadow: 0 0 0 1px var(--color-border-subtle);
+    object-fit: cover;
+    object-position: center top;
+    transition: opacity var(--duration-base) var(--ease-standard);
+  }
+
+  .inspiration-item__meta {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--spacing-12);
+    min-width: 0;
+  }
+
+  .inspiration-item__name {
+    min-width: 0;
+    color: var(--color-fg);
+    font-size: var(--text-body-sm);
+    line-height: var(--leading-body-sm);
+    font-weight: var(--font-weight-medium);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .inspiration-item__category {
+    flex: none;
+    color: var(--color-fg-tertiary);
+    font-size: var(--text-caption);
+    line-height: var(--leading-caption);
+  }
+
+  .inspiration-item__domain {
+    margin-top: calc(var(--spacing-4) * -1);
+    color: var(--color-fg-tertiary);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    line-height: 1.4;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* One restrained hover: the screenshot dims slightly and the name brightens.
+   * No scaling, tilt, overlay or floating card. */
+  @media (hover: hover) {
+    .inspiration-item__link:hover .inspiration-item__image {
+      opacity: 0.82;
+    }
+
+    .inspiration-item__link:hover .inspiration-item__domain {
+      color: var(--color-fg-secondary);
+    }
+  }
+
+  .inspiration-item__link:focus-visible {
+    outline: none;
+  }
+
+  .inspiration-item__link:focus-visible .inspiration-item__image {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 3px;
+  }
+
+  /* ------------------------------------------------------ Detail composition */
+
+  .inspiration-detail {
+    padding-block: var(--spacing-40) 0;
+  }
+
+  .inspiration-detail__header {
+    display: grid;
+    gap: var(--spacing-20);
+  }
+
+  .inspiration-detail__back {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--spacing-8);
+    justify-self: start;
+    color: var(--color-fg-secondary);
+    font-size: var(--text-body-sm);
+    line-height: 1;
+    text-decoration: none;
+    transition: color var(--duration-fast) var(--ease-standard);
+  }
+
+  .inspiration-detail__back:hover {
+    color: var(--color-fg);
+  }
+
+  .inspiration-detail__identity {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--spacing-16) var(--spacing-24);
+  }
+
+  .inspiration-detail__titles {
+    min-width: 0;
+  }
+
+  .inspiration-detail__title {
+    margin: 0;
+    color: var(--color-fg);
+    font-family: var(--font-heading);
+    font-size: clamp(28px, 3.4vw, var(--text-heading));
+    line-height: 1.1;
+    letter-spacing: var(--tracking-heading);
+    font-weight: var(--font-weight-semibold);
+  }
+
+  .inspiration-detail__source {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--spacing-8);
+    margin: var(--spacing-8) 0 0;
+    color: var(--color-fg-tertiary);
+    font-family: var(--font-mono);
+    font-size: var(--text-caption);
+    line-height: var(--leading-caption);
+  }
+
+  .inspiration-detail__separator {
+    color: var(--color-border);
+  }
+
+  .inspiration-detail__visit {
+    flex: none;
+  }
+
+  .inspiration-detail__preview {
+    margin: var(--spacing-32) 0 0;
+  }
+
+  .inspiration-detail__preview img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: var(--radius-cards);
+    background-color: var(--color-bg-elevated);
+    box-shadow: 0 0 0 1px var(--color-border-subtle);
+  }
+
+  /* The composer keeps its own 800px reading width; the detail preview uses
+   * the full wide boundary above it. */
+  .inspiration-extraction {
+    display: flex;
+    justify-content: center;
+    margin-top: var(--spacing-24);
+  }
+
+  .inspiration-related {
+    padding-block: var(--spacing-64) 0;
+  }
+
+  .inspiration-related__title {
+    margin: 0 0 var(--spacing-24);
+    color: var(--color-fg);
+    font-family: var(--font-heading);
+    font-size: var(--text-heading-sm);
+    line-height: var(--leading-heading-sm);
+    letter-spacing: var(--tracking-heading-sm);
+    font-weight: var(--font-weight-medium);
+  }
+
+  .inspiration-gallery--related {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    padding-bottom: var(--spacing-120);
+  }
+
+  /* ----------------------------------------------------------- Responsive */
+
+  /* Below the three-column width the gallery drops to two columns rather than
+   * squeezing 295px thumbnails. */
+  @media (max-width: 1099px) {
+    .inspiration-page {
+      padding-block: var(--spacing-48) 0;
+    }
+
+    .inspiration-gallery,
+    .inspiration-gallery--related {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 24px 20px;
+    }
+  }
+
+  @media (max-width: 639px) {
+    .inspiration-page {
+      padding-block: var(--spacing-40) 0;
+    }
+
+    .inspiration-categories {
+      margin-top: var(--spacing-24);
+    }
+
+    .inspiration-categories__list {
+      gap: 0 var(--spacing-16);
+    }
+
+    .inspiration-gallery,
+    .inspiration-gallery--related {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--spacing-24);
+      padding: var(--spacing-24) 0 var(--spacing-80);
+    }
+
+    .inspiration-detail__identity {
+      align-items: flex-start;
+      flex-direction: column;
+    }
+
+    .inspiration-related {
+      padding-block: var(--spacing-48) 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .inspiration-item__image {
+      transition: none;
+    }
+  }
+}

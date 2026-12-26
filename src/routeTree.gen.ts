@@ -19,6 +19,8 @@ import { Route as AdminJobsRouteImport } from './routes/admin/jobs'
 import { Route as AdminPaymentsRouteImport } from './routes/admin/payments'
 import { Route as AdminUsersRouteImport } from './routes/admin/users'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
+import { Route as InspirationIndexRouteImport } from './routes/inspiration/index'
+import { Route as InspirationSlugRouteImport } from './routes/inspiration/$slug'
 import { Route as ScrapeIndexRouteImport } from './routes/scrape/index'
 import { Route as ScrapeIdRouteImport } from './routes/scrape/$id'
 import { Route as ScrapeHistoryRouteImport } from './routes/scrape/history'
@@ -86,6 +88,16 @@ const AdminUsersRoute = AdminUsersRouteImport.update({
 const ApiHealthRoute = ApiHealthRouteImport.update({
   id: '/api/health',
   path: '/api/health',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const InspirationIndexRoute = InspirationIndexRouteImport.update({
+  id: '/inspiration/',
+  path: '/inspiration/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const InspirationSlugRoute = InspirationSlugRouteImport.update({
+  id: '/inspiration/$slug',
+  path: '/inspiration/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ScrapeIndexRoute = ScrapeIndexRouteImport.update({
@@ -194,9 +206,11 @@ export interface FileRoutesByFullPath {
   '/admin/payments': typeof AdminPaymentsRoute
   '/admin/users': typeof AdminUsersRouteWithChildren
   '/api/health': typeof ApiHealthRoute
+  '/inspiration/$slug': typeof InspirationSlugRoute
   '/scrape/$id': typeof ScrapeIdRoute
   '/scrape/history': typeof ScrapeHistoryRoute
   '/admin/': typeof AdminIndexRoute
+  '/inspiration/': typeof InspirationIndexRoute
   '/scrape/': typeof ScrapeIndexRoute
   '/admin/users/$userId': typeof AdminUsersUserIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -223,9 +237,11 @@ export interface FileRoutesByTo {
   '/admin/payments': typeof AdminPaymentsRoute
   '/admin/users': typeof AdminUsersRouteWithChildren
   '/api/health': typeof ApiHealthRoute
+  '/inspiration/$slug': typeof InspirationSlugRoute
   '/scrape/$id': typeof ScrapeIdRoute
   '/scrape/history': typeof ScrapeHistoryRoute
   '/admin': typeof AdminIndexRoute
+  '/inspiration': typeof InspirationIndexRoute
   '/scrape': typeof ScrapeIndexRoute
   '/admin/users/$userId': typeof AdminUsersUserIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -254,9 +270,11 @@ export interface FileRoutesById {
   '/admin/payments': typeof AdminPaymentsRoute
   '/admin/users': typeof AdminUsersRouteWithChildren
   '/api/health': typeof ApiHealthRoute
+  '/inspiration/$slug': typeof InspirationSlugRoute
   '/scrape/$id': typeof ScrapeIdRoute
   '/scrape/history': typeof ScrapeHistoryRoute
   '/admin/': typeof AdminIndexRoute
+  '/inspiration/': typeof InspirationIndexRoute
   '/scrape/': typeof ScrapeIndexRoute
   '/admin/users/$userId': typeof AdminUsersUserIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -286,9 +304,11 @@ export interface FileRouteTypes {
     | '/admin/payments'
     | '/admin/users'
     | '/api/health'
+    | '/inspiration/$slug'
     | '/scrape/$id'
     | '/scrape/history'
     | '/admin/'
+    | '/inspiration/'
     | '/scrape/'
     | '/admin/users/$userId'
     | '/api/auth/$'
@@ -315,9 +335,11 @@ export interface FileRouteTypes {
     | '/admin/payments'
     | '/admin/users'
     | '/api/health'
+    | '/inspiration/$slug'
     | '/scrape/$id'
     | '/scrape/history'
     | '/admin'
+    | '/inspiration'
     | '/scrape'
     | '/admin/users/$userId'
     | '/api/auth/$'
@@ -345,9 +367,11 @@ export interface FileRouteTypes {
     | '/admin/payments'
     | '/admin/users'
     | '/api/health'
+    | '/inspiration/$slug'
     | '/scrape/$id'
     | '/scrape/history'
     | '/admin/'
+    | '/inspiration/'
     | '/scrape/'
     | '/admin/users/$userId'
     | '/api/auth/$'
@@ -373,8 +397,10 @@ export interface RootRouteChildren {
   PricingRoute: typeof PricingRoute
   SignInRoute: typeof SignInRoute
   ApiHealthRoute: typeof ApiHealthRoute
+  InspirationSlugRoute: typeof InspirationSlugRoute
   ScrapeIdRoute: typeof ScrapeIdRoute
   ScrapeHistoryRoute: typeof ScrapeHistoryRoute
+  InspirationIndexRoute: typeof InspirationIndexRoute
   ScrapeIndexRoute: typeof ScrapeIndexRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiPaymentsCheckoutRoute: typeof ApiPaymentsCheckoutRoute
@@ -456,6 +482,20 @@ declare module '@tanstack/react-router' {
       path: '/api/health'
       fullPath: '/api/health'
       preLoaderRoute: typeof ApiHealthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/inspiration/': {
+      id: '/inspiration/'
+      path: '/inspiration'
+      fullPath: '/inspiration/'
+      preLoaderRoute: typeof InspirationIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/inspiration/$slug': {
+      id: '/inspiration/$slug'
+      path: '/inspiration/$slug'
+      fullPath: '/inspiration/$slug'
+      preLoaderRoute: typeof InspirationSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/scrape/': {
@@ -644,8 +684,10 @@ const rootRouteChildren: RootRouteChildren = {
   PricingRoute: PricingRoute,
   SignInRoute: SignInRoute,
   ApiHealthRoute: ApiHealthRoute,
+  InspirationSlugRoute: InspirationSlugRoute,
   ScrapeIdRoute: ScrapeIdRoute,
   ScrapeHistoryRoute: ScrapeHistoryRoute,
+  InspirationIndexRoute: InspirationIndexRoute,
   ScrapeIndexRoute: ScrapeIndexRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiPaymentsCheckoutRoute: ApiPaymentsCheckoutRoute,
