@@ -46,6 +46,11 @@ function renderWithRouter(ui: ReactNode, initialEntry = "/scrape?mode=html") {
     path: "/sign-in",
     component: () => <>{ui}</>,
   });
+  const inspirationRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/inspiration",
+    component: () => <>{ui}</>,
+  });
   const router = createRouter({
     routeTree: rootRoute.addChildren([
       homeRoute,
@@ -53,6 +58,7 @@ function renderWithRouter(ui: ReactNode, initialEntry = "/scrape?mode=html") {
       historyRoute,
       accountRoute,
       signInRoute,
+      inspirationRoute,
     ]),
     history: createMemoryHistory({ initialEntries: [initialEntry] }),
   });

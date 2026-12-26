@@ -15,6 +15,7 @@ const FOOTER_GROUPS: FooterLinkColumn[] = [
     title: "Product",
     links: [
       { label: "Workspace", href: "/scrape" },
+      { label: "Inspiration", href: "/inspiration" },
       { label: "Pricing", href: "/pricing" },
     ],
   },
@@ -44,6 +45,10 @@ export function LandingFooter() {
       case "/pricing":
         event.preventDefault();
         void navigate({ to: "/pricing" });
+        return;
+      case "/inspiration":
+        event.preventDefault();
+        void navigate({ to: "/inspiration" });
         return;
       case "/#features":
         event.preventDefault();

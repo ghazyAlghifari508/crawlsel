@@ -49,10 +49,13 @@ export function SiteHeader({ session, onSignOut }: SiteHeaderProps) {
             <BrandLogo size={24} showWordmark />
           </Link>
           <nav aria-label={copy.navigation.label} className="site-header__nav">
+            {/* UI-17: the public bar advertises the public product surfaces only.
+             * The workspace keeps its routes, guard and post-login redirect and
+             * stays reachable from the composer, the account menu and History. */}
             <ul className="nav-list">
               <li>
-                <Link to="/scrape" className="nav-link">
-                  {copy.navigation.workspace}
+                <Link to="/inspiration" className="nav-link">
+                  {copy.navigation.inspiration}
                 </Link>
               </li>
               <li>
