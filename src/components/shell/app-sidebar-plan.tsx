@@ -16,9 +16,11 @@ function planAction(plan: WorkspaceBillingSnapshot["plan"]) {
 export function SidebarPlan({
   billing,
   collapsed,
+  onNavigate,
 }: {
   billing: WorkspaceBillingSnapshot;
   collapsed: boolean;
+  onNavigate: () => void;
 }) {
   const action = planAction(billing.plan);
   const total = billing.allocatedCredits;
@@ -34,6 +36,7 @@ export function SidebarPlan({
         className="app-plan app-plan--collapsed"
         aria-label={`${summary}. ${action.label}`}
         title={`${summary}\n${action.label}`}
+        onClick={onNavigate}
       >
         <span className="app-plan__collapsed-count">{available.toLocaleString("en-US")}</span>
         <span className="app-plan__collapsed-unit">credits</span>
@@ -64,6 +67,7 @@ export function SidebarPlan({
         to={action.to}
         {...(action.hash ? { hash: action.hash } : {})}
         className="app-plan__action"
+        onClick={onNavigate}
       >
         {action.label}
       </Link>

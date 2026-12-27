@@ -180,13 +180,11 @@ export function AccountBillingSection({ data, highlightOrderId }: AccountBilling
       </dl>
 
       {billing.scheduledPeriod ? (
-        <div className="billing-spaced">
-          <Notice title={`Scheduled next period: ${billing.scheduledPeriod.planName}`}>
-            Activates automatically at {formatUtcTimestamp(billing.scheduledPeriod.periodStart)} UTC
-            with {billing.scheduledPeriod.allocatedCredits.toLocaleString("en-US")} fresh credits
-            through {formatUtcTimestamp(billing.scheduledPeriod.periodEnd)} UTC.
-          </Notice>
-        </div>
+        <Notice title={`Scheduled next period: ${billing.scheduledPeriod.planName}`}>
+          Activates automatically at {formatUtcTimestamp(billing.scheduledPeriod.periodStart)} UTC
+          with {billing.scheduledPeriod.allocatedCredits.toLocaleString("en-US")} fresh credits
+          through {formatUtcTimestamp(billing.scheduledPeriod.periodEnd)} UTC.
+        </Notice>
       ) : null}
 
       <div className="settings-actions">

@@ -57,20 +57,6 @@
     color: var(--color-success);
   }
 
-  .inline-link {
-    color: var(--color-fg);
-    font-weight: var(--font-weight-medium);
-    text-decoration: underline;
-    text-decoration-color: var(--color-border-strong);
-    text-underline-offset: 3px;
-    transition: text-decoration-color var(--duration-fast) var(--ease-standard);
-  }
-
-  .inline-link:hover,
-  .inline-link:focus-visible {
-    text-decoration-color: var(--color-accent);
-  }
-
   /* ------------------------------------------------------------- Price cards */
 
   .pricing-grid {
@@ -165,10 +151,6 @@
     display: flex;
     flex-wrap: wrap;
     gap: var(--spacing-8);
-  }
-
-  .billing-spaced {
-    margin-top: var(--spacing-16);
   }
 
   /* ------------------------------------------------------- Workspace strip */

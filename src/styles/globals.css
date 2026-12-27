@@ -16,7 +16,6 @@
 @import "./app-sidebar.css";
 @import "./app-sidebar-plan.css";
 @import "./app-shell.css";
-@import "./workspace-composer.css";
 @import "./billing.css";
 @import "./pricing.css";
 @import "./pricing-cards.css";
@@ -37,6 +36,7 @@
 @import "./landing-hero.css";
 @import "./composer.css";
 @import "./composer-tabs.css";
+@import "./workspace-composer.css";
 @import "./landing-pricing.css";
 @import "./landing-showcase-crawl.css";
 @import "./landing-showcase-design.css";

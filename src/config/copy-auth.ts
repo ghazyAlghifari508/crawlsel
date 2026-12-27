@@ -49,7 +49,7 @@ export const authCopy = {
       metaTitle: `Account — ${publicConfig.appName}`,
       metaDescription: "Inspect your authenticated Crawlsel account, plan, and session.",
       heading: "Account settings",
-      lead: "Manage your profile, plan, and billing for the Crawlsel workspace.",
+      lead: "Review your profile, plan, and billing for the Crawlsel workspace.",
       profileTitle: "Profile",
       planTitle: "Plan & billing",
       emailLabel: "Email address",

@@ -20,6 +20,12 @@ export interface AccountMenuProps {
   onNavigate?: () => void;
 }
 
+function menuItemsIn(container: HTMLElement | null): HTMLElement[] {
+  return Array.from(
+    container?.querySelectorAll<HTMLElement>('[role="menuitem"]:not(:disabled)') ?? [],
+  );
+}
+
 export function AccountMenu({
   session,
   onSignOut,
@@ -34,6 +40,7 @@ export function AccountMenu({
   const containerRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const signingOutRef = useRef(false);
+  const focusOnOpenRef = useRef<"first" | "last" | null>(null);
   const menuId = useId();
 
   useEffect(() => {
@@ -63,6 +70,14 @@ export function AccountMenu({
     };
   }, [open]);
 
+  useEffect(() => {
+    if (!open || focusOnOpenRef.current === null) return;
+    const target = focusOnOpenRef.current;
+    focusOnOpenRef.current = null;
+    const items = menuItemsIn(containerRef.current);
+    items[target === "last" ? items.length - 1 : 0]?.focus();
+  }, [open]);
+
   async function handleSignOutClick() {
     if (signingOutRef.current) {
       return;
@@ -89,9 +104,7 @@ export function AccountMenu({
     if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) {
       return;
     }
-    const items = Array.from(
-      containerRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]:not(:disabled)') ?? [],
-    );
+    const items = menuItemsIn(containerRef.current);
     if (items.length === 0) return;
     event.preventDefault();
     const current = items.indexOf(document.activeElement as HTMLElement);
@@ -119,6 +132,19 @@ export function AccountMenu({
         onClick={() => {
           setSignOutError(null);
           setOpen((current) => !current);
+        }}
+        onKeyDown={(event) => {
+          if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+          event.preventDefault();
+          setSignOutError(null);
+          const target = event.key === "ArrowDown" ? "first" : "last";
+          if (open) {
+            const items = menuItemsIn(containerRef.current);
+            items[target === "last" ? items.length - 1 : 0]?.focus();
+            return;
+          }
+          focusOnOpenRef.current = target;
+          setOpen(true);
         }}
       >
         {sidebar ? (

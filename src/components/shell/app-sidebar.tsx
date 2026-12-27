@@ -177,7 +177,9 @@ export function AppSidebar({
       </div>
 
       <div className="app-sidebar__footer">
-        {billing ? <SidebarPlan billing={billing} collapsed={collapsed} /> : null}
+        {billing ? (
+          <SidebarPlan billing={billing} collapsed={collapsed} onNavigate={onNavigate} />
+        ) : null}
         {session ? (
           <AccountMenu
             session={session}

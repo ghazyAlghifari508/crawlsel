@@ -32,9 +32,9 @@ export const copy = {
       signInBody:
         "You can inspect modes and parameters while signed out, and sign in when you are ready to run.",
       signIn: "Sign in",
-      unavailable: "Not available yet",
+      unavailable: "Not available",
       unavailableHint:
-        "This mode's extraction handler is implemented in a later phase. You can still configure it, but starting it is disabled and the server would reject it too.",
+        "This extraction mode is not available in this environment. You can still configure it, but starting is disabled.",
     },
   },
   history: {
@@ -110,7 +110,6 @@ export const copy = {
     loadErrorTitle: "Could not load extraction",
     loadErrorBody: "Something went wrong while retrieving this extraction.",
     retryLoad: "Retry",
-    resultPending: "The result view for this mode is implemented in a later phase.",
     artifacts: "Stored artifacts",
     download: "Download",
   },

@@ -202,10 +202,6 @@
     grid-template-columns: minmax(150px, 220px) minmax(0, 1fr);
   }
 
-  .billing-spaced {
-    margin: 0;
-  }
-
   .settings-subsection {
     display: grid;
     gap: var(--spacing-12);

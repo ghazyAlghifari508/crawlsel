@@ -108,8 +108,8 @@ const ERROR_COPY: Partial<Record<string, { title: string; guidance: string }>> =
     guidance: "Try again; if it persists, the storage configuration needs attention.",
   },
   UNSUPPORTED_MODE: {
-    title: "This extraction mode is not available yet",
-    guidance: "The mode is implemented in a later phase. Nothing was queued.",
+    title: "This extraction mode is not available",
+    guidance: "The server does not have a handler for this mode. Nothing was queued.",
   },
 };
 
