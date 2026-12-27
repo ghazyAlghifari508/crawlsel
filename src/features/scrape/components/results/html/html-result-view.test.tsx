@@ -1,7 +1,17 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  renderHook,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { HtmlResultView } from "~/features/scrape/components/results/html/html-result-view";
+import { useHtmlPreview } from "~/features/scrape/hooks/use-html-preview";
 import type { ScrapeDetail } from "~/features/scrape/services/read/detail";
 import type { ArtifactKind } from "~/features/scrape/types/results";
 
@@ -52,7 +62,7 @@ function htmlResponse(body: string, status = 200) {
 }
 
 let respond: (url: string) => Promise<Response> | Response;
-const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+const fetchMock = vi.fn(async (input: RequestInfo | URL, _init?: RequestInit) => {
   const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
   return respond(url);
 });
@@ -71,6 +81,24 @@ afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
+});
+
+describe("useHtmlPreview", () => {
+  it("refreshes by re-reading the stored artifact only, reinitializing the document", async () => {
+    let reads = 0;
+    respond = () => htmlResponse(`<html><body>read ${++reads}</body></html>`);
+    const { result } = renderHook(() => useHtmlPreview("s1", "a-preview"));
+    await waitFor(() => expect(result.current.state).toBe("ready"));
+    const first = result.current.revision;
+
+    act(() => result.current.refresh());
+    await waitFor(() => expect(result.current.html).toContain("read 2"));
+    expect(result.current.revision).toBeGreaterThan(first);
+    expect(fetchMock.mock.calls.map((call) => [call[0], call[1]?.method ?? "GET"])).toEqual([
+      ["/api/scrape/s1/preview", "GET"],
+      ["/api/scrape/s1/preview", "GET"],
+    ]);
+  });
 });
 
 describe("HtmlResultView", () => {
@@ -150,16 +178,37 @@ describe("HtmlResultView", () => {
     expect(domButton.getAttribute("aria-pressed")).toBe("true");
     expect(screenshotButton.getAttribute("aria-pressed")).toBe("false");
 
+    const frame = screen.getByTestId("html-result-preview-frame");
     fireEvent.click(screenshotButton);
     expect(screenshotButton.getAttribute("aria-pressed")).toBe("true");
     expect(domButton.getAttribute("aria-pressed")).toBe("false");
     expect(screen.getByTestId("html-result-screenshot").getAttribute("src")).toBe(
       "/api/scrape/s1/artifact/a-shot",
     );
-    expect(screen.queryByTestId("html-result-preview-frame")).toBeNull();
+    expect(frame.closest("[hidden]")).not.toBeNull();
 
     fireEvent.click(domButton);
-    expect(screen.getByTestId("html-result-preview-frame")).toBeDefined();
+    // Switching views keeps the parsed document instead of remounting it.
+    expect(screen.getByTestId("html-result-preview-frame")).toBe(frame);
+    expect(frame.closest("[hidden]")).toBeNull();
+  });
+
+  it("frames the preview at the capture viewport and reports unbuildable assets", async () => {
+    respond = (url) =>
+      url === "/api/scrape/s1/preview"
+        ? htmlResponse("<html><body><h1>Sized</h1></body></html>")
+        : htmlResponse("missing", 404);
+    const result = detail([HTML_ARTIFACT, PREVIEW_ARTIFACT]);
+    result.metadata = {
+      ...result.metadata,
+      viewport: { width: 1280, height: 720 },
+      preview: { source: "snapshot", omittedResources: 3 },
+    };
+    render(<HtmlResultView detail={result} />);
+    const frame = await screen.findByTestId("html-result-preview-frame");
+    expect(frame.style.width).toBe("1280px");
+    expect(frame.style.height).toBe("720px");
+    expect(screen.getByText(/3 assets exceeded the preview limits/)).toBeDefined();
   });
 
   it("falls back to the screenshot when preview loading fails and retries on demand", async () => {

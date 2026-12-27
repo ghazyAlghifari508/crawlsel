@@ -160,13 +160,23 @@
   box-shadow: var(--shadow-inset-line);
 }
 
-.html-preview__frame {
-  display: block;
+/* The frame is laid out at the capture viewport and scaled into this box. */
+.html-preview__viewport {
+  box-sizing: content-box;
   width: 100%;
-  height: clamp(420px, 64vh, 700px);
+  margin-inline: auto;
+  overflow: hidden;
   border: 1px solid var(--color-border-subtle);
   border-radius: var(--radius-cards);
-  background-color: var(--color-bg-elevated);
+}
+
+.html-preview__frame {
+  display: block;
+  border: 0;
+  transform-origin: top left;
+  /* The browser's default canvas, so pages without a background stay legible. */
+  color-scheme: light;
+  background-color: white;
 }
 
 .html-preview__screenshot-scroll {

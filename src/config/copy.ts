@@ -176,6 +176,11 @@ export const copy = {
     previewFailureBody: "The safe preview could not be loaded. Retry or inspect the HTML source.",
     previewNote:
       "Preview disables scripts, forms and network requests. Use the screenshot for an exact visual reference.",
+    fallbackNote:
+      "This preview was rebuilt from the HTML source, so some styles and assets may be missing.",
+    missingStylesNote: "Some stylesheets could not be captured, so parts may look unstyled.",
+    omittedNote: (count: number) =>
+      `${count} ${count === 1 ? "asset" : "assets"} exceeded the preview limits and ${count === 1 ? "was" : "were"} left out.`,
     screenshotOnlyNote: "Static screenshot of the captured page.",
     visualModeLabel: "Visual mode",
     domMode: "DOM",

@@ -1,20 +1,30 @@
 import { ArrowClockwiseIcon, CircleNotchIcon, WarningCircleIcon } from "@phosphor-icons/react";
 import { copy } from "~/config/copy";
+import type { HtmlPreview } from "~/features/scrape/hooks/use-html-preview";
+import type { PreviewReport } from "~/features/scrape/types/results";
 import { Notice } from "../../shared/notice";
+import { HtmlPreviewFrame } from "./html-preview-frame";
 
-export type PreviewLoadState = "idle" | "loading" | "ready" | "error";
 export type HtmlVisualMode = "dom" | "screenshot";
 
 export interface HtmlPreviewPanelProps {
   domain: string;
   hasPreviewArtifact: boolean;
-  previewState: PreviewLoadState;
-  previewHtml: string | null;
-  previewError: string | null;
+  preview: HtmlPreview;
+  viewport: { width: number; height: number };
+  /** Reconstruction outcome; absent for extractions made before it existed. */
+  report?: PreviewReport;
   screenshotUrl: string | null;
   visualMode: HtmlVisualMode;
   onVisualMode: (mode: HtmlVisualMode) => void;
-  onRetryPreview: () => void;
+}
+
+/** States what the stored preview could not reconstruct, when known. */
+function fidelityNote(report: PreviewReport | undefined): string | null {
+  if (!report) return null;
+  if (report.source === "source-fallback") return copy.htmlResult.fallbackNote;
+  if (report.omittedResources) return copy.htmlResult.omittedNote(report.omittedResources);
+  return report.missingStylesheets ? copy.htmlResult.missingStylesNote : null;
 }
 
 function Screenshot({ url, domain }: { url: string; domain: string }) {
@@ -39,17 +49,18 @@ function Screenshot({ url, domain }: { url: string; domain: string }) {
 export function HtmlPreviewPanel({
   domain,
   hasPreviewArtifact,
-  previewState,
-  previewHtml,
-  previewError,
+  preview,
+  viewport,
+  report,
   screenshotUrl,
   visualMode,
   onVisualMode,
-  onRetryPreview,
 }: HtmlPreviewPanelProps) {
+  const { state: previewState, html: previewHtml, error: previewError } = preview;
   const hasScreenshot = screenshotUrl !== null;
   const domReady = hasPreviewArtifact && previewState === "ready" && previewHtml !== null;
   const showSelector = domReady && hasScreenshot;
+  const note = fidelityNote(report);
 
   if (hasPreviewArtifact && (previewState === "idle" || previewState === "loading")) {
     return (
@@ -71,7 +82,7 @@ export function HtmlPreviewPanel({
           {hasScreenshot ? <span className="html-preview__notice-detail">{message}</span> : null}
         </Notice>
         <div className="html-preview__actions">
-          <button type="button" className="button-secondary" onClick={onRetryPreview}>
+          <button type="button" className="button-secondary" onClick={preview.refresh}>
             <ArrowClockwiseIcon size={15} weight="bold" aria-hidden="true" />
             {copy.htmlResult.retry}
           </button>
@@ -110,19 +121,17 @@ export function HtmlPreviewPanel({
             </button>
           </fieldset>
         ) : null}
-        {showDom ? (
-          <iframe
+        <div hidden={!showDom}>
+          <HtmlPreviewFrame
+            key={preview.revision}
             title={`Preview of ${domain}`}
-            className="html-preview__frame"
-            srcDoc={previewHtml}
-            sandbox=""
-            referrerPolicy="no-referrer"
-            data-testid="html-result-preview-frame"
+            html={previewHtml}
+            viewport={viewport}
           />
-        ) : (
-          screenshotUrl && <Screenshot url={screenshotUrl} domain={domain} />
-        )}
+        </div>
+        {showDom || !screenshotUrl ? null : <Screenshot url={screenshotUrl} domain={domain} />}
         <p className="html-preview__note">{copy.htmlResult.previewNote}</p>
+        {note ? <p className="html-preview__note">{note}</p> : null}
       </div>
     );
   }

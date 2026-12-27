@@ -10,15 +10,19 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { EmptyState, EmptyStateDescription, EmptyStateMedia } from "~/components/ui/empty-state";
 import { copy } from "~/config/copy";
 import {
-  fetchPreviewDocument,
-  fetchSourceDocument,
-} from "~/features/scrape/services/html/result-client";
-import { ScrapeApiError } from "~/features/scrape/services/http/client";
+  artifactLoadError,
+  type PreviewLoadState,
+  useHtmlPreview,
+} from "~/features/scrape/hooks/use-html-preview";
+import { fetchSourceDocument } from "~/features/scrape/services/html/result-client";
 import type { ScrapeDetail } from "~/features/scrape/services/read/detail";
+import { SCRAPE_DESKTOP_HEIGHT, SCRAPE_DESKTOP_WIDTH } from "~/features/scrape/types/limits";
 import { artifactUrl } from "~/features/scrape/utils/artifact-url";
 import { safeScrapeFilename } from "~/features/scrape/utils/filename";
-import { HtmlPreviewPanel, type HtmlVisualMode, type PreviewLoadState } from "./html-preview-panel";
+import { HtmlPreviewPanel, type HtmlVisualMode } from "./html-preview-panel";
 import { HtmlSourcePanel } from "./html-source-panel";
+
+const DEFAULT_VIEWPORT = { width: SCRAPE_DESKTOP_WIDTH, height: SCRAPE_DESKTOP_HEIGHT };
 
 type HtmlViewTab = "visual" | "source";
 
@@ -44,9 +48,7 @@ export function HtmlResultView({ detail }: { detail: ScrapeDetail }) {
 
   const [activeTab, setActiveTab] = useState<HtmlViewTab>("visual");
   const [visualMode, setVisualMode] = useState<HtmlVisualMode>("dom");
-  const [previewState, setPreviewState] = useState<PreviewLoadState>("idle");
-  const [previewHtml, setPreviewHtml] = useState<string | null>(null);
-  const [previewError, setPreviewError] = useState<string | null>(null);
+  const preview = useHtmlPreview(detail.id, previewArtifact?.id ?? null);
   const [sourceState, setSourceState] = useState<PreviewLoadState>("idle");
   const [sourceHtml, setSourceHtml] = useState<string | null>(null);
   const [sourceError, setSourceError] = useState<string | null>(null);
@@ -56,46 +58,7 @@ export function HtmlResultView({ detail }: { detail: ScrapeDetail }) {
   const sourceController = useRef<AbortController | null>(null);
   const sourceHtmlRef = useRef<string | null>(null);
   const sourceLoadedFor = useRef<string | null>(null);
-  const previewController = useRef<AbortController | null>(null);
   const copyTimer = useRef<number | null>(null);
-
-  const previewArtifactId = previewArtifact?.id ?? null;
-  const loadPreview = useCallback(() => {
-    if (!previewArtifactId) {
-      setPreviewState("idle");
-      setPreviewHtml(null);
-      setPreviewError(null);
-      return;
-    }
-    previewController.current?.abort();
-    const controller = new AbortController();
-    previewController.current = controller;
-    setPreviewState("loading");
-    setPreviewError(null);
-    fetchPreviewDocument(detail.id, controller.signal)
-      .then((html) => {
-        if (controller.signal.aborted) return;
-        setPreviewHtml(html);
-        setPreviewState("ready");
-      })
-      .catch((error: unknown) => {
-        if (controller.signal.aborted) return;
-        setPreviewHtml(null);
-        setPreviewError(
-          error instanceof ScrapeApiError && error.code === "UNAUTHENTICATED"
-            ? copy.auth.notice.expiredBody
-            : error instanceof Error
-              ? error.message
-              : "The safe preview could not be loaded.",
-        );
-        setPreviewState("error");
-      });
-  }, [detail.id, previewArtifactId]);
-
-  useEffect(() => {
-    loadPreview();
-    return () => previewController.current?.abort();
-  }, [loadPreview]);
 
   useEffect(
     () => () => {
@@ -125,13 +88,7 @@ export function HtmlResultView({ detail }: { detail: ScrapeDetail }) {
       return text;
     } catch (error) {
       if (controller.signal.aborted) return null;
-      setSourceError(
-        error instanceof ScrapeApiError && error.code === "UNAUTHENTICATED"
-          ? copy.auth.notice.expiredBody
-          : error instanceof Error
-            ? error.message
-            : "The extracted HTML source could not be loaded.",
-      );
+      setSourceError(artifactLoadError(error, "The extracted HTML source could not be loaded."));
       setSourceState("error");
       return null;
     }
@@ -306,13 +263,12 @@ export function HtmlResultView({ detail }: { detail: ScrapeDetail }) {
         <HtmlPreviewPanel
           domain={detail.domain}
           hasPreviewArtifact={previewArtifact !== null}
-          previewState={previewState}
-          previewHtml={previewHtml}
-          previewError={previewError}
+          preview={preview}
+          viewport={detail.metadata.viewport ?? DEFAULT_VIEWPORT}
+          {...(detail.metadata.preview ? { report: detail.metadata.preview } : {})}
           screenshotUrl={screenshotUrl}
           visualMode={visualMode}
           onVisualMode={setVisualMode}
-          onRetryPreview={loadPreview}
         />
       </div>
       <div

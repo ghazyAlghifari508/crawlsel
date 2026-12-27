@@ -2,6 +2,7 @@ import { ArrowClockwiseIcon, CircleNotchIcon } from "@phosphor-icons/react";
 import { useMemo } from "react";
 import { EmptyState, EmptyStateDescription } from "~/components/ui/empty-state";
 import { copy } from "~/config/copy";
+import type { PreviewLoadState } from "~/features/scrape/hooks/use-html-preview";
 import { SCRAPE_SOURCE_PREVIEW_MAX_HEIGHT } from "~/features/scrape/types/limits";
 import {
   buildHtmlSourceView,
@@ -9,7 +10,6 @@ import {
   type HtmlSourceToken,
 } from "~/features/scrape/utils/html-source";
 import { Notice } from "../../shared/notice";
-import type { PreviewLoadState } from "./html-preview-panel";
 
 export interface HtmlSourcePanelProps {
   sourceState: PreviewLoadState;
