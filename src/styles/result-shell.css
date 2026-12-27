@@ -124,12 +124,6 @@
     font-weight: var(--font-weight-medium);
   }
 
-  .result__note {
-    margin: var(--spacing-8) 0 0;
-    color: var(--color-fg-secondary);
-    font-size: var(--text-body-sm);
-  }
-
   /* --------------------------------------------------------- App states */
 
   .app-state,

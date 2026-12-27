@@ -34,13 +34,6 @@
     text-wrap: pretty;
   }
 
-  .inspiration-page__empty {
-    margin: var(--spacing-40) 0 0;
-    color: var(--color-fg-secondary);
-    font-size: var(--text-body);
-    line-height: var(--leading-body);
-  }
-
   /* -------------------------------------------------- Category browsing */
 
   .inspiration-categories {

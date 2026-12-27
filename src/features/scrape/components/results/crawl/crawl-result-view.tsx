@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { EmptyState, EmptyStateDescription, EmptyStateTitle } from "~/components/ui/empty-state";
 import { copy } from "~/config/copy";
 import {
   loadCrawlExportPages,
@@ -121,32 +122,34 @@ export function CrawlResultView({
           {downloadNotice.text}
         </p>
       ) : null}
-      <section className="crawl-result__sitemap" aria-labelledby="crawl-sitemap-title">
-        <h2 id="crawl-sitemap-title" className="crawl-section-title">
-          {copy.crawlResult.sitemapTitle}
-        </h2>
-        <CrawlSitemapGraph
-          pages={pages}
-          selectedId={selectedId}
-          onSelect={setSelectedId}
-          onViewDetails={focusExplorer}
-        />
-      </section>
       {pages.length === 0 ? (
-        <div className="crawl-empty">
-          <p className="crawl-empty__title">{copy.crawlResult.emptyTitle}</p>
-          <p className="crawl-detail__muted">{copy.crawlResult.emptyBody}</p>
-        </div>
+        <EmptyState variant="compact">
+          <EmptyStateTitle as="h3">{copy.crawlResult.emptyTitle}</EmptyStateTitle>
+          <EmptyStateDescription>{copy.crawlResult.emptyBody}</EmptyStateDescription>
+        </EmptyState>
       ) : (
-        <div className="crawl-split">
-          <CrawlPageInventory pages={pages} selectedId={selectedId} onSelect={setSelectedId} />
-          <CrawlPageExplorer
-            scrapeId={detail.id}
-            page={selectedPage}
-            loadPage={loadPage}
-            sectionRef={explorerRef}
-          />
-        </div>
+        <>
+          <section className="crawl-result__sitemap" aria-labelledby="crawl-sitemap-title">
+            <h2 id="crawl-sitemap-title" className="crawl-section-title">
+              {copy.crawlResult.sitemapTitle}
+            </h2>
+            <CrawlSitemapGraph
+              pages={pages}
+              selectedId={selectedId}
+              onSelect={setSelectedId}
+              onViewDetails={focusExplorer}
+            />
+          </section>
+          <div className="crawl-split">
+            <CrawlPageInventory pages={pages} selectedId={selectedId} onSelect={setSelectedId} />
+            <CrawlPageExplorer
+              scrapeId={detail.id}
+              page={selectedPage}
+              loadPage={loadPage}
+              sectionRef={explorerRef}
+            />
+          </div>
+        </>
       )}
     </section>
   );

@@ -180,20 +180,6 @@
   font-weight: var(--font-weight-medium);
 }
 
-.crawl-empty {
-  display: grid;
-  gap: var(--spacing-8);
-  padding: var(--spacing-20) 0;
-}
-
-.crawl-empty .crawl-empty__title {
-  margin: 0;
-  color: var(--color-fg);
-  font-family: var(--font-heading);
-  font-size: var(--text-subheading);
-  font-weight: var(--font-weight-medium);
-}
-
 /* ---------------------------------------------------------------- Inventory */
 
 .crawl-inventory__toolbar {
@@ -265,15 +251,6 @@
   border-color: var(--color-accent);
   outline: 1px solid var(--color-accent);
   outline-offset: 1px;
-}
-
-.crawl-inventory__empty {
-  margin: 0;
-  padding: var(--spacing-16);
-  border: 1px dashed var(--color-border-subtle);
-  border-radius: var(--radius-inputs);
-  color: var(--color-fg-tertiary);
-  font-size: var(--text-caption);
 }
 
 .crawl-inventory__list {

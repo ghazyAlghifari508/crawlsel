@@ -1,5 +1,6 @@
 import { MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { useMemo, useState } from "react";
+import { EmptyState, EmptyStateActions, EmptyStateDescription } from "~/components/ui/empty-state";
 import { copy } from "~/config/copy";
 import type { CrawlPageSummary } from "~/features/scrape/types/crawl";
 import { crawlStatusMark, crawlStatusText } from "./crawl-page-status";
@@ -26,6 +27,11 @@ export function CrawlPageInventory({
       );
     });
   }, [pages, query, statusFilter]);
+
+  function clearFilters(): void {
+    setQuery("");
+    setStatusFilter("all");
+  }
 
   function moveSelection(direction: 1 | -1): void {
     if (filtered.length === 0) return;
@@ -72,9 +78,22 @@ export function CrawlPageInventory({
         </label>
       </div>
       {filtered.length === 0 ? (
-        <p className="crawl-inventory__empty">
-          {pages.length === 0 ? copy.crawlResult.noPages : copy.crawlResult.noMatches}
-        </p>
+        <EmptyState variant="compact">
+          <EmptyStateDescription>
+            {pages.length === 0 ? copy.crawlResult.noPages : copy.crawlResult.noMatches}
+          </EmptyStateDescription>
+          {pages.length > 0 ? (
+            <EmptyStateActions>
+              <button
+                type="button"
+                className="button-secondary button--small"
+                onClick={clearFilters}
+              >
+                {copy.crawlResult.clearFilters}
+              </button>
+            </EmptyStateActions>
+          ) : null}
+        </EmptyState>
       ) : (
         <ul
           className="crawl-inventory__list"

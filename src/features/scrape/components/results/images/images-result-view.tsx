@@ -1,5 +1,6 @@
 import { ArrowDownIcon } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
+import { EmptyState, EmptyStateDescription, EmptyStateTitle } from "~/components/ui/empty-state";
 import { copy } from "~/config/copy";
 import type { ScrapeDetail } from "~/features/scrape/services/read/detail";
 import type { ScrapeImageDetail } from "~/features/scrape/types/detail";
@@ -287,20 +288,21 @@ export function ImagesResultView({ detail }: { detail: ScrapeDetail }) {
           ) : null}
         </>
       ) : detail.images.length === 0 ? (
-        <div className="images-result__state">
+        <EmptyState variant="compact">
           {imageOutcome === "empty" ? (
             <>
-              <p className="images-result__state-title">{copy.imagesResult.emptyTitle}</p>
-              <p className="images-result__state-body">{copy.imagesResult.emptyBody}</p>
+              <EmptyStateTitle as="h3">{copy.imagesResult.emptyTitle}</EmptyStateTitle>
+              <EmptyStateDescription>{copy.imagesResult.emptyBody}</EmptyStateDescription>
             </>
           ) : (
-            <p className="images-result__state-body">{copy.imagesResult.emptyGeneric}</p>
+            <EmptyStateDescription>{copy.imagesResult.emptyGeneric}</EmptyStateDescription>
           )}
-        </div>
+        </EmptyState>
       ) : saved > 0 ? (
-        <div className="images-result__state">
-          <p className="images-result__state-body">{copy.imagesResult.filterEmpty}</p>
-        </div>
+        <EmptyState variant="compact">
+          <EmptyStateTitle as="h3">{copy.imagesResult.filterEmpty}</EmptyStateTitle>
+          <EmptyStateDescription>{copy.imagesResult.filterEmptyBody}</EmptyStateDescription>
+        </EmptyState>
       ) : null}
     </section>
   );

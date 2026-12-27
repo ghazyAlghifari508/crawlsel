@@ -35,7 +35,7 @@ export const crawlCopy = {
     limitations:
       "This crawl uses guarded HTTP responses. JavaScript-rendered content, and pages outside the configured scope or limits, are not included.",
     emptyTitle: "No pages were recorded",
-    emptyBody: "The crawl did not persist any page rows.",
+    emptyBody: "This crawl did not record any accessible pages.",
     sitemapTitle: "Visual Sitemap",
     inventoryTitle: "Page Inventory",
     explorerTitle: "Page Explorer",
@@ -51,6 +51,7 @@ export const crawlCopy = {
     },
     noPages: "No pages have been discovered yet.",
     noMatches: "No pages match your search or filter.",
+    clearFilters: "Clear filters",
     noPageSelected: "Select a page to inspect its content.",
     loadingPage: "Loading page content…",
     loadPageFailed: "The page content could not be loaded.",

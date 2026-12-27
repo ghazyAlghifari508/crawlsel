@@ -1,26 +1,15 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { type FormEvent, useState } from "react";
-import type {
-  AdminOverviewData,
-  AdminScrapeJobItem,
-  AdminUserListItem,
-} from "~/features/admin/types";
-import type { PlanId } from "~/features/billing/catalog";
+import {
+  EmptyState,
+  EmptyStateActions,
+  EmptyStateDescription,
+  EmptyStateTitle,
+} from "~/components/ui/empty-state";
+import type { AdminOverviewData, AdminScrapeJobItem } from "~/features/admin/types";
 import { Notice } from "~/features/scrape/components/shared/notice";
 import type { ScrapeMode, ScrapeStatus } from "~/features/scrape/types/status";
-
-function formatUtc(iso: string | null): string {
-  if (!iso) return "—";
-  return new Date(iso).toLocaleString("en-US", {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone: "UTC",
-    hour12: false,
-  });
-}
+import { formatUtc } from "./admin-format";
 
 export function AdminOverviewView({ data }: { data: AdminOverviewData }) {
   return (
@@ -90,7 +79,9 @@ export function AdminOverviewView({ data }: { data: AdminOverviewData }) {
           Recent admin audit events
         </h2>
         {data.recentAuditLogs.length === 0 ? (
-          <Notice>No administrator actions recorded yet.</Notice>
+          <EmptyState variant="compact">
+            <EmptyStateDescription>No administrator actions recorded yet.</EmptyStateDescription>
+          </EmptyState>
         ) : (
           <div className="billing-table-wrap">
             <table className="billing-table">
@@ -122,116 +113,6 @@ export function AdminOverviewView({ data }: { data: AdminOverviewData }) {
   );
 }
 
-export function AdminUsersView({
-  users,
-  initialSearch,
-  initialPlan,
-}: {
-  users: AdminUserListItem[];
-  initialSearch?: string;
-  initialPlan?: PlanId;
-}) {
-  const navigate = useNavigate();
-  const [search, setSearch] = useState(initialSearch ?? "");
-  const [plan, setPlan] = useState<string>(initialPlan ?? "");
-
-  function applyFilter(event: FormEvent) {
-    event.preventDefault();
-    void navigate({
-      to: "/admin/users",
-      search: {
-        ...(search.trim() ? { search: search.trim() } : {}),
-        ...(plan ? { plan: plan as PlanId } : {}),
-      },
-    });
-  }
-
-  return (
-    <div className="billing-section admin-section">
-      <form
-        onSubmit={applyFilter}
-        className="billing-summary-bar admin-toolbar"
-        aria-label="Filter users"
-      >
-        <div className="billing-summary-bar__meta">
-          <input
-            aria-label="Search users by email or name"
-            className="field"
-            placeholder="Search email or name..."
-            value={search}
-            onChange={(e) => setSearch(e.currentTarget.value)}
-          />
-          <select
-            aria-label="Filter by plan"
-            className="field"
-            value={plan}
-            onChange={(e) => setPlan(e.currentTarget.value)}
-          >
-            <option value="">All plans</option>
-            <option value="free">Free</option>
-            <option value="pro">Pro</option>
-            <option value="max">Max</option>
-          </select>
-        </div>
-        <button type="submit" className="button-secondary">
-          Apply filter
-        </button>
-      </form>
-
-      {users.length === 0 ? (
-        <Notice>No matching user accounts found.</Notice>
-      ) : (
-        <div className="billing-table-wrap">
-          <table className="billing-table">
-            <thead>
-              <tr>
-                <th>User</th>
-                <th>Plan</th>
-                <th>Available Credits</th>
-                <th>Used / Reserved</th>
-                <th>Period End (UTC)</th>
-                <th>Inspect</th>
-              </tr>
-            </thead>
-            <tbody>
-              {users.map((item) => (
-                <tr key={item.id}>
-                  <td>
-                    <div>
-                      <strong>{item.email}</strong> {item.isAdmin ? "(Admin)" : ""}
-                    </div>
-                    <div className="pricing-card__note">{item.name}</div>
-                  </td>
-                  <td>
-                    <span className="status-pill status-pill--positive">
-                      {item.activePlan?.toUpperCase() ?? "NONE"}
-                    </span>
-                  </td>
-                  <td>{item.availableCredits.toLocaleString("en-US")}</td>
-                  <td>
-                    {item.consumedCredits.toLocaleString("en-US")} /{" "}
-                    {item.reservedCredits.toLocaleString("en-US")}
-                  </td>
-                  <td>{formatUtc(item.periodEnd)}</td>
-                  <td>
-                    <Link
-                      to="/admin/users/$userId"
-                      params={{ userId: item.id }}
-                      className="inline-link"
-                    >
-                      Manage credits
-                    </Link>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-    </div>
-  );
-}
-
 export function AdminJobsView({
   jobs,
   initialMode,
@@ -247,6 +128,14 @@ export function AdminJobsView({
   const [search, setSearch] = useState(initialSearch ?? "");
   const [mode, setMode] = useState<string>(initialMode ?? "");
   const [status, setStatus] = useState<string>(initialStatus ?? "");
+  const activeFilters = Boolean((initialSearch ?? "").trim() || initialMode || initialStatus);
+
+  function clearFilters() {
+    setSearch("");
+    setMode("");
+    setStatus("");
+    void navigate({ to: "/admin/jobs", search: {} });
+  }
 
   function applyFilter(event: FormEvent) {
     event.preventDefault();
@@ -309,7 +198,27 @@ export function AdminJobsView({
       </form>
 
       {jobs.length === 0 ? (
-        <Notice>No matching extraction jobs found.</Notice>
+        <EmptyState variant="compact">
+          <EmptyStateTitle as="h2">
+            {activeFilters ? "No matching extraction jobs" : "No extraction jobs yet"}
+          </EmptyStateTitle>
+          <EmptyStateDescription>
+            {activeFilters
+              ? "Try a different search, mode or status filter."
+              : "Extraction jobs will appear here once users run them."}
+          </EmptyStateDescription>
+          {activeFilters ? (
+            <EmptyStateActions>
+              <button
+                type="button"
+                className="button-secondary button--small"
+                onClick={clearFilters}
+              >
+                Clear filters
+              </button>
+            </EmptyStateActions>
+          ) : null}
+        </EmptyState>
       ) : (
         <div className="billing-table-wrap">
           <table className="billing-table">

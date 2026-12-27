@@ -1,5 +1,6 @@
 import { ArrowClockwiseIcon, CircleNotchIcon } from "@phosphor-icons/react";
 import { useMemo } from "react";
+import { EmptyState, EmptyStateDescription } from "~/components/ui/empty-state";
 import { copy } from "~/config/copy";
 import { SCRAPE_SOURCE_PREVIEW_MAX_HEIGHT } from "~/features/scrape/types/limits";
 import {
@@ -78,7 +79,11 @@ export function HtmlSourcePanel({
   }
 
   if (!view) {
-    return <p className="html-preview__note">{copy.htmlResult.sourceEmpty}</p>;
+    return (
+      <EmptyState variant="compact">
+        <EmptyStateDescription>{copy.htmlResult.sourceEmpty}</EmptyStateDescription>
+      </EmptyState>
+    );
   }
 
   const clipped = view.truncatedLines || view.truncatedChars;

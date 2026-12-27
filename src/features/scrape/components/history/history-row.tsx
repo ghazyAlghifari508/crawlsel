@@ -20,7 +20,20 @@ export function HistoryRow({
   onToggle: () => void;
   onDelete: () => void;
 }) {
-  const group = resolveHistoryStatusGroup(item.status);
+  const navigate = useNavigate();
+  const trimmedTitle = item.title?.trim() ?? "";
+  const primary = trimmedTitle || item.domain;
+  const secondary = trimmedTitle && trimmedTitle !== item.domain ? item.domain : null;
+
+  function handleRowClick(event: MouseEvent<HTMLTableRowElement>) {
+    if (event.defaultPrevented || event.button !== 0) return;
+    const target = event.target;
+    if (target instanceof Element && target.closest("a, button, input, label, select, textarea")) {
+      return;
+    }
+    void navigate({ to: "/scrape/$id", params: { id: item.id } });
+  }
+
   return (
     <tr className="history-table__row" onClick={handleRowClick}>
       <td className="history-table__check-cell">

@@ -1,5 +1,11 @@
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import { type FormEvent, useState } from "react";
+import {
+  EmptyState,
+  EmptyStateActions,
+  EmptyStateDescription,
+  EmptyStateTitle,
+} from "~/components/ui/empty-state";
 import type { AdminPaymentOrderItem } from "~/features/admin/types";
 import { formatIdr } from "~/features/billing/catalog";
 import type { PaymentOrderStatus, PaymentReconciliationStatus } from "~/features/billing/types";
@@ -24,7 +30,17 @@ export function AdminPaymentsView({
   const [status, setStatus] = useState<string>(initialStatus ?? "");
   const [reconciliation, setReconciliation] = useState<string>(initialReconciliation ?? "");
   const [busyOrder, setBusyOrder] = useState<string | null>(null);
+  const activeFilters = Boolean(
+    (initialSearch ?? "").trim() || initialStatus || initialReconciliation,
+  );
   const [feedback, setFeedback] = useState<{ tone: "info" | "error"; text: string } | null>(null);
+
+  function clearFilters() {
+    setSearch("");
+    setStatus("");
+    setReconciliation("");
+    void navigate({ to: "/admin/payments", search: {} });
+  }
 
   function applyFilter(event: FormEvent) {
     event.preventDefault();
@@ -125,7 +141,27 @@ export function AdminPaymentsView({
       </form>
 
       {orders.length === 0 ? (
-        <Notice>No payment orders matched the current filters.</Notice>
+        <EmptyState variant="compact">
+          <EmptyStateTitle as="h2">
+            {activeFilters ? "No matching payment orders" : "No payment orders yet"}
+          </EmptyStateTitle>
+          <EmptyStateDescription>
+            {activeFilters
+              ? "Try a different search, status or review filter."
+              : "Checkout orders will appear here with their verification status."}
+          </EmptyStateDescription>
+          {activeFilters ? (
+            <EmptyStateActions>
+              <button
+                type="button"
+                className="button-secondary button--small"
+                onClick={clearFilters}
+              >
+                Clear filters
+              </button>
+            </EmptyStateActions>
+          ) : null}
+        </EmptyState>
       ) : (
         <div className="billing-table-wrap">
           <table className="billing-table">

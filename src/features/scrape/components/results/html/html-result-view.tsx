@@ -7,6 +7,7 @@ import {
   ImageIcon,
 } from "@phosphor-icons/react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { EmptyState, EmptyStateDescription, EmptyStateMedia } from "~/components/ui/empty-state";
 import { copy } from "~/config/copy";
 import {
   fetchPreviewDocument,
@@ -189,7 +190,14 @@ export function HtmlResultView({ detail }: { detail: ScrapeDetail }) {
         <h2 id="result-title" className="result__title">
           HTML result
         </h2>
-        <p className="html-preview__note">{copy.htmlResult.sourceEmpty}</p>
+        <EmptyState variant="compact">
+          <EmptyStateMedia>
+            <span className="empty-state__icon">
+              <CodeIcon size={18} aria-hidden="true" />
+            </span>
+          </EmptyStateMedia>
+          <EmptyStateDescription>{copy.htmlResult.sourceEmpty}</EmptyStateDescription>
+        </EmptyState>
       </section>
     );
   }

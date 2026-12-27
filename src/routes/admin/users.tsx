@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { AdminUsersView } from "~/features/admin/components/admin-views";
+import { AdminUsersView } from "~/features/admin/components/admin-users-view";
 import { loadAdminUsers } from "~/features/admin/services/server-fn";
 import { isPlanId, type PlanId } from "~/features/billing/catalog";
 

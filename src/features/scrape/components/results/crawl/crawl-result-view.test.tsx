@@ -178,6 +178,14 @@ describe("CrawlResultView overview and inventory", () => {
     });
     expect(within(inventory).queryByRole("button", { name: /Home/ })).toBeNull();
     expect(within(inventory).getByRole("button", { name: /Pricing/ })).toBeDefined();
+
+    fireEvent.change(within(inventory).getByLabelText(copy.crawlResult.filterLabel), {
+      target: { value: "queued" },
+    });
+    expect(within(inventory).getByText(copy.crawlResult.noMatches)).toBeDefined();
+    fireEvent.click(within(inventory).getByRole("button", { name: copy.crawlResult.clearFilters }));
+    expect(within(inventory).getByRole("button", { name: /Home/ })).toBeDefined();
+    expect(within(inventory).getByRole("button", { name: /Pricing/ })).toBeDefined();
   });
 });
 

@@ -1,6 +1,7 @@
 import { CircleNotchIcon } from "@phosphor-icons/react";
 import { Link, useRouter } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
+import { EmptyState, EmptyStateDescription, EmptyStateTitle } from "~/components/ui/empty-state";
 import { copy } from "~/config/copy";
 import { formatIdr } from "~/features/billing/catalog";
 import type {
@@ -198,9 +199,12 @@ export function AccountBillingSection({ data, highlightOrderId }: AccountBilling
           Payment history
         </h3>
         {orders.length === 0 ? (
-          <Notice title="No payment orders yet">
-            Monthly Pro and Max checkouts via Midtrans appear here with live verification status.
-          </Notice>
+          <EmptyState variant="compact">
+            <EmptyStateTitle as="p">No payment orders yet</EmptyStateTitle>
+            <EmptyStateDescription>
+              Monthly Pro and Max checkouts via Midtrans appear here with live verification status.
+            </EmptyStateDescription>
+          </EmptyState>
         ) : (
           <div className="billing-table-wrap">
             <table className="billing-table">
@@ -289,7 +293,9 @@ export function AccountBillingSection({ data, highlightOrderId }: AccountBilling
           Credit activity ledger
         </h3>
         {ledger.length === 0 ? (
-          <Notice>No credit ledger entries recorded yet.</Notice>
+          <EmptyState variant="compact">
+            <EmptyStateDescription>No credit ledger entries recorded yet.</EmptyStateDescription>
+          </EmptyState>
         ) : (
           <div className="billing-table-wrap">
             <table className="billing-table">

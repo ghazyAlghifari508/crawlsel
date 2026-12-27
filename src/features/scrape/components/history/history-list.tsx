@@ -87,7 +87,7 @@ export function HistoryList(props: HistoryListProps) {
 
   return (
     <div className="history" aria-busy={loading}>
-      <HistoryFilters search={search} onChange={props.onSearchChange} />
+      <HistoryFilters search={search} onChange={props.onSearchChange} disabled={firstTimeEmpty} />
       {props.message ? (
         <p
           className={`notice notice--${props.message.tone}`}

@@ -144,6 +144,27 @@ describe("ImagesResultView", () => {
     );
   });
 
+  it("explains an empty filter combination and keeps a working reset action", () => {
+    render(
+      <ImagesResultView
+        detail={detail([
+          image(1, { format: "png", classification: "logo" }),
+          image(2, { format: "jpg", classification: "illustration" }),
+        ])}
+      />,
+    );
+    fireEvent.change(screen.getByLabelText(copy.imagesResult.formatFilter), {
+      target: { value: "png" },
+    });
+    fireEvent.change(screen.getByLabelText(copy.imagesResult.typeFilter), {
+      target: { value: "illustration" },
+    });
+    expect(screen.getByText(copy.imagesResult.filterEmpty)).toBeDefined();
+    expect(screen.getByText(copy.imagesResult.filterEmptyBody)).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: copy.imagesResult.resetFilters }));
+    expect(screen.getByText(copy.imagesResult.summaryAvailable(2))).toBeDefined();
+  });
+
   it("loads exactly one batch of twelve at a time using real result data", () => {
     const { container } = render(
       <ImagesResultView detail={detail(Array.from({ length: 25 }, (_, i) => image(i + 1)))} />,

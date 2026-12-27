@@ -1,4 +1,6 @@
+import { FileTextIcon } from "@phosphor-icons/react";
 import { useId, useMemo, useRef, useState } from "react";
+import { EmptyState, EmptyStateDescription, EmptyStateMedia } from "~/components/ui/empty-state";
 import { copy } from "~/config/copy";
 import { retryScrapeEnrichment, ScrapeApiError } from "~/features/scrape/services/http/client";
 import type { ScrapeDetail } from "~/features/scrape/services/read/detail";
@@ -221,7 +223,14 @@ export function DesignResultView({
         <h2 id="result-title" className="result__title">
           DESIGN.md
         </h2>
-        <p className="result__note">{labels.documentMissing}</p>
+        <EmptyState variant="compact">
+          <EmptyStateMedia>
+            <span className="empty-state__icon">
+              <FileTextIcon size={18} aria-hidden="true" />
+            </span>
+          </EmptyStateMedia>
+          <EmptyStateDescription>{labels.documentMissing}</EmptyStateDescription>
+        </EmptyState>
       </section>
     );
   }

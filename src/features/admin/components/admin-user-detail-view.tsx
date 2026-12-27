@@ -1,5 +1,6 @@
 import { Link, useRouter } from "@tanstack/react-router";
 import { type FormEvent, useRef, useState } from "react";
+import { EmptyState, EmptyStateDescription } from "~/components/ui/empty-state";
 import type { AdminUserDetailData } from "~/features/admin/types";
 import { formatIdr } from "~/features/billing/catalog";
 import { Notice } from "~/features/scrape/components/shared/notice";
@@ -169,7 +170,9 @@ export function AdminUserDetailView({ data }: { data: AdminUserDetailData }) {
           Payment orders ({data.orders.length})
         </h2>
         {data.orders.length === 0 ? (
-          <Notice>No payment orders recorded for this user.</Notice>
+          <EmptyState variant="compact">
+            <EmptyStateDescription>No payment orders recorded for this user.</EmptyStateDescription>
+          </EmptyState>
         ) : (
           <div className="billing-table-wrap">
             <table className="billing-table">
@@ -207,7 +210,9 @@ export function AdminUserDetailView({ data }: { data: AdminUserDetailData }) {
           Recent credit ledger &amp; audit trail
         </h2>
         {data.ledger.length === 0 ? (
-          <Notice>No credit entries recorded.</Notice>
+          <EmptyState variant="compact">
+            <EmptyStateDescription>No credit entries recorded.</EmptyStateDescription>
+          </EmptyState>
         ) : (
           <div className="billing-table-wrap">
             <table className="billing-table">
