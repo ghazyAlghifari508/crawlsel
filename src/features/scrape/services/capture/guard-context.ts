@@ -6,6 +6,13 @@ import { isBlockedRequestUrl } from "~/lib/url-validator";
 const DEFAULT_BLOCKED_RESOURCE_TYPES: ReadonlySet<string> = new Set(["media"]);
 const ALLOWED_METHODS: ReadonlySet<string> = new Set(["GET", "HEAD"]);
 
+/**
+ * The worker runs through tsx, whose esbuild `keepNames` transform wraps named
+ * inner functions of serialized page functions in `__name(...)`. Without this
+ * helper those functions throw in the page, including the policy block below.
+ */
+const KEEP_NAMES_HELPER = "globalThis.__name ??= (target) => target;";
+
 export type ResourceFetcher = (
   url: string,
   redirects?: number,
@@ -69,6 +76,7 @@ export async function guardBrowserContext(
   const fetcher = options.fetcher ?? fetchAsset;
   const isBlocked = options.isBlocked ?? isBlockedRequestUrl;
 
+  await context.addInitScript({ content: KEEP_NAMES_HELPER });
   await context.addInitScript(() => {
     const blocked = () => {
       throw new DOMException("Blocked by extraction policy", "SecurityError");

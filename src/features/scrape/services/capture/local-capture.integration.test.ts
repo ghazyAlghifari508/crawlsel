@@ -1,6 +1,9 @@
 import http from "node:http";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import type { ResourceFetcher } from "~/features/scrape/services/capture/guard-context";
+import {
+  guardBrowserContext,
+  type ResourceFetcher,
+} from "~/features/scrape/services/capture/guard-context";
 import { LocalChromiumProvider } from "~/features/scrape/services/capture/local-provider";
 import { capturePage } from "~/features/scrape/services/capture/session";
 
@@ -251,6 +254,32 @@ describe("local Chromium capture against controlled fixture", () => {
         guard: allow,
       });
       expect(second.stats.requests).toBeGreaterThan(0);
+      await lease.release();
+    } finally {
+      await provider.close();
+    }
+  }, 90_000);
+
+  it("installs the worker blocks and supports tsx-transpiled in-page functions", async () => {
+    const provider = new LocalChromiumProvider();
+    try {
+      const lease = await provider.acquire();
+      const context = await lease.browser.newContext();
+      const guarded = await guardBrowserContext(context, {
+        fetcher: plainFetcher(),
+        isBlocked: async (url: string) => !url.startsWith(origin),
+      });
+      const page = await context.newPage();
+      await page.goto(`${origin}/`);
+      // The worker runs through tsx, whose keepNames transform wraps inner
+      // functions of serialized page functions in `__name(...)`.
+      expect(await page.evaluate("__name(() => 7, 'seven')()")).toBe(7);
+      expect(
+        await page.evaluate(
+          "(() => { try { new Worker('x.js'); return 'allowed'; } catch { return 'blocked'; } })()",
+        ),
+      ).toBe("blocked");
+      await guarded.dispose();
       await lease.release();
     } finally {
       await provider.close();
