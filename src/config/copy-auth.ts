@@ -29,6 +29,7 @@ export const authCopy = {
         "Google OAuth credentials are unavailable in this environment, so sign-in cannot start right now.",
       backToWorkspace: "Return to workspace",
       returnHome: "Back to home",
+      securityNote: "Secure authentication",
     },
     notice: {
       signInBody: "Sign in with your Google account to run extractions and open saved results.",

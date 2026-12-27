@@ -2,6 +2,7 @@ import { ArrowLeftIcon, CircleNotchIcon } from "@phosphor-icons/react";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { BrandLogo } from "~/components/brand/brand-logo";
+import { RainField } from "~/components/ui/knowns/blocks/backgrounds/rain-field";
 import { copy } from "~/config/copy";
 import { publicConfig } from "~/config/public";
 import { type AuthActionResult, signInWithGoogle } from "~/features/auth/client";
@@ -59,26 +60,39 @@ export function SignInView({
   }
 
   return (
-    <main id="main-content" tabIndex={-1} className="auth-shell">
-      <header className="auth-shell__top">
-        <Link to="/" className="auth-back-link">
-          <ArrowLeftIcon size={14} weight="bold" aria-hidden="true" />
-          <span>{copy.auth.signIn.returnHome}</span>
-        </Link>
-      </header>
+    <RainField
+      color="--color-accent"
+      cell={9}
+      length={[8, 22]}
+      glow={0.7}
+      intensity={0.85}
+      speed={0.8}
+      mask="none"
+      focus="center"
+      className="auth-shell"
+    >
+      <main id="main-content" tabIndex={-1} className="auth-shell__main">
+        <header className="auth-shell__top">
+          <Link to="/" className="auth-back-link">
+            <ArrowLeftIcon size={14} weight="bold" aria-hidden="true" />
+            <span>{copy.auth.signIn.returnHome}</span>
+          </Link>
+        </header>
 
-      <div className="auth-shell__center">
-        <section className="auth-panel" aria-labelledby="sign-in-title">
-          <BrandLogo size={44} label={publicConfig.appName} />
-          <div className="auth-panel__copy">
-            <h1 id="sign-in-title" className="auth-panel__title">
+        <section className="auth-card" aria-labelledby="sign-in-title">
+          <div className="auth-card__brand">
+            <BrandLogo size={44} label={publicConfig.appName} />
+          </div>
+
+          <div className="auth-card__copy">
+            <h1 id="sign-in-title" className="auth-card__title">
               {copy.auth.signIn.heading}
             </h1>
-            <p className="auth-panel__lead">{copy.auth.signIn.lead}</p>
+            <p className="auth-card__lead">{copy.auth.signIn.lead}</p>
           </div>
 
           {error ? (
-            <div className="auth-panel__notice">
+            <div className="auth-card__notice">
               <Notice tone="error">{error}</Notice>
             </div>
           ) : null}
@@ -113,16 +127,16 @@ export function SignInView({
               </span>
             </button>
           ) : (
-            <div className="auth-panel__notice">
+            <div className="auth-card__notice">
               <Notice title={copy.auth.signIn.providerUnavailableTitle}>
                 {copy.auth.signIn.providerUnavailableBody}
               </Notice>
             </div>
           )}
-        </section>
-      </div>
 
-      <footer className="auth-shell__bottom" aria-hidden="true" />
-    </main>
+          <p className="auth-card__security">{copy.auth.signIn.securityNote}</p>
+        </section>
+      </main>
+    </RainField>
   );
 }
