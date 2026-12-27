@@ -1,10 +1,7 @@
-import http from "node:http";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { scrapeArtifacts } from "~/db/schema";
-import type { ResourceFetcher } from "~/features/scrape/services/capture/guard-context";
 import { capturePage } from "~/features/scrape/services/capture/session";
-import type { CssFetcher } from "~/features/scrape/services/html/document";
 import {
   createHtmlExtractionHandler,
   type HtmlExtractionDependencies,
@@ -18,86 +15,23 @@ import { loadScrapeHistoryPage } from "~/features/scrape/services/read/history";
 import { deleteScrapeHistoryEntry } from "~/features/scrape/services/read/history-delete";
 import { submitScrapeJob } from "~/features/scrape/services/workspace/submit";
 import {
+  FIXTURE_HOST,
+  type FixtureRoute,
+  type FixtureSite,
+  startFixtureSite,
+} from "~/features/scrape/tests/fixture-transport";
+import {
   createHtmlWorkerFixture,
   htmlBody,
   waitFor,
 } from "~/features/scrape/tests/html-worker-fixture";
 import { parseScrapeHistorySearch } from "~/features/scrape/types/history";
-import type { FetchAssetOptions, FetchedAsset } from "~/lib/fetch-html";
 
-const FIXTURE_HOST = "fixture.crawlsel.test";
 const fixture = createHtmlWorkerFixture();
 const { connection } = fixture;
-let server: http.Server;
-let localOrigin = "";
-const requestedFixtureUrls: string[] = [];
+let site: FixtureSite;
 
-function fixtureFetch(url: string, options: FetchAssetOptions = {}): Promise<FetchedAsset> {
-  requestedFixtureUrls.push(url);
-  const parsed = new URL(url);
-  if (parsed.hostname !== FIXTURE_HOST) {
-    return Promise.reject(new Error(`Unexpected fixture host: ${parsed.hostname}`));
-  }
-  return new Promise((resolve, reject) => {
-    const request = http.get(
-      `${localOrigin}${parsed.pathname}${parsed.search}`,
-      { headers: { "accept-encoding": "identity" } },
-      (response) => {
-        const chunks: Buffer[] = [];
-        response.on("data", (chunk: Buffer) => chunks.push(chunk));
-        response.on("end", () =>
-          resolve({
-            status: response.statusCode ?? 0,
-            contentType: String(response.headers["content-type"] ?? "application/octet-stream"),
-            body: Buffer.concat(chunks),
-            finalUrl: url,
-          }),
-        );
-        response.on("error", reject);
-      },
-    );
-    request.on("error", reject);
-    options.signal?.addEventListener(
-      "abort",
-      () => {
-        request.destroy();
-        reject(new Error("aborted"));
-      },
-      { once: true },
-    );
-  });
-}
-
-const guardFetcher: ResourceFetcher = (url, _redirects, options) =>
-  fixtureFetch(url, options ?? {});
-const cssFetcher: CssFetcher = (url, options) => fixtureFetch(url, options);
-
-function fixtureDeps(): HtmlExtractionDependencies {
-  return {
-    capture: (browser, options) =>
-      capturePage(browser, {
-        ...options,
-        guard: {
-          fetcher: guardFetcher,
-          isBlocked: async (url) => {
-            try {
-              return new URL(url).hostname !== FIXTURE_HOST;
-            } catch {
-              return true;
-            }
-          },
-        },
-      }),
-    fetchCss: cssFetcher,
-  };
-}
-
-beforeAll(async () => {
-  server = http.createServer((req, res) => {
-    const pathname = (req.url ?? "/").split("?")[0];
-    if (pathname === "/page") {
-      res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
-      res.end(`<!doctype html>
+const PAGE = `<!doctype html>
 <html>
 <head>
   <title>Crawlsel HTML E2E</title>
@@ -117,40 +51,38 @@ beforeAll(async () => {
     }, 1500);
   </script>
 </body>
-</html>`);
-      return;
-    }
-    if (pathname === "/frame") {
-      res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
-      res.end('<html><body><p id="frame-content">Embedded frame content</p></body></html>');
-      return;
-    }
-    if (pathname === "/theme.css") {
-      res.writeHead(200, { "Content-Type": "text/css" });
-      res.end(".from-theme{color:#262626}body{background:#ffffff}");
-      return;
-    }
-    if (pathname === "/slow-page") {
-      const timer = setTimeout(() => {
-        res.writeHead(200, { "Content-Type": "text/html" });
-        res.end("<html><body>slow</body></html>");
-      }, 5000);
-      req.on("close", () => clearTimeout(timer));
-      return;
-    }
-    res.writeHead(404, { "Content-Type": "text/plain" });
-    res.end("missing");
-  });
-  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
-  const address = server.address();
-  if (!address || typeof address === "string") throw new Error("No fixture address");
-  localOrigin = `http://127.0.0.1:${address.port}`;
+</html>`;
+
+function routes(path: string): FixtureRoute | undefined {
+  if (path === "/page") return { contentType: "text/html; charset=utf-8", body: PAGE };
+  if (path === "/frame") {
+    return {
+      contentType: "text/html; charset=utf-8",
+      body: '<html><body><p id="frame-content">Embedded frame content</p></body></html>',
+    };
+  }
+  if (path === "/theme.css") {
+    return { contentType: "text/css", body: ".from-theme{color:#262626}body{background:#ffffff}" };
+  }
+  if (path === "/slow-page") {
+    return { contentType: "text/html", body: "<html><body>slow</body></html>", delayMs: 5000 };
+  }
+  return undefined;
+}
+
+function fixtureDeps(): HtmlExtractionDependencies {
+  return {
+    capture: (browser, options) => capturePage(browser, { ...options, guard: site.guard }),
+    fetchCss: site.fetch,
+  };
+}
+
+beforeAll(async () => {
+  site = await startFixtureSite(routes);
 });
 
 afterAll(async () => {
-  await new Promise<void>((resolve, reject) =>
-    server.close((error) => (error ? reject(error) : resolve())),
-  );
+  await site.close();
 });
 
 describe("Scrape HTML end to end with local Chromium", () => {
@@ -182,7 +114,7 @@ describe("Scrape HTML end to end with local Chromium", () => {
     await loop.done;
     const elapsed = Date.now() - started;
     expect(elapsed).toBeGreaterThanOrEqual(1800);
-    expect(requestedFixtureUrls.every((url) => new URL(url).hostname === FIXTURE_HOST)).toBe(true);
+    expect(site.requested.every((url) => new URL(url).hostname === FIXTURE_HOST)).toBe(true);
 
     const row = await fixture.readJob(submitted.id);
     expect(row).toMatchObject({
