@@ -10,6 +10,7 @@ import {
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { AccountMenu } from "~/components/shell/account-menu";
 import { SiteHeader } from "~/components/shell/site-header";
 import { copy } from "~/config/copy";
 import { AccountView } from "~/features/auth/components/account-view";
@@ -51,6 +52,11 @@ function renderWithRouter(ui: ReactNode, initialEntry = "/scrape?mode=html") {
     path: "/inspiration",
     component: () => <>{ui}</>,
   });
+  const pricingRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/pricing",
+    component: () => <>{ui}</>,
+  });
   const router = createRouter({
     routeTree: rootRoute.addChildren([
       homeRoute,
@@ -59,6 +65,7 @@ function renderWithRouter(ui: ReactNode, initialEntry = "/scrape?mode=html") {
       accountRoute,
       signInRoute,
       inspirationRoute,
+      pricingRoute,
     ]),
     history: createMemoryHistory({ initialEntries: [initialEntry] }),
   });
@@ -118,41 +125,75 @@ describe("Authentication UI components", () => {
     expect(button.hasAttribute("disabled")).toBe(false);
   });
 
-  it("renders signed-out navigation with a next-preserving sign-in link and signed-in accessible account menu", async () => {
-    const onSignOut = vi.fn(async () => ({ ok: false, error: copy.auth.errors.signOutFailed }));
+  it("renders signed-out public navigation with a next-preserving sign-in link", async () => {
     const signedOut = renderWithRouter(<SiteHeader session={null} />, "/scrape?mode=html");
     const signInLink = await screen.findByRole("link", { name: copy.navigation.signIn });
     expect(signInLink.getAttribute("href")).toContain("/sign-in");
     expect(signInLink.getAttribute("href")).toContain(encodeURIComponent("/scrape?mode=html"));
+    expect(screen.getByRole("link", { name: copy.navigation.inspiration })).toBeDefined();
+    expect(screen.getByRole("link", { name: copy.navigation.pricing })).toBeDefined();
     expect(screen.queryByRole("link", { name: copy.navigation.history })).toBeNull();
+    expect(screen.queryByRole("link", { name: copy.navigation.workspace })).toBeNull();
     signedOut.unmount();
+  });
 
+  it("replaces the signed-in public account dropdown with a Workspace action only", async () => {
     renderWithRouter(
-      <SiteHeader session={{ id: "u1", email: "designer@example.test" }} onSignOut={onSignOut} />,
+      <SiteHeader session={{ id: "u1", email: "designer@example.test" }} />,
+      "/pricing",
+    );
+
+    const workspace = await screen.findByRole("link", { name: copy.navigation.workspace });
+    expect(workspace.getAttribute("href")).toBe("/scrape");
+    expect(workspace.className).toContain("button-primary");
+    expect(screen.getByRole("link", { name: copy.navigation.inspiration })).toBeDefined();
+    expect(screen.getByRole("link", { name: copy.navigation.pricing })).toBeDefined();
+    expect(screen.queryByRole("link", { name: copy.navigation.signIn })).toBeNull();
+    expect(screen.queryByRole("link", { name: copy.navigation.history })).toBeNull();
+    expect(
+      screen.queryByRole("button", {
+        name: `${copy.navigation.accountMenuLabel}: designer@example.test`,
+      }),
+    ).toBeNull();
+  });
+
+  it("renders the sidebar account menu with identity, links, sign-out failure handling and Escape focus restore", async () => {
+    const onSignOut = vi.fn(async () => ({ ok: false, error: copy.auth.errors.signOutFailed }));
+    const onNavigate = vi.fn();
+    renderWithRouter(
+      <AccountMenu
+        session={{ id: "u1", email: "jane.doe@example.test" }}
+        rail={false}
+        onSignOut={onSignOut}
+        onNavigate={onNavigate}
+      />,
       "/scrape",
     );
 
-    expect(await screen.findByRole("link", { name: copy.navigation.history })).toBeDefined();
-    const trigger = screen.getByRole("button", {
-      name: `${copy.navigation.accountMenuLabel}: designer@example.test`,
+    const trigger = await screen.findByRole("button", {
+      name: `${copy.navigation.accountMenuLabel}: jane.doe@example.test`,
     });
+    expect(trigger.textContent).toContain("JD");
     fireEvent.click(trigger);
 
-    const menu = screen.getByRole("menu", { name: copy.navigation.accountMenuLabel });
+    const menu = await screen.findByRole("menu", { name: copy.navigation.accountMenuLabel });
     expect(menu).toBeDefined();
+    expect(screen.getAllByText("jane.doe@example.test").length).toBeGreaterThan(1);
     expect(
       screen.getByRole("menuitem", { name: copy.navigation.account }).getAttribute("href"),
     ).toBe("/account");
 
-    // Pressing sign-out prevents failure silence and surfaces error inside the open menu.
+    // Pressing sign-out prevents failure silence and surfaces the error inside the open menu.
     fireEvent.click(screen.getByRole("menuitem", { name: copy.navigation.signOut }));
     await waitFor(() => {
       expect(screen.getByRole("alert").textContent).toBe(copy.auth.errors.signOutFailed);
     });
 
     // Escape closes the menu and restores focus to the trigger button.
-    fireEvent.keyDown(document, { key: "Escape" });
-    expect(screen.queryByRole("menu")).toBeNull();
+    fireEvent.keyDown(menu, { key: "Escape" });
+    await waitFor(() => {
+      expect(screen.queryByRole("menu")).toBeNull();
+    });
     expect(document.activeElement).toBe(trigger);
   });
 

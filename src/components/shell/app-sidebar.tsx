@@ -1,15 +1,17 @@
-import {
-  ClockCounterClockwiseIcon,
-  CompassIcon,
-  PlusIcon,
-  SidebarSimpleIcon,
-  SignInIcon,
-  StackSimpleIcon,
-  XIcon,
-} from "@phosphor-icons/react";
 import { Link, useLocation } from "@tanstack/react-router";
-import type { KeyboardEvent, ReactNode, RefObject } from "react";
+import { Compass, History as HistoryIcon, Layers, LogIn, Plus } from "lucide-react";
+import type { KeyboardEvent as ReactKeyboardEvent, ReactNode } from "react";
 import { BrandLogo } from "~/components/brand/brand-logo";
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarFooter,
+  SidebarHeader,
+  SidebarNav,
+  type SidebarNode,
+  useSidebar,
+} from "~/components/ui/knowns/blocks/sidebar/sidebar";
+import { Tooltip } from "~/components/ui/knowns/tooltip";
 import { copy } from "~/config/copy";
 import type { AuthActionResult } from "~/features/auth/client";
 import { buildSignInSearch } from "~/features/auth/guards";
@@ -20,186 +22,161 @@ import { AccountMenu } from "./account-menu";
 import { AppRecent } from "./app-recent";
 import { SidebarPlan } from "./app-sidebar-plan";
 
-interface SidebarNavLinkProps {
-  to: "/scrape" | "/scrape/history" | "/inspiration";
-  label: string;
-  icon: ReactNode;
-  exact?: boolean;
-  collapsed: boolean;
-  onNavigate: () => void;
+const NAV_ITEMS: SidebarNode[] = [
+  {
+    id: "extract",
+    label: copy.shell.extract,
+    href: "/scrape",
+    icon: <Layers size={16} strokeWidth={1.8} aria-hidden="true" />,
+  },
+  {
+    id: "history",
+    label: copy.navigation.history,
+    href: "/scrape/history",
+    icon: <HistoryIcon size={16} strokeWidth={1.8} aria-hidden="true" />,
+  },
+  {
+    id: "inspiration",
+    label: copy.navigation.inspiration,
+    href: "/inspiration",
+    icon: <Compass size={16} strokeWidth={1.8} aria-hidden="true" />,
+  },
+];
+
+interface SidebarRouterLinkProps {
+  href: string;
+  className?: string;
+  children?: ReactNode;
+  "aria-current"?: "page";
+  tabIndex?: number;
+  onClick?: () => void;
+  "data-kn-sidebar-row"?: string;
+  onKeyDown?: (event: ReactKeyboardEvent) => void;
+  onFocus?: () => void;
 }
 
-function SidebarNavLink({
-  to,
-  label,
-  icon,
-  exact = false,
-  collapsed,
-  onNavigate,
-}: SidebarNavLinkProps) {
-  return (
-    <Link
-      to={to}
-      className="app-sidebar__nav-link"
-      activeOptions={exact ? { exact: true, includeSearch: false } : undefined}
-      activeProps={{ "aria-current": "page" }}
-      title={collapsed ? label : undefined}
-      onClick={onNavigate}
-    >
-      <span className="app-sidebar__nav-icon">{icon}</span>
-      <span className="app-sidebar__label">{label}</span>
-    </Link>
-  );
+function isNavHref(href: string): href is "/scrape" | "/scrape/history" | "/inspiration" {
+  return href === "/scrape" || href === "/scrape/history" || href === "/inspiration";
+}
+
+function SidebarRouterLink({ href, ...props }: SidebarRouterLinkProps) {
+  if (isNavHref(href)) return <Link to={href} {...props} />;
+  return <a href={href} {...props} />;
+}
+
+/** Route-derived active row, including nested extraction and inspiration routes. */
+export function resolveActiveNav(pathname: string): string | undefined {
+  if (pathname === "/scrape/history" || pathname.startsWith("/scrape/history/")) return "history";
+  if (pathname === "/scrape" || pathname.startsWith("/scrape/")) return "extract";
+  if (pathname === "/inspiration" || pathname.startsWith("/inspiration/")) return "inspiration";
+  return undefined;
 }
 
 export interface AppSidebarProps {
   session: SessionIdentity | null;
   billing: WorkspaceBillingSnapshot | null;
   recent: ReadonlyArray<ScrapeHistoryItem>;
-  collapsed: boolean;
-  mobileOpen: boolean;
-  sidebarRef: RefObject<HTMLElement | null>;
-  closeButtonRef: RefObject<HTMLButtonElement | null>;
-  onToggleCollapse: () => void;
-  onCloseMobile: () => void;
   onNavigate: () => void;
   onNewExtraction: () => void;
   onSignOut: () => Promise<AuthActionResult>;
-  onKeyDown: (event: KeyboardEvent<HTMLElement>) => void;
 }
 
 export function AppSidebar({
   session,
   billing,
   recent,
-  collapsed,
-  mobileOpen,
-  sidebarRef,
-  closeButtonRef,
-  onToggleCollapse,
-  onCloseMobile,
   onNavigate,
   onNewExtraction,
   onSignOut,
-  onKeyDown,
 }: AppSidebarProps) {
   const location = useLocation();
+  const { collapsed, isMobile } = useSidebar();
+  const rail = collapsed && !isMobile;
+  const active = resolveActiveNav(location.pathname);
   const signInSearch = buildSignInSearch(`${location.pathname}${location.searchStr}`);
-  const collapseLabel = collapsed ? copy.shell.expandSidebar : copy.shell.collapseSidebar;
 
   return (
-    <aside
-      ref={sidebarRef}
-      id="app-sidebar"
-      className="app-sidebar"
-      data-collapsed={collapsed ? "true" : "false"}
-      data-mobile-open={mobileOpen ? "true" : "false"}
-      aria-label={copy.shell.sidebarLabel}
-      onKeyDown={onKeyDown}
+    <Sidebar
+      label={copy.shell.sidebarLabel}
+      width={256}
+      className="app-sidebar-panel border-border bg-[var(--color-bg-elevated)]"
+      sheetClassName="app-sidebar-sheet border-border bg-[var(--color-bg-elevated)]"
     >
-      <div className="app-sidebar__head">
+      <SidebarHeader className="app-sidebar__header">
         <Link
           to="/scrape"
           className="app-sidebar__brand"
           aria-label={copy.shell.workspaceLabel}
           onClick={onNavigate}
         >
-          <BrandLogo size={collapsed ? 20 : 24} showWordmark={!collapsed} />
+          <BrandLogo size={rail ? 20 : 24} showWordmark={!rail} label={rail ? "" : undefined} />
         </Link>
-        <button
-          type="button"
-          className="app-sidebar__collapse"
-          aria-label={collapseLabel}
-          aria-controls="app-sidebar"
-          aria-expanded={!collapsed}
-          title={collapseLabel}
-          onClick={onToggleCollapse}
+      </SidebarHeader>
+
+      <SidebarContent className="app-sidebar__content">
+        <Tooltip
+          content={copy.shell.newExtraction}
+          side="right"
+          disabled={!rail}
+          className={rail ? "inline-flex" : "flex w-full"}
         >
-          <SidebarSimpleIcon
-            size={18}
-            weight="bold"
-            aria-hidden="true"
-            className={
-              collapsed
-                ? "app-sidebar__collapse-icon app-sidebar__collapse-icon--collapsed"
-                : "app-sidebar__collapse-icon"
-            }
-          />
-        </button>
-        <button
-          ref={closeButtonRef}
-          type="button"
-          className="app-sidebar__close"
-          aria-label={copy.shell.closeNavigation}
-          onClick={onCloseMobile}
-        >
-          <XIcon size={18} weight="bold" aria-hidden="true" />
-        </button>
-      </div>
+          <button
+            type="button"
+            className={`button-primary app-sidebar__new${rail ? " app-sidebar__new--rail" : ""}`}
+            onClick={onNewExtraction}
+            aria-label={rail ? copy.shell.newExtraction : undefined}
+          >
+            <Plus size={16} strokeWidth={2} aria-hidden="true" />
+            {rail ? null : <span>{copy.shell.newExtraction}</span>}
+          </button>
+        </Tooltip>
 
-      <div className="app-sidebar__scroll">
-        <button
-          type="button"
-          className="button-primary app-sidebar__new"
-          title={collapsed ? copy.shell.newExtraction : undefined}
-          onClick={onNewExtraction}
-        >
-          <PlusIcon size={16} weight="bold" aria-hidden="true" />
-          <span className="app-sidebar__label">{copy.shell.newExtraction}</span>
-        </button>
+        <SidebarNav
+          items={NAV_ITEMS}
+          active={active}
+          linkAs={SidebarRouterLink}
+          storageKey="app-sidebar:nav"
+          label={copy.shell.navigationLabel}
+          className="app-sidebar__nav"
+          onSelect={onNavigate}
+        />
 
-        <nav className="app-sidebar__nav" aria-label={copy.shell.navigationLabel}>
-          <SidebarNavLink
-            to="/scrape"
-            label={copy.shell.extract}
-            icon={<StackSimpleIcon size={18} weight="regular" aria-hidden="true" />}
-            exact
-            collapsed={collapsed}
-            onNavigate={onNavigate}
-          />
-          <SidebarNavLink
-            to="/scrape/history"
-            label={copy.navigation.history}
-            icon={<ClockCounterClockwiseIcon size={18} weight="regular" aria-hidden="true" />}
-            collapsed={collapsed}
-            onNavigate={onNavigate}
-          />
-          <SidebarNavLink
-            to="/inspiration"
-            label={copy.navigation.inspiration}
-            icon={<CompassIcon size={18} weight="regular" aria-hidden="true" />}
-            collapsed={collapsed}
-            onNavigate={onNavigate}
-          />
-        </nav>
+        <AppRecent items={recent} hidden={rail} onNavigate={onNavigate} />
+      </SidebarContent>
 
-        <AppRecent items={recent} collapsed={collapsed} onNavigate={onNavigate} />
-      </div>
-
-      <div className="app-sidebar__footer">
+      <SidebarFooter className="app-sidebar__footer">
         {billing ? (
-          <SidebarPlan billing={billing} collapsed={collapsed} onNavigate={onNavigate} />
+          <SidebarPlan billing={billing} rail={rail} onNavigate={onNavigate} />
+        ) : session && !rail ? (
+          <p className="app-plan__unavailable">{copy.shell.creditsUnavailable}</p>
         ) : null}
         {session ? (
           <AccountMenu
             session={session}
+            rail={rail}
             onSignOut={onSignOut}
-            variant="sidebar"
             onNavigate={onNavigate}
           />
         ) : (
-          <Link
-            to="/sign-in"
-            search={signInSearch}
-            className="app-sidebar__signin"
-            title={collapsed ? copy.navigation.signIn : undefined}
-            onClick={onNavigate}
+          <Tooltip
+            content={copy.navigation.signIn}
+            side="right"
+            disabled={!rail}
+            className={rail ? "inline-flex" : "flex w-full"}
           >
-            <SignInIcon size={16} weight="regular" aria-hidden="true" />
-            <span className="app-sidebar__label">{copy.navigation.signIn}</span>
-          </Link>
+            <Link
+              to="/sign-in"
+              search={signInSearch}
+              className={`app-sidebar__signin${rail ? " app-sidebar__signin--rail" : ""}`}
+              onClick={onNavigate}
+              aria-label={rail ? copy.navigation.signIn : undefined}
+            >
+              <LogIn size={16} strokeWidth={1.8} aria-hidden="true" />
+              {rail ? null : <span>{copy.navigation.signIn}</span>}
+            </Link>
+          </Tooltip>
         )}
-      </div>
-    </aside>
+      </SidebarFooter>
+    </Sidebar>
   );
 }

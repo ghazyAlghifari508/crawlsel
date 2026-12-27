@@ -1,24 +1,19 @@
 import { Link, useLocation } from "@tanstack/react-router";
 import { BrandLogo } from "~/components/brand/brand-logo";
-import { AccountMenu } from "~/components/shell/account-menu";
 import { PageContainer } from "~/components/ui/page-container";
 import { copy } from "~/config/copy";
 import { publicConfig } from "~/config/public";
-import type { AuthActionResult } from "~/features/auth/client";
 import { buildSignInSearch } from "~/features/auth/guards";
-import { useSignOutAction } from "~/features/auth/hooks/use-sign-out-action";
 import type { SessionIdentity } from "~/features/auth/types";
 
 export interface SiteHeaderProps {
   session: SessionIdentity | null;
-  onSignOut?: () => Promise<AuthActionResult>;
 }
 
-export function SiteHeader({ session, onSignOut }: SiteHeaderProps) {
+export function SiteHeader({ session }: SiteHeaderProps) {
   const location = useLocation();
   const currentPath = `${location.pathname}${location.searchStr}`;
   const signInSearch = buildSignInSearch(currentPath);
-  const handleSignOut = useSignOutAction(onSignOut);
 
   return (
     <header className="site-header">
@@ -33,9 +28,6 @@ export function SiteHeader({ session, onSignOut }: SiteHeaderProps) {
             <BrandLogo size={24} showWordmark />
           </Link>
           <nav aria-label={copy.navigation.label} className="site-header__nav">
-            {/* UI-17: the public bar advertises the public product surfaces only.
-             * The workspace keeps its routes, guard and post-login redirect and
-             * stays reachable from the composer, the account menu and History. */}
             <ul className="nav-list">
               <li>
                 <Link to="/inspiration" className="nav-link">
@@ -47,18 +39,13 @@ export function SiteHeader({ session, onSignOut }: SiteHeaderProps) {
                   {copy.navigation.pricing}
                 </Link>
               </li>
-              {session ? (
-                <li>
-                  <Link to="/scrape/history" className="nav-link">
-                    {copy.navigation.history}
-                  </Link>
-                </li>
-              ) : null}
             </ul>
           </nav>
           <div className="site-header__account">
             {session ? (
-              <AccountMenu session={session} onSignOut={handleSignOut} />
+              <Link to="/scrape" className="button-primary button--small">
+                {copy.navigation.workspace}
+              </Link>
             ) : (
               <Link to="/sign-in" search={signInSearch} className="button-primary button--small">
                 {copy.navigation.signIn}

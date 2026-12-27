@@ -1,38 +1,55 @@
 import { Link } from "@tanstack/react-router";
+import { Code, FileText, Globe, Images } from "lucide-react";
+import type { ReactNode } from "react";
 import { copy } from "~/config/copy";
 import type { ScrapeHistoryItem } from "~/features/scrape/services/read/history";
 import { resolveHistoryStatusGroup } from "~/features/scrape/types/history";
 import { scrapeModeLabel } from "~/features/scrape/types/modes";
-import { formatShortDate, formatTimestamp } from "~/features/scrape/utils/format-timestamp";
+import type { ScrapeMode } from "~/features/scrape/types/status";
 
-function statusLabel(status: ScrapeHistoryItem["status"]): string {
-  const group = resolveHistoryStatusGroup(status);
-  if (group === "completed") return copy.history.completed;
-  if (group === "failed") return copy.history.failed;
-  return copy.history.processing;
+const RECENT_LIMIT = 5;
+
+function modeIcon(mode: ScrapeMode): ReactNode {
+  const shared = { size: 15, strokeWidth: 1.8, "aria-hidden": true } as const;
+  if (mode === "crawl") return <Globe {...shared} />;
+  if (mode === "design") return <FileText {...shared} />;
+  if (mode === "html") return <Code {...shared} />;
+  return <Images {...shared} />;
 }
 
-/** Compact authorized recent records; omitted until real rows exist. */
+function relevantStatus(
+  item: ScrapeHistoryItem,
+): { label: string; tone: "failed" | "processing" } | null {
+  const group = resolveHistoryStatusGroup(item.status);
+  if (group === "completed") return null;
+  if (group === "failed") return { label: copy.history.failed, tone: "failed" };
+  return { label: copy.history.processing, tone: "processing" };
+}
+
+/** Compact authorized recent records; omitted when empty or in the icon rail. */
 export function AppRecent({
   items,
-  collapsed,
+  hidden,
   onNavigate,
 }: {
   items: ReadonlyArray<ScrapeHistoryItem>;
-  collapsed: boolean;
+  hidden: boolean;
   onNavigate: () => void;
 }) {
-  if (collapsed || items.length === 0) return null;
+  if (hidden || items.length === 0) return null;
+  const visible = items.slice(0, RECENT_LIMIT);
+
   return (
     <section className="app-recent" aria-labelledby="app-recent-title">
       <h2 id="app-recent-title" className="app-recent__title">
         {copy.shell.recent}
       </h2>
       <ul className="app-recent__list">
-        {items.map((item) => {
-          const status = statusLabel(item.status);
+        {visible.map((item) => {
+          const label = item.title?.trim() || item.domain;
           const mode = scrapeModeLabel(item.mode);
-          const when = formatTimestamp(item.createdAt);
+          const status = relevantStatus(item);
+          const accessibleStatus = status ? `, ${status.label}` : "";
           return (
             <li key={item.id}>
               <Link
@@ -42,12 +59,25 @@ export function AppRecent({
                 activeOptions={{ exact: true }}
                 activeProps={{ "aria-current": "page" }}
                 onClick={onNavigate}
-                title={`${item.title ?? item.domain}\n${item.sourceUrl}\n${mode} · ${status} · ${when}`}
-                aria-label={`${item.domain}, ${mode}, ${status}, ${when}`}
+                title={`${label}\n${item.sourceUrl}\n${mode}${accessibleStatus}`}
+                aria-label={`${label}, ${mode}${accessibleStatus}`}
               >
-                <span className="app-recent__item-domain">{item.domain}</span>
-                <span className="app-recent__item-meta">
-                  {mode} · {formatShortDate(item.createdAt)}
+                <span className="app-recent__icon" aria-hidden="true">
+                  {modeIcon(item.mode)}
+                </span>
+                <span className="app-recent__body">
+                  <span className="app-recent__name">{label}</span>
+                  <span className="app-recent__meta">
+                    {mode}
+                    {status ? (
+                      <>
+                        {" · "}
+                        <span className="app-recent__status" data-tone={status.tone}>
+                          {status.label}
+                        </span>
+                      </>
+                    ) : null}
+                  </span>
                 </span>
               </Link>
             </li>

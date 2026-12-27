@@ -1,4 +1,7 @@
 import { Link } from "@tanstack/react-router";
+import { Coins } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Popover } from "~/components/ui/knowns/popover";
 import { copy } from "~/config/copy";
 import type { WorkspaceBillingSnapshot } from "~/features/billing/types";
 
@@ -12,65 +15,95 @@ function planAction(plan: WorkspaceBillingSnapshot["plan"]) {
   return { label: copy.shell.managePlan, to: "/account" as const, hash: "billing" };
 }
 
-/** Authoritative plan and credit summary from the backend workspace snapshot. */
+function CreditMeter({ available, total }: { available: number; total: number }) {
+  const percent = total > 0 ? Math.min(100, Math.max(0, Math.round((available / total) * 100))) : 0;
+  const max = Math.max(total, available, 1);
+  return (
+    <div
+      className="app-plan__meter"
+      role="progressbar"
+      aria-label={copy.shell.availableCreditsLabel}
+      aria-valuemin={0}
+      aria-valuemax={max}
+      aria-valuenow={available}
+      aria-valuetext={copy.shell.creditsRemaining(available, total)}
+    >
+      <span className="app-plan__meter-fill" style={{ width: `${percent}%` }} />
+    </div>
+  );
+}
+
+/** Compact plan and credit summary from the backend workspace snapshot. */
 export function SidebarPlan({
   billing,
-  collapsed,
+  rail,
   onNavigate,
 }: {
   billing: WorkspaceBillingSnapshot;
-  collapsed: boolean;
+  rail: boolean;
   onNavigate: () => void;
 }) {
+  const [open, setOpen] = useState(false);
   const action = planAction(billing.plan);
   const total = billing.allocatedCredits;
   const available = billing.availableCredits;
-  const percent = total > 0 ? Math.min(100, Math.max(0, Math.round((available / total) * 100))) : 0;
-  const summary = `${billing.planName} plan · ${copy.shell.creditsOfTotal(available, total)} available`;
+  const remaining = copy.shell.creditsRemaining(available, total);
+  const summary = `${billing.planName} plan · ${remaining}`;
 
-  if (collapsed) {
+  useEffect(() => {
+    if (!rail) setOpen(false);
+  }, [rail]);
+
+  const actionLink = (onAction?: () => void) => (
+    <Link
+      to={action.to}
+      {...(action.hash ? { hash: action.hash } : {})}
+      className="app-plan__action"
+      onClick={() => {
+        onAction?.();
+        onNavigate();
+      }}
+    >
+      {action.label}
+    </Link>
+  );
+
+  if (rail) {
     return (
-      <Link
-        to={action.to}
-        {...(action.hash ? { hash: action.hash } : {})}
-        className="app-plan app-plan--collapsed"
-        aria-label={`${summary}. ${action.label}`}
-        title={`${summary}\n${action.label}`}
-        onClick={onNavigate}
+      <Popover
+        open={open}
+        onOpenChange={setOpen}
+        side="right"
+        align="start"
+        aria-label={copy.shell.planAndCredits}
+        className="app-plan__popover"
+        trigger={
+          <button
+            type="button"
+            className="app-plan__rail-trigger"
+            aria-label={`${summary}. ${action.label}`}
+            title={summary}
+          >
+            <Coins size={17} strokeWidth={1.8} aria-hidden="true" />
+          </button>
+        }
       >
-        <span className="app-plan__collapsed-count">{available.toLocaleString("en-US")}</span>
-        <span className="app-plan__collapsed-unit">credits</span>
-      </Link>
+        <div className="app-plan__popover">
+          <p className="app-plan__name">{billing.planName}</p>
+          <p className="app-plan__balance">{remaining}</p>
+          <CreditMeter available={available} total={total} />
+          {actionLink(() => setOpen(false))}
+        </div>
+      </Popover>
     );
   }
 
   return (
     <section className="app-plan" aria-label={copy.shell.planAndCredits}>
-      <div className="app-plan__head">
-        <span className="app-plan__name">{billing.planName}</span>
-        <span className="app-plan__balance">
-          {available.toLocaleString("en-US")} / {total.toLocaleString("en-US")}
-        </span>
-      </div>
-      <div
-        className="app-plan__meter"
-        role="progressbar"
-        aria-label={copy.shell.availableCreditsLabel}
-        aria-valuemin={0}
-        aria-valuemax={total}
-        aria-valuenow={available}
-      >
-        <span className="app-plan__meter-fill" style={{ width: `${percent}%` }} />
-      </div>
-      <p className="app-plan__caption">{copy.shell.creditsOfTotal(available, total)} available</p>
-      <Link
-        to={action.to}
-        {...(action.hash ? { hash: action.hash } : {})}
-        className="app-plan__action"
-        onClick={onNavigate}
-      >
-        {action.label}
-      </Link>
+      <p className="app-plan__name">{billing.planName}</p>
+      <p className="app-plan__balance">{remaining}</p>
+      <CreditMeter available={available} total={total} />
+      {actionLink()}
     </section>
   );
 }

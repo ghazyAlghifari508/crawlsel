@@ -1,87 +1,48 @@
+import { useNavigate } from "@tanstack/react-router";
 import {
-  CaretDownIcon,
-  CircleNotchIcon,
-  ClockCounterClockwiseIcon,
-  CoinsIcon,
-  GearSixIcon,
-  SignOutIcon,
-  UserCircleIcon,
-} from "@phosphor-icons/react";
-import { Link } from "@tanstack/react-router";
-import { useEffect, useId, useRef, useState } from "react";
+  ChevronDown,
+  CreditCard,
+  History as HistoryIcon,
+  LoaderCircle,
+  LogOut,
+  Settings,
+} from "lucide-react";
+import { useRef, useState } from "react";
+import { Menu, type MenuItem } from "~/components/ui/knowns/menu";
+import { Tooltip } from "~/components/ui/knowns/tooltip";
 import { copy } from "~/config/copy";
 import type { AuthActionResult } from "~/features/auth/client";
 import type { SessionIdentity } from "~/features/auth/types";
 
 export interface AccountMenuProps {
   session: SessionIdentity;
+  rail: boolean;
   onSignOut: () => Promise<AuthActionResult>;
-  variant?: "header" | "sidebar";
   onNavigate?: () => void;
 }
 
-function menuItemsIn(container: HTMLElement | null): HTMLElement[] {
-  return Array.from(
-    container?.querySelectorAll<HTMLElement>('[role="menuitem"]:not(:disabled)') ?? [],
-  );
+/** Initials from the email local part: "jane.doe" gives "JD", "designer" gives "D". */
+export function accountInitials(email: string): string {
+  const local = email.split("@")[0]?.trim() ?? "";
+  const parts = local.split(/[._+-]+/).filter(Boolean);
+  const letters = parts
+    .slice(0, 2)
+    .map((part) => [...part][0] ?? "")
+    .join("")
+    .toUpperCase();
+  return letters || local.slice(0, 1).toUpperCase() || "?";
 }
 
-export function AccountMenu({
-  session,
-  onSignOut,
-  variant = "header",
-  onNavigate,
-}: AccountMenuProps) {
-  const sidebar = variant === "sidebar";
-  const initial = session.email.trim().slice(0, 1).toUpperCase() || "?";
+export function AccountMenu({ session, rail, onSignOut, onNavigate }: AccountMenuProps) {
+  const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState<string | null>(null);
-  const containerRef = useRef<HTMLDivElement>(null);
-  const triggerRef = useRef<HTMLButtonElement>(null);
   const signingOutRef = useRef(false);
-  const focusOnOpenRef = useRef<"first" | "last" | null>(null);
-  const menuId = useId();
+  const initials = accountInitials(session.email);
 
-  useEffect(() => {
-    if (!open) {
-      return;
-    }
-
-    function handlePointerDown(event: PointerEvent) {
-      const target = event.target;
-      if (target instanceof Node && !containerRef.current?.contains(target)) {
-        setOpen(false);
-      }
-    }
-
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") {
-        setOpen(false);
-        triggerRef.current?.focus();
-      }
-    }
-
-    document.addEventListener("pointerdown", handlePointerDown);
-    document.addEventListener("keydown", handleKeyDown);
-    return () => {
-      document.removeEventListener("pointerdown", handlePointerDown);
-      document.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [open]);
-
-  useEffect(() => {
-    if (!open || focusOnOpenRef.current === null) return;
-    const target = focusOnOpenRef.current;
-    focusOnOpenRef.current = null;
-    const items = menuItemsIn(containerRef.current);
-    items[target === "last" ? items.length - 1 : 0]?.focus();
-  }, [open]);
-
-  async function handleSignOutClick() {
-    if (signingOutRef.current) {
-      return;
-    }
+  async function handleSignOut() {
+    if (signingOutRef.current) return;
     signingOutRef.current = true;
     setSigningOut(true);
     setSignOutError(null);
@@ -100,140 +61,116 @@ export function AccountMenu({
     onNavigate?.();
   }
 
-  function handleMenuKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
-    if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) {
-      return;
-    }
-    const items = menuItemsIn(containerRef.current);
-    if (items.length === 0) return;
-    event.preventDefault();
-    const current = items.indexOf(document.activeElement as HTMLElement);
-    let next = 0;
-    if (event.key === "ArrowDown") next = current < 0 ? 0 : (current + 1) % items.length;
-    else if (event.key === "ArrowUp")
-      next = current < 0 ? items.length - 1 : (current - 1 + items.length) % items.length;
-    else if (event.key === "End") next = items.length - 1;
-    items[next]?.focus();
-  }
+  const items: MenuItem[] = [
+    {
+      id: "account",
+      label: copy.navigation.account,
+      icon: <Settings size={16} strokeWidth={1.8} aria-hidden="true" />,
+      href: "/account",
+    },
+    {
+      id: "billing",
+      label: copy.navigation.billing,
+      icon: <CreditCard size={16} strokeWidth={1.8} aria-hidden="true" />,
+      href: "/account#billing",
+    },
+    {
+      id: "history",
+      label: copy.navigation.history,
+      icon: <HistoryIcon size={16} strokeWidth={1.8} aria-hidden="true" />,
+      href: "/scrape/history",
+    },
+    {
+      id: "signout",
+      label: signingOut ? copy.navigation.signingOut : copy.navigation.signOut,
+      icon: signingOut ? (
+        <LoaderCircle size={16} strokeWidth={2} aria-hidden="true" className="spin" />
+      ) : (
+        <LogOut size={16} strokeWidth={1.8} aria-hidden="true" />
+      ),
+      disabled: signingOut,
+      keepOpen: true,
+      danger: true,
+      textValue: copy.navigation.signOut,
+    },
+  ];
+
+  const trigger = (
+    <button
+      type="button"
+      className="account-menu__trigger"
+      aria-label={`${copy.navigation.accountMenuLabel}: ${session.email}`}
+      title={rail ? session.email : undefined}
+    >
+      <span className="account-menu__avatar" aria-hidden="true">
+        {initials}
+      </span>
+      <span className="account-menu__email">{session.email}</span>
+      <ChevronDown className="account-menu__caret" size={14} strokeWidth={2} aria-hidden="true" />
+    </button>
+  );
 
   return (
-    <div
-      ref={containerRef}
-      className={sidebar ? "account-menu account-menu--sidebar" : "account-menu"}
-    >
-      <button
-        ref={triggerRef}
-        type="button"
-        className="account-menu__trigger"
-        aria-expanded={open}
-        aria-haspopup="menu"
-        aria-controls={menuId}
-        aria-label={`${copy.navigation.accountMenuLabel}: ${session.email}`}
-        onClick={() => {
-          setSignOutError(null);
-          setOpen((current) => !current);
-        }}
-        onKeyDown={(event) => {
-          if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
-          event.preventDefault();
-          setSignOutError(null);
-          const target = event.key === "ArrowDown" ? "first" : "last";
-          if (open) {
-            const items = menuItemsIn(containerRef.current);
-            items[target === "last" ? items.length - 1 : 0]?.focus();
-            return;
-          }
-          focusOnOpenRef.current = target;
-          setOpen(true);
-        }}
+    <div className="account-menu" data-rail={rail ? "true" : undefined}>
+      <Tooltip
+        content={session.email}
+        side="right"
+        disabled={!rail || open}
+        className="flex w-full"
       >
-        {sidebar ? (
-          <span className="account-menu__avatar" aria-hidden="true">
-            {initial}
-          </span>
-        ) : (
-          <UserCircleIcon size={18} weight="bold" aria-hidden="true" />
-        )}
-        <span className="account-menu__email">{session.email}</span>
-        <CaretDownIcon
-          size={14}
-          weight="bold"
-          aria-hidden="true"
-          className={`account-menu__caret${open ? " account-menu__caret--open" : ""}`}
-        />
-      </button>
-
-      {open ? (
-        <div
-          id={menuId}
-          role="menu"
+        <Menu
           aria-label={copy.navigation.accountMenuLabel}
+          trigger={trigger}
+          items={items}
+          side="top"
+          align="start"
+          width={240}
+          open={open}
+          onOpenChange={(next) => {
+            setOpen(next);
+            if (next) setSignOutError(null);
+          }}
+          header={
+            <div className="account-menu__identity">
+              <p className="account-menu__caption">{copy.navigation.signedInAs}</p>
+              <p className="account-menu__identity-email">{session.email}</p>
+            </div>
+          }
+          footer={
+            signOutError ? (
+              <p className="account-menu__error" role="alert">
+                {signOutError}
+              </p>
+            ) : undefined
+          }
           className="account-menu__panel"
-          onKeyDown={handleMenuKeyDown}
-        >
-          <div className="account-menu__identity">
-            <p className="account-menu__caption">{copy.navigation.signedInAs}</p>
-            <p className="account-menu__identity-email">{session.email}</p>
-          </div>
-          <Link
-            to="/account"
-            role="menuitem"
-            className="account-menu__item"
-            onClick={() => {
+          onSelect={(item, event) => {
+            if (item.id === "account") {
+              event.preventDefault();
               setOpen(false);
               onNavigate?.();
-            }}
-          >
-            <GearSixIcon size={16} weight="regular" aria-hidden="true" />
-            <span>{copy.navigation.account}</span>
-          </Link>
-          <Link
-            to="/account"
-            hash="billing"
-            role="menuitem"
-            className="account-menu__item"
-            onClick={() => {
+              void navigate({ to: "/account" });
+              return;
+            }
+            if (item.id === "billing") {
+              event.preventDefault();
               setOpen(false);
               onNavigate?.();
-            }}
-          >
-            <CoinsIcon size={16} weight="regular" aria-hidden="true" />
-            <span>{copy.navigation.billing}</span>
-          </Link>
-          <Link
-            to="/scrape/history"
-            role="menuitem"
-            className="account-menu__item"
-            onClick={() => {
+              void navigate({ to: "/account", hash: "billing" });
+              return;
+            }
+            if (item.id === "history") {
+              event.preventDefault();
               setOpen(false);
               onNavigate?.();
-            }}
-          >
-            <ClockCounterClockwiseIcon size={16} weight="regular" aria-hidden="true" />
-            <span>{copy.navigation.history}</span>
-          </Link>
-          {signOutError ? (
-            <p className="account-menu__error" role="alert">
-              {signOutError}
-            </p>
-          ) : null}
-          <button
-            type="button"
-            role="menuitem"
-            disabled={signingOut}
-            aria-busy={signingOut}
-            className="account-menu__item account-menu__signout"
-            onClick={() => void handleSignOutClick()}
-          >
-            {signingOut ? (
-              <CircleNotchIcon size={16} weight="bold" aria-hidden="true" className="spin" />
-            ) : (
-              <SignOutIcon size={16} weight="regular" aria-hidden="true" />
-            )}
-            <span>{signingOut ? copy.navigation.signingOut : copy.navigation.signOut}</span>
-          </button>
-        </div>
-      ) : null}
+              void navigate({ to: "/scrape/history" });
+              return;
+            }
+            event.preventDefault();
+            void handleSignOut();
+          }}
+        />
+      </Tooltip>
     </div>
   );
 }
