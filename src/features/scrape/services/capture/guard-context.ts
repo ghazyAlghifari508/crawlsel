@@ -31,6 +31,8 @@ export interface GuardedContextOptions {
    * supply an explicit fixture-only policy.
    */
   isBlocked?: (url: string) => Promise<boolean>;
+  /** Observes every fulfilled response, so later steps can reuse its bytes. */
+  onAsset?: (url: string, resourceType: string, asset: FetchedAsset) => void;
 }
 
 export interface GuardedContextStats {
@@ -119,12 +121,16 @@ export async function guardBrowserContext(
       if (remaining <= 0) {
         throw new Error("capture byte budget exhausted");
       }
+      // Image CDNs negotiate AVIF/WebP from Accept; ask for what the page would.
+      const accept = request.resourceType() === "image" ? request.headers().accept : undefined;
       const response = await fetcher(url, 0, {
         ...(options.signal ? { signal: options.signal } : {}),
+        ...(accept ? { accept } : {}),
         maxBytes: remaining,
         reserveBytes: (chunk) => stats.bytes + chunk <= maxBytes,
       });
       stats.bytes += response.body.length;
+      options.onAsset?.(url, request.resourceType(), response);
       await route.fulfill({
         status: response.status,
         headers: {

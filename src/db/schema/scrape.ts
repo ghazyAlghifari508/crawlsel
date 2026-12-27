@@ -13,6 +13,7 @@ import {
 } from "drizzle-orm/pg-core";
 import type { ValidatedVisualEvidence } from "~/features/scrape/types/design-evidence";
 import type { DesignSettings, ScrapeRequest } from "~/features/scrape/types/request";
+import type { PreviewReport } from "~/features/scrape/types/results";
 import type { ACTIVE_SCRAPE_STATUSES } from "~/features/scrape/types/status";
 import { SCRAPE_MODES, SCRAPE_STATUSES } from "~/features/scrape/types/status";
 import type {
@@ -44,6 +45,7 @@ export interface ScrapeMetadata {
   captureMode?: string;
   htmlBytes?: number;
   previewHtmlBytes?: number;
+  preview?: PreviewReport;
   responseReceived?: boolean;
   httpStatus?: number;
   resourceLoadTimedOut?: boolean;

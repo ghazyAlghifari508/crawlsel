@@ -58,6 +58,8 @@ export interface FetchAssetOptions {
   maxBytes?: number;
   reserveBytes?: (bytes: number) => boolean;
   timeoutMs?: number;
+  /** Content negotiation header; defaults to `*\/*`. */
+  accept?: string;
 }
 
 export interface FetchedAsset {
@@ -101,7 +103,7 @@ export async function fetchAsset(
     headers: {
       Host: url.host,
       "User-Agent": FETCH_BROWSER_UA,
-      Accept: "*/*",
+      Accept: options.accept ?? "*/*",
       "Accept-Language": "en-US,en;q=0.9",
       "Accept-Encoding": "identity",
     },

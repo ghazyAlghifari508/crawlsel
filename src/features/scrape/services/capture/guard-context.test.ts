@@ -32,7 +32,12 @@ function fakeContext() {
     registrations,
     closed,
     initScripts,
-    runRoute: async (opts: { url: string; method?: string; resourceType?: string }) => {
+    runRoute: async (opts: {
+      url: string;
+      method?: string;
+      resourceType?: string;
+      headers?: Record<string, string>;
+    }) => {
       if (!routeHandler) throw new Error("route handler not registered");
       const result = { aborted: null as string | null, fulfilled: null as unknown };
       const route = {
@@ -40,6 +45,7 @@ function fakeContext() {
           url: () => opts.url,
           method: () => opts.method ?? "GET",
           resourceType: () => opts.resourceType ?? "document",
+          headers: () => opts.headers ?? {},
         }),
         abort: async (error?: string) => {
           result.aborted = error ?? "failed";
@@ -66,6 +72,22 @@ function fakeContext() {
 }
 
 describe("guarded browser context", () => {
+  it("negotiates images like the browser and nothing else", async () => {
+    const fake = fakeContext();
+    const accepts: Array<string | undefined> = [];
+    await guardBrowserContext(fake.context, {
+      isBlocked: async () => false,
+      fetcher: async (url, _redirects, options) => {
+        accepts.push(options?.accept);
+        return { body: Buffer.from("x"), status: 200, contentType: "image/avif", finalUrl: url };
+      },
+    });
+    const headers = { accept: "image/avif,image/webp,*/*" };
+    await fake.runRoute({ url: "https://sample.example/a.png", resourceType: "image", headers });
+    await fake.runRoute({ url: "https://sample.example/", resourceType: "document", headers });
+    expect(accepts).toEqual([headers.accept, undefined]);
+  });
+
   it("routes every request through the injected transport and fulfills responses", async () => {
     const fake = fakeContext();
     const seen: string[] = [];

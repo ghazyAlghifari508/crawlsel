@@ -4,6 +4,19 @@ const ARTIFACT_KINDS = ["html", "preview_html", "screenshot", "image"] as const;
 
 export type ArtifactKind = (typeof ARTIFACT_KINDS)[number];
 
+/** How the HTML preview was built and what could not be reconstructed. */
+export interface PreviewReport {
+  /** `source-fallback` sanitizes the source document because no snapshot exists. */
+  source: "snapshot" | "source-fallback";
+  stylesheets?: number;
+  missingStylesheets?: number;
+  embeddedResources?: number;
+  /** Never loaded during capture (blocked, failed or not requested). */
+  missingResources?: number;
+  /** Loaded but over a preview budget. */
+  omittedResources?: number;
+}
+
 export const artifactKindSchema = z.enum(ARTIFACT_KINDS);
 
 export const artifactReferenceSchema = z.strictObject({

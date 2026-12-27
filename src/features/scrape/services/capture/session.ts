@@ -9,6 +9,7 @@ import {
   SCRAPE_ARTIFACT_LIMITS,
   SCRAPE_DESKTOP_HEIGHT,
   SCRAPE_DESKTOP_WIDTH,
+  SCRAPE_PREVIEW_LIMITS,
   SCRAPE_SCREENSHOT_FULL_PAGE_MAX_HEIGHT,
 } from "~/features/scrape/types/limits";
 import {
@@ -26,7 +27,10 @@ import {
 } from "./guard-context";
 import { collectPageImages } from "./image-discovery";
 import { type NavigationResult, navigateAndSettle } from "./navigation";
+import { collectSpriteUrls, type PreviewSnapshot, takePreviewSnapshot } from "./preview-snapshot";
 import { inlineIframes, prepareRenderedDom } from "./render-page-helpers";
+import { type CapturedResources, recordResource, resourceKey } from "./resources";
+import { settleVisualResources } from "./visual-readiness";
 
 const MAX_DOM_BYTES = SCRAPE_ARTIFACT_LIMITS.html;
 
@@ -46,6 +50,15 @@ export interface CaptureSessionOptions {
   includeIframes?: boolean;
   /** Collect bounded image candidates from the rendered page. */
   collectImages?: { measureResolution: boolean };
+  /** Keep loaded visual resources and snapshot the document for the preview. */
+  preview?: boolean;
+}
+
+interface PreviewCapture {
+  /** Absent when serialization failed; `snapshotError` explains why. */
+  snapshot?: PreviewSnapshot;
+  snapshotError?: string;
+  resources: CapturedResources;
 }
 
 export interface CaptureSessionResult {
@@ -60,6 +73,7 @@ export interface CaptureSessionResult {
   iframesInlined?: number;
   iframesSkipped?: number;
   images?: RenderedImage[];
+  preview?: PreviewCapture;
   stats: GuardedContextStats;
   viewport: { width: number; height: number };
   durationMs: number;
@@ -104,9 +118,13 @@ export async function capturePage(
     void context.close().catch(() => undefined);
   };
   options.signal?.addEventListener("abort", abortContext, { once: true });
+  const resources: CapturedResources | null = options.preview ? new Map() : null;
   const guarded = await guardBrowserContext(context, {
     ...options.guard,
     ...(options.signal ? { signal: options.signal } : {}),
+    ...(resources
+      ? { onAsset: (url, type, asset) => recordResource(resources, url, type, asset) }
+      : {}),
   }).catch(async (error: unknown) => {
     options.signal?.removeEventListener("abort", abortContext);
     await context.close().catch(() => undefined);
@@ -134,7 +152,18 @@ export async function capturePage(
         : { scrollForLazyContent: options.scrollForLazyContent }),
     });
     abortCheck(options.signal);
-    return await assembleCapture(page, navigation, guarded.stats, viewport, options, startedAt);
+    const captured = await assembleCapture(
+      page,
+      navigation,
+      guarded.stats,
+      viewport,
+      options,
+      startedAt,
+    );
+    if (!resources) return captured;
+    // Last step: the snapshot rewrites the live document.
+    const preview = await snapshotPreview(page, resources, options.signal);
+    return { ...captured, preview, durationMs: Date.now() - startedAt };
   } finally {
     options.signal?.removeEventListener("abort", abortContext);
     await guarded.dispose();
@@ -149,6 +178,9 @@ async function assembleCapture(
   options: CaptureSessionOptions,
   startedAt: number,
 ): Promise<CaptureSessionResult> {
+  if (options.preview) {
+    await settleVisualResources(page, SCRAPE_PREVIEW_LIMITS.settleTimeoutMs);
+  }
   if (options.prepareDom) {
     await prepareRenderedDom(page);
   }
@@ -232,6 +264,28 @@ async function assembleCapture(
     viewport,
     durationMs: Date.now() - startedAt,
   };
+}
+
+async function snapshotPreview(
+  page: Page,
+  resources: CapturedResources,
+  signal?: AbortSignal,
+): Promise<PreviewCapture> {
+  try {
+    const sprites: Record<string, string> = {};
+    for (const url of await collectSpriteUrls(page)) {
+      const asset = resources.get(resourceKey(url));
+      if (asset && asset.body.length <= SCRAPE_PREVIEW_LIMITS.imageBytes) {
+        sprites[url] = asset.body.toString("utf8");
+      }
+    }
+    const marker = `__cs${crypto.randomUUID().replaceAll("-", "")}_`;
+    return { snapshot: await takePreviewSnapshot(page, { marker, sprites }), resources };
+  } catch (error) {
+    abortCheck(signal);
+    const message = error instanceof Error ? error.message.slice(0, 300) : "unknown";
+    return { resources, snapshotError: message };
+  }
 }
 
 async function captureScreenshot(

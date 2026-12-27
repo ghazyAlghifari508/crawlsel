@@ -6,9 +6,11 @@ import type {
   CaptureSessionResult,
 } from "~/features/scrape/services/capture/session";
 import { capturePage } from "~/features/scrape/services/capture/session";
+import { buildPreviewDocument } from "~/features/scrape/services/html/preview-document";
 import type { ExtractionHandler } from "~/features/scrape/services/jobs/handlers";
 import { SCRAPE_ARTIFACT_LIMITS } from "~/features/scrape/types/limits";
 import { parseScrapeRequest, type ScrapeRequest } from "~/features/scrape/types/request";
+import type { PreviewReport } from "~/features/scrape/types/results";
 import { ExtractionError } from "~/lib/errors";
 import {
   type CssFetcher,
@@ -89,6 +91,7 @@ export function createHtmlExtractionHandler(
         screenshot: true,
         prepareDom: true,
         includeIframes: request.settings.includeIframes,
+        preview: true,
       };
       const captured = await capture(lease.browser, captureOptions);
       abortCheck(signal);
@@ -116,6 +119,7 @@ export function createHtmlExtractionHandler(
       const fullHtml = await prepareHtmlDocument(captured.html, captured.finalUrl, {
         signal,
         ...(deps.fetchCss ? { fetchCss: deps.fetchCss } : {}),
+        ...(captured.preview ? { resources: captured.preview.resources } : {}),
       });
       abortCheck(signal);
       const htmlBytes = Buffer.byteLength(fullHtml, "utf8");
@@ -130,10 +134,22 @@ export function createHtmlExtractionHandler(
         normalizePageTitle(captured.title) ?? normalizePageTitle(extractPageTitle(fullHtml));
 
       let previewHtml: string | undefined;
+      let previewReport: PreviewReport | undefined;
       try {
-        const candidate = preparePreview(fullHtml);
+        const capture = captured.preview;
+        const built = capture?.snapshot
+          ? buildPreviewDocument(capture.snapshot, capture.resources)
+          : null;
+        if (!built) {
+          context.log("preview snapshot unavailable; sanitizing the source document", {
+            scrapeId: scrape.id,
+            error: capture?.snapshotError ?? "no snapshot",
+          });
+        }
+        const candidate = preparePreview(built?.html ?? fullHtml);
         if (Buffer.byteLength(candidate, "utf8") <= SCRAPE_ARTIFACT_LIMITS.preview_html) {
           previewHtml = candidate;
+          previewReport = built?.report ?? { source: "source-fallback" };
         } else {
           context.log("preview preparation skipped: preview exceeds size limit", {
             scrapeId: scrape.id,
@@ -152,6 +168,7 @@ export function createHtmlExtractionHandler(
         ...(previewHtml === undefined
           ? {}
           : { previewHtmlBytes: Buffer.byteLength(previewHtml, "utf8") }),
+        ...(previewReport === undefined ? {} : { preview: previewReport }),
       };
       await updater({
         status: "saving",

@@ -121,6 +121,8 @@ describe("HTML extraction handler behavior", () => {
     expect(metadata.previewHtmlArtifactId).toBeTypeOf("string");
     expect(metadata.screenshotArtifactId).toBeTypeOf("string");
     expect(metadata.previewHtmlBytes).toBeGreaterThan(0);
+    // This fake capture has no snapshot, so the record must say so.
+    expect(metadata.preview).toEqual({ source: "source-fallback" });
 
     const detail = await readScrapeDetail(connection.db, { scrapeId: job.id, userId });
     expect(detail.artifacts.map((artifact) => artifact.kind).sort()).toEqual([
