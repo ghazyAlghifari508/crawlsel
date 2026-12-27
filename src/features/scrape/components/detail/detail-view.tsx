@@ -31,7 +31,9 @@ export function DetailView({
   const [retryUnauthenticated, setRetryUnauthenticated] = useState(false);
   const current = snapshot ?? initial;
   const terminal = isTerminalScrapeStatus(current.status);
-  const now = useNow(!terminal && !unauthenticated && !retryUnauthenticated && !notFound);
+  const retryCooldownActive =
+    current.status === "failed" && Boolean(current.metadata.retryAfterExpiresAt);
+  const now = useNow(retryCooldownActive);
   const prevTerminal = useRef(isTerminalScrapeStatus(initial.status));
   const onTransitionRef = useRef(onStatusTransition);
   onTransitionRef.current = onStatusTransition;
@@ -87,16 +89,18 @@ export function DetailView({
 
   return (
     <section className={wide ? "detail detail--wide" : "detail"}>
-      <ResultHeader detail={initial} status={current.status} updatedAt={current.updatedAt} />
-      {terminal ? null : <ProgressView current={current} now={now} />}
-      {current.status === "failed" ? (
-        <ErrorCard detail={current} now={now} retrying={retrying} onRetry={() => void retry()} />
-      ) : null}
-      {retryError ? (
-        <p className="notice notice--error" role="alert">
-          {retryError}
-        </p>
-      ) : null}
+      <div className="detail__top">
+        <ResultHeader detail={current} />
+        {terminal ? null : <ProgressView current={current} />}
+        {current.status === "failed" ? (
+          <ErrorCard detail={current} now={now} retrying={retrying} onRetry={() => void retry()} />
+        ) : null}
+        {retryError ? (
+          <p className="notice notice--error" role="alert">
+            {retryError}
+          </p>
+        ) : null}
+      </div>
       <ResultBoundary detail={current} onRefresh={refresh} />
     </section>
   );

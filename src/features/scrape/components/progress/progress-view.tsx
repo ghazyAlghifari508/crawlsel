@@ -1,107 +1,84 @@
+import {
+  CaretDownIcon,
+  CheckCircleIcon,
+  CircleNotchIcon,
+  ClockIcon,
+  WarningCircleIcon,
+} from "@phosphor-icons/react";
+import { useId, useState } from "react";
 import { copy } from "~/config/copy";
 import type { ScrapeStatusSnapshot } from "~/features/scrape/types/detail";
-import { buildStageViews, elapsedLabel, progressPercent } from "~/features/scrape/types/progress";
+import { buildProgressView, type ProgressSummaryTone } from "~/features/scrape/types/progress";
 import { StageList } from "./stage-list";
 
-function crawlCounters(current: ScrapeStatusSnapshot): Array<{ label: string; value: number }> {
-  const metadata = current.metadata;
-  const pages = current.pages;
-  const hasPages = pages.length > 0;
-  const discovered = hasPages ? pages.length : metadata.discoveredPages;
-  const visited = hasPages
-    ? pages.filter((page) => page.status !== "queued").length
-    : metadata.visitedPages;
-  const pending = hasPages
-    ? pages.filter((page) => page.status === "queued").length
-    : metadata.discoveredPages !== undefined && metadata.visitedPages !== undefined
-      ? Math.max(0, metadata.discoveredPages - metadata.visitedPages)
-      : undefined;
-  const completed = hasPages
-    ? pages.filter((page) => page.status === "completed").length
-    : metadata.completedPages;
-  const skipped = hasPages
-    ? pages.filter((page) => page.status === "skipped").length
-    : metadata.skippedPages;
-  const failed = hasPages
-    ? pages.filter((page) => page.status === "failed").length
-    : metadata.failedResources;
-  return [
-    { label: copy.crawlProgress.discovered, value: discovered },
-    { label: copy.crawlProgress.visited, value: visited },
-    { label: copy.crawlProgress.pending, value: pending },
-    { label: copy.crawlProgress.completed, value: completed },
-    { label: copy.crawlProgress.skipped, value: skipped },
-    { label: copy.crawlProgress.failed, value: failed },
-  ].flatMap((entry) =>
-    typeof entry.value === "number" ? [{ label: entry.label, value: entry.value }] : [],
-  );
+function SummaryIcon({ tone }: { tone: ProgressSummaryTone }) {
+  if (tone === "queued") return <ClockIcon size={17} weight="regular" aria-hidden="true" />;
+  if (tone === "running") return <CircleNotchIcon size={17} weight="bold" aria-hidden="true" />;
+  if (tone === "done") return <CheckCircleIcon size={17} weight="regular" aria-hidden="true" />;
+  return <WarningCircleIcon size={17} weight="regular" aria-hidden="true" />;
 }
 
 /**
- * Progress for one job: real stage, real counters from persisted metadata, and
- * an elapsed time derived from the persisted stage timestamp and a ticking
- * clock - never a fabricated phase sequence. Polling is owned by the detail
- * view, so this component never starts a second request loop.
+ * Compact progress presentation for one extraction. Polling is owned by the
+ * detail view; expansion state stays local so it survives polling updates.
  */
-export function ProgressView({ current, now }: { current: ScrapeStatusSnapshot; now: number }) {
-  const metadata = current.metadata;
-  const stages = buildStageViews(current.status, current.mode, metadata.failedAtStage ?? null);
-  const terminal = current.status === "completed" || current.status === "failed";
-  const elapsed = elapsedLabel(metadata.stageStartedAt, now, terminal ? current.updatedAt : null);
-  const percent = progressPercent(current.status, current.mode);
-  const imageCounters =
-    current.mode === "images"
-      ? [
-          { label: copy.imagesProgress.discovered, value: metadata.discoveredImages },
-          { label: copy.imagesProgress.processed, value: metadata.processedImages },
-          { label: copy.imagesProgress.stored, value: metadata.savedImages },
-          { label: copy.imagesProgress.failed, value: metadata.failedResources },
-          { label: copy.imagesProgress.pending, value: metadata.pendingImages },
-        ].filter((entry) => entry.value !== undefined)
-      : [];
-  const counters = current.mode === "crawl" ? crawlCounters(current) : imageCounters;
-  const counterLabel =
-    current.mode === "crawl" ? copy.crawlProgress.label : copy.imagesProgress.label;
+export function ProgressView({ current }: { current: ScrapeStatusSnapshot }) {
+  const [expanded, setExpanded] = useState(true);
+  const headingId = useId();
+  const panelId = useId();
+  const progress = buildProgressView(current);
+
   return (
-    <section className="progress" aria-label="Extraction progress">
-      <div className="progress__head">
-        <p className="progress__status">
-          {stages.find((stage) => stage.state === "active")?.label ??
-            stages[stages.length - 1]?.label}
-        </p>
-        <p className="progress__meta">
-          {percent}%{elapsed ? ` · ${elapsed} elapsed` : ""}
-        </p>
-      </div>
-      {current.status === "failed" ? null : (
-        <div
-          role="progressbar"
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={percent}
-          className="progress__track"
+    <section className="progress" aria-labelledby={headingId}>
+      <h2 id={headingId} className="progress__heading">
+        {copy.progress.heading}
+      </h2>
+      <button
+        type="button"
+        className="progress__summary"
+        aria-expanded={expanded}
+        aria-controls={panelId}
+        onClick={() => setExpanded((value) => !value)}
+      >
+        <span
+          className="progress__summary-icon"
+          data-tone={progress.summaryTone}
+          aria-hidden="true"
         >
-          <span className="progress__fill" style={{ width: `${percent}%` }} />
+          <SummaryIcon tone={progress.summaryTone} />
+        </span>
+        <span className="progress__summary-label">{progress.summaryLabel}</span>
+        <span className="progress__summary-tail">
+          <span className="progress__segments" aria-hidden="true">
+            {progress.stages.map((stage) => (
+              <span key={stage.key} className="progress__segment" data-state={stage.state} />
+            ))}
+          </span>
+          <CaretDownIcon
+            size={14}
+            weight="bold"
+            aria-hidden="true"
+            className={expanded ? "progress__chevron progress__chevron--open" : "progress__chevron"}
+          />
+        </span>
+        <span className="visually-hidden">
+          {expanded ? copy.progress.hideDetails : copy.progress.showDetails}
+        </span>
+      </button>
+      <div
+        id={panelId}
+        className="progress__details"
+        data-expanded={expanded ? "true" : "false"}
+        aria-hidden={expanded ? undefined : true}
+        inert={!expanded}
+      >
+        <div className="progress__details-inner">
+          <StageList stages={progress.stages} />
         </div>
-      )}
-      <StageList stages={stages} />
-      {counters.length > 0 ? (
-        <dl
-          className={
-            current.mode === "crawl"
-              ? "progress__counters progress__counters--crawl"
-              : "progress__counters"
-          }
-          aria-label={counterLabel}
-        >
-          {counters.map((entry) => (
-            <div key={entry.label} className="progress__counter">
-              <dt>{entry.label}</dt>
-              <dd>{entry.value}</dd>
-            </div>
-          ))}
-        </dl>
-      ) : null}
+      </div>
+      <span className="visually-hidden" role="status" aria-live="polite" aria-atomic="true">
+        {progress.announcement}
+      </span>
     </section>
   );
 }

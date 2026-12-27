@@ -1,12 +1,9 @@
 export const crawlCopy = {
   crawlProgress: {
-    label: "Crawl page counters",
+    label: "Crawl progress counters",
     discovered: "Discovered",
-    visited: "Visited",
-    pending: "Pending",
-    completed: "Completed",
-    skipped: "Skipped",
-    failed: "Failed",
+    processed: "Processed",
+    pageLimit: "Page limit",
   },
   crawlResult: {
     sectionLabel: "Crawl Website result",

@@ -1,69 +1,47 @@
-import { ArrowLeftIcon } from "@phosphor-icons/react";
-import { Link } from "@tanstack/react-router";
+import { ArrowSquareOutIcon, GlobeIcon } from "@phosphor-icons/react";
 import { copy } from "~/config/copy";
-import type { ScrapeDetail } from "~/features/scrape/services/read/detail";
-import { resolveHistoryStatusGroup } from "~/features/scrape/types/history";
-import { scrapeModeLabel } from "~/features/scrape/types/modes";
-import { isTerminalScrapeStatus, type ScrapeStatus } from "~/features/scrape/types/status";
-import { formatTimestamp } from "~/features/scrape/utils/format-timestamp";
+import type { ScrapeStatusSnapshot } from "~/features/scrape/types/detail";
 
-/** Compact shared header above every extraction result view. */
-export function ResultHeader({
-  detail,
-  status,
-  updatedAt,
-}: {
-  detail: ScrapeDetail;
-  status: ScrapeStatus;
-  updatedAt: string;
-}) {
-  const terminal = isTerminalScrapeStatus(status);
+type ResultHeaderDetail = Pick<ScrapeStatusSnapshot, "domain" | "sourceUrl" | "title">;
+
+function normalizedHostname(domain: string, sourceUrl: string): string {
+  const stored = domain.trim().toLowerCase();
+  if (stored.length > 0) return stored;
+  try {
+    return new URL(sourceUrl).hostname.toLowerCase();
+  } catch {
+    return sourceUrl;
+  }
+}
+
+/** Compact shared extraction header used above every mode-specific result. */
+export function ResultHeader({ detail }: { detail: ResultHeaderDetail }) {
+  const title = detail.title?.trim() || normalizedHostname(detail.domain, detail.sourceUrl);
+
   return (
     <header className="result-header">
-      <div className="result-header__main">
-        <div className="result-header__identity">
-          <Link to="/scrape/history" className="result-header__back">
-            <ArrowLeftIcon size={14} weight="bold" aria-hidden="true" />
-            <span>{copy.detail.backToHistory}</span>
-          </Link>
-          <h1 className="result-header__title">{detail.title ?? detail.domain}</h1>
-          <p className="result-header__source">
-            <a
-              href={detail.sourceUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="result-header__domain"
-              title={detail.sourceUrl}
-            >
-              {detail.domain}
-            </a>
-            <span className="result-header__url" title={detail.sourceUrl}>
-              {detail.sourceUrl}
-            </span>
-          </p>
-        </div>
-        <Link
-          to="/scrape"
-          search={{ mode: detail.mode }}
-          className="button-secondary button--small result-header__new"
+      {/* No favicon artifact is persisted and the app CSP only allows same-origin images. */}
+      <span className="result-header__icon" aria-hidden="true">
+        <GlobeIcon size={18} weight="regular" />
+      </span>
+      <div className="result-header__identity">
+        <h1 className="result-header__title">{title}</h1>
+        <a
+          href={detail.sourceUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="result-header__source"
+          title={detail.sourceUrl}
         >
-          {copy.detail.backToWorkspace}
-        </Link>
-      </div>
-      <div className="result-header__meta">
-        <span className={`status-tag status-tag--${resolveHistoryStatusGroup(status)}`}>
-          {status}
-        </span>
-        <span>{scrapeModeLabel(detail.mode)}</span>
-        <span>
-          Started <time dateTime={detail.createdAt}>{formatTimestamp(detail.createdAt)}</time>
-        </span>
-        {terminal ? (
-          <span>
-            {status === "completed" ? "Completed" : "Updated"}{" "}
-            <time dateTime={updatedAt}>{formatTimestamp(updatedAt)}</time>
-          </span>
-        ) : null}
+          <span className="result-header__source-url">{detail.sourceUrl}</span>
+          <ArrowSquareOutIcon
+            size={13}
+            weight="regular"
+            aria-hidden="true"
+            className="result-header__source-icon"
+          />
+          <span className="visually-hidden"> ({copy.detail.opensInNewTab})</span>
+        </a>
       </div>
     </header>
   );

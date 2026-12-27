@@ -1,112 +1,295 @@
+import { copy } from "~/config/copy";
+import type { ScrapeMetadata } from "~/db/schema";
+import type { ScrapeStatusSnapshot } from "./detail";
 import type { ScrapeMode, ScrapeStatus } from "./status";
-import { scrapeProgressForStatus } from "./status";
 
-const SCRAPE_STAGE_LABELS: Record<ScrapeStatus, string> = {
-  queued: "Queued",
-  capturing: "Capturing the page",
-  extracting: "Extracting content",
-  generating: "Generating the document",
-  saving: "Saving results",
-  completed: "Completed",
-  failed: "Stopped",
-};
+export type ProgressStageState = "done" | "active" | "pending" | "failed" | "unavailable";
+export type ProgressSummaryTone = "queued" | "running" | "done" | "failed";
 
-// Descriptions are scoped per mode so a stage never explains work this mode
-// does not perform.
-const STAGE_DESCRIPTIONS: Record<ScrapeMode, Partial<Record<ScrapeStatus, string>>> = {
-  design: {
-    queued: "Request accepted and waiting for a worker",
-    capturing: "Loading the page and capturing views",
-    extracting: "Measuring styles and components",
-    generating: "Writing DESIGN.md from the measurements",
-    saving: "Storing DESIGN.md and supporting results",
-    completed: "DESIGN.md is ready to open",
-  },
-  html: {
-    queued: "Request accepted and waiting for a worker",
-    capturing: "Loading the page and copying its structure",
-    extracting: "Reading stylesheets and page assets",
-    saving: "Storing the HTML and supporting resources",
-    completed: "The HTML result is ready to open",
-  },
-  images: {
-    queued: "Request accepted and waiting for a worker",
-    capturing: "Loading the page and finding images",
-    extracting: "Checking and storing images",
-    completed: "The stored images are ready to open",
-  },
-  crawl: {
-    queued: "Request accepted and waiting for a worker",
-    capturing: "Opening pages and following links",
-    completed: "The page inventory is ready to open",
-  },
-};
-
-function scrapeStagesForMode(mode: ScrapeMode): ScrapeStatus[] {
-  if (mode === "design") {
-    return ["queued", "capturing", "extracting", "generating", "saving", "completed"];
-  }
-  if (mode === "html") return ["queued", "capturing", "extracting", "saving", "completed"];
-  if (mode === "images") return ["queued", "capturing", "extracting", "completed"];
-  return ["queued", "capturing", "completed"];
+interface ProgressFact {
+  readonly label: string;
+  readonly value: number;
 }
-
-type StageState = "done" | "active" | "pending" | "failed";
 
 export interface StageView {
-  status: ScrapeStatus;
-  label: string;
-  description: string;
-  state: StageState;
+  readonly key: string;
+  readonly status: ScrapeStatus;
+  readonly label: string;
+  readonly state: ProgressStageState;
+  readonly description?: string;
+  readonly facts?: readonly ProgressFact[];
+  readonly factsLabel?: string;
 }
 
-/** Derives the stepper from the real persisted status, never from a timer. */
-export function buildStageViews(
+export interface ProgressPresentation {
+  readonly stages: StageView[];
+  readonly summaryLabel: string;
+  readonly summaryTone: ProgressSummaryTone;
+  readonly announcement: string;
+}
+
+interface StageDefinition {
+  readonly key: string;
+  readonly status: ScrapeStatus;
+  readonly label: string;
+}
+
+const WAITING_STAGE: StageDefinition = {
+  key: "queued",
+  status: "queued",
+  label: copy.progress.stages.waiting,
+};
+
+const CAPTURING_STAGE: StageDefinition = {
+  key: "capturing",
+  status: "capturing",
+  label: copy.progress.stages.capturingPage,
+};
+
+const SAVING_STAGE: StageDefinition = {
+  key: "saving",
+  status: "saving",
+  label: copy.progress.stages.saving,
+};
+
+const MODE_STAGES: Record<ScrapeMode, readonly StageDefinition[]> = {
+  html: [
+    WAITING_STAGE,
+    CAPTURING_STAGE,
+    {
+      key: "extracting",
+      status: "extracting",
+      label: copy.progress.stages.extractingHtml,
+    },
+    SAVING_STAGE,
+  ],
+  design: [
+    WAITING_STAGE,
+    CAPTURING_STAGE,
+    {
+      key: "extracting",
+      status: "extracting",
+      label: copy.progress.stages.analyzingDesign,
+    },
+    {
+      key: "generating",
+      status: "generating",
+      label: copy.progress.stages.generatingDesign,
+    },
+    {
+      key: "ai-enrichment",
+      status: "generating",
+      label: copy.progress.stages.aiEnrichment,
+    },
+    SAVING_STAGE,
+  ],
+  images: [
+    WAITING_STAGE,
+    CAPTURING_STAGE,
+    {
+      key: "extracting",
+      status: "extracting",
+      label: copy.progress.stages.collectingImages,
+    },
+  ],
+  crawl: [
+    WAITING_STAGE,
+    {
+      key: "capturing",
+      status: "capturing",
+      label: copy.progress.stages.crawlingWebsite,
+    },
+  ],
+};
+
+function controlledActivity(metadata: ScrapeMetadata, prefix: string): string | undefined {
+  const activity = metadata.activity;
+  if (typeof activity !== "string") return undefined;
+  const trimmed = activity.trim();
+  if (trimmed.length === 0 || trimmed.length > 140 || !trimmed.startsWith(prefix)) return undefined;
+  return /[.!?…]$/.test(trimmed) ? trimmed : `${trimmed}.`;
+}
+
+function stageKeyForStatus(
   status: ScrapeStatus,
   mode: ScrapeMode,
-  failedAtStage?: ScrapeStatus | null,
-): StageView[] {
-  const stages = scrapeStagesForMode(mode);
-  const currentIndex = stages.indexOf(status);
-  const failedIndex = failedAtStage ? stages.indexOf(failedAtStage) : -1;
-  return stages.map((stage, index) => {
-    const state: StageState =
-      status === "failed" && index === Math.max(failedIndex, 0)
-        ? "failed"
-        : status === "completed"
-          ? "done"
-          : currentIndex >= 0 && index < currentIndex
-            ? "done"
-            : index === currentIndex
-              ? "active"
-              : "pending";
+  metadata: ScrapeMetadata,
+): string {
+  if (
+    status === "generating" &&
+    mode === "design" &&
+    typeof metadata.activity === "string" &&
+    metadata.activity.trim().startsWith("AI enrichment")
+  ) {
+    return "ai-enrichment";
+  }
+  return status;
+}
+
+function activeDescription(current: ScrapeStatusSnapshot, activeKey: string): string | undefined {
+  if (activeKey === "queued") return copy.progress.descriptions.waiting;
+
+  if (current.mode === "html") {
+    if (activeKey === "capturing") return copy.progress.descriptions.htmlCapturing;
+    if (activeKey === "extracting") return copy.progress.descriptions.htmlExtracting;
+    if (activeKey === "saving") return copy.progress.descriptions.htmlSaving;
+  }
+
+  if (current.mode === "design") {
+    if (activeKey === "capturing") {
+      return (
+        controlledActivity(current.metadata, "Capturing ") ??
+        copy.progress.descriptions.designCapturing
+      );
+    }
+    if (activeKey === "extracting") return copy.progress.descriptions.designAnalyzing;
+    if (activeKey === "generating") return copy.progress.descriptions.designGenerating;
+    if (activeKey === "ai-enrichment") return copy.progress.descriptions.designAiEnrichment;
+    if (activeKey === "saving") return copy.progress.descriptions.designSaving;
+  }
+
+  if (current.mode === "images") {
+    if (activeKey === "capturing") return copy.progress.descriptions.imagesCapturing;
+    if (activeKey === "extracting") return copy.progress.descriptions.imagesCollecting;
+  }
+
+  if (current.mode === "crawl" && activeKey === "capturing") {
+    return copy.progress.descriptions.crawlCrawling;
+  }
+
+  return undefined;
+}
+
+function imageFacts(metadata: ScrapeMetadata): ProgressFact[] {
+  const entries: Array<{ label: string; value: number | undefined }> = [
+    { label: copy.imagesProgress.discovered, value: metadata.discoveredImages },
+    { label: copy.imagesProgress.processed, value: metadata.processedImages },
+    { label: copy.imagesProgress.stored, value: metadata.savedImages },
+    { label: copy.imagesProgress.failed, value: metadata.failedResources },
+    { label: copy.imagesProgress.pending, value: metadata.pendingImages },
+  ];
+  return entries.flatMap(({ label, value }) =>
+    typeof value === "number" && Number.isFinite(value) && value >= 0 ? [{ label, value }] : [],
+  );
+}
+
+function crawlFacts(current: ScrapeStatusSnapshot): ProgressFact[] {
+  const pages = current.pages;
+  const hasPages = pages.length > 0;
+  const discovered = hasPages ? pages.length : current.metadata.discoveredPages;
+  const processed = hasPages
+    ? pages.filter((page) => page.status !== "queued").length
+    : current.metadata.visitedPages;
+  const limit = current.crawlScope?.maxPages;
+  const facts: ProgressFact[] = [];
+  if (typeof discovered === "number" && Number.isFinite(discovered) && discovered >= 0) {
+    facts.push({ label: copy.crawlProgress.discovered, value: discovered });
+  }
+  if (typeof processed === "number" && Number.isFinite(processed) && processed >= 0) {
+    facts.push({ label: copy.crawlProgress.processed, value: processed });
+  }
+  if (typeof limit === "number" && Number.isFinite(limit) && limit >= 0) {
+    facts.push({ label: copy.crawlProgress.pageLimit, value: limit });
+  }
+  return facts;
+}
+
+function activeFacts(
+  current: ScrapeStatusSnapshot,
+  activeKey: string,
+): Pick<StageView, "facts" | "factsLabel"> {
+  if (current.mode === "images" && activeKey === "extracting") {
+    const facts = imageFacts(current.metadata);
+    if (facts.length > 0) return { facts, factsLabel: copy.imagesProgress.label };
+  }
+  if (current.mode === "crawl" && activeKey === "capturing") {
+    const facts = crawlFacts(current);
+    if (facts.length > 0) return { facts, factsLabel: copy.crawlProgress.label };
+  }
+  return {};
+}
+
+/**
+ * Maps the persisted job status and observable metadata onto the compact
+ * progress interface. Backend status stays the source of truth; presentation
+ * never advances stages from elapsed time or fabricated percentages.
+ */
+export function buildProgressView(current: ScrapeStatusSnapshot): ProgressPresentation {
+  const definitions = MODE_STAGES[current.mode];
+  const { status, metadata } = current;
+  const failedStatus = metadata.failedAtStage ?? "queued";
+  const failedKey = stageKeyForStatus(failedStatus, current.mode, metadata);
+  const rawFailedIndex = definitions.findIndex((stage) => stage.key === failedKey);
+  const failedIndex = Math.max(0, rawFailedIndex);
+  const activeKey = stageKeyForStatus(status, current.mode, metadata);
+  const rawActiveIndex = definitions.findIndex((stage) => stage.key === activeKey);
+  const activeIndex = Math.max(0, rawActiveIndex);
+
+  const states: ProgressStageState[] = definitions.map((_, index) => {
+    if (status === "completed") return "done";
+    if (status === "failed") {
+      if (index < failedIndex) return "done";
+      if (index === failedIndex) return "failed";
+      return "pending";
+    }
+    if (index < activeIndex) return "done";
+    if (index === activeIndex) return "active";
+    return "pending";
+  });
+
+  const aiIndex = definitions.findIndex((stage) => stage.key === "ai-enrichment");
+  if (
+    aiIndex >= 0 &&
+    (status === "saving" ||
+      status === "completed" ||
+      (status === "failed" && failedStatus === "saving"))
+  ) {
+    if (metadata.aiEnrichment === "unavailable") states[aiIndex] = "unavailable";
+    else if (metadata.aiEnrichment === "applied") states[aiIndex] = "done";
+  }
+
+  const activeStageIndex = states.indexOf("active");
+  const failedStageIndex = states.indexOf("failed");
+  let summaryLabel: string;
+  let summaryTone: ProgressSummaryTone;
+  if (status === "completed") {
+    summaryLabel = definitions[definitions.length - 1]?.label ?? "";
+    summaryTone = "done";
+  } else if (status === "failed") {
+    summaryLabel = definitions[failedStageIndex]?.label ?? definitions[0]?.label ?? "";
+    summaryTone = "failed";
+  } else {
+    summaryLabel = definitions[activeStageIndex]?.label ?? definitions[0]?.label ?? "";
+    summaryTone = status === "queued" ? "queued" : "running";
+  }
+
+  const stages: StageView[] = definitions.map((definition, index) => {
+    const state = states[index] ?? "pending";
+    const isActive = state === "active";
+    const description =
+      definition.key === "ai-enrichment" && state === "unavailable"
+        ? copy.progress.descriptions.designAiUnavailable
+        : isActive
+          ? activeDescription(current, definition.key)
+          : undefined;
+    const context = isActive ? activeFacts(current, definition.key) : {};
+    const facts = context.facts && context.facts.length > 0 ? context.facts : undefined;
     return {
-      status: stage,
-      label: SCRAPE_STAGE_LABELS[stage],
-      description: STAGE_DESCRIPTIONS[mode][stage] ?? "This stage does not apply to this mode",
+      key: definition.key,
+      status: definition.status,
+      label: definition.label,
       state,
+      ...(description ? { description } : {}),
+      ...(facts
+        ? { facts, ...(context.factsLabel ? { factsLabel: context.factsLabel } : {}) }
+        : {}),
     };
   });
-}
 
-export function progressPercent(status: ScrapeStatus, mode: ScrapeMode): number {
-  return scrapeProgressForStatus(status, mode);
-}
+  const unavailable = stages.find((stage) => stage.state === "unavailable");
+  const announcement = unavailable
+    ? `${summaryLabel}. ${copy.progress.descriptions.designAiUnavailable}`
+    : summaryLabel;
 
-/** Honest elapsed time from the persisted stage timestamp, or null when unknown. */
-export function elapsedLabel(
-  startedAt: string | null | undefined,
-  now: number,
-  terminalAt?: string | null,
-): string | null {
-  if (!startedAt) return null;
-  const start = Date.parse(startedAt);
-  if (!Number.isFinite(start)) return null;
-  const end = terminalAt ? Date.parse(terminalAt) : now;
-  if (!Number.isFinite(end)) return null;
-  const seconds = Math.max(0, Math.floor((end - start) / 1000));
-  if (seconds < 60) return `${seconds}s`;
-  const minutes = Math.floor(seconds / 60);
-  if (minutes < 60) return `${minutes}m ${seconds % 60}s`;
-  return `${Math.floor(minutes / 60)}h ${minutes % 60}m`;
+  return { stages, summaryLabel, summaryTone, announcement };
 }

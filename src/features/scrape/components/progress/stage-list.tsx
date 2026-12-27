@@ -2,34 +2,63 @@ import {
   CheckCircleIcon,
   CircleIcon,
   CircleNotchIcon,
+  MinusCircleIcon,
   WarningCircleIcon,
 } from "@phosphor-icons/react";
-import type { StageView } from "~/features/scrape/types/progress";
+import { copy } from "~/config/copy";
+import type { ProgressStageState, StageView } from "~/features/scrape/types/progress";
 
-const STATE_ICONS = {
-  done: CheckCircleIcon,
-  active: CircleNotchIcon,
-  pending: CircleIcon,
-  failed: WarningCircleIcon,
-} as const;
+function StageIcon({ state }: { state: ProgressStageState }) {
+  if (state === "done") {
+    return <CheckCircleIcon size={16} weight="regular" aria-hidden="true" />;
+  }
+  if (state === "active") {
+    return <CircleNotchIcon size={16} weight="bold" aria-hidden="true" className="spin" />;
+  }
+  if (state === "failed") {
+    return <WarningCircleIcon size={16} weight="regular" aria-hidden="true" />;
+  }
+  if (state === "unavailable") {
+    return <MinusCircleIcon size={16} weight="regular" aria-hidden="true" />;
+  }
+  return <CircleIcon size={16} weight="regular" aria-hidden="true" />;
+}
 
-/** Steps come from the real persisted status; the spinner only marks actual work. */
+/** Connected vertical lifecycle steps derived from persisted job status. */
 export function StageList({ stages }: { stages: readonly StageView[] }) {
   return (
-    <ol className="stage-list">
-      {stages.map((stage) => {
-        const Icon = STATE_ICONS[stage.state];
+    <ol className="progress__steps" aria-label={copy.progress.lifecycleLabel}>
+      {stages.map((stage, index) => {
+        const isLast = index === stages.length - 1;
+        const showContext = stage.state === "active" || stage.state === "unavailable";
         return (
-          <li key={stage.status} className={`stage stage--${stage.state}`}>
-            <Icon
-              size={16}
-              weight={stage.state === "active" ? "bold" : "regular"}
-              aria-hidden="true"
-              className={stage.state === "active" ? "stage__icon spin" : "stage__icon"}
-            />
-            <div>
-              <p className="stage__label">{stage.label}</p>
-              <p className="stage__description">{stage.description}</p>
+          <li
+            key={stage.key}
+            className="progress-step"
+            data-state={stage.state}
+            aria-current={stage.state === "active" ? "step" : undefined}
+          >
+            <span className="progress-step__rail" aria-hidden="true">
+              <span className="progress-step__icon">
+                <StageIcon state={stage.state} />
+              </span>
+              {isLast ? null : <span className="progress-step__connector" />}
+            </span>
+            <div className="progress-step__body">
+              <p className="progress-step__label">{stage.label}</p>
+              {showContext && stage.description ? (
+                <p className="progress-step__description">{stage.description}</p>
+              ) : null}
+              {stage.state === "active" && stage.facts?.length ? (
+                <dl className="progress-step__facts" aria-label={stage.factsLabel}>
+                  {stage.facts.map((fact) => (
+                    <div key={fact.label} className="progress-step__fact">
+                      <dt>{fact.label}</dt>
+                      <dd>{fact.value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              ) : null}
             </div>
           </li>
         );
