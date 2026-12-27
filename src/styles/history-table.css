@@ -74,7 +74,7 @@
   }
 
   .history-table__col-actions {
-    width: 148px;
+    width: 92px;
     text-align: right;
   }
 
@@ -194,12 +194,37 @@
     flex: none;
     align-items: center;
     justify-content: flex-end;
-    gap: 2px;
+    gap: var(--spacing-4);
   }
 
-  .history-table__open,
-  .history-table__delete {
-    padding-inline: var(--spacing-8);
+  .history-table__action {
+    display: inline-flex;
+    width: 30px;
+    height: 30px;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid transparent;
+    border-radius: var(--radius-md);
+    background-color: transparent;
+    color: var(--color-fg-secondary);
+    text-decoration: none;
+    cursor: pointer;
+    transition:
+      border-color var(--duration-fast) var(--ease-standard),
+      background-color var(--duration-fast) var(--ease-standard),
+      color var(--duration-fast) var(--ease-standard);
+  }
+
+  .history-table__action:hover,
+  .history-table__action:focus-visible {
+    border-color: var(--color-border-subtle);
+    background-color: var(--color-surface-hover);
+    color: var(--color-fg);
+  }
+
+  .history-table__action--danger:hover,
+  .history-table__action--danger:focus-visible {
+    color: var(--color-danger);
   }
 
   .history-table--skeleton .history-table__row {

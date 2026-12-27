@@ -1,4 +1,4 @@
-import { ArrowRightIcon, GlobeSimpleIcon } from "@phosphor-icons/react";
+import { ArrowUpRightIcon, GlobeSimpleIcon, TrashIcon } from "@phosphor-icons/react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import type { MouseEvent } from "react";
 import { copy } from "~/config/copy";
@@ -82,17 +82,20 @@ export function HistoryRow({
           <Link
             to="/scrape/$id"
             params={{ id: item.id }}
-            className="button-ghost button--small history-table__open"
+            className="history-table__action history-table__open"
+            aria-label={copy.history.open}
+            title={copy.history.open}
           >
-            {copy.history.open}
-            <ArrowRightIcon size={14} weight="bold" aria-hidden="true" />
+            <ArrowUpRightIcon size={16} weight="bold" aria-hidden="true" />
           </Link>
           <button
             type="button"
-            className="button-ghost button--small history-table__delete"
+            className="history-table__action history-table__action--danger history-table__delete"
             onClick={onDelete}
+            aria-label={copy.history.deleteOne}
+            title={copy.history.deleteOne}
           >
-            {copy.history.deleteOne}
+            <TrashIcon size={16} weight="regular" aria-hidden="true" />
           </button>
         </div>
       </td>
