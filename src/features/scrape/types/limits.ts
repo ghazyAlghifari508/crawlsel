@@ -31,8 +31,26 @@ export const SCRAPE_NETWORK_IDLE_TIMEOUT_MS = 6_000;
 export const SCRAPE_POST_SCROLL_IDLE_TIMEOUT_MS = 2_500;
 export const SCRAPE_SETTLE_MS = 300;
 
-export const SCRAPE_MAX_STYLESHEETS = 8;
-export const SCRAPE_MAX_INLINE_CSS_BYTES = 512_000;
+/**
+ * Stylesheet reconstruction budgets, sized from measured captures
+ * (notion.com: 60 stylesheets, 2.35 MB of CSS, largest 473 KB) and kept
+ * inside the artifact limits below.
+ */
+export const SCRAPE_CSS_LIMITS = {
+  stylesheets: 200,
+  stylesheetBytes: 1_500_000,
+  totalBytes: 5_000_000,
+  importDepth: 5,
+} as const;
+
+/** Self-contained preview budgets; the artifact total is `preview_html`. */
+export const SCRAPE_PREVIEW_LIMITS = {
+  fontBytes: 1_000_000,
+  imageBytes: 2_000_000,
+  settleTimeoutMs: 4_000,
+  /** Kept free for the injected CSP, scroll style and referrer meta. */
+  reservedBytes: 100_000,
+} as const;
 export const SCRAPE_SOURCE_PREVIEW_MAX_LINES = 3_000;
 export const SCRAPE_SOURCE_PREVIEW_MAX_CHARS = 250_000;
 export const SCRAPE_SOURCE_PREVIEW_MAX_HEIGHT = 560;

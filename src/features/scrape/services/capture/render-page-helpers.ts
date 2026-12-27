@@ -39,6 +39,18 @@ export async function prepareRenderedDom(page: Page): Promise<void> {
           // A cross-origin or unreadable stylesheet is left untouched.
         }
       }
+      // Constructed stylesheets are invisible to serialization; materialize them
+      // after every other sheet, which is where they cascade.
+      const adopted = Array.from(document.adoptedStyleSheets)
+        .filter((sheet) => !sheet.disabled)
+        .flatMap((sheet) => Array.from(sheet.cssRules, (rule) => rule.cssText))
+        .join("\n");
+      if (adopted) {
+        const style = document.createElement("style");
+        style.setAttribute("data-crawlsel-adopted", "");
+        style.textContent = adopted;
+        document.body?.append(style);
+      }
       for (const canvas of document.querySelectorAll("canvas")) {
         try {
           if (canvas.width > 0 && canvas.height > 0 && !canvas.style.backgroundImage) {

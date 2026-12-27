@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createSitePolicy } from "~/features/scrape/services/images/site-policy";
 import { validateStoredImage } from "~/features/scrape/services/images/validate-image";
-import { rewriteCssUrls } from "~/features/scrape/utils/css-urls";
 import {
   assessHtmlCapture,
   classifyEmptyCapture,
@@ -98,20 +97,6 @@ describe("HTML capture assessment", () => {
     expect(httpStatusMessage(403)).toMatch(/denied/i);
     expect(isTimeoutError(Object.assign(new Error(), { name: "TimeoutError" }))).toBe(true);
     expect(isTimeoutError(new Error())).toBe(false);
-  });
-});
-
-describe("CSS URL rewriting", () => {
-  it("resolves relative url() and @import targets against the document base", () => {
-    const css = `@import "theme.css"; .hero{background:url('/img/a.png')} .icon{background:url(data:image/png;base64,AA)}`;
-    const out = rewriteCssUrls(
-      css,
-      "https://sample.example/css/main.css",
-      (target) => `proxied:${target}`,
-    );
-    expect(out).toContain("proxied:https://sample.example/css/theme.css");
-    expect(out).toContain("proxied:https://sample.example/img/a.png");
-    expect(out).toContain("data:image/png;base64,AA");
   });
 });
 

@@ -1,9 +1,10 @@
+import { type CapturedResources, resourceKey } from "~/features/scrape/services/capture/resources";
 import {
+  SCRAPE_ARTIFACT_LIMITS,
+  SCRAPE_CSS_LIMITS,
   SCRAPE_DESKTOP_WIDTH,
-  SCRAPE_MAX_INLINE_CSS_BYTES,
-  SCRAPE_MAX_STYLESHEETS,
 } from "~/features/scrape/types/limits";
-import { rewriteCssUrls } from "~/features/scrape/utils/css-urls";
+import { cssUrl, resolveResourceUrl, rewriteCss } from "~/features/scrape/utils/css-rewrite";
 import { type FetchAssetOptions, type FetchedAsset, fetchAsset } from "~/lib/fetch-html";
 
 export type CssFetcher = (url: string, options?: FetchAssetOptions) => Promise<FetchedAsset>;
@@ -13,6 +14,8 @@ export interface InlineStylesOptions {
   signal?: AbortSignal;
   maxStylesheets?: number;
   maxCssBytes?: number;
+  /** Stylesheets already downloaded by the capture browser. */
+  resources?: CapturedResources;
 }
 
 export type PrepareHtmlDocumentOptions = InlineStylesOptions;
@@ -92,67 +95,111 @@ export function normalizePageTitle(value: string | null | undefined): string | n
   return normalized.length > 0 ? normalized.slice(0, 300) : null;
 }
 
-export function stylesheetHrefs(
+export interface StylesheetLink {
+  href: string;
+  media: string;
+  /** Offset right after the `<link>` tag. */
+  end: number;
+}
+
+// Comments and raw-text elements are consumed first, so a `<link>` written
+// inside a script string is never treated as markup.
+const MARKUP_OR_LINK =
+  /<!--[\s\S]*?-->|<(script|style|noscript|template|textarea|title)\b[^>]*>[\s\S]*?<\/\1\s*>|<link\b[^>]*>/gi;
+
+export function stylesheetLinks(
   html: string,
   pageUrl: string,
-  maxStylesheets = SCRAPE_MAX_STYLESHEETS,
-): string[] {
-  const hrefs: string[] = [];
-  for (const match of html.matchAll(/<link\b[^>]*>/gi)) {
+  maxStylesheets: number = SCRAPE_CSS_LIMITS.stylesheets,
+): StylesheetLink[] {
+  const links: StylesheetLink[] = [];
+  for (const match of html.matchAll(MARKUP_OR_LINK)) {
     const tag = match[0];
-    if (!/(?:^|\s)stylesheet(?:\s|$)/i.test(htmlAttr(tag, "rel"))) continue;
+    if (!/^<link/i.test(tag)) continue;
+    const rel = htmlAttr(tag, "rel");
+    if (!/(?:^|\s)stylesheet(?:\s|$)/i.test(rel) || /(?:^|\s)alternate(?:\s|$)/i.test(rel)) {
+      continue;
+    }
+    if (/\sdisabled(?=[\s=/>])/i.test(tag)) continue;
     try {
       const href = htmlAttr(tag, "href");
-      if (href) hrefs.push(new URL(href, pageUrl).href);
+      if (!href) continue;
+      links.push({
+        href: new URL(href, pageUrl).href,
+        media: htmlAttr(tag, "media"),
+        end: match.index + tag.length,
+      });
     } catch {
       // Unresolvable stylesheet URLs are skipped.
     }
-    if (hrefs.length >= maxStylesheets) break;
+    if (links.length >= maxStylesheets) break;
   }
-  return hrefs;
+  return links;
 }
 
+function absolutizeCss(css: string, base: string): string {
+  return rewriteCss(css, {
+    url: (value) => cssUrl(resolveResourceUrl(value, base) ?? value),
+    importRule: (value, condition) =>
+      `@import ${cssUrl(resolveResourceUrl(value, base) ?? value)}${condition ? ` ${condition}` : ""};`,
+  });
+}
+
+/**
+ * Inlines each external stylesheet right after its `<link>`, so cascade order
+ * and `media` are preserved and the original reference stays.
+ */
 export async function inlineStyles(
   html: string,
   pageUrl: string,
   options: InlineStylesOptions = {},
 ): Promise<string> {
-  const maxStylesheets = options.maxStylesheets ?? SCRAPE_MAX_STYLESHEETS;
-  const maxCssBytes = options.maxCssBytes ?? SCRAPE_MAX_INLINE_CSS_BYTES;
+  const maxCssBytes = options.maxCssBytes ?? SCRAPE_CSS_LIMITS.stylesheetBytes;
   const fetcher: CssFetcher =
     options.fetchCss ?? ((url, fetchOptions) => fetchAsset(url, 0, fetchOptions));
-  const styles = await Promise.all(
-    stylesheetHrefs(html, pageUrl, maxStylesheets).map(async (href) => {
+  const links = stylesheetLinks(html, pageUrl, options.maxStylesheets);
+  // Concurrency of the few uncaptured fetches is capped by the transport agent.
+  const sheets = await Promise.all(
+    links.map(async ({ href }) => {
       try {
-        if (options.signal?.aborted) return "";
-        const asset = await fetcher(href, {
-          ...(options.signal ? { signal: options.signal } : {}),
-          maxBytes: maxCssBytes,
-        });
-        if (asset.status < 200 || asset.status >= 300) return "";
-        if (!/text\/css/i.test(asset.contentType)) return "";
-        const css = asset.body.toString("utf8").slice(0, maxCssBytes);
-        const rewritten = rewriteCssUrls(css, asset.finalUrl || href, (target) => target).replace(
+        if (options.signal?.aborted) return null;
+        const asset =
+          options.resources?.get(resourceKey(href)) ??
+          (await fetcher(href, {
+            ...(options.signal ? { signal: options.signal } : {}),
+            maxBytes: maxCssBytes,
+          }));
+        if (asset.status < 200 || asset.status >= 300) return null;
+        if (!/text\/css/i.test(asset.contentType) || asset.body.length > maxCssBytes) return null;
+        return absolutizeCss(asset.body.toString("utf8"), asset.finalUrl || href).replace(
           /<\/style/gi,
           "<\\/style",
         );
-        return `<style data-crawlsel-inline="${escapeHtmlAttribute(href)}">${rewritten}</style>`;
       } catch {
         // A stylesheet outside the allowed transport or policy is not inlined;
         // the original reference stays in the document as an honest limitation.
-        return "";
+        return null;
       }
     }),
   );
-  const inlined = styles.filter(Boolean).join("\n");
-  if (!inlined) return html;
-  if (/<\/head>/i.test(html)) {
-    return html.replace(/<\/head>/i, (match) => `${inlined}\n${match}`);
+  // The export must stay within its artifact limit, so later sheets yield.
+  let remaining = Math.min(
+    SCRAPE_CSS_LIMITS.totalBytes,
+    SCRAPE_ARTIFACT_LIMITS.html - Buffer.byteLength(html),
+  );
+  let output = "";
+  let cursor = 0;
+  for (const [index, { href, media, end }] of links.entries()) {
+    const css = sheets[index];
+    if (css === null || css === undefined) continue;
+    const bytes = Buffer.byteLength(css);
+    if (bytes > remaining) continue;
+    remaining -= bytes;
+    const mediaAttribute = media ? ` media="${escapeHtmlAttribute(media)}"` : "";
+    output += `${html.slice(cursor, end)}<style data-crawlsel-inline="${escapeHtmlAttribute(href)}"${mediaAttribute}>${css}</style>`;
+    cursor = end;
   }
-  if (/<head[^>]*>/i.test(html)) {
-    return html.replace(/<head[^>]*>/i, (match) => `${match}\n${inlined}`);
-  }
-  return `${inlined}\n${html}`;
+  return cursor === 0 ? html : output + html.slice(cursor);
 }
 
 export function forceDesktopViewport(html: string): string {

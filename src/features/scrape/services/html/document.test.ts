@@ -5,7 +5,7 @@ import {
   inlineStyles,
   normalizePageTitle,
   prepareHtmlDocument,
-  stylesheetHrefs,
+  stylesheetLinks,
   withBaseHref,
 } from "~/features/scrape/services/html/document";
 import type { FetchedAsset } from "~/lib/fetch-html";
@@ -31,19 +31,50 @@ describe("HTML document preparation", () => {
     expect(normalizePageTitle(null)).toBeNull();
   });
 
-  it("resolves stylesheet hrefs relative to the page and respects the bound", () => {
+  it("finds applicable stylesheet links relative to the page within the bound", () => {
     const html = `
       <link rel="stylesheet" href="assets/theme.css">
       <link rel="icon" href="/favicon.ico">
-      <link rel="StyleSheet" href="/second.css">
+      <link rel="alternate stylesheet" href="/alternate.css">
+      <link rel="stylesheet" href="/off.css" disabled="">
+      <script>const tpl = '<link rel="stylesheet" href="/in-script.css">';</script>
+      <!-- <link rel="stylesheet" href="/commented.css"> -->
+      <link rel="StyleSheet" href="/second.css" media="print">
       ${'<link rel="stylesheet" href="/extra.css">'.repeat(10)}
     `;
-    const hrefs = stylesheetHrefs(html, "https://sample.example/sub/index.html");
-    expect(hrefs.slice(0, 2)).toEqual([
-      "https://sample.example/sub/assets/theme.css",
-      "https://sample.example/second.css",
+    const links = stylesheetLinks(html, "https://sample.example/sub/index.html", 4);
+    expect(links.map(({ href, media }) => [href, media])).toEqual([
+      ["https://sample.example/sub/assets/theme.css", ""],
+      ["https://sample.example/second.css", "print"],
+      ["https://sample.example/extra.css", ""],
+      ["https://sample.example/extra.css", ""],
     ]);
-    expect(hrefs.length).toBeLessThanOrEqual(8);
+  });
+
+  it("inlines every stylesheet after its link, keeping cascade order and media", async () => {
+    const links = Array.from(
+      { length: 12 },
+      (_, index) => `<link rel="stylesheet" href="/s${index}.css">`,
+    ).join("");
+    const html = `<head>${links}<link rel="stylesheet" href="/print.css" media="print"><style>.x{}</style></head>`;
+    const fetched: string[] = [];
+    const inlined = await inlineStyles(html, "https://sample.example/", {
+      resources: new Map([
+        ["https://sample.example/s0.css", cssAsset("https://sample.example/s0.css", ".zero{}")],
+      ]),
+      fetchCss: async (url) => {
+        fetched.push(url);
+        return cssAsset(url, `.from-${url.split("/").at(-1)?.replace(".css", "")}{}`);
+      },
+    });
+    expect(fetched).not.toContain("https://sample.example/s0.css");
+    expect(inlined.match(/data-crawlsel-inline=/g)).toHaveLength(13);
+    expect(inlined).toContain(
+      '<link rel="stylesheet" href="/s0.css"><style data-crawlsel-inline="https://sample.example/s0.css">.zero{}</style><link rel="stylesheet" href="/s1.css">',
+    );
+    expect(inlined).toContain(
+      'data-crawlsel-inline="https://sample.example/print.css" media="print">.from-print{}</style><style>.x{}</style>',
+    );
   });
 
   it("inlines bounded CSS, rewrites relative CSS URLs and preserves the source link", async () => {
@@ -58,7 +89,9 @@ describe("HTML document preparation", () => {
         );
       },
     });
-    expect(calls).toEqual([{ url: "https://sample.example/assets/theme.css", maxBytes: 512_000 }]);
+    expect(calls).toEqual([
+      { url: "https://sample.example/assets/theme.css", maxBytes: 1_500_000 },
+    ]);
     expect(inlined).toContain('data-crawlsel-inline="https://sample.example/assets/theme.css"');
     expect(inlined).toContain("https://sample.example/assets/fonts/a.woff2");
     expect(inlined).toContain("https://sample.example/img/bg.png");
