@@ -34,6 +34,7 @@ export type ScrapeHistoryLoad =
       items: ScrapeHistoryItem[];
       total: number;
       page: number;
+      hasHistory: boolean;
       search: ScrapeHistorySearch;
     }
   | { kind: "unauthenticated" };
@@ -88,6 +89,7 @@ export const loadScrapeHistory = createServerFn({ method: "GET" })
         items: result.items.items,
         total: result.items.total,
         page: result.page,
+        hasHistory: result.hasHistory,
         search: { ...search, page: result.page },
       };
     } catch (error) {

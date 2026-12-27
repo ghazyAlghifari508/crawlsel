@@ -189,26 +189,29 @@ describe("Workspace, detail, and history authentication integration", () => {
     trigger.remove();
 
     renderWithRouter(
-      <ul>
-        <HistoryRow
-          item={{
-            id: "s-1",
-            sourceUrl: "https://example.com/",
-            domain: "example.com",
-            title: "Example site",
-            mode: "design",
-            status: "completed",
-            createdAt: "2026-12-21T00:00:00.000Z",
-          }}
-          checked={false}
-          onToggle={() => undefined}
-          onDelete={() => undefined}
-        />
-      </ul>,
+      <table>
+        <tbody>
+          <HistoryRow
+            item={{
+              id: "s-1",
+              sourceUrl: "https://example.com/",
+              domain: "example.com",
+              title: "Example site",
+              mode: "design",
+              status: "completed",
+              createdAt: "2026-12-21T00:00:00.000Z",
+            }}
+            checked={false}
+            onToggle={() => undefined}
+            onDelete={() => undefined}
+          />
+        </tbody>
+      </table>,
       "/scrape/history",
     );
 
-    expect(await screen.findByText("Generate DESIGN.md")).toBeDefined();
+    expect(await screen.findByText("DESIGN.md")).toBeDefined();
+    expect(screen.getByText("Completed")).toBeDefined();
     expect(screen.getByRole("link", { name: copy.history.open }).getAttribute("href")).toBe(
       "/scrape/s-1",
     );
@@ -235,6 +238,7 @@ describe("Workspace, detail, and history authentication integration", () => {
         search={parseScrapeHistorySearch({ q: "no-match", mode: "crawl" })}
         items={[]}
         total={0}
+        hasHistory={true}
         selection={emptySelection}
         onSearchChange={onSearchChange}
         onSelectFiltered={() => undefined}

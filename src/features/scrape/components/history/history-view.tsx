@@ -52,10 +52,12 @@ export function HistoryView({
   search,
   items,
   total,
+  hasHistory,
 }: {
   search: ScrapeHistorySearch;
   items: ScrapeHistoryItem[];
   total: number;
+  hasHistory: boolean;
 }) {
   const navigate = useNavigate();
   const router = useRouter();
@@ -156,6 +158,7 @@ export function HistoryView({
         search={search}
         items={items}
         total={total}
+        hasHistory={hasHistory}
         selection={selection}
         loading={isNavigating}
         onSearchChange={onSearchChange}

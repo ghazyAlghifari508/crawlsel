@@ -1,0 +1,95 @@
+@layer components {
+  /* ----------------------------------------------------------- Empty state */
+
+  .empty-state {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--spacing-12);
+    padding: var(--spacing-32) var(--spacing-24);
+    text-align: center;
+  }
+
+  .empty-state__media {
+    display: grid;
+    flex: none;
+    place-items: center;
+    color: var(--color-fg-tertiary);
+  }
+
+  .empty-state__icon {
+    display: grid;
+    width: 36px;
+    height: 36px;
+    place-items: center;
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-md);
+    background-color: var(--color-bg);
+    color: var(--color-fg-tertiary);
+  }
+
+  .empty-state__title {
+    margin: 0;
+    color: var(--color-fg);
+    font-family: var(--font-heading);
+    font-size: var(--text-subheading);
+    line-height: 1.35;
+    font-weight: var(--font-weight-semibold);
+    text-wrap: balance;
+  }
+
+  .empty-state__description {
+    max-width: 44ch;
+    margin: 0;
+    color: var(--color-fg-secondary);
+    font-size: var(--text-body-sm);
+    line-height: var(--leading-body-sm);
+    text-wrap: pretty;
+  }
+
+  .empty-state__actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--spacing-8);
+    margin-top: var(--spacing-4);
+  }
+
+  .empty-state--compact {
+    align-items: flex-start;
+    gap: var(--spacing-4);
+    padding: var(--spacing-12) 0;
+    text-align: left;
+  }
+
+  .empty-state--compact .empty-state__title {
+    font-family: var(--font-sans);
+    font-size: var(--text-body-sm);
+    line-height: var(--leading-body-sm);
+    font-weight: var(--font-weight-medium);
+  }
+
+  .empty-state--compact .empty-state__description {
+    max-width: 60ch;
+    color: var(--color-fg-secondary);
+    font-size: var(--text-caption);
+    line-height: 1.55;
+  }
+
+  .empty-state--compact .empty-state__actions {
+    justify-content: flex-start;
+    margin-top: var(--spacing-8);
+  }
+
+  @media (max-width: 639px) {
+    .empty-state {
+      padding: var(--spacing-24) var(--spacing-16);
+    }
+
+    .empty-state--compact {
+      padding: var(--spacing-8) 0;
+    }
+  }
+}

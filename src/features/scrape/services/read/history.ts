@@ -4,6 +4,7 @@ import { scrapeArtifactDeletions, scrapeArtifacts, scrapes } from "~/db/schema";
 import { reconcileDeletedScrapeCreditsInTx } from "~/features/billing/services/ledger";
 import {
   historyTotalPages,
+  isHistoryFiltered,
   SCRAPE_HISTORY_BULK_SELECTION_MAX_IDS,
   SCRAPE_HISTORY_MAX_LIMIT,
   SCRAPE_HISTORY_SEARCH_MAX_CHARS,
@@ -272,6 +273,8 @@ export async function deleteScrapeHistoryItem(
 export interface ScrapeHistoryPageResult {
   items: ScrapeHistoryPage;
   page: number;
+  /** True when the owner has at least one deletedAt-filtered history row. */
+  hasHistory: boolean;
 }
 
 /** Loads one page, clamped to the pages that actually exist after filtering. */
@@ -288,13 +291,19 @@ export async function loadScrapeHistoryPage(
   });
   const totalPages = historyTotalPages(first.total, search.pageSize);
   const page = totalPages > 0 ? Math.min(Math.max(search.page, 1), totalPages) : 1;
-  if (page === search.page) return { items: first, page };
-  return {
-    items: await listScrapeHistory(db, userId, {
-      ...search,
-      limit: search.pageSize,
-      offset: offsetFor(page),
-    }),
-    page,
-  };
+  const items =
+    page === search.page
+      ? first
+      : await listScrapeHistory(db, userId, {
+          ...search,
+          limit: search.pageSize,
+          offset: offsetFor(page),
+        });
+  const hasHistory =
+    items.total > 0
+      ? true
+      : isHistoryFiltered(search)
+        ? (await countScrapeHistory(db, userId)) > 0
+        : false;
+  return { items, page, hasHistory };
 }

@@ -61,3 +61,15 @@ export function describeScrapeModes(
 export function scrapeModeLabel(mode: ScrapeMode): string {
   return MODE_CATALOG.find((entry) => entry.mode === mode)?.label ?? mode;
 }
+
+/** Concise table labels; filter controls may still use the full catalog label. */
+const MODE_COMPACT_LABELS: Record<ScrapeMode, string> = {
+  crawl: "Crawl",
+  design: "DESIGN.md",
+  html: "HTML",
+  images: "Images",
+};
+
+export function scrapeModeCompactLabel(mode: ScrapeMode): string {
+  return MODE_COMPACT_LABELS[mode];
+}

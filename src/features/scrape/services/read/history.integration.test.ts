@@ -153,12 +153,14 @@ describe("owner-scoped extraction history", () => {
 
     const literal = await loadScrapeHistoryPage(connection.db, userId, search({ q: "%" }));
     expect(literal.items.total).toBe(0);
+    expect(literal.hasHistory).toBe(true);
   });
 
   it("returns an honest empty page and an empty selection", async () => {
     const userId = await owner();
     const page = await loadScrapeHistoryPage(connection.db, userId, search({ q: "nothing" }));
     expect(page.items).toMatchObject({ items: [], total: 0 });
+    expect(page.hasHistory).toBe(false);
     const selection = await prepareScrapeHistorySelection(connection.db, userId, search());
     expect(selection).toEqual({ ids: [], total: 0, truncated: false });
   });

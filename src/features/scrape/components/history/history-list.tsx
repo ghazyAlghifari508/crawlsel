@@ -1,4 +1,12 @@
+import { MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { Link } from "@tanstack/react-router";
+import {
+  EmptyState,
+  EmptyStateActions,
+  EmptyStateDescription,
+  EmptyStateMedia,
+  EmptyStateTitle,
+} from "~/components/ui/empty-state";
 import { copy } from "~/config/copy";
 import type { HistorySelectionController } from "~/features/scrape/hooks/use-history-selection";
 import type { ScrapeHistoryItem } from "~/features/scrape/services/read/history";
@@ -7,16 +15,19 @@ import {
   historyTotalPages,
   isHistoryFiltered,
   parseScrapeHistorySearch,
+  SCRAPE_HISTORY_PAGE_SIZES,
   type ScrapeHistorySearch,
 } from "~/features/scrape/types/history";
 import { DeleteDialog, type DeleteRequest } from "./delete-dialog";
+import { HistoryEmptyIllustration } from "./history-empty-illustration";
 import { HistoryFilters } from "./history-filters";
-import { HistoryRow } from "./history-row";
+import { HistoryTable } from "./history-table";
 
 export interface HistoryListProps {
   search: ScrapeHistorySearch;
   items: ScrapeHistoryItem[];
   total: number;
+  hasHistory: boolean;
   selection: HistorySelectionController;
   loading?: boolean;
   onSearchChange: (next: ScrapeHistorySearch) => void;
@@ -31,24 +42,48 @@ export interface HistoryListProps {
 }
 
 export function HistoryList(props: HistoryListProps) {
-  const { search, items, total, selection, loading = false } = props;
+  const { search, items, total, hasHistory, selection, loading = false } = props;
   const totalPages = historyTotalPages(total, search.pageSize);
   const range = historyPageRange(search.page, search.pageSize, total);
   const filtered = isHistoryFiltered(search);
-  const pageIds = items.map((item) => item.id);
-  const allOnPageSelected = pageIds.length > 0 && pageIds.every((id) => selection.ids.has(id));
+  const firstTimeEmpty = !hasHistory;
+  const filteredEmpty = hasHistory && items.length === 0 && filtered;
 
-  if (total === 0 && !filtered) {
-    return (
-      <div className="history-empty">
-        <h2 className="history-empty__title">{copy.history.empty}</h2>
-        <p className="type-body">{copy.history.emptyBody}</p>
+  function clearFilters() {
+    props.onSearchChange(
+      parseScrapeHistorySearch({ sort: search.sort, pageSize: search.pageSize }),
+    );
+  }
+
+  const emptyContent = firstTimeEmpty ? (
+    <EmptyState>
+      <EmptyStateMedia>
+        <HistoryEmptyIllustration />
+      </EmptyStateMedia>
+      <EmptyStateTitle>{copy.history.empty}</EmptyStateTitle>
+      <EmptyStateDescription>{copy.history.emptyBody}</EmptyStateDescription>
+      <EmptyStateActions>
         <Link to="/scrape" className="button-primary">
           {copy.history.start}
         </Link>
-      </div>
-    );
-  }
+      </EmptyStateActions>
+    </EmptyState>
+  ) : filteredEmpty ? (
+    <EmptyState>
+      <EmptyStateMedia>
+        <span className="empty-state__icon">
+          <MagnifyingGlassIcon size={18} aria-hidden="true" />
+        </span>
+      </EmptyStateMedia>
+      <EmptyStateTitle>{copy.history.filteredEmpty}</EmptyStateTitle>
+      <EmptyStateDescription>{copy.history.filteredEmptyBody}</EmptyStateDescription>
+      <EmptyStateActions>
+        <button type="button" className="button-secondary" onClick={clearFilters}>
+          {copy.history.clearFilters}
+        </button>
+      </EmptyStateActions>
+    </EmptyState>
+  ) : undefined;
 
   return (
     <div className="history" aria-busy={loading}>
@@ -61,118 +96,98 @@ export function HistoryList(props: HistoryListProps) {
           {props.message.text}
         </p>
       ) : null}
-      {items.length === 0 ? (
-        <div className="history-empty">
-          <h2 className="history-empty__title">{copy.history.filteredEmpty}</h2>
-          <p className="type-body">{copy.history.filteredEmptyBody}</p>
-          {filtered ? (
-            <button
-              type="button"
-              className="button-secondary"
-              onClick={() =>
-                props.onSearchChange(
-                  parseScrapeHistorySearch({ sort: search.sort, pageSize: search.pageSize }),
-                )
-              }
-            >
-              {copy.history.clearFilters}
-            </button>
-          ) : null}
-        </div>
-      ) : (
-        <>
-          <div className="history-toolbar">
-            <label className="history-toolbar__select">
-              <input
-                type="checkbox"
-                checked={allOnPageSelected}
-                onChange={() => selection.setPageSelection(pageIds, !allOnPageSelected)}
-              />
-              {copy.history.selectPage}
-            </label>
+      <HistoryTable
+        items={items}
+        selection={selection}
+        onDelete={props.onDelete}
+        empty={emptyContent}
+      />
+      {items.length > 0 ? (
+        <div className="history-footer">
+          <div className="history-footer__meta">
+            <p className="history-footer__count">
+              {range.start}–{range.end} of {total}
+            </p>
             {filtered ? (
               <button
                 type="button"
-                className="button-ghost"
+                className="button-ghost button--small"
                 onClick={props.onSelectFiltered}
                 disabled={props.preparing}
+                aria-busy={props.preparing}
               >
                 {copy.history.selectFiltered} ({total})
               </button>
             ) : null}
-            <p className="history-toolbar__count">
-              {loading ? copy.history.loading : `${range.start}–${range.end} of ${total}`}
-            </p>
           </div>
-          <div className="history-columns" aria-hidden="true">
-            <span />
-            <span>{copy.history.columnExtraction}</span>
-            <span>{copy.history.columnMode}</span>
-            <span>{copy.history.columnStatus}</span>
-            <span>{copy.history.columnCreated}</span>
-            <span />
-          </div>
-          <ul className="history-list">
-            {items.map((item) => (
-              <HistoryRow
-                key={item.id}
-                item={item}
-                checked={selection.ids.has(item.id)}
-                onToggle={() => selection.toggle(item.id)}
-                onDelete={() =>
-                  props.onDelete({
-                    kind: "single",
-                    id: item.id,
-                    label: item.title ?? item.domain,
-                  })
+          <div className="history-footer__pagination">
+            <label className="history-footer__size">
+              <span className="visually-hidden">{copy.history.pageSize}</span>
+              <select
+                className="field"
+                value={search.pageSize}
+                onChange={(event) =>
+                  props.onSearchChange(
+                    parseScrapeHistorySearch({
+                      ...search,
+                      pageSize: Number(event.currentTarget.value),
+                      page: 1,
+                    }),
+                  )
                 }
-              />
-            ))}
-          </ul>
-          {selection.count > 0 || selection.notice ? (
-            <div className="selection-bar" role="status">
+              >
+                {SCRAPE_HISTORY_PAGE_SIZES.map((size) => (
+                  <option key={size} value={size}>
+                    {copy.history.perPage(size)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <nav className="history-pagination" aria-label={copy.history.pagesLabel}>
+              <button
+                type="button"
+                className="button-secondary button--small"
+                onClick={() => props.onSearchChange({ ...search, page: search.page - 1 })}
+                disabled={search.page <= 1}
+              >
+                {copy.history.previous}
+              </button>
               <p>
-                {selection.count} {copy.history.selected}
-                {selection.truncated ? " (selection truncated)" : ""}
-                {selection.notice ? ` · ${selection.notice}` : ""}
+                Page {search.page} of {Math.max(1, totalPages)}
               </p>
-              <div className="selection-bar__actions">
-                <button type="button" className="button-ghost" onClick={selection.clear}>
-                  {copy.history.clearSelection}
-                </button>
-                <button
-                  type="button"
-                  className="button-primary"
-                  onClick={() => props.onDelete({ kind: "bulk", count: selection.count })}
-                >
-                  {copy.history.deleteSelected}
-                </button>
-              </div>
-            </div>
-          ) : null}
-          <nav className="pagination" aria-label="History pages">
+              <button
+                type="button"
+                className="button-secondary button--small"
+                onClick={() => props.onSearchChange({ ...search, page: search.page + 1 })}
+                disabled={search.page >= totalPages}
+              >
+                {copy.history.next}
+              </button>
+            </nav>
+          </div>
+        </div>
+      ) : null}
+      {selection.count > 0 || selection.notice ? (
+        <div className="selection-bar" role="status">
+          <p>
+            {selection.count} {copy.history.selected}
+            {selection.truncated ? " (selection truncated)" : ""}
+            {selection.notice ? ` · ${selection.notice}` : ""}
+          </p>
+          <div className="selection-bar__actions">
+            <button type="button" className="button-ghost" onClick={selection.clear}>
+              {copy.history.clearSelection}
+            </button>
             <button
               type="button"
-              className="button-secondary"
-              onClick={() => props.onSearchChange({ ...search, page: search.page - 1 })}
-              disabled={search.page <= 1}
+              className="button-primary"
+              onClick={() => props.onDelete({ kind: "bulk", count: selection.count })}
             >
-              {copy.history.previous}
+              {copy.history.deleteSelected}
             </button>
-            <p>
-              Page {search.page} of {Math.max(1, totalPages)}
-            </p>
-            <button
-              type="button"
-              className="button-secondary"
-              onClick={() => props.onSearchChange({ ...search, page: search.page + 1 })}
-              disabled={search.page >= totalPages}
-            >
-              {copy.history.next}
-            </button>
-          </nav>
-        </>
-      )}
+          </div>
+        </div>
+      ) : null}
       <DeleteDialog
         request={props.deleteRequest}
         deleting={props.deleting}

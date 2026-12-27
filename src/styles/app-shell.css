@@ -64,11 +64,11 @@
 
   @media (min-width: 1024px) {
     .app-header {
-      padding: 0 var(--spacing-24);
+      padding: 0 var(--spacing-32);
     }
 
     .app-content {
-      padding: var(--spacing-32) var(--spacing-40);
+      padding: var(--spacing-32);
     }
   }
 
