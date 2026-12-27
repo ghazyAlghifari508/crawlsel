@@ -54,7 +54,8 @@ describe("safe HTML preview sanitization", () => {
     expect(preview).not.toContain("default-src *");
     expect(preview.match(/http-equiv="Content-Security-Policy"/gi)).toHaveLength(1);
     expect(preview).not.toContain('href="https://evil.example');
-    expect(preview).toContain('href="#section"');
+    // A bare `#section` would navigate the srcdoc frame to the app URL.
+    expect(preview).toContain('href="about:srcdoc#section"');
     expect(preview).toContain('src="data:image/png;base64,AAAA"');
     expect(preview).toContain("background-image:none");
     expect(preview).toContain("color:red");
@@ -89,6 +90,49 @@ describe("safe HTML preview sanitization", () => {
     expect(preview).toContain("data-crawlsel-preview");
     expect(preview).toContain('name="referrer" content="no-referrer"');
     expect(preview).toContain("<h1>Fragment</h1>");
+  });
+
+  it("keeps embedded resources and local references that carry visual styling", () => {
+    const preview = sanitizePreviewHtml(
+      `<html><head><style>.a{mask:url(#m)}@font-face{font-family:F;src:url("data:font/woff2;base64,AA") format("woff2")}</style></head><body>
+      <img srcset="data:image/png;base64,AA,BB 2x">
+      <img alt="remote" srcset="data:image/png;base64,AA 1x, https://evil.example/2x.png 2x">
+      <svg><use href="#star"></use><image href="data:image/png;base64,AA"></image></svg></body></html>`,
+    );
+    expect(preview).toContain('url("#m")');
+    expect(preview).toContain("data:font/woff2;base64,AA");
+    expect(preview).toContain('srcset="data:image/png;base64,AA,BB 2x"');
+    expect(preview).not.toContain("evil.example");
+    expect(preview).toContain('<use href="#star">');
+    expect(preview).toContain('<image href="data:image/png;base64,AA">');
+  });
+
+  it("drops markup that would render or navigate without scripts", () => {
+    const preview = sanitizePreviewHtml(
+      `<html><body><noscript><p>enable js</p></noscript><xmp><style></xmp><meta http-equiv="refresh" content="0;url=https://evil.example/">
+      <svg><a href="#x"><set attributeName="href" to="https://evil.example/smil"></set><animate attributeName="xlink:href" values="https://evil.example/a" /></a>
+      <style><meta http-equiv="refresh" content="0;url=https://evil.example/svg"></style></svg><p>ok</p></body></html>`,
+    );
+    expect(preview).not.toContain("enable js");
+    expect(preview).not.toContain("evil.example/smil");
+    expect(preview).not.toContain("evil.example/a");
+    expect(preview).not.toMatch(/<meta[^>]*refresh/i);
+    expect(preview).toContain("<p>ok</p>");
+  });
+
+  it("closes style blocks where the browser does, so nothing hides behind them", () => {
+    const preview = sanitizePreviewHtml(
+      '<style>a{}</style x><meta http-equiv="refresh" content="0;url=https://evil.example/"><p>ok</p></style>',
+    );
+    expect(preview).not.toContain("evil.example");
+    expect(preview).toContain("<p>ok</p>");
+  });
+
+  it("removes remote references hidden behind escaped CSS url() names", () => {
+    const preview = sanitizePreviewHtml(
+      `<div style="background:u\\72l(https://evil.example/e.png)">x</div><style>.b{background:image-set("https://evil.example/i.png" 1x)}</style>`,
+    );
+    expect(preview).not.toContain("evil.example");
   });
 
   it("keeps comments and unknown markup from becoming executable document content", () => {
