@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "./tokens.css";
+@import "./knowns.css";
 @import "./site-header.css";
 @import "./buttons.css";
 @import "./typography.css";

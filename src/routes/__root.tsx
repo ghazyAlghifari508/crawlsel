@@ -4,7 +4,9 @@ import "@fontsource/uncut-sans/500.css";
 import "@fontsource/uncut-sans/600.css";
 import { createRootRoute, HeadContent, Outlet, Scripts } from "@tanstack/react-router";
 import type { ReactNode } from "react";
+import { WORKSPACE_SIDEBAR_STORAGE_KEY } from "~/components/shell/app-shell-context";
 import { NotFoundView } from "~/components/shell/not-found-view";
+import { sidebarBootScript } from "~/components/ui/knowns/blocks/sidebar/sidebar";
 import { SkipLink } from "~/components/ui/skip-link";
 import { publicConfig } from "~/config/public";
 import { getAuthSession } from "~/features/auth/session-fn";
@@ -44,6 +46,7 @@ function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
       <head>
+        <script>{sidebarBootScript([WORKSPACE_SIDEBAR_STORAGE_KEY])}</script>
         <HeadContent />
       </head>
       <body>

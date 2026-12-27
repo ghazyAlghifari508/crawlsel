@@ -77,23 +77,6 @@
   --font-weight-medium: 500;
   --font-weight-semibold: 600;
 
-  /* Spacing */
-  --spacing-2: 2px;
-  --spacing-4: 4px;
-  --spacing-8: 8px;
-  --spacing-12: 12px;
-  --spacing-16: 16px;
-  --spacing-20: 20px;
-  --spacing-24: 24px;
-  --spacing-28: 28px;
-  --spacing-32: 32px;
-  --spacing-40: 40px;
-  --spacing-48: 48px;
-  --spacing-56: 56px;
-  --spacing-64: 64px;
-  --spacing-80: 80px;
-  --spacing-120: 120px;
-
   /* Layout */
   --page-max-width: 1280px;
   --app-sidebar-width: 252px;
@@ -138,10 +121,173 @@
   --duration-composer-tab: 320ms;
 }
 
-/* Semantic aliases for the vendored Knowns UI FAQ block. They resolve only
- * inside .faq-section, where faq-section.css supplies the raw variables. */
+/* Knowns UI semantic bridge. Components read raw variables (--foreground,
+ * --card, --border, --kn-*); Tailwind utilities read the matching --color-*
+ * aliases in @theme inline. Wonder's existing --color-* tokens stay intact. */
+:root {
+  /* Legacy spacing aliases used by arbitrary values such as var(--spacing-24).
+   * Kept out of @theme so Tailwind's numeric spacing scale (size-4, p-2, gap-3)
+   * used by Knowns UI primitives resolves to its standard 0.25rem steps. */
+  --spacing-2: 2px;
+  --spacing-4: 4px;
+  --spacing-8: 8px;
+  --spacing-12: 12px;
+  --spacing-16: 16px;
+  --spacing-20: 20px;
+  --spacing-24: 24px;
+  --spacing-28: 28px;
+  --spacing-32: 32px;
+  --spacing-40: 40px;
+  --spacing-48: 48px;
+  --spacing-56: 56px;
+  --spacing-64: 64px;
+  --spacing-80: 80px;
+  --spacing-120: 120px;
+
+  --background: var(--color-bg);
+  --foreground: var(--color-fg);
+  --card: var(--color-bg-elevated);
+  --card-foreground: var(--color-fg);
+  --popover: #191919;
+  --popover-foreground: var(--color-fg);
+  --primary: var(--color-primary);
+  --primary-foreground: var(--color-primary-fg);
+  --secondary: var(--color-surface);
+  --secondary-foreground: var(--color-fg);
+  --muted: #262626;
+  --muted-foreground: var(--color-fg-secondary);
+  --accent: var(--color-surface);
+  --accent-foreground: var(--color-fg);
+  --destructive: var(--color-danger);
+  --destructive-foreground: #1a0d0d;
+  --border: var(--color-border-subtle);
+  --input: var(--color-border-subtle);
+  --ring: rgba(255, 255, 255, 0.38);
+  --kn-accent: var(--color-primary);
+  --kn-accent-foreground: var(--color-primary-fg);
+  --kn-ease-out: var(--ease-standard);
+  --kn-ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --kn-ease-inout: var(--ease-emphasized);
+  --kn-dur-fast: var(--duration-fast);
+  --kn-dur: var(--duration-base);
+  --kn-dur-slow: var(--duration-slow);
+  --kn-dur-travel: 420ms;
+  --kn-dur-celebrate: 760ms;
+  --kn-ease-glide: linear(
+    0,
+    0.024,
+    0.084,
+    0.165,
+    0.257,
+    0.351,
+    0.443,
+    0.529,
+    0.607,
+    0.677,
+    0.738,
+    0.79,
+    0.834,
+    0.871,
+    0.901,
+    0.926,
+    0.945,
+    0.961,
+    0.973,
+    0.982,
+    0.989,
+    0.994,
+    0.998,
+    1,
+    1.002,
+    1.003,
+    1.003,
+    1.004,
+    1.004,
+    1.003,
+    1.003,
+    1.003,
+    1.003,
+    1.002,
+    1
+  );
+  --kn-dur-glide: 410ms;
+  --kn-ease-pop: linear(
+    0,
+    0.033,
+    0.122,
+    0.249,
+    0.4,
+    0.56,
+    0.718,
+    0.863,
+    0.988,
+    1.09,
+    1.167,
+    1.218,
+    1.245,
+    1.251,
+    1.24,
+    1.216,
+    1.182,
+    1.144,
+    1.104,
+    1.064,
+    1.029,
+    0.998,
+    0.974,
+    0.955,
+    0.944,
+    0.938,
+    0.937,
+    0.941,
+    0.947,
+    0.956,
+    0.966,
+    0.976,
+    0.985,
+    0.994,
+    1.002,
+    1.008,
+    1.012,
+    1.014,
+    1.016,
+    1.016,
+    1.015,
+    1.013,
+    1.011,
+    1.008,
+    1.006,
+    1.003,
+    1.001,
+    0.999,
+    0.998,
+    0.997,
+    0.996,
+    0.996,
+    0.996,
+    0.996,
+    0.997,
+    0.997,
+    1
+  );
+  --kn-dur-pop: 670ms;
+}
+
 @theme inline {
+  --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
   --color-ring: var(--ring);
 }

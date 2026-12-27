@@ -11,7 +11,9 @@
       "!**/bun.lock",
       "!**/*.md",
       "!docs",
-      "!.data"
+      "!.data",
+      "!src/components/ui/knowns",
+      "!src/lib/knowns"
     ]
   },
   "formatter": {
