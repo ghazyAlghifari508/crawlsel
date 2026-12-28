@@ -11,7 +11,7 @@ import { AUDIT_LIMIT, pxOf, rolesFor } from "./shape-measure";
 // names stay reachable from here because consumers import them from this path.
 
 export { normalizeRadii, type RadiusPurpose, type RadiusToken } from "./normalize-radius";
-export { normalizeElevation, normalizeSurfaces } from "./normalize-surface";
+export { normalizeBorders, normalizeElevation, normalizeSurfaces } from "./normalize-surface";
 
 export type SpacingPurpose =
   | "Section gap"

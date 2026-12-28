@@ -2,6 +2,7 @@ import type { VisualEvidence } from "~/features/scrape/types/design-evidence";
 import {
   type DesignTokenModel,
   MODEL_VERSION,
+  type ModelBorderToken,
   type ModelColorToken,
   type ModelElevationToken,
   type ModelRadiusToken,
@@ -16,6 +17,7 @@ import {
   collectUnsupportedColors,
 } from "~/features/scrape/utils/design/normalize-color";
 import {
+  normalizeBorders,
   normalizeElevation,
   normalizeRadii,
   normalizeSpacing,
@@ -116,6 +118,8 @@ export function buildDesignModel(
     fontWeight: specimen.fontWeight,
     lineHeight: specimen.lineHeight,
     letterSpacing: specimen.letterSpacing,
+    fontStyle: specimen.fontStyle,
+    textTransform: specimen.textTransform,
     frequency: specimen.frequency,
     elementRoles: specimen.elementRoles,
     sample: specimen.sample,
@@ -150,6 +154,11 @@ export function buildDesignModel(
     roles: token.roles,
     usageNote: token.usageNote,
     confidence: token.frequency >= RULE_FREQUENCY_MINIMUM ? "observed" : "unknown",
+  }));
+
+  const borderTokens: ModelBorderToken[] = normalizeBorders(evidence.elements).map((border) => ({
+    ...border,
+    confidence: "observed",
   }));
 
   const surfaceTokens: ModelSurface[] = surfaces.map((surface, index) => ({
@@ -263,6 +272,7 @@ export function buildDesignModel(
     radii: radiusTokens,
     elevation: elevationTokens,
     surfaces: surfaceTokens,
+    borders: borderTokens,
     observedComponents,
     guidelines,
     limitations,

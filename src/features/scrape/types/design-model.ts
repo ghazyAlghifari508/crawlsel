@@ -46,6 +46,10 @@ export interface ModelTypeEntry {
   fontWeight: string;
   lineHeight: string;
   letterSpacing: string;
+  /** Computed font-style, e.g. "normal" or "italic"; empty when not captured. */
+  fontStyle: string;
+  /** Computed text-transform, e.g. "none" or "uppercase"; empty when not captured. */
+  textTransform: string;
   frequency: number;
   elementRoles: string[];
   /** Raw page text for validation only; the displayed specimen is role-based. */
@@ -98,6 +102,16 @@ export interface ModelElevationToken {
   frequency: number;
   roles: string[];
   usageNote: string;
+  confidence: Confidence;
+}
+
+/** A painted top border, as measured. Other sides are not sampled. */
+export interface ModelBorderToken {
+  width: string;
+  style: string;
+  color: string;
+  frequency: number;
+  roles: string[];
   confidence: Confidence;
 }
 
@@ -199,6 +213,7 @@ export interface DesignTokenModel {
   radii: ModelRadiusToken[];
   elevation: ModelElevationToken[];
   surfaces: ModelSurface[];
+  borders: ModelBorderToken[];
   /** Deterministic component patterns observed in the capture. */
   observedComponents: ModelComponent[];
   guidelines: ModelGuidelines;

@@ -63,6 +63,40 @@ function largestShadowExtent(value: string): number {
   return finite.length ? Math.max(...finite.map((entry) => Math.abs(entry))) : Number.NaN;
 }
 
+interface BorderToken {
+  width: string;
+  style: string;
+  color: string;
+  frequency: number;
+  roles: string[];
+}
+
+// Borders that actually paint: a visible style, a positive width and a colour
+// that is not fully transparent. Only the top side is sampled by the capture.
+export function normalizeBorders(elements: VisualElementEvidence[]): BorderToken[] {
+  const borders = new Map<string, BorderToken>();
+  for (const element of elements) {
+    const width = element.properties["border-top-width"] ?? "";
+    const style = element.properties["border-top-style"] ?? "";
+    const color = element.properties["border-top-color"] ?? "";
+    if (!(Number.parseFloat(width) > 0) || !style || style === "none" || style === "hidden")
+      continue;
+    const normalized = normalizeColor(color);
+    if (normalized?.isNoOp) continue;
+    const css = normalized?.css ?? color;
+    const key = `${width}\u0000${style}\u0000${css}`;
+    const existing = borders.get(key);
+    if (!existing) {
+      borders.set(key, { width, style, color: css, frequency: 1, roles: [element.role] });
+      continue;
+    }
+    existing.frequency += 1;
+    if (existing.roles.length < 6 && !existing.roles.includes(element.role))
+      existing.roles.push(element.role);
+  }
+  return [...borders.values()].sort((a, b) => b.frequency - a.frequency);
+}
+
 // Surfaces are the background colours that cover large areas, ordered from the
 // most to the least used, so the document can describe a surface stack.
 interface SurfaceToken {

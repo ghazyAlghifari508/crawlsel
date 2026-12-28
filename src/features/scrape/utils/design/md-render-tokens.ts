@@ -92,7 +92,7 @@ export function renderTokenSections(
     foundation.push(
       "",
       table(
-        ["Role", "Family", "Size", "Weight", "Line height", "Letter spacing"],
+        ["Role", "Family", "Size", "Weight", "Line height", "Letter spacing", "Transform"],
         model.typography.map((entry) => [
           escapeCell(entry.role),
           escapeCell(primaryFontFamily(entry.fontFamily)),
@@ -100,6 +100,11 @@ export function renderTokenSections(
           escapeCell(entry.fontWeight),
           escapeCell(entry.lineHeight),
           escapeCell(entry.letterSpacing),
+          escapeCell(
+            [entry.textTransform, entry.fontStyle]
+              .filter((value) => value && value !== "none" && value !== "normal")
+              .join(" ") || "none",
+          ),
         ]),
       ),
     );
@@ -172,6 +177,22 @@ export function renderTokenSections(
           `\`${escapeCell(surface.value)}\``,
           escapeCell(surface.roles.join(", ")),
           String(surface.frequency),
+        ]),
+      ),
+    );
+  }
+  if (tokens && model.borders.length) {
+    foundation.push("", heading(3, "Borders"));
+    foundation.push(
+      "",
+      table(
+        ["Width", "Style", "Color", "Roles", "Measured on"],
+        model.borders.map((border) => [
+          `\`${escapeCell(border.width)}\``,
+          escapeCell(border.style),
+          `\`${escapeCell(border.color)}\``,
+          escapeCell(border.roles.join(", ")),
+          String(border.frequency),
         ]),
       ),
     );

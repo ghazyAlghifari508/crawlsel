@@ -26,6 +26,8 @@ export interface TypeSpecimen {
   fontWeight: string;
   lineHeight: string;
   letterSpacing: string;
+  fontStyle: string;
+  textTransform: string;
   /** How many measured elements shared this exact combination. */
   frequency: number;
   /** Distinct element roles, e.g. h1, body, cta. */
@@ -171,7 +173,11 @@ export function groupTypeSpecimens(
     const weight = normalizeFontWeight(properties["font-weight"] ?? "");
     const lineHeight = properties["line-height"] ?? "";
     const letterSpacing = properties["letter-spacing"] ?? "";
-    const key = [family, size, weight, lineHeight, letterSpacing].join("\u0000");
+    const fontStyle = properties["font-style"] ?? "";
+    const textTransform = properties["text-transform"] ?? "";
+    const key = [family, size, weight, lineHeight, letterSpacing, fontStyle, textTransform].join(
+      "\u0000",
+    );
     const role = classifyTypeRole(sizePx, [element.role], family);
     const existing = groups.get(key);
     if (existing) {
@@ -198,6 +204,8 @@ export function groupTypeSpecimens(
       fontWeight: weight,
       lineHeight,
       letterSpacing,
+      fontStyle,
+      textTransform,
       frequency: 1,
       elementRoles: [element.role],
       sample: text.slice(0, SAMPLE_CHARS),

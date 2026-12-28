@@ -79,6 +79,11 @@ export function partitionDesignViews(views: DesignView[]): {
     ({ value, roles, confidence }) => ({ value, roles, confidence }),
   );
   partition(
+    "borders",
+    (model) => model.borders,
+    ({ width, style, color, roles, confidence }) => ({ width, style, color, roles, confidence }),
+  );
+  partition(
     "observedComponents",
     (model) => model.observedComponents,
     (entry) => ({
