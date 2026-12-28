@@ -43,7 +43,6 @@ export function WorkspaceForm({
   available,
   maxDesignViews,
   billing = null,
-  authenticated = true,
   onUnauthenticated,
   initialUrl,
   initialSettings,
@@ -55,7 +54,6 @@ export function WorkspaceForm({
   available: boolean;
   maxDesignViews: number;
   billing?: WorkspaceBillingSnapshot | null;
-  authenticated?: boolean;
   onUnauthenticated?: () => Promise<void> | void;
   initialUrl?: string;
   initialSettings?: Partial<AnySettings>;
@@ -76,19 +74,11 @@ export function WorkspaceForm({
   const [disclosureMode, setDisclosureMode] = useState(mode);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<{ message: string; code?: string } | null>(null);
-  const [prevAuthenticated, setPrevAuthenticated] = useState(authenticated);
   const [prevResetVersion, setPrevResetVersion] = useState(resetVersion);
   const [sessionExpired, setSessionExpired] = useState(false);
   const [fieldIssues, setFieldIssues] = useState<Record<string, string>>({});
   const submitting = useRef(false);
   const requestKey = useRef<{ body: string; key: string } | null>(null);
-
-  if (authenticated !== prevAuthenticated) {
-    setPrevAuthenticated(authenticated);
-    if (authenticated) {
-      setSessionExpired(false);
-    }
-  }
 
   if (disclosureMode !== mode) {
     setDisclosureMode(mode);
@@ -175,7 +165,7 @@ export function WorkspaceForm({
 
   async function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (submitting.current || !available || !authenticated) return;
+    if (submitting.current || !available || sessionExpired) return;
     const issues = validate();
     setFieldIssues(issues);
     if (Object.keys(issues).length > 0) {
@@ -227,7 +217,6 @@ export function WorkspaceForm({
   }
 
   const signInSearch = buildSignInSearch(`/scrape?mode=${mode}`);
-  const requiresAuthNotice = !authenticated || sessionExpired;
   const submitLabel = pending ? copy.workspace.form.submitting : COMPOSER_ACTION_LABELS[mode];
 
   return (
@@ -262,19 +251,14 @@ export function WorkspaceForm({
           />
         </div>
 
-        {requiresAuthNotice ? (
+        {sessionExpired ? (
           <div className="workspace-composer__notice">
-            <Notice
-              tone={sessionExpired ? "error" : "info"}
-              title={
-                sessionExpired ? copy.auth.notice.expiredTitle : copy.workspace.form.signInRequired
-              }
-            >
-              {sessionExpired ? copy.auth.notice.expiredBody : copy.workspace.form.signInBody}
+            <Notice tone="error" title={copy.auth.notice.expiredTitle}>
+              {copy.auth.notice.expiredBody}
             </Notice>
             <div className="sign-in-notice__actions">
               <Link to="/sign-in" search={signInSearch} className="button-primary button--small">
-                {copy.workspace.form.signIn}
+                {copy.navigation.signIn}
               </Link>
             </div>
           </div>
@@ -306,15 +290,11 @@ export function WorkspaceForm({
       </fieldset>
 
       <div className="workspace-composer__footer">
-        <WorkspaceCostEstimateLine
-          mode={mode}
-          settings={settings}
-          billing={authenticated ? billing : null}
-        />
+        <WorkspaceCostEstimateLine mode={mode} settings={settings} billing={billing} />
         <button
           type="submit"
           className="button-primary workspace-composer__submit"
-          disabled={pending || !available || !authenticated || urlText.trim().length === 0}
+          disabled={pending || !available || sessionExpired || urlText.trim().length === 0}
         >
           {pending ? (
             <CircleNotchIcon size={16} weight="bold" aria-hidden="true" className="spin" />

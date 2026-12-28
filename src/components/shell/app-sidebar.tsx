@@ -1,5 +1,5 @@
 import { Link, useLocation } from "@tanstack/react-router";
-import { Compass, History as HistoryIcon, Layers, LogIn, Plus } from "lucide-react";
+import { Compass, History as HistoryIcon, Layers, Plus } from "lucide-react";
 import type { KeyboardEvent as ReactKeyboardEvent, ReactNode } from "react";
 import { BrandLogo } from "~/components/brand/brand-logo";
 import {
@@ -14,7 +14,6 @@ import {
 import { Tooltip } from "~/components/ui/knowns/tooltip";
 import { copy } from "~/config/copy";
 import type { AuthActionResult } from "~/features/auth/client";
-import { buildSignInSearch } from "~/features/auth/guards";
 import type { SessionIdentity } from "~/features/auth/types";
 import type { WorkspaceBillingSnapshot } from "~/features/billing/types";
 import type { ScrapeHistoryItem } from "~/features/scrape/services/read/history";
@@ -73,7 +72,7 @@ export function resolveActiveNav(pathname: string): string | undefined {
 }
 
 export interface AppSidebarProps {
-  session: SessionIdentity | null;
+  session: SessionIdentity;
   billing: WorkspaceBillingSnapshot | null;
   recent: ReadonlyArray<ScrapeHistoryItem>;
   onNavigate: () => void;
@@ -93,7 +92,6 @@ export function AppSidebar({
   const { collapsed, isMobile } = useSidebar();
   const rail = collapsed && !isMobile;
   const active = resolveActiveNav(location.pathname);
-  const signInSearch = buildSignInSearch(`${location.pathname}${location.searchStr}`);
 
   return (
     <Sidebar
@@ -147,35 +145,10 @@ export function AppSidebar({
       <SidebarFooter className="app-sidebar__footer">
         {billing ? (
           <SidebarPlan billing={billing} rail={rail} onNavigate={onNavigate} />
-        ) : session && !rail ? (
+        ) : !rail ? (
           <p className="app-plan__unavailable">{copy.shell.creditsUnavailable}</p>
         ) : null}
-        {session ? (
-          <AccountMenu
-            session={session}
-            rail={rail}
-            onSignOut={onSignOut}
-            onNavigate={onNavigate}
-          />
-        ) : (
-          <Tooltip
-            content={copy.navigation.signIn}
-            side="right"
-            disabled={!rail}
-            className={rail ? "inline-flex" : "flex w-full"}
-          >
-            <Link
-              to="/sign-in"
-              search={signInSearch}
-              className={`app-sidebar__signin${rail ? " app-sidebar__signin--rail" : ""}`}
-              onClick={onNavigate}
-              aria-label={rail ? copy.navigation.signIn : undefined}
-            >
-              <LogIn size={16} strokeWidth={1.8} aria-hidden="true" />
-              {rail ? null : <span>{copy.navigation.signIn}</span>}
-            </Link>
-          </Tooltip>
-        )}
+        <AccountMenu session={session} rail={rail} onSignOut={onSignOut} onNavigate={onNavigate} />
       </SidebarFooter>
     </Sidebar>
   );

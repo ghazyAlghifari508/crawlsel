@@ -21,7 +21,7 @@ import {
 import { AppSidebar } from "./app-sidebar";
 
 export interface AppShellProps {
-  session: SessionIdentity | null;
+  session: SessionIdentity;
   billing: WorkspaceBillingSnapshot | null;
   recent: ReadonlyArray<ScrapeHistoryItem>;
   children: ReactNode;

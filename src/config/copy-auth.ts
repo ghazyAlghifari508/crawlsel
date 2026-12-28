@@ -32,7 +32,6 @@ export const authCopy = {
       securityNote: "Secure authentication",
     },
     notice: {
-      signInBody: "Sign in with your Google account to run extractions and open saved results.",
       expiredTitle: "Your session expired",
       expiredBody: "Sign in again to continue accessing your extractions and account.",
       loadingSession: "Checking session…",

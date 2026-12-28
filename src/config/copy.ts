@@ -28,10 +28,6 @@ export const copy = {
       advanced: "Options",
       reset: "Reset to defaults",
       modeLabel: "Extraction mode",
-      signInRequired: "Sign in to start an extraction.",
-      signInBody:
-        "You can inspect modes and parameters while signed out, and sign in when you are ready to run.",
-      signIn: "Sign in",
       unavailable: "Not available",
       unavailableHint:
         "This extraction mode is not available in this environment. You can still configure it, but starting is disabled.",

@@ -54,7 +54,7 @@ export function DetailView({
   if (unauthenticated || retryUnauthenticated) {
     return (
       <section className="detail">
-        <SignInNotice nextPath={`/scrape/${encodeURIComponent(initial.id)}`} reason="expired" />
+        <SignInNotice nextPath={`/scrape/${encodeURIComponent(initial.id)}`} />
       </section>
     );
   }

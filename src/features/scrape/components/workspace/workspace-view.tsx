@@ -14,7 +14,6 @@ export function WorkspaceView({
   available,
   maxDesignViews,
   billing = null,
-  authenticated = true,
   onUnauthenticated,
   initialUrl,
   initialSettings,
@@ -26,7 +25,6 @@ export function WorkspaceView({
   available: boolean;
   maxDesignViews: number;
   billing?: WorkspaceBillingSnapshot | null;
-  authenticated?: boolean;
   onUnauthenticated?: () => Promise<void> | void;
   initialUrl?: string;
   initialSettings?: Partial<AnySettings>;
@@ -55,7 +53,6 @@ export function WorkspaceView({
             available={available}
             maxDesignViews={maxDesignViews}
             billing={billing}
-            authenticated={authenticated}
             onUnauthenticated={onUnauthenticated}
             initialUrl={initialUrl}
             initialSettings={initialSettings}
