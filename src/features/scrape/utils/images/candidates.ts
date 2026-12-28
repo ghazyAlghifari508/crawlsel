@@ -25,6 +25,48 @@ export interface DiscoveredImage {
 
 export type ScrapeImageOutcome = "complete" | "partial" | "empty" | "all-failed";
 
+export type ScrapeImageSkipReason =
+  | "unsupported-scheme"
+  | "blob-url"
+  | "invalid-url"
+  | "disallowed-url"
+  | "data-url-invalid"
+  | "candidate-limit"
+  | "deadline";
+
+export type ImageSkipCounts = Partial<Record<ScrapeImageSkipReason, number>>;
+
+export function mergeImageSkipCounts(
+  base: ImageSkipCounts | undefined,
+  extra: ImageSkipCounts | undefined,
+): ImageSkipCounts {
+  const merged: ImageSkipCounts = { ...base };
+  if (!extra) return merged;
+  for (const [key, value] of Object.entries(extra)) {
+    if (typeof value === "number" && value > 0) {
+      const reason = key as ScrapeImageSkipReason;
+      merged[reason] = (merged[reason] ?? 0) + value;
+    }
+  }
+  return merged;
+}
+
+export function totalSkippedCount(counts: ImageSkipCounts | undefined): number {
+  if (!counts) return 0;
+  let total = 0;
+  for (const value of Object.values(counts)) {
+    if (typeof value === "number" && value > 0) total += value;
+  }
+  return total;
+}
+
+export interface SrcsetEntry {
+  url: string;
+  descriptor: string;
+  width?: number;
+  density?: number;
+}
+
 export interface ImageResultCountInput {
   url: string;
   artifactId: string | null;
@@ -40,18 +82,88 @@ export interface ImageResultCounts {
   duplicateCandidates: number;
 }
 
+function parseDescriptor(descriptor: string): { width?: number; density?: number } {
+  const trimmed = descriptor.trim();
+  const widthMatch = /^(\d+)w$/i.exec(trimmed);
+  if (widthMatch?.[1]) {
+    const width = Number.parseInt(widthMatch[1], 10);
+    if (Number.isFinite(width) && width > 0) return { width };
+  }
+  const densityMatch = /^(\d+(?:\.\d+)?)x$/i.exec(trimmed);
+  if (densityMatch?.[1]) {
+    const density = Number.parseFloat(densityMatch[1]);
+    if (Number.isFinite(density) && density > 0) return { density };
+  }
+  return {};
+}
+
+/**
+ * Stateful parser for HTML `srcset` values based on the WHATWG candidate
+ * string algorithm. Preserves commas inside `data:` URLs and CDN transform
+ * paths (e.g. `w=100,h=50`) while extracting optional width/density descriptors.
+ */
+export function parseSrcsetEntries(srcset: string): SrcsetEntry[] {
+  const trimmed = srcset.trim();
+  if (!trimmed) return [];
+  const entries: SrcsetEntry[] = [];
+  let i = 0;
+  const len = trimmed.length;
+  while (i < len) {
+    while (i < len && (trimmed[i] === "," || /\s/.test(trimmed[i] ?? ""))) i += 1;
+    if (i >= len) break;
+    const start = i;
+    const isData = trimmed.slice(i, i + 5).toLowerCase() === "data:";
+    while (i < len && !/\s/.test(trimmed[i] ?? "")) {
+      if (!isData && trimmed[i] === "," && (i + 1 >= len || /\s/.test(trimmed[i + 1] ?? ""))) {
+        break;
+      }
+      i += 1;
+    }
+    const rawUrl = trimmed.slice(start, i);
+    const trailingComma = rawUrl.endsWith(",");
+    const url = rawUrl.replace(/,+$/, "");
+    let descriptor = "";
+    if (!trailingComma) {
+      while (i < len && /\s/.test(trimmed[i] ?? "")) i += 1;
+      const descStart = i;
+      let parens = 0;
+      while (i < len) {
+        const ch = trimmed[i];
+        if (ch === "(") parens += 1;
+        else if (ch === ")" && parens > 0) parens -= 1;
+        else if (ch === "," && parens === 0) break;
+        i += 1;
+      }
+      descriptor = trimmed.slice(descStart, i).trim();
+    }
+    if (i < len && trimmed[i] === ",") i += 1;
+    if (!url) continue;
+    entries.push({ url, descriptor, ...parseDescriptor(descriptor) });
+  }
+  return entries;
+}
+
 /**
  * Parses a W3C srcset value into candidate URLs. Split boundaries preserve
  * descriptor lists while keeping comma-containing transformation URLs intact.
  */
 export function parseSrcsetCandidates(srcset: string): string[] {
-  if (!srcset.trim()) return [];
-  const urls: string[] = [];
-  for (const part of srcset.trim().split(/,\s+(?=\S)|(?<=\s\d+(?:\.\d+)?[wx])\s*,\s*/i)) {
-    const url = part.trim().split(/\s+/)[0]?.replace(/,+$/, "");
-    if (url) urls.push(url);
+  return parseSrcsetEntries(srcset).map((entry) => entry.url);
+}
+
+/** Selects the highest-resolution responsive candidate when no `currentSrc` is chosen. */
+export function pickBestSrcsetEntry(entries: readonly SrcsetEntry[]): SrcsetEntry | null {
+  if (entries.length === 0) return null;
+  let best = entries[0] ?? null;
+  let bestScore = best ? (best.width ?? (best.density ? best.density * 1000 : 0)) : -1;
+  for (const entry of entries.slice(1)) {
+    const score = entry.width ?? (entry.density ? entry.density * 1000 : 0);
+    if (score > bestScore) {
+      best = entry;
+      bestScore = score;
+    }
   }
-  return urls;
+  return best;
 }
 
 /**

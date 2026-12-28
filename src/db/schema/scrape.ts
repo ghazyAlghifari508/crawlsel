@@ -16,6 +16,7 @@ import type { DesignSettings, ScrapeRequest } from "~/features/scrape/types/requ
 import type { PreviewReport } from "~/features/scrape/types/results";
 import type { ACTIVE_SCRAPE_STATUSES } from "~/features/scrape/types/status";
 import { SCRAPE_MODES, SCRAPE_STATUSES } from "~/features/scrape/types/status";
+import type { ImageSkipCounts } from "~/features/scrape/utils/images/candidates";
 import type {
   ExtractionErrorCode,
   ExtractionErrorSource,
@@ -89,6 +90,8 @@ export interface ScrapeMetadata {
   savedImages?: number;
   pendingImages?: number;
   duplicateCandidates?: number;
+  skippedCandidates?: number;
+  imageSkipReasons?: ImageSkipCounts;
   imageDiscovery?: ScrapeImageDiscovery;
   imageOutcome?: ScrapeImageOutcome;
 }
