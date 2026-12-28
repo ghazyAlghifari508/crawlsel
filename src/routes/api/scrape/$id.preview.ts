@@ -1,9 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { getServerEnv } from "~/config/env.server";
 import { getDb } from "~/db/index.server";
+import { requireRequestUser } from "~/features/auth/request.server";
 import { handlePreviewRequest } from "~/features/scrape/services/html/preview-http";
 import { methodNotAllowedResponse } from "~/features/scrape/services/http/errors";
-import { requireRequestUser } from "~/features/scrape/services/server/session";
 import { createArtifactStore, resolveArtifactStoreConfig } from "~/lib/storage/create-store";
 
 export const Route = createFileRoute("/api/scrape/$id/preview")({

@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { getServerEnv } from "~/config/env.server";
 import { getDb } from "~/db/index.server";
+import { requireRequestUser } from "~/features/auth/request.server";
 import { resolveMidtransConfig } from "~/features/payments/config";
 import { createPlanCheckout } from "~/features/payments/services/checkout";
 import { createMidtransClient } from "~/features/payments/services/midtrans-api";
@@ -11,7 +12,6 @@ import {
   methodNotAllowedResponse,
   readJsonBody,
 } from "~/features/scrape/services/http/errors";
-import { requireRequestUser } from "~/features/scrape/services/server/session";
 
 export const Route = createFileRoute("/api/payments/checkout")({
   server: {

@@ -1,8 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
-import { getRequestHeaders } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { getDb } from "~/db/index.server";
-import { getSession } from "~/features/auth/session.server";
+import { requireRequestUser } from "~/features/auth/request.server";
 import { readScrapeDetail, type ScrapeDetail } from "~/features/scrape/services/read/detail";
 import {
   listRecentScrapeHistory,
@@ -10,7 +9,6 @@ import {
   prepareScrapeHistorySelection,
   type ScrapeHistoryItem,
 } from "~/features/scrape/services/read/history";
-import { requireRequestUser } from "~/features/scrape/services/server/session";
 import {
   parseScrapeHistorySearch,
   type ScrapeHistoryBulkSelection,
@@ -68,12 +66,20 @@ export const loadScrapeDetail = createServerFn({ method: "GET" })
     }
   });
 
-/** Owner-scoped recent extractions for the shared app shell; empty when signed out. */
+export type RecentExtractionsLoad =
+  { kind: "ready"; items: ScrapeHistoryItem[] } | { kind: "unauthenticated" };
+
+/** Owner-scoped recent extractions for the authenticated application shell. */
 export const loadRecentExtractions = createServerFn({ method: "GET" }).handler(
-  async (): Promise<ScrapeHistoryItem[]> => {
-    const session = await getSession(getRequestHeaders());
-    if (!session) return [];
-    return listRecentScrapeHistory(getDb(), session.id);
+  async (): Promise<RecentExtractionsLoad> => {
+    try {
+      const user = await requireRequestUser();
+      const items = await listRecentScrapeHistory(getDb(), user.id);
+      return { kind: "ready", items };
+    } catch (error) {
+      if (classify(error) === "unauthenticated") return { kind: "unauthenticated" };
+      throw error;
+    }
   },
 );
 

@@ -1,12 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { getDb } from "~/db/index.server";
+import { requireRequestUser } from "~/features/auth/request.server";
 import {
   apiErrorResponse,
   apiJsonResponse,
   methodNotAllowedResponse,
 } from "~/features/scrape/services/http/errors";
 import { retryScrapeJob } from "~/features/scrape/services/jobs/retry";
-import { requireRequestUser } from "~/features/scrape/services/server/session";
 
 export const Route = createFileRoute("/api/scrape/$id/retry")({
   server: {

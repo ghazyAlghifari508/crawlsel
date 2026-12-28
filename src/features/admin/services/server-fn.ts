@@ -1,5 +1,4 @@
 import { createServerFn } from "@tanstack/react-start";
-import { getRequestHeaders } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { getServerEnv } from "~/config/env.server";
 import { getDb } from "~/db/index.server";
@@ -19,7 +18,7 @@ import type {
   AdminUserDetailData,
   AdminUserListItem,
 } from "~/features/admin/types";
-import { getSession } from "~/features/auth/session.server";
+import { getRequestSession } from "~/features/auth/request.server";
 import { planIdSchema } from "~/features/billing/catalog";
 import { resolveMidtransConfig } from "~/features/payments/config";
 import { SCRAPE_MODES, SCRAPE_STATUSES } from "~/features/scrape/types/status";
@@ -59,7 +58,7 @@ export type AdminAccessCheck =
 
 export const loadAdminAccess = createServerFn({ method: "GET" }).handler(
   async (): Promise<AdminAccessCheck> => {
-    const session = await getSession(getRequestHeaders());
+    const session = await getRequestSession();
     if (!session) return { status: "unauthenticated" };
     const allowed = await isAdminIdentity(getDb(), session.id, getServerEnv());
     return allowed ? { status: "allowed", email: session.email } : { status: "forbidden" };

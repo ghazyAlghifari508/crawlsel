@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { getDb } from "~/db/index.server";
+import { requireRequestUser } from "~/features/auth/request.server";
 import {
   apiErrorResponse,
   apiJsonResponse,
@@ -7,7 +8,6 @@ import {
   readJsonBody,
 } from "~/features/scrape/services/http/errors";
 import { createProductionHandlerRegistry } from "~/features/scrape/services/server/production-registry";
-import { requireRequestUser } from "~/features/scrape/services/server/session";
 import { submitScrapeJob } from "~/features/scrape/services/workspace/submit";
 import { SCRAPE_LIMITS } from "~/features/scrape/types/limits";
 

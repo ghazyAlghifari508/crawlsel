@@ -1,9 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { getDb } from "~/db/index.server";
+import { requireRequestUser } from "~/features/auth/request.server";
 import { crawlReadErrorResponse } from "~/features/scrape/services/crawl/read-http";
 import { apiJsonResponse, methodNotAllowedResponse } from "~/features/scrape/services/http/errors";
 import { readCrawlPage } from "~/features/scrape/services/read/crawl";
-import { requireRequestUser } from "~/features/scrape/services/server/session";
 
 export const Route = createFileRoute("/api/scrape/$id/page/$pageId")({
   server: {

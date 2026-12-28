@@ -1,11 +1,10 @@
-import { getRequestHeaders } from "@tanstack/react-start/server";
 import { eq } from "drizzle-orm";
 import { getServerEnv, type ServerEnv } from "~/config/env.server";
 import { type Database, getDb } from "~/db/index.server";
 import { users } from "~/db/schema";
-import { getSession } from "~/features/auth/session.server";
+import { requireRequestUser } from "~/features/auth/request.server";
 import type { SessionIdentity } from "~/features/auth/types";
-import { AuthenticationError, ForbiddenError } from "~/lib/errors";
+import { ForbiddenError } from "~/lib/errors";
 
 function parseAdminEmails(raw: string): Set<string> {
   return new Set(
@@ -58,9 +57,6 @@ export async function requireAdminUser(
 }
 
 export async function requireRequestAdmin(): Promise<SessionIdentity> {
-  const session = await getSession(getRequestHeaders());
-  if (!session) {
-    throw new AuthenticationError();
-  }
+  const session = await requireRequestUser();
   return requireAdminUser(getDb(), session, getServerEnv());
 }

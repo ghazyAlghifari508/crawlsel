@@ -1,13 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { getServerEnv } from "~/config/env.server";
 import { getDb } from "~/db/index.server";
+import { requireRequestUser } from "~/features/auth/request.server";
 import { retryDesignSynthesis } from "~/features/scrape/services/design/enrichment-retry";
 import {
   apiErrorResponse,
   apiJsonResponse,
   methodNotAllowedResponse,
 } from "~/features/scrape/services/http/errors";
-import { requireRequestUser } from "~/features/scrape/services/server/session";
 import { createLogger } from "~/lib/logger";
 
 export const Route = createFileRoute("/api/scrape/$id/enrich")({

@@ -13,9 +13,8 @@ export type AccountLoadResult =
 
 export const getAuthSession = createServerFn({ method: "GET" }).handler(
   async (): Promise<SessionIdentity | null> => {
-    const { getRequestHeaders } = await import("@tanstack/react-start/server");
-    const { getSession } = await import("~/features/auth/session.server");
-    return getSession(getRequestHeaders());
+    const { getRequestSession } = await import("~/features/auth/request.server");
+    return getRequestSession();
   },
 );
 
@@ -31,10 +30,10 @@ export const getAuthProviderStatus = createServerFn({ method: "GET" }).handler(
 
 export const loadAccountSummary = createServerFn({ method: "GET" }).handler(
   async (): Promise<AccountLoadResult> => {
-    const { getRequestHeaders } = await import("@tanstack/react-start/server");
     const { getDb } = await import("~/db/index.server");
-    const { getSession, readAccountSummary } = await import("~/features/auth/session.server");
-    const session = await getSession(getRequestHeaders());
+    const { getRequestSession } = await import("~/features/auth/request.server");
+    const { readAccountSummary } = await import("~/features/auth/session.server");
+    const session = await getRequestSession();
     if (!session) {
       return { kind: "unauthenticated" };
     }

@@ -1,9 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
-import { getRequestHeaders } from "@tanstack/react-start/server";
 import { getServerEnv } from "~/config/env.server";
 import { getDb } from "~/db/index.server";
 import { isAdminIdentity } from "~/features/admin/auth.server";
-import { getSession } from "~/features/auth/session.server";
+import { getRequestSession } from "~/features/auth/request.server";
 import { getPublicPricingCatalog } from "~/features/billing/catalog";
 import { listUserCreditLedger } from "~/features/billing/services/ledger-queries";
 import { readBillingAccountSummary } from "~/features/billing/services/subscriptions";
@@ -19,7 +18,7 @@ export const loadPricingPageData = createServerFn({ method: "GET" }).handler(
   async (): Promise<PricingPageData> => {
     const env = getServerEnv();
     const payments = toPublicPaymentClientConfig(resolveMidtransConfig(env));
-    const session = await getSession(getRequestHeaders());
+    const session = await getRequestSession();
     const billing = session ? await readBillingAccountSummary(getDb(), session.id) : null;
 
     return {
@@ -32,7 +31,7 @@ export const loadPricingPageData = createServerFn({ method: "GET" }).handler(
 
 export const loadWorkspaceBillingSnapshot = createServerFn({ method: "GET" }).handler(
   async (): Promise<WorkspaceBillingSnapshot | null> => {
-    const session = await getSession(getRequestHeaders());
+    const session = await getRequestSession();
     if (!session) return null;
 
     const summary = await readBillingAccountSummary(getDb(), session.id);
@@ -53,7 +52,7 @@ export const loadWorkspaceBillingSnapshot = createServerFn({ method: "GET" }).ha
 
 export const loadAccountBillingData = createServerFn({ method: "GET" }).handler(
   async (): Promise<AccountBillingData | null> => {
-    const session = await getSession(getRequestHeaders());
+    const session = await getRequestSession();
     if (!session) return null;
 
     const env = getServerEnv();

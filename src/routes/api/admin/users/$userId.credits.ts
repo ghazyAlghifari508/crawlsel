@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { getServerEnv } from "~/config/env.server";
 import { getDb } from "~/db/index.server";
 import { requireAdminUser } from "~/features/admin/auth.server";
+import { requireRequestUser } from "~/features/auth/request.server";
 import {
   adminCreditAdjustmentSchema,
   applyAdminCreditAdjustment,
@@ -12,7 +13,6 @@ import {
   methodNotAllowedResponse,
   readJsonBody,
 } from "~/features/scrape/services/http/errors";
-import { requireRequestUser } from "~/features/scrape/services/server/session";
 import { ExtractionError } from "~/lib/errors";
 
 export const Route = createFileRoute("/api/admin/users/$userId/credits")({

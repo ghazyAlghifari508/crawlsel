@@ -2,11 +2,11 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { getServerEnv } from "~/config/env.server";
 import { getDb } from "~/db/index.server";
+import { requireRequestUser } from "~/features/auth/request.server";
 import {
   deleteScrapeHistoryEntryWithCleanup,
   deleteScrapeHistoryItemsWithCleanup,
 } from "~/features/scrape/services/read/history-delete";
-import { requireRequestUser } from "~/features/scrape/services/server/session";
 import {
   type ScrapeHistoryBulkDeleteResult,
   scrapeHistoryBulkDeleteInputSchema,

@@ -4,9 +4,9 @@ import { registeredModeRegistrations } from "~/features/scrape/services/workspac
 import { describeScrapeModes, type ScrapeModeInfo } from "~/features/scrape/types/modes";
 
 /**
- * Mode availability for the workspace comes from the same production registry
- * the submission route checks, so the UI can never promise a mode the server
- * would reject. No session is required to inspect the workspace.
+ * Mode availability comes from the same production registry the submission
+ * route checks, so the UI can never promise a mode the server would reject.
+ * Exposed without a session for the public landing and inspiration composers.
  */
 export const loadWorkspaceModes = createServerFn({ method: "GET" }).handler(
   async (): Promise<ScrapeModeInfo[]> =>
