@@ -1,10 +1,4 @@
-import {
-  CheckIcon,
-  CodeIcon,
-  CopyIcon,
-  DownloadSimpleIcon,
-  EyeIcon,
-} from "@phosphor-icons/react";
+import { CheckIcon, CodeIcon, CopyIcon, DownloadSimpleIcon, EyeIcon } from "@phosphor-icons/react";
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { Tooltip, TooltipGroup } from "~/components/ui/knowns/tooltip";
 import { nextTabTarget } from "~/components/ui/tab-navigation";

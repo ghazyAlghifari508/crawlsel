@@ -1,6 +1,6 @@
-import { useTabIndicator } from "~/components/ui/use-tab-indicator";
-import { nextTabTarget } from "~/components/ui/tab-navigation";
 import type { ReactNode } from "react";
+import { nextTabTarget } from "~/components/ui/tab-navigation";
+import { useTabIndicator } from "~/components/ui/use-tab-indicator";
 
 export interface ResultTabItem<T extends string> {
   value: T;
@@ -35,7 +35,11 @@ export function ResultTabs<T extends string>({
   }
 
   function handleKeyDown(event: React.KeyboardEvent<HTMLButtonElement>) {
-    const next = nextTabTarget(event.key, items.map((item) => item.value), value);
+    const next = nextTabTarget(
+      event.key,
+      items.map((item) => item.value),
+      value,
+    );
     if (!next) return;
     event.preventDefault();
     select(next, true);
