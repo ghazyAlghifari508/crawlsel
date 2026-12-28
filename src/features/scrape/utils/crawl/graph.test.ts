@@ -56,7 +56,9 @@ describe("layoutCrawlGraph", () => {
     expect(graph.secondaryEdges).toHaveLength(0);
     for (const edge of graph.primaryEdges) {
       expect(edge.kind).toBe("primary");
-      expect(edge.path).toMatch(/^M \d+ \d+ C/);
+      // Orthogonal smooth-step connector: leaves the parent bottom, turns between ranks.
+      expect(edge.path).toMatch(/^M \d+ \d+ V \d+/);
+      expect(edge.path).not.toMatch(/[C]/);
     }
   });
 

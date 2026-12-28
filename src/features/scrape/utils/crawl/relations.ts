@@ -15,14 +15,14 @@ interface CrawlRelationEdge {
   kind: CrawlRelationKind;
 }
 
-export interface CrawlRelatedPage {
+interface CrawlRelatedPage {
   url: string;
   label: string;
   title: string | null;
   kind: CrawlRelationKind;
 }
 
-export interface CrawlPageRelations {
+interface CrawlPageRelations {
   url: string;
   label: string;
   foundFrom: CrawlRelatedPage | null;

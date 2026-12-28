@@ -10,6 +10,8 @@ import {
 export interface CrawlGraphNode {
   id: string;
   label: string;
+  /** Normalized path (or hostname for the site root) shown under the label. */
+  path: string;
   url: string;
   status: CrawlPageStatus;
   depth: number;
@@ -33,7 +35,6 @@ export interface CrawlGraphEdge {
   y1: number;
   x2: number;
   y2: number;
-  points: Array<{ x: number; y: number }>;
   path: string;
 }
 
@@ -55,25 +56,64 @@ export interface CrawlLayoutOptions {
   nodeHeight?: number;
 }
 
-const CRAWL_GRAPH_NODE_W = 200;
-const CRAWL_GRAPH_NODE_H = 64;
-const CRAWL_GRAPH_GAP_X = 48;
-const CRAWL_GRAPH_GAP_Y = 64;
-const CRAWL_GRAPH_PAD = 48;
+const CRAWL_GRAPH_NODE_W = 208;
+const CRAWL_GRAPH_NODE_H = 58;
+/** Horizontal air between siblings and vertical air between ranks. */
+const CRAWL_GRAPH_GAP_X = 36;
+const CRAWL_GRAPH_GAP_Y = 56;
+const CRAWL_GRAPH_PAD = 32;
+/** Smooth-step corner radius for discovery edges, matching the node radius. */
+const CRAWL_GRAPH_EDGE_RADIUS = 10;
 
-function buildCubicPath(
+function crawlNodePath(url: string): string {
+  try {
+    const parsed = new URL(url);
+    const path = parsed.pathname;
+    return path === "/" || !path ? parsed.hostname : path;
+  } catch {
+    return url;
+  }
+}
+
+/**
+ * Orthogonal top-down connector: leaves the parent's bottom edge, runs a
+ * straight vertical trunk into the child's top edge when both share a column,
+ * and otherwise turns at the midpoint between the ranks. The trunk never
+ * crosses the source or target body.
+ */
+function buildSmoothStepPath(
   x1: number,
   y1: number,
   x2: number,
   y2: number,
   rankdir: "TB" | "LR",
 ): string {
-  if (rankdir === "TB") {
-    const midY = (y1 + y2) / 2;
-    return `M ${x1} ${y1} C ${x1} ${midY}, ${x2} ${midY}, ${x2} ${y2}`;
+  if (rankdir === "LR") {
+    if (x1 === x2) return `M ${x1} ${y1} L ${x2} ${y2}`;
+    const midX = (x1 + x2) / 2;
+    const direction = y2 >= y1 ? 1 : -1;
+    const r = Math.min(CRAWL_GRAPH_EDGE_RADIUS, Math.abs(x2 - x1) / 2, Math.abs(y2 - y1) / 2);
+    return [
+      `M ${x1} ${y1}`,
+      `H ${midX - r}`,
+      `Q ${midX} ${y1} ${midX} ${y1 + direction * r}`,
+      `V ${y2 - direction * r}`,
+      `Q ${midX} ${y2} ${midX + r} ${y2}`,
+      `H ${x2}`,
+    ].join(" ");
   }
-  const midX = (x1 + x2) / 2;
-  return `M ${x1} ${y1} C ${midX} ${y1}, ${midX} ${y2}, ${x2} ${y2}`;
+  if (x1 === x2) return `M ${x1} ${y1} L ${x2} ${y2}`;
+  const midY = (y1 + y2) / 2;
+  const direction = x2 >= x1 ? 1 : -1;
+  const r = Math.min(CRAWL_GRAPH_EDGE_RADIUS, Math.abs(y2 - y1) / 2, Math.abs(x2 - x1) / 2);
+  return [
+    `M ${x1} ${y1}`,
+    `V ${midY - r}`,
+    `Q ${x1} ${midY} ${x1 + direction * r} ${midY}`,
+    `H ${x2 - direction * r}`,
+    `Q ${x2} ${midY} ${x2} ${midY + r}`,
+    `V ${y2}`,
+  ].join(" ");
 }
 
 /** Places crawled pages using discovery edges only, so observed links never move nodes. */
@@ -98,6 +138,13 @@ export function layoutCrawlGraph(
   const sortedPages = [...pages].sort((a, b) =>
     a.depth !== b.depth ? a.depth - b.depth : a.url.localeCompare(b.url),
   );
+
+  // The crawl root is the persisted seed row. A depth-0 row without a parent is
+  // the seed; a row with no parent found deeper is an orphan, not the root.
+  const seed =
+    sortedPages.find((page) => page.depth === 0 && !page.parentUrl) ??
+    sortedPages.find((page) => !page.parentUrl) ??
+    null;
 
   const g = new dagre.graphlib.Graph({ multigraph: false, compound: false });
   g.setGraph({
@@ -124,12 +171,13 @@ export function layoutCrawlGraph(
     const node: CrawlGraphNode = {
       id: row.url,
       label: shortCrawlLabel(row.title, row.url),
+      path: crawlNodePath(row.url),
       url: row.url,
       status: row.status,
       depth: row.depth,
       httpStatus: row.httpStatus,
       title: row.title,
-      isRoot: row.depth === 0 || !row.parentUrl,
+      isRoot: seed !== null && row.url === seed.url,
       parentUrl: row.parentUrl,
       incomingCount: pageRelations?.incomingCount ?? 0,
       outgoingCount: pageRelations?.outgoingCount ?? 0,
@@ -142,21 +190,27 @@ export function layoutCrawlGraph(
     nodeMap.set(row.url, node);
   }
 
-  const primaryEdgePoints = new Map<string, Array<{ x: number; y: number }>>();
-  for (const edge of relations.primaryEdges) {
-    const dEdge = g.edge(edge.from, edge.to);
-    const raw = dEdge?.points ?? [];
-    primaryEdgePoints.set(
-      `${edge.from} -> ${edge.to}`,
-      raw.map((point) => ({ x: Math.round(point.x), y: Math.round(point.y) })),
-    );
-  }
-  const primaryEdges = buildPrimaryEdges(
-    relations.primaryEdges,
-    nodeMap,
-    primaryEdgePoints,
-    rankdir,
-  );
+  const primaryEdges = relations.primaryEdges.flatMap((edge) => {
+    const source = nodeMap.get(edge.from);
+    const target = nodeMap.get(edge.to);
+    if (!source || !target) return [];
+    const x1 = Math.round(source.x + source.w / 2);
+    const y1 = Math.round(source.y + source.h);
+    const x2 = Math.round(target.x + target.w / 2);
+    const y2 = Math.round(target.y);
+    return [
+      {
+        from: edge.from,
+        to: edge.to,
+        kind: "primary" as const,
+        x1,
+        y1,
+        x2,
+        y2,
+        path: buildSmoothStepPath(x1, y1, x2, y2, rankdir),
+      },
+    ];
+  });
   const secondaryEdges = buildSecondaryEdges(relations.secondaryEdges, nodeMap, rankdir);
   const gInfo = g.graph();
   const maxX = Math.max(...nodes.map((node) => node.x + node.w), 0);
@@ -169,65 +223,6 @@ export function layoutCrawlGraph(
     width: Math.max(Math.round(gInfo.width ?? 0), maxX + CRAWL_GRAPH_PAD),
     height: Math.max(Math.round(gInfo.height ?? 0), maxY + CRAWL_GRAPH_PAD),
   };
-}
-
-function buildPrimaryEdges(
-  edges: ReadonlyArray<{ from: string; to: string }>,
-  nodeMap: Map<string, CrawlGraphNode>,
-  edgePoints: Map<string, Array<{ x: number; y: number }>>,
-  rankdir: "TB" | "LR",
-): CrawlGraphEdge[] {
-  const result: CrawlGraphEdge[] = [];
-  for (const edge of edges) {
-    const source = nodeMap.get(edge.from);
-    const target = nodeMap.get(edge.to);
-    if (!source || !target) continue;
-    const routed = edgePoints.get(`${edge.from} -> ${edge.to}`) ?? [];
-    let x1: number;
-    let y1: number;
-    let x2: number;
-    let y2: number;
-    let points: Array<{ x: number; y: number }>;
-    if (routed.length >= 2) {
-      points = routed;
-      const first = points[0] ?? { x: 0, y: 0 };
-      const last = points[points.length - 1] ?? { x: 0, y: 0 };
-      x1 = first.x;
-      y1 = first.y;
-      x2 = last.x;
-      y2 = last.y;
-    } else if (rankdir === "TB") {
-      x1 = Math.round(source.x + source.w / 2);
-      y1 = Math.round(source.y + source.h);
-      x2 = Math.round(target.x + target.w / 2);
-      y2 = Math.round(target.y);
-      points = [
-        { x: x1, y: y1 },
-        { x: x2, y: y2 },
-      ];
-    } else {
-      x1 = Math.round(source.x + source.w);
-      y1 = Math.round(source.y + source.h / 2);
-      x2 = Math.round(target.x);
-      y2 = Math.round(target.y + target.h / 2);
-      points = [
-        { x: x1, y: y1 },
-        { x: x2, y: y2 },
-      ];
-    }
-    result.push({
-      from: edge.from,
-      to: edge.to,
-      kind: "primary",
-      x1,
-      y1,
-      x2,
-      y2,
-      points,
-      path: buildCubicPath(x1, y1, x2, y2, rankdir),
-    });
-  }
-  return result;
 }
 
 function buildSecondaryEdges(
@@ -276,11 +271,7 @@ function buildSecondaryEdges(
       y1,
       x2,
       y2,
-      points: [
-        { x: x1, y: y1 },
-        { x: x2, y: y2 },
-      ],
-      path: buildCubicPath(x1, y1, x2, y2, rankdir),
+      path: buildSmoothStepPath(x1, y1, x2, y2, rankdir),
     });
   }
   return result;
