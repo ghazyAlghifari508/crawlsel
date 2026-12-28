@@ -245,6 +245,24 @@ describe("AI-only enrichment retry", () => {
     ).rejects.toMatchObject({ code: "INVALID_REQUEST" });
   });
 
+  it("keeps the previous document and frees the claim when persistence fails", async () => {
+    const userId = await owner();
+    const job = await createCompletedDesignJob({ userId, evidence: FIXTURE });
+    await expect(
+      retryDesignSynthesis(connection.db, {
+        scrapeId: job.id,
+        userId,
+        generate: async () => generated("x".repeat(2_000_001), { status: "applied" }),
+      }),
+    ).rejects.toMatchObject({ code: "STORAGE_FAILED" });
+    const state = await readState(job.id);
+    expect(state.documents).toHaveLength(1);
+    expect(state.documents[0]?.designMd).toBe(BASE_DOCUMENT);
+    expect(state.row.metadata.aiEnrichment).toBe("unavailable");
+    expect(state.row.metadata.aiEnrichmentState).toBe("idle");
+    expect(state.row.metadata.aiEnrichmentToken).toBeUndefined();
+  });
+
   it("prevents concurrent duplicate attempts across calls", async () => {
     const userId = await owner();
     const job = await createCompletedDesignJob({ userId, evidence: FIXTURE });

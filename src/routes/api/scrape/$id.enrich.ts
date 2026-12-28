@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { getServerEnv } from "~/config/env.server";
 import { getDb } from "~/db/index.server";
 import { retryDesignSynthesis } from "~/features/scrape/services/design/enrichment-retry";
 import {
@@ -7,6 +8,7 @@ import {
   methodNotAllowedResponse,
 } from "~/features/scrape/services/http/errors";
 import { requireRequestUser } from "~/features/scrape/services/server/session";
+import { createLogger } from "~/lib/logger";
 
 export const Route = createFileRoute("/api/scrape/$id/enrich")({
   server: {
@@ -20,6 +22,10 @@ export const Route = createFileRoute("/api/scrape/$id/enrich")({
             scrapeId: params.id,
             userId: user.id,
             signal: request.signal,
+            logger: createLogger({
+              level: getServerEnv().LOG_LEVEL,
+              bindings: { component: "design-enrichment" },
+            }),
           });
           return apiJsonResponse({
             ok: true,
