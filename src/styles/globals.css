@@ -25,9 +25,10 @@
 @import "./micro-slats.css";
 @import "./html-result.css";
 @import "./design-result.css";
-@import "./design-inspector.css";
-@import "./design-inspector-details.css";
 @import "./design-markdown.css";
+@import "./design-tokens-layout.css";
+@import "./design-tokens-foundation.css";
+@import "./design-tokens-shapes.css";
 @import "./images-result.css";
 @import "./image-card.css";
 @import "./images-failures.css";
