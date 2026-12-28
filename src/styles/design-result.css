@@ -196,7 +196,7 @@
   .design-md-surface__error {
     margin: 0;
     padding: var(--spacing-8) var(--spacing-16);
-    border-bottom: 1px solid color-mix(in srgb, var(--color-danger) 28%, transparent);
+    border-bottom: 1px solid var(--color-danger-border);
     background-color: var(--color-danger-subtle);
     color: var(--color-fg);
     font-size: var(--text-caption);

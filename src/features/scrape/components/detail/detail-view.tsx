@@ -6,6 +6,7 @@ import type { ScrapeDetail } from "~/features/scrape/services/read/detail";
 import { isTerminalScrapeStatus } from "~/features/scrape/types/status";
 import { ErrorCard } from "../progress/error-card";
 import { ProgressView } from "../progress/progress-view";
+import { Notice } from "../shared/notice";
 import { SignInNotice } from "../shared/sign-in-notice";
 import { ExtractionNotFound } from "./extraction-not-found";
 import { ResultBoundary } from "./result-boundary";
@@ -102,11 +103,7 @@ export function DetailView({
         {current.status === "failed" ? (
           <ErrorCard detail={current} now={now} retrying={retrying} onRetry={() => void retry()} />
         ) : null}
-        {retryError ? (
-          <p className="notice notice--error" role="alert">
-            {retryError}
-          </p>
-        ) : null}
+        {retryError ? <Notice tone="error">{retryError}</Notice> : null}
       </div>
       <ResultBoundary detail={current} onRefresh={refresh} />
     </section>

@@ -1,0 +1,111 @@
+@layer components {
+  /* ------------------------------------------------------------- Error card */
+
+  /* Neutral elevated surface like every other result panel; the destructive
+   * hairline and the icon container carry the failure signal. */
+  .error-card {
+    display: grid;
+    gap: var(--spacing-12);
+    min-width: 0;
+    padding: var(--spacing-20);
+    border: 1px solid var(--color-danger-border);
+    border-radius: var(--radius-cards);
+    background-color: var(--color-bg-elevated);
+  }
+
+  .error-card__head {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--spacing-12);
+    min-width: 0;
+  }
+
+  .error-card__icon {
+    display: grid;
+    width: 28px;
+    height: 28px;
+    flex: none;
+    place-items: center;
+    border-radius: var(--radius-md);
+    background-color: var(--color-danger-subtle);
+    color: var(--color-danger);
+  }
+
+  .error-card__heading {
+    display: grid;
+    min-width: 0;
+    gap: var(--spacing-4);
+    padding-top: 2px;
+  }
+
+  .error-card__title {
+    margin: 0;
+    color: var(--color-fg);
+    font-family: var(--font-heading);
+    font-size: var(--text-subheading);
+    line-height: var(--leading-subheading);
+    font-weight: var(--font-weight-semibold);
+    text-wrap: balance;
+  }
+
+  .error-card__guidance {
+    margin: 0;
+    color: var(--color-fg-secondary);
+    font-size: var(--text-body-sm);
+    line-height: var(--leading-body-sm);
+    text-wrap: pretty;
+  }
+
+  .error-card__hint {
+    margin: 0;
+    color: var(--color-fg-secondary);
+    font-size: var(--text-caption);
+    line-height: var(--leading-caption);
+  }
+
+  /* Short diagnostics, visible without a disclosure: the code is the point. */
+  .error-card__meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-8) var(--spacing-24);
+    margin: 0;
+    padding-top: var(--spacing-12);
+    border-top: 1px solid var(--color-border-subtle);
+  }
+
+  .error-card__meta div {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .error-card__meta dt {
+    color: var(--color-fg-tertiary);
+    font-family: var(--font-mono);
+    font-size: 10px;
+    line-height: 1.4;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+  }
+
+  .error-card__meta dd {
+    margin: 0;
+    color: var(--color-fg);
+    font-family: var(--font-mono);
+    font-size: var(--text-caption);
+    overflow-wrap: anywhere;
+  }
+
+  .error-card__meta .error-card__stage {
+    color: var(--color-fg-secondary);
+    font-family: var(--font-sans);
+  }
+
+  .error-card__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--spacing-8);
+    margin-top: var(--spacing-4);
+  }
+}

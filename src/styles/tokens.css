@@ -125,6 +125,9 @@
  * --card, --border, --kn-*); Tailwind utilities read the matching --color-*
  * aliases in @theme inline. Wonder's existing --color-* tokens stay intact. */
 :root {
+  /* One destructive hairline for error panels, notices and inline failures. */
+  --color-danger-border: color-mix(in srgb, var(--color-danger) 32%, transparent);
+
   /* Legacy spacing aliases used by arbitrary values such as var(--spacing-24).
    * Kept out of @theme so Tailwind's numeric spacing scale (size-4, p-2, gap-3)
    * used by Knowns UI primitives resolves to its standard 0.25rem steps. */

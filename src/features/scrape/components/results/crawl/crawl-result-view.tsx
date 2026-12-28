@@ -9,6 +9,7 @@ import { ScrapeApiError } from "~/features/scrape/services/http/client";
 import type { ScrapeDetail } from "~/features/scrape/services/read/detail";
 import type { CrawlPageDetail, CrawlPageSummary } from "~/features/scrape/types/crawl";
 import { buildWebsiteBlueprint } from "~/features/scrape/utils/crawl/blueprint";
+import { Notice } from "../../shared/notice";
 import { CrawlOverview, type CrawlOverviewCounts } from "./crawl-overview";
 import { CrawlPageExplorer } from "./crawl-page-explorer";
 import { CrawlPageInventory } from "./crawl-page-inventory";
@@ -115,12 +116,9 @@ export function CrawlResultView({
         onDownload={() => void download()}
       />
       {downloadNotice ? (
-        <p
-          className={downloadNotice.tone === "error" ? "notice notice--error" : "notice"}
-          role={downloadNotice.tone === "error" ? "alert" : "status"}
-        >
+        <Notice tone={downloadNotice.tone === "error" ? "error" : "info"}>
           {downloadNotice.text}
-        </p>
+        </Notice>
       ) : null}
       {pages.length === 0 ? (
         <EmptyState variant="compact">

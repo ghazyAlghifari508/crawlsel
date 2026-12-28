@@ -8,7 +8,9 @@ export interface ScrapeErrorPresentation {
   guidance: string;
   retryable: boolean;
   retryHint: string | null;
-  technicalDetail: string;
+  /** Known extraction code; an unclassified failure is reported honestly. */
+  errorCode: string;
+  failedAtStage: ScrapeStatus | null;
   retryAfterExpiresAt: string | null;
   retryAfterRemaining: number | null;
 }
@@ -116,7 +118,7 @@ const ERROR_COPY: Partial<Record<string, { title: string; guidance: string }>> =
 export interface ErrorPresentationInput {
   metadata: Pick<
     ScrapeMetadata,
-    "errorDetail" | "errorMessage" | "retryAfterSeconds" | "retryAfterExpiresAt"
+    "errorDetail" | "errorMessage" | "failedAtStage" | "retryAfterSeconds" | "retryAfterExpiresAt"
   >;
   status: ScrapeStatus;
   activeJobs?: number;
@@ -157,7 +159,8 @@ export function presentScrapeError(input: ErrorPresentationInput): ScrapeErrorPr
     // single authority on whether a retry is accepted, and it returns the reason.
     retryable: decision.allowed || blockedByCapacity || coolingDown,
     retryHint: !decision.allowed && (blockedByCapacity || coolingDown) ? decision.message : null,
-    technicalDetail: known ? `Error code: ${code}` : "Error code: UNEXPECTED_ERROR",
+    errorCode: known ? code : "UNEXPECTED_ERROR",
+    failedAtStage: input.metadata.failedAtStage ?? null,
     retryAfterExpiresAt: expiresAt,
     retryAfterRemaining: remaining,
   };

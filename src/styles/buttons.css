@@ -103,6 +103,15 @@
     opacity: 0.5;
   }
 
+  /* Keyboard focus: one restrained neutral contour instead of the global
+   * accent outline, matching the result toolbars and token controls. */
+  .button-primary:focus-visible,
+  .button-secondary:focus-visible,
+  .button-ghost:focus-visible {
+    outline: 1.5px solid var(--ring);
+    outline-offset: 2px;
+  }
+
   .inline-link {
     color: var(--color-fg);
     font-weight: var(--font-weight-medium);

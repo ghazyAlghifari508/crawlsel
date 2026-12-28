@@ -16,7 +16,7 @@
   }
 
   .notice--error {
-    border-color: color-mix(in srgb, var(--color-danger) 32%, transparent);
+    border-color: var(--color-danger-border);
     background-color: var(--color-danger-subtle);
     color: var(--color-fg);
   }

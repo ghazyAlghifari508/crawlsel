@@ -8,6 +8,7 @@ import { artifactUrl } from "~/features/scrape/utils/artifact-url";
 import { safeScrapeFilename } from "~/features/scrape/utils/filename";
 import { imageExtensionForFormat } from "~/features/scrape/utils/images/candidates";
 import { hostnameFromUrl } from "~/features/scrape/utils/images/failures";
+import { Notice } from "../../shared/notice";
 import { ImageCard } from "./image-card";
 import { ArtifactRequestError, downloadStoredImage } from "./image-result-asset";
 import { ImagesFailureSummary } from "./images-failure-summary";
@@ -234,11 +235,7 @@ export function ImagesResultView({ detail }: { detail: ScrapeDetail }) {
         />
       ) : null}
 
-      {notice ? (
-        <p className="notice notice--error" role="alert">
-          {notice}
-        </p>
-      ) : null}
+      {notice ? <Notice tone="error">{notice}</Notice> : null}
 
       {displayed.length > 0 ? (
         <>

@@ -19,6 +19,7 @@ import type { ScrapeDetail } from "~/features/scrape/services/read/detail";
 import { SCRAPE_DESKTOP_HEIGHT, SCRAPE_DESKTOP_WIDTH } from "~/features/scrape/types/limits";
 import { artifactUrl } from "~/features/scrape/utils/artifact-url";
 import { safeScrapeFilename } from "~/features/scrape/utils/filename";
+import { Notice } from "../../shared/notice";
 import { HtmlPreviewPanel, type HtmlVisualMode } from "./html-preview-panel";
 import { HtmlSourcePanel } from "./html-source-panel";
 
@@ -249,11 +250,7 @@ export function HtmlResultView({ detail }: { detail: ScrapeDetail }) {
           </a>
         </div>
       </div>
-      {copyNotice ? (
-        <p className="html-result__notice" role="alert">
-          {copyNotice}
-        </p>
-      ) : null}
+      {copyNotice ? <Notice tone="error">{copyNotice}</Notice> : null}
       <div
         id="html-visual-panel"
         role="tabpanel"

@@ -118,6 +118,9 @@ export const copy = {
     retryLoad: "Retry",
     artifacts: "Stored artifacts",
     download: "Download",
+    errorCode: "Error code",
+    failedAt: "Failed at",
+    retryAvailableIn: (seconds: number) => `Retry available in ${seconds}s.`,
   },
   progress: {
     heading: "Extraction progress",
