@@ -61,9 +61,9 @@ const STYLED_PAGE = `<!doctype html>
 <head>
   <title>Design Evidence Fixture</title>
   <style>
-    :root { --brand-accent: #123456; --spacing-card: 24px; }
+    :root { --brand-accent: #123456; --heading-color: #155eef; --spacing-card: 24px; }
     body { margin: 0; background: #ffffff; color: #111111; font-family: Inter, sans-serif; }
-    h1 { font-size: 48px; line-height: 1.1; color: #155eef; }
+    h1 { font-size: 48px; line-height: 1.1; color: var(--heading-color); }
     p { font-size: 16px; line-height: 1.5; }
     .card { background: #f8fafc; border: 1px solid #e5e5e5; border-radius: 24px; padding: 24px; }
     button.cta { background: #155eef; color: #ffffff; border: 0; border-radius: 8px; padding: 12px 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.2); }
@@ -181,13 +181,10 @@ describe("rendered design evidence collection", () => {
 
       const canvas = evidence.elements.find((element) => element.role === "canvas");
       expect(canvas?.properties["background-color"]).toBe("rgb(255, 255, 255)");
-      expect(
-        evidence.elements.some(
-          (element) =>
-            element.variables?.["--brand-accent"] === "#123456" ||
-            element.variables?.["--spacing-card"] === "24px",
-        ),
-      ).toBe(true);
+      // Only custom properties naming a colour the element paints are kept.
+      expect(heading?.variables).toEqual({ "--heading-color": "#155eef" });
+      expect(canvas?.variables?.["--brand-accent"]).toBeUndefined();
+      expect(JSON.stringify(evidence.elements)).not.toContain("--spacing-card");
       expect(evidence.elements.every((element) => !element.text.includes("Hidden-"))).toBe(true);
       expect(evidence.limitations).toContain(
         "Computed font-family is a stack; selected glyph font is not verified.",

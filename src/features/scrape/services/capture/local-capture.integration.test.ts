@@ -56,7 +56,7 @@ beforeAll(async () => {
 <head>
   <title>Crawlsel Fixture</title>
   <link rel="stylesheet" href="/styles.css">
-  <style>.inline{--brand-accent:#123456}</style>
+  <style>.inline{--brand-accent:#123456;color:var(--brand-accent)}</style>
 </head>
 <body>
   <header id="top"><h1 class="inline" style="font-size:32px">Controlled Fixture Heading</h1></header>

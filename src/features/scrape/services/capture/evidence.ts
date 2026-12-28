@@ -4,6 +4,7 @@ import type {
   ValidatedVisualEvidence,
 } from "~/features/scrape/types/design-evidence";
 import { parseVisualEvidence } from "~/features/scrape/types/design-evidence";
+import { normalizeColor } from "~/features/scrape/utils/design/color-parse";
 import { ExtractionError } from "~/lib/errors";
 
 interface RawEvidence {
@@ -123,13 +124,15 @@ function collectEvidenceInPage(limits: DesignEvidenceLimits): RawEvidence {
       values[property] = style.getPropertyValue(property).trim().slice(0, limits.valueChars);
     }
 
+    // Only colour-valued custom properties are evidence (they name a painted
+    // colour); the Node side keeps those matching this element's paint.
     const variables: Record<string, string> = {};
     let variableCount = 0;
     for (let index = 0; index < style.length && variableCount < limits.variables; index += 1) {
       const property = style.item(index);
       if (!/^--[\w-]+$/.test(property)) continue;
       const value = style.getPropertyValue(property).trim().slice(0, limits.valueChars);
-      if (!value) continue;
+      if (!/^(?:#|rgba?\(|(?:black|white|red|green|blue|gray|grey)$)/i.test(value)) continue;
       variables[property] = value;
       variableCount += 1;
     }
@@ -212,6 +215,26 @@ export interface CollectedEvidence {
   truncated: boolean;
 }
 
+const PAINT_PROPERTIES = ["background-color", "color", "border-top-color"];
+
+// Drops custom properties that no painted colour of the element resolves to.
+// Keeping every variable on every element repeated the same values hundreds of
+// times and made up most of the persisted evidence.
+function keepPaintVariables(element: RawEvidence["elements"][number]): void {
+  if (!element.variables) return;
+  const painted = new Set<string>();
+  for (const property of PAINT_PROPERTIES) {
+    const color = normalizeColor(element.properties[property] ?? "");
+    if (color && !color.isNoOp) painted.add(`${color.hex}@${color.a}`);
+  }
+  const kept = Object.entries(element.variables).filter(([, value]) => {
+    const color = normalizeColor(value);
+    return color !== null && painted.has(`${color.hex}@${color.a}`);
+  });
+  if (kept.length) element.variables = Object.fromEntries(kept);
+  else delete element.variables;
+}
+
 /**
  * Collects validated computed-style evidence from the current rendered page.
  * The raw browser data passes the strict visual-evidence schema before it can
@@ -223,6 +246,7 @@ export async function collectVisualEvidence(
   colorScheme: "auto" | "light" | "dark" = "auto",
 ): Promise<CollectedEvidence> {
   const raw = await page.evaluate(collectEvidenceInPage, limits);
+  for (const element of raw.elements) keepPaintVariables(element);
   const parsed = parseVisualEvidence({
     version: 1,
     sourceUrl: page.url(),
