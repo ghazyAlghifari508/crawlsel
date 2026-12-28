@@ -86,9 +86,16 @@ export function DetailView({
   }
 
   const wide = current.mode === "design" || current.mode === "crawl";
+  const classes = [
+    "detail",
+    wide ? "detail--wide" : "",
+    current.mode === "design" ? "detail--design" : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
 
   return (
-    <section className={wide ? "detail detail--wide" : "detail"}>
+    <section className={classes}>
       <div className="detail__top">
         <ResultHeader detail={current} />
         {terminal ? null : <ProgressView current={current} />}

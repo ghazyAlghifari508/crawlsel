@@ -43,30 +43,6 @@ export interface TypeSpecimen {
 const AUDIT_SELECTOR_LIMIT = 3;
 const SAMPLE_CHARS = 64;
 
-// Specimen copy per role. A type specimen exists to show the character of the
-// measured style, not to reproduce the page it came from, so every role gets
-// neutral text short enough to wrap inside a narrow panel.
-const SPECIMEN_TEXT: Record<string, string> = {
-  display: "Design starts here",
-  "large heading": "Build something great",
-  heading: "Structure that reads clearly",
-  subheading: "Supporting detail, kept short",
-  "body large": "The quick brown fox jumps over the lazy dog.",
-  body: "The quick brown fox jumps over the lazy dog.",
-  "body small": "The quick brown fox jumps over the lazy dog.",
-  caption: "Measured in the browser",
-  "ui label": "Get started",
-  monospace: "const value = 42;",
-};
-const SPECIMEN_FALLBACK = SPECIMEN_TEXT.body ?? "";
-
-// Roles reach here as either a bare scale role or one scoped to a capture, e.g.
-// "Display (Capture 2: 768x1024, browser preference dark)".
-export function specimenTextForRole(role: string): string {
-  const base = role.split(" (")[0]?.trim().toLowerCase() ?? "";
-  return SPECIMEN_TEXT[base] ?? SPECIMEN_FALLBACK;
-}
-
 // The properties that define a type style. Tracking and family matter because
 // two headings at the same size but different families are different styles.
 export function parsePx(value: string): number {
