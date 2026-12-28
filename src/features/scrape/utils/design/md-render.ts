@@ -236,29 +236,41 @@ function renderCombinedDocument(
 }
 
 // Limitation notes are aggregated by meaning: the same missing evidence in four
-// captures is one limitation with four scopes, not four log lines.
+// captures is one limitation with four scopes, not four log lines. Measured
+// and AI notes are grouped apart so an AI statement is never shown as measured.
 function documentLimitations(model: DesignTokenModel, options: RenderDesignMdOptions): string[] {
-  if (!model.views?.length) {
-    return [...model.limitations, ...(options.limitations ?? [])];
-  }
-  const { shared, specific } = partitionDesignViews(model.views);
-  const groups = new Map<string, Set<string>>();
-  const add = (note: string, label?: string) => {
+  const measured = new Map<string, Set<string>>();
+  const inferred = new Map<string, Set<string>>();
+  const add = (groups: Map<string, Set<string>>, note: string, label?: string) => {
     const labels = groups.get(note) ?? new Set<string>();
-    if (label) labels.add(label.replace(/:.*$/, ""));
+    if (label) labels.add(label);
     groups.set(note, labels);
   };
-  for (const note of shared.limitations) add(note);
-  for (const view of specific) {
-    for (const note of view.model.limitations) add(note, view.label);
-    for (const note of options.viewOptions?.[view.id]?.limitations ?? [])
-      add(note, `AI inference (${view.label.replace(/:.*$/, "")})`);
+  let captures = 0;
+  if (model.views?.length) {
+    const { shared, specific } = partitionDesignViews(model.views);
+    captures = specific.length;
+    for (const note of shared.limitations) add(measured, note);
+    for (const view of specific) {
+      const scope = view.label.replace(/:.*$/, "");
+      for (const note of view.model.limitations) add(measured, note, scope);
+      for (const note of options.viewOptions?.[view.id]?.limitations ?? [])
+        add(inferred, note, `AI inference (${scope})`);
+    }
+  } else {
+    for (const note of model.limitations) add(measured, note);
   }
-  for (const note of options.limitations ?? []) add(note, "AI inference");
-  return [...groups].map(([note, labels]) => {
-    if (!labels.size || labels.size === specific.length) return note;
-    return `${[...labels].join(", ")}: ${note}`;
-  });
+  for (const note of options.limitations ?? []) add(inferred, note, "AI inference");
+  const format = (note: string, labels: string[]) =>
+    labels.length ? `${labels.join(", ")}: ${note}` : note;
+  return [
+    ...[...measured].map(([note, labels]) =>
+      format(note, labels.size === captures ? [] : [...labels]),
+    ),
+    ...[...inferred]
+      .filter(([note]) => !measured.has(note))
+      .map(([note, labels]) => format(note, [...labels])),
+  ];
 }
 
 export { DESIGN_MD_SECTIONS } from "./md-markdown";

@@ -49,9 +49,13 @@ export function deriveModelGuidelines(
     for (const element of view.elements) {
       if (element.role !== "cta") continue;
       const prefix = element.selector.match(/^\[capture [^\]]+\]/)?.[0];
+      // A single capture needs no scope, and a per-capture model inside a
+      // combined document must not renumber itself "capture 1".
       const scope =
         prefix ??
-        `capture ${index + 1}: ${view.viewport.width}x${view.viewport.height}, ${view.colorScheme ?? "auto"}`;
+        (mergedCaptures
+          ? `capture ${index + 1}: ${view.viewport.width}x${view.viewport.height}, ${view.colorScheme ?? "auto"}`
+          : "");
       const actions = scopes.get(scope);
       if (actions) actions.push(element);
       else scopes.set(scope, [element]);
