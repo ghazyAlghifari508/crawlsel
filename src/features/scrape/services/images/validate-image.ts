@@ -177,6 +177,7 @@ export function validateStoredImage(body: Buffer, declaredMime: string): Validat
   if (
     !mimeType ||
     (mime !== mimeType &&
+      !(mimeType === "image/jpeg" && (mime === "image/jpg" || mime === "image/pjpeg")) &&
       !(
         mimeType === "image/x-icon" &&
         (mime === "image/vnd.microsoft.icon" || mime === "image/ico")

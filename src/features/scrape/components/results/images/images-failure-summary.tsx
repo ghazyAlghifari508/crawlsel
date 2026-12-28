@@ -145,16 +145,18 @@ export function ImagesFailureSummary({
                           </p>
                         </div>
                         <div className="images-failures__item-actions">
-                          <a
-                            className="image-card__action"
-                            href={image.url}
-                            target="_blank"
-                            rel="noreferrer"
-                            aria-label={copy.imagesResult.openOriginal}
-                            title={copy.imagesResult.openOriginal}
-                          >
-                            <ArrowSquareOutIcon size={14} aria-hidden="true" />
-                          </a>
+                          {/^https?:\/\//i.test(image.url) ? (
+                            <a
+                              className="image-card__action"
+                              href={image.url}
+                              target="_blank"
+                              rel="noreferrer"
+                              aria-label={copy.imagesResult.openOriginal}
+                              title={copy.imagesResult.openOriginal}
+                            >
+                              <ArrowSquareOutIcon size={14} aria-hidden="true" />
+                            </a>
+                          ) : null}
                           <button
                             type="button"
                             className="image-card__action"

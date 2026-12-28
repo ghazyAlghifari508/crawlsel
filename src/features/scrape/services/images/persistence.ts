@@ -28,6 +28,8 @@ interface VerifiedImageAsset {
   status: number;
   mimeType: string;
   sha256: string;
+  width?: number | null;
+  height?: number | null;
 }
 
 function leaseLost(): ExtractionError {
@@ -161,6 +163,55 @@ export interface PersistVerifiedImageInput extends PersistImageInput {
   asset: VerifiedImageAsset;
 }
 
+function isUniqueConstraintError(error: unknown): boolean {
+  let current: unknown = error;
+  for (let depth = 0; depth < 3 && typeof current === "object" && current !== null; depth += 1) {
+    if ("code" in current && current.code === "23505") {
+      return true;
+    }
+    current = "cause" in current ? current.cause : null;
+  }
+  return false;
+}
+
+async function acquireReusableOrNewImageArtifact(
+  db: Database,
+  store: ArtifactStore,
+  input: PersistVerifiedImageInput,
+): Promise<{ artifactId: string; wroteArtifact: boolean }> {
+  const existing = await findReusableImageArtifact(db, {
+    userId: input.claim.userId,
+    scrapeId: input.claim.id,
+    sha256: input.asset.sha256,
+  });
+  if (existing) return { artifactId: existing, wroteArtifact: false };
+  try {
+    const artifact = await writeArtifact(db, store, {
+      userId: input.claim.userId,
+      scrapeId: input.claim.id,
+      kind: "image",
+      contentType: input.asset.mimeType,
+      body: new Uint8Array(input.asset.body),
+      claim: input.claim,
+    });
+    return { artifactId: artifact.id, wroteArtifact: true };
+  } catch (error) {
+    // Another concurrent download of identical bytes may have inserted the
+    // unique (scrape_id, kind, sha256) row between lookup and insert.
+    if (!isUniqueConstraintError(error)) throw error;
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      const reused = await findReusableImageArtifact(db, {
+        userId: input.claim.userId,
+        scrapeId: input.claim.id,
+        sha256: input.asset.sha256,
+      });
+      if (reused) return { artifactId: reused, wroteArtifact: false };
+      await new Promise((resolve) => setTimeout(resolve, 50 * (attempt + 1)));
+    }
+    throw error;
+  }
+}
+
 /**
  * Stores verified image bytes through the fenced artifact service and links
  * the owner-scoped scrape_images row. Identical bytes in the same scrape reuse
@@ -176,24 +227,7 @@ export async function persistVerifiedImage(
   if (!format) {
     throw new ExtractionError("ARTIFACT_INVALID", "Image format is not supported.");
   }
-  let artifactId = await findReusableImageArtifact(db, {
-    userId: input.claim.userId,
-    scrapeId: input.claim.id,
-    sha256: input.asset.sha256,
-  });
-  let wroteArtifact = false;
-  if (!artifactId) {
-    const artifact = await writeArtifact(db, store, {
-      userId: input.claim.userId,
-      scrapeId: input.claim.id,
-      kind: "image",
-      contentType: input.asset.mimeType,
-      body: new Uint8Array(input.asset.body),
-      claim: input.claim,
-    });
-    artifactId = artifact.id;
-    wroteArtifact = true;
-  }
+  const { artifactId, wroteArtifact } = await acquireReusableOrNewImageArtifact(db, store, input);
   try {
     const saved = await upsertImageRow(db, input.claim, {
       url: input.image.url,
@@ -202,8 +236,8 @@ export async function persistVerifiedImage(
       failureCode: null,
       httpStatus: input.asset.status,
       format,
-      width: input.image.width,
-      height: input.image.height,
+      width: input.asset.width !== undefined ? input.asset.width : input.image.width,
+      height: input.asset.height !== undefined ? input.asset.height : input.image.height,
       classification: input.image.classification,
       evidence: input.image.evidence,
       status: "completed",

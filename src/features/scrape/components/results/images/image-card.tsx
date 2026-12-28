@@ -109,6 +109,10 @@ export interface ImageCardProps {
   onDownload: () => void;
 }
 
+function isHttpUrl(url: string): boolean {
+  return /^https?:\/\//i.test(url);
+}
+
 /** One stored gallery card backed by a real owner-scoped image artifact. */
 export function ImageCard({
   image,
@@ -120,6 +124,7 @@ export function ImageCard({
   onDownload,
 }: ImageCardProps) {
   const metadata = imageMetadataParts(image, byteLength);
+  const canOpenOriginal = isHttpUrl(image.url);
   return (
     <article className="image-card">
       <ImagePreview image={image} src={src} />
@@ -146,16 +151,18 @@ export function ImageCard({
               <DownloadSimpleIcon size={16} aria-hidden="true" />
             )}
           </button>
-          <a
-            className="image-card__action"
-            href={image.url}
-            target="_blank"
-            rel="noreferrer"
-            aria-label={copy.imagesResult.openOriginal}
-            title={copy.imagesResult.openOriginal}
-          >
-            <ArrowSquareOutIcon size={16} aria-hidden="true" />
-          </a>
+          {canOpenOriginal ? (
+            <a
+              className="image-card__action"
+              href={image.url}
+              target="_blank"
+              rel="noreferrer"
+              aria-label={copy.imagesResult.openOriginal}
+              title={copy.imagesResult.openOriginal}
+            >
+              <ArrowSquareOutIcon size={16} aria-hidden="true" />
+            </a>
+          ) : null}
           <button
             type="button"
             className="image-card__action"

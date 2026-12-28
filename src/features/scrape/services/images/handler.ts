@@ -6,27 +6,21 @@ import type {
 } from "~/features/scrape/services/capture/session";
 import { capturePage } from "~/features/scrape/services/capture/session";
 import type { ExtractionHandler } from "~/features/scrape/services/jobs/handlers";
+import { SCRAPE_LIMITS } from "~/features/scrape/types/limits";
 import { parseScrapeRequest, type ScrapeRequest } from "~/features/scrape/types/request";
 import {
   classifyImageOutcome,
   imageResultCounts,
-  normalizeImageCandidates,
-  normalizeImageCandidateUrl,
-  type RenderedImage,
+  totalSkippedCount,
 } from "~/features/scrape/utils/images/candidates";
 import { classifyImageFailures } from "~/features/scrape/utils/images/failures";
-import { ExtractionError } from "~/lib/errors";
+import { ExtractionError, isRetryableExtractionErrorCode } from "~/lib/errors";
 import { fetchAsset as defaultFetchAsset } from "~/lib/fetch-html";
-import { describeItemFailure, type ItemFailure } from "./item-failure";
-import {
-  type ImageResultRow,
-  loadImageResultRows,
-  persistFailedImage,
-  persistVerifiedImage,
-} from "./persistence";
-import { fetchImageAsset, type ImageAssetFetcher, imageStatusError } from "./retrieval";
+import { loadImageResultRows } from "./persistence";
+import { prepareImageCandidates } from "./prepare-candidates";
+import { processImageQueue } from "./process-queue";
+import type { ImageAssetFetcher } from "./retrieval";
 import { createSitePolicy } from "./site-policy";
-import { validateStoredImage } from "./validate-image";
 
 export interface ImagesExtractionDependencies {
   /** Test seam: delegates to the shared guarded capture session. */
@@ -35,6 +29,8 @@ export interface ImagesExtractionDependencies {
   fetchAsset?: ImageAssetFetcher;
   /** Test seam for the per-origin robots policy. */
   createPolicy?: (signal: AbortSignal | undefined) => (target: string) => Promise<boolean>;
+  /** Optional bounded concurrency override for image retrieval. */
+  downloadConcurrency?: number;
 }
 
 type ImagesRequest = Extract<ScrapeRequest, { mode: "images" }>;
@@ -51,39 +47,48 @@ function abortCheck(signal: AbortSignal): void {
   if (signal.aborted) throw new ExtractionError("JOB_TIMEOUT");
 }
 
-function isLeaseLost(error: unknown): boolean {
-  return error instanceof ExtractionError && error.failureReason === "lease-lost";
-}
-
 function leaseLostError(): ExtractionError {
   return new ExtractionError("STORAGE_FAILED", "Job lease is no longer valid.", {
     failureReason: "lease-lost",
   });
 }
 
-function normalizedCandidates(images: RenderedImage[], baseUrl: string): RenderedImage[] {
-  return images.flatMap((candidate) => {
-    const normalizedUrl = normalizeImageCandidateUrl(candidate.url, baseUrl);
-    return normalizedUrl ? [{ ...candidate, url: normalizedUrl }] : [];
-  });
+function sanitizedErrorDiagnostic(error: unknown): {
+  errorCode: string;
+  failureReason: string;
+  retryable: boolean;
+} {
+  if (error instanceof ExtractionError) {
+    return {
+      errorCode: error.code,
+      failureReason: error.failureReason,
+      retryable: isRetryableExtractionErrorCode(error.code),
+    };
+  }
+  return { errorCode: "UNEXPECTED_ERROR", failureReason: "unknown", retryable: false };
 }
 
 /**
  * Scrape Images handler: discovers candidates from the rendered page through
- * the shared guarded capture session, retrieves and validates each resource
- * through the guarded transport, and stores verified bytes as owner-scoped
- * artifacts with fenced metadata writes. Individual failures are persisted
- * per row; only a fully failed run fails the job after recording evidence.
+ * the shared guarded capture session, delegates bounded retrieval and fenced
+ * persistence to `processImageQueue`, and preserves usable partial results.
  */
 export function createImagesExtractionHandler(
   deps: ImagesExtractionDependencies = {},
 ): ExtractionHandler {
   const capture = deps.capture ?? capturePage;
   const assetFetcher = deps.fetchAsset ?? defaultFetchAsset;
+  const concurrency = Math.max(
+    1,
+    Math.min(
+      deps.downloadConcurrency ?? SCRAPE_LIMITS.imageDownloadConcurrency,
+      SCRAPE_LIMITS.imageDownloadConcurrency,
+    ),
+  );
 
   return async (context) => {
     const request = parseImagesRequest(context.scrape.request);
-    const { db, scrape, claim, signal, updater, artifacts: store } = context;
+    const { db, scrape, claim, signal, updater, artifacts: store, deadlineAt, log } = context;
     abortCheck(signal);
     await updater({
       status: "capturing",
@@ -93,7 +98,16 @@ export function createImagesExtractionHandler(
         attempt: Math.max(1, scrape.jobAttempts),
       },
     });
-    const lease = await context.acquireBrowser();
+    const lease = await context.acquireBrowser().catch(async (error: unknown) => {
+      if (!signal.aborted) {
+        log("image extraction stage failed", {
+          jobId: scrape.id,
+          stage: "browser-init",
+          ...sanitizedErrorDiagnostic(error),
+        });
+      }
+      throw error;
+    });
     abortCheck(signal);
 
     const policy = deps.createPolicy
@@ -112,8 +126,19 @@ export function createImagesExtractionHandler(
       });
     } catch (error) {
       if (!signal.aborted) {
+        const diag = sanitizedErrorDiagnostic(error);
+        const discoveryFailed = diag.failureReason === "image-discovery";
+        log("image extraction stage failed", {
+          jobId: scrape.id,
+          provider: lease.provider,
+          stage: discoveryFailed ? "image-discovery" : diag.failureReason,
+          ...diag,
+        });
         await updater({
-          metadata: { mode: "images", imageDiscovery: "capture-failed" },
+          metadata: {
+            mode: "images",
+            imageDiscovery: discoveryFailed ? "discovery-failed" : "capture-failed",
+          },
         }).catch(() => undefined);
       }
       throw error;
@@ -124,26 +149,33 @@ export function createImagesExtractionHandler(
       throw new ExtractionError(
         "NO_ANALYZABLE_CONTENT",
         "Image discovery did not produce a candidate list.",
+        { failureReason: "image-discovery" },
       );
     }
 
-    const baseCandidates = normalizedCandidates(captured.images, captured.finalUrl);
-    const images = normalizeImageCandidates(baseCandidates, request.settings.classifyType);
+    const prepared = prepareImageCandidates({
+      rawImages: captured.images,
+      finalUrl: captured.finalUrl,
+      classify: request.settings.classifyType,
+      initialSkipped: captured.imageDiscoverySkipped,
+      imageResources: captured.imageResources,
+    });
     const initialRows = await loadImageResultRows(db, {
       userId: scrape.userId,
       scrapeId: scrape.id,
     });
-    const results = new Map<string, ImageResultRow>(initialRows.map((row) => [row.url, row]));
+    const results = new Map(initialRows.map((row) => [row.url, row]));
     const savedUrls = new Set(
       initialRows.filter((row) => row.artifactId !== null).map((row) => row.url),
     );
-    const initialCounts = imageResultCounts([...results.values()], baseCandidates);
+    const initialCounts = imageResultCounts([...results.values()], prepared.baseCandidates);
+    const initialSkippedTotal = totalSkippedCount(prepared.skipped);
     const now = new Date().toISOString();
     await updater({
       status: "extracting",
       metadata: {
         mode: "images",
-        imageDiscovery: images.length > 0 ? "found" : "none",
+        imageDiscovery: prepared.images.length > 0 ? "found" : "none",
         finalUrl: captured.finalUrl,
         capturedAt: now,
         viewport: captured.viewport,
@@ -151,141 +183,54 @@ export function createImagesExtractionHandler(
         ...(captured.httpStatus > 0 ? { httpStatus: captured.httpStatus } : {}),
         resourceLoadTimedOut: captured.resourceLoadTimedOut,
         assetFetchFailures: captured.stats.assetFailures,
+        skippedCandidates: initialSkippedTotal,
+        ...(initialSkippedTotal > 0 ? { imageSkipReasons: prepared.skipped } : {}),
         ...initialCounts,
         activity:
-          images.length > 0
-            ? `Retrieving and validating ${images.length} image resources`
+          prepared.images.length > 0
+            ? `Retrieving and validating ${prepared.images.length} image resources`
             : "No images were discovered on the page",
         activityStartedAt: now,
       },
     });
 
-    let quotaFailure: ItemFailure | undefined;
-    const rateLimitedOrigins = new Map<string, number | undefined>();
-    let retryAfterSeconds: number | undefined;
-
-    for (const image of images) {
-      if (savedUrls.has(image.url)) continue;
-      abortCheck(signal);
-      let failure: ItemFailure | null = null;
-      if (quotaFailure) {
-        failure = { ...quotaFailure, httpStatus: null };
-      } else {
-        let stage: "fetch" | "validation" | "storage" = "fetch";
-        let observedStatus: number | null = null;
-        try {
-          const rateLimited = rateLimitedOrigins.get(new URL(image.url).origin);
-          if (rateLimitedOrigins.has(new URL(image.url).origin)) {
-            throw new ExtractionError(
-              "WEBSITE_RATE_LIMITED",
-              "The image origin is rate limiting.",
-              {
-                ...(rateLimited === undefined ? {} : { retryAfterSeconds: rateLimited }),
-              },
-            );
-          }
-          const asset = await fetchImageAsset(image.url, {
-            signal,
-            allowUrl: policy,
-            fetcher: assetFetcher,
-          });
-          abortCheck(signal);
-          observedStatus = asset.status;
-          const statusError = imageStatusError(asset);
-          if (statusError) throw statusError;
-          stage = "validation";
-          const verified = validateStoredImage(asset.body, asset.contentType);
-          stage = "storage";
-          const row = await persistVerifiedImage(db, store, {
-            claim,
-            image,
-            pageUrl: captured.finalUrl,
-            asset: {
-              body: asset.body,
-              contentType: asset.contentType,
-              status: asset.status,
-              mimeType: verified.mimeType,
-              sha256: verified.sha256,
-            },
-          });
-          results.set(image.url, row);
-          savedUrls.add(image.url);
-        } catch (error) {
-          if (signal.aborted) {
-            throw error instanceof ExtractionError ? error : new ExtractionError("JOB_TIMEOUT");
-          }
-          if (isLeaseLost(error)) throw error;
-          failure = describeItemFailure(error, stage, observedStatus);
-          if (failure.retryAfterSeconds !== undefined) {
-            retryAfterSeconds = Math.max(retryAfterSeconds ?? 0, failure.retryAfterSeconds);
-          }
-          if (failure.rateLimitOrigin) {
-            rateLimitedOrigins.set(new URL(image.url).origin, failure.retryAfterSeconds);
-          }
-          if (failure.stopFurtherFetch) {
-            quotaFailure = {
-              failureCode: failure.failureCode,
-              httpStatus: null,
-              message: failure.message,
-              ...(failure.retryAfterSeconds === undefined
-                ? {}
-                : { retryAfterSeconds: failure.retryAfterSeconds }),
-            };
-          }
-        }
-      }
-
-      if (failure) {
-        try {
-          const row = await persistFailedImage(db, {
-            claim,
-            image,
-            pageUrl: captured.finalUrl,
-            failureCode: failure.failureCode,
-            httpStatus: failure.httpStatus,
-            error: failure.message,
-          });
-          results.set(image.url, row);
-        } catch (persistError) {
-          if (signal.aborted) {
-            throw persistError instanceof ExtractionError
-              ? persistError
-              : new ExtractionError("JOB_TIMEOUT");
-          }
-          if (isLeaseLost(persistError)) throw persistError;
-          results.set(image.url, {
-            url: image.url,
-            artifactId: null,
-            failureCode: failure.failureCode,
-            httpStatus: failure.httpStatus,
-            status: "failed",
-          });
-        }
-      }
-
-      const counts = imageResultCounts([...results.values()], baseCandidates);
-      await updater({
-        metadata: {
-          mode: "images",
-          ...counts,
-          activity: `Processed ${counts.processedImages} of ${counts.discoveredImages} discovered images`,
-          activityStartedAt: new Date().toISOString(),
-        },
-      });
-      abortCheck(signal);
-    }
+    const queueOutcome = await processImageQueue({
+      db,
+      store,
+      claim,
+      signal,
+      updater,
+      pageUrl: captured.finalUrl,
+      images: prepared.images,
+      baseCandidates: prepared.baseCandidates,
+      results,
+      savedUrls,
+      skipCounts: prepared.skipped,
+      dataPayloads: prepared.dataPayloads,
+      capturedResources: captured.imageResources,
+      policy,
+      assetFetcher,
+      concurrency,
+      measureResolution: request.settings.measureResolution,
+      deadlineAt,
+    });
 
     const finalRows = [...results.values()];
-    const finalCounts = imageResultCounts(finalRows, baseCandidates);
+    const finalCounts = imageResultCounts(finalRows, prepared.baseCandidates);
     const imageOutcome = classifyImageOutcome(
       finalCounts.discoveredImages,
       finalCounts.savedImages,
     );
+    const skippedTotal = totalSkippedCount(queueOutcome.skipCounts);
     const finalMetadata: Partial<ScrapeMetadata> = {
       mode: "images",
       imageOutcome,
       ...finalCounts,
-      ...(retryAfterSeconds === undefined ? {} : { retryAfterSeconds }),
+      skippedCandidates: skippedTotal,
+      ...(skippedTotal > 0 ? { imageSkipReasons: queueOutcome.skipCounts } : {}),
+      ...(queueOutcome.retryAfterSeconds === undefined
+        ? {}
+        : { retryAfterSeconds: queueOutcome.retryAfterSeconds }),
     };
     if (imageOutcome === "all-failed") {
       await updater({
@@ -306,11 +251,21 @@ export function createImagesExtractionHandler(
             httpStatus: row.httpStatus,
           })),
       );
+      log("image extraction stage failed", {
+        jobId: scrape.id,
+        provider: lease.provider,
+        stage: "all-resources-failed",
+        errorCode: classification.code,
+        failedCount: classification.failedCount,
+        retryable: isRetryableExtractionErrorCode(classification.code),
+      });
       throw new ExtractionError(
         classification.code,
         `All ${finalCounts.failedResources} discovered image resources failed. Failure evidence is recorded per resource.`,
         {
-          ...(retryAfterSeconds === undefined ? {} : { retryAfterSeconds }),
+          ...(queueOutcome.retryAfterSeconds === undefined
+            ? {}
+            : { retryAfterSeconds: queueOutcome.retryAfterSeconds }),
           ...(classification.httpStatus === undefined
             ? {}
             : { httpStatus: classification.httpStatus }),
@@ -321,7 +276,7 @@ export function createImagesExtractionHandler(
     const completed = await updater.complete({
       ...finalMetadata,
       activity:
-        images.length === 0
+        prepared.images.length === 0
           ? "No images were found on the page"
           : "The image extraction result is ready",
     });

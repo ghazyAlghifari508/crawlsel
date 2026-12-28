@@ -1,4 +1,5 @@
 import { setTimeout as wait } from "node:timers/promises";
+import { SCRAPE_LIMITS } from "~/features/scrape/types/limits";
 import {
   ExtractionError,
   extractionErrorCodeForHttpStatus,
@@ -10,6 +11,7 @@ import { type FetchAssetOptions, type FetchedAsset, fetchAsset } from "~/lib/fet
 // from the site are never retried.
 const IMAGE_FETCH_ATTEMPTS = 2;
 const IMAGE_FETCH_RETRY_DELAY_MS = 400;
+const IMAGE_ACCEPT_HEADER = "image/avif,image/webp,image/png,image/svg+xml,image/*;q=0.8,*/*;q=0.5";
 
 export type ImageAssetFetcher = (
   rawUrl: string,
@@ -45,6 +47,7 @@ export interface FetchImageAssetOptions {
   allowUrl: (target: string) => Promise<boolean>;
   fetcher?: ImageAssetFetcher;
   plan?: ImageFetchPlan;
+  timeoutMs?: number;
 }
 
 /**
@@ -58,6 +61,10 @@ export async function fetchImageAsset(
 ): Promise<FetchedAsset> {
   const plan = options.plan ?? IMAGE_FETCH_PLAN;
   const fetcher = options.fetcher ?? fetchAsset;
+  const timeoutMs = Math.min(
+    Math.max(options.timeoutMs ?? SCRAPE_LIMITS.imageFetchTimeoutMs, 1_000),
+    SCRAPE_LIMITS.imageFetchTimeoutMs,
+  );
   let lastError: unknown;
   for (let attempt = 0; attempt < plan.attempts; attempt += 1) {
     if (options.signal?.aborted) throw new ExtractionError("JOB_TIMEOUT");
@@ -74,6 +81,8 @@ export async function fetchImageAsset(
       const asset = await fetcher(url, 0, {
         ...(options.signal ? { signal: options.signal } : {}),
         allowUrl: options.allowUrl,
+        accept: IMAGE_ACCEPT_HEADER,
+        timeoutMs,
       });
       if (shouldRetryImageFetch(attempt, asset.status, null, plan)) continue;
       return asset;
