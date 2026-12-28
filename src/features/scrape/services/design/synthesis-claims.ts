@@ -4,22 +4,16 @@ import type { DesignTokenModel } from "~/features/scrape/types/design-model";
 //
 // A citation only proves that a model entry exists. It does not prove that the
 // claim made next to it is what the measurement supports. The checks here
-// refuse the two claim shapes that cause the reported fidelity failures:
+// refuse claim shapes that cause fidelity failures:
 //
 //   1. A rule that names a value the measurement contradicts, for example
 //      "all buttons use 12px radius" while the buttons were measured at 8px.
 //   2. A rule that generalises a scoped measurement into a universal one, for
-//      example "at every viewport, including hover", because no interaction
-//      state or second viewport was ever measured.
+//      example "at every viewport, including hover".
+//   3. A light or dark appearance the canvas was not measured to have.
 //
-// The remaining prose stays prose. A literal scan is not a fabrication-proof
-// gate, so the measured model remains the authority and the document labels
-// inference as inference.
-
-export interface ClaimIssue {
-  code: "unsupported-claim";
-  detail: string;
-}
+// A sentence that denies or qualifies a claim ("hover states were not
+// measured") is a correct limitation, not an unsupported claim.
 
 // A measurement that was never taken. Any rule that names one of these is
 // claiming a state or a scope the capture cannot support.
@@ -28,6 +22,13 @@ const UNMEASURED_SCOPE =
 
 const COMPONENT_CLAIM =
   /\b(?:(all|every|each)\s+)?(buttons?|ctas?|inputs?|cards?|nav(?:igation)?|links?|badges?|chips?)\b[^.\n]{0,40}?(?:(\d+(?:\.\d+)?(?:px|rem|em|%))\s+(radius|padding|margin|gap)\b|(radius|padding|margin|gap)\s*(?:of|:|is|uses?)?\s*(\d+(?:\.\d+)?(?:px|rem|em|%)))/gi;
+
+const APPEARANCE_CLAIM = /\b(light|dark)[\s-]+(?:theme|mode|appearance|colou?r scheme)\b/gi;
+
+const NEGATION_BEFORE =
+  /\b(?:not|no|never|without|avoid|cannot|neither|nor|don[’']?t|do not|can[’']?t|unverified|unmeasured|unknown)\b/i;
+const NEGATION_AFTER =
+  /\b(?:unverified|unmeasured|unknown|(?:not|never)\s+(?:been\s+)?(?:measured|captured|verified|established|observed|recorded|tested))\b/i;
 
 // The measured values of one component class.
 function classValues(model: DesignTokenModel, className: string, property: string): Set<string> {
@@ -62,32 +63,40 @@ const CLASS_ROLES: Record<string, string> = {
   chips: "span",
 };
 
-export function validateSynthesisClaims(claims: string[], model: DesignTokenModel): ClaimIssue[] {
-  const issues: ClaimIssue[] = [];
-  for (const claim of claims) {
-    for (const match of claim.matchAll(UNMEASURED_SCOPE))
-      issues.push({
-        code: "unsupported-claim",
-        detail: `Claim "${match[0]}" generalises the capture beyond the measured states and viewports.`,
-      });
-    for (const match of claim.matchAll(COMPONENT_CLAIM)) {
-      const sentenceStart = Math.max(
-        claim.lastIndexOf(".", match.index - 1),
-        claim.lastIndexOf(";", match.index - 1),
-        claim.lastIndexOf("\n", match.index - 1),
-      );
-      if (/\b(?:don't|do not|never|avoid)\b/i.test(claim.slice(sentenceStart + 1, match.index)))
-        continue;
+function denied(sentence: string, index: number): boolean {
+  return (
+    NEGATION_BEFORE.test(sentence.slice(0, index)) || NEGATION_AFTER.test(sentence.slice(index))
+  );
+}
+
+/** Returns one message per claim the measured model does not support. */
+export function findUnsupportedClaims(text: string, model: DesignTokenModel): string[] {
+  const issues: string[] = [];
+  for (const sentence of text.split(/(?<=[.!?;])\s+/)) {
+    for (const match of sentence.matchAll(UNMEASURED_SCOPE))
+      if (!denied(sentence, match.index))
+        issues.push(`Claim "${match[0]}" generalises beyond the measured states and viewports.`);
+    for (const match of sentence.matchAll(APPEARANCE_CLAIM))
+      if ((match[1] ?? "").toLowerCase() !== model.theme && !denied(sentence, match.index))
+        issues.push(
+          `Claim "${match[0]}" contradicts the measured appearance, which is ${model.theme}.`,
+        );
+    for (const match of sentence.matchAll(COMPONENT_CLAIM)) {
+      if (denied(sentence, match.index)) continue;
       const className = (match[2] ?? "").toLowerCase();
       const value = (match[3] ?? match[6] ?? "").toLowerCase();
       const property = (match[4] ?? match[5] ?? "").toLowerCase();
       const values = classValues(model, className, property);
       if (!values.size) continue;
-      if (values.has(value) && (!match[1] || values.size === 1)) continue;
-      issues.push({
-        code: "unsupported-claim",
-        detail: `Claim binds ${className} ${property} to ${value}, contrary to the measured component values.`,
-      });
+      // A scoped claim may name one side of a measured shorthand ("12px" of
+      // "0px 12px"); a universal claim needs the single measured value.
+      const supported = match[1]
+        ? values.size === 1 && values.has(value)
+        : [...values].some((measured) => measured.split(/\s+/).includes(value));
+      if (supported) continue;
+      issues.push(
+        `Claim binds ${className} ${property} to ${value}, contrary to the measured component values.`,
+      );
     }
   }
   return issues;

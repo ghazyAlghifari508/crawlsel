@@ -1,5 +1,6 @@
-import type { DesignTokenModel } from "~/features/scrape/types/design-model";
+import type { DesignTokenModel, ModelComponent } from "~/features/scrape/types/design-model";
 import {
+  DESIGN_SYNTHESIS_MAX_BORDERS,
   DESIGN_SYNTHESIS_MAX_COLORS,
   DESIGN_SYNTHESIS_MAX_OBSERVED_COMPONENTS,
   DESIGN_SYNTHESIS_MAX_RADII,
@@ -8,157 +9,138 @@ import {
   DESIGN_SYNTHESIS_PAYLOAD_MAX_CHARS,
 } from "~/features/scrape/types/limits";
 
-// A compact, deterministic view of the model. Sending the whole model would
-// waste context on fields the synthesis cannot cite anyway. Arrays are bounded
-// so a large capture cannot overflow the prompt without an explicit marker.
+// A compact, deterministic view of one capture's model. It carries values the
+// synthesis may cite and nothing else: no selectors, page text or custom
+// property names. Lengths are strings with units so the validator can use this
+// exact payload as the measured vocabulary.
+
+const px = (value: number): string => `${Math.round(value * 100) / 100}px`;
+
+function componentEntry(component: ModelComponent) {
+  const values = (entries: { label: string; value: string }[]) =>
+    entries.map((entry) => `${entry.label}: ${entry.value}`);
+  return {
+    name: component.name,
+    roles: component.roles,
+    frequency: component.frequency,
+    treatmentCount: component.treatmentCount,
+    shared: values(component.sharedCharacteristics),
+    treatments: (component.treatments ?? []).map((treatment) => ({
+      samples: treatment.samples,
+      width: px(treatment.width),
+      height: px(treatment.height),
+      family: treatment.properties["font-family"],
+      values: values(treatment.characteristics),
+    })),
+  };
+}
+
 export function buildSynthesisPayload(model: DesignTokenModel): string {
-  const truncate = <T>(values: T[], max: number): { slice: T[]; cut: boolean } =>
-    values.length > max
-      ? { slice: values.slice(0, max), cut: true }
-      : { slice: values, cut: false };
-  const colors = truncate(model.colors, DESIGN_SYNTHESIS_MAX_COLORS);
-  const typography = truncate(model.typography, DESIGN_SYNTHESIS_MAX_TYPOGRAPHY);
-  const typefaces = truncate(model.typefaces, DESIGN_SYNTHESIS_MAX_TYPOGRAPHY);
-  const spacing = truncate(model.spacing, DESIGN_SYNTHESIS_MAX_SPACING);
-  const radii = truncate(model.radii, DESIGN_SYNTHESIS_MAX_RADII);
-  // The observed components carry measured properties and selectors, so their
-  // text is bounded like every other array. A cut component list is reported
-  // instead of being silently shortened.
-  const observedComponents = truncate(
-    model.observedComponents,
-    DESIGN_SYNTHESIS_MAX_OBSERVED_COMPONENTS,
-  );
-  const payloadTruncated =
-    colors.cut ||
-    typography.cut ||
-    typefaces.cut ||
-    spacing.cut ||
-    radii.cut ||
-    observedComponents.cut;
-  const payload = {
-    settings: model.settings,
-    viewContexts: model.views?.map((view) => ({
-      id: view.id,
-      label: view.label,
-      observedTheme: view.observedTheme,
-      colors: view.model.colors.map(({ value, role }) => ({ value, role })),
-      typography: view.model.typography.map(({ role, fontSize, fontFamily }) => ({
-        role,
-        fontSize,
-        fontFamily,
-      })),
-      radii: view.model.radii.map(({ purpose, value }) => ({ purpose, value })),
-    })),
-    comparisons: model.comparisons?.slice(),
-    capturedViews: model.capturedViews?.slice(),
-    analysisScope: [
-      model.settings?.focus === "visual-tokens"
-        ? "Analyze visual tokens only; return no componentPatterns."
-        : model.settings?.focus === "components"
-          ? "Analyze observed component treatments and their measured tokens only."
-          : "Analyze visual tokens and observed components.",
-      model.settings?.depth === "detailed"
-        ? "Depth detailed: interpret the wider measured inventory; do not restate raw measurements."
-        : "Depth standard.",
-    ].join(" "),
-    sourceUrl: model.sourceUrl,
-    viewport: model.viewport,
-    theme: model.theme,
-    baseUnitPx: Number.isFinite(model.baseUnitPx) ? model.baseUnitPx : null,
-    payloadTruncated,
-    observedComponents: observedComponents.slice.map((component) => ({
-      name: component.name,
-      purpose: component.purpose,
-      sharedCharacteristics: component.sharedCharacteristics,
-      description: component.description,
-      evidence: component.evidence,
-      treatments: component.treatments,
-      frequency: component.frequency,
-      roles: component.roles,
-      treatmentCount: component.treatmentCount,
-      guidance: component.guidance,
-    })),
-    colors: colors.slice.map((color, index) => ({
-      index,
-      role: color.role,
-      value: color.value,
-      roleClass: color.roleClass,
-      frequency: color.frequency,
-      confidence: color.confidence,
-      rationale: color.rationale,
-    })),
-    typography: typography.slice.map((entry, index) => ({
+  let truncated = false;
+  const bounded = <T>(values: T[], max: number): T[] => {
+    if (values.length <= max) return values.slice();
+    truncated = true;
+    return values.slice(0, max);
+  };
+  const colors = bounded(model.colors, DESIGN_SYNTHESIS_MAX_COLORS).map((color, index) => ({
+    index,
+    value: color.value,
+    role: color.role,
+    roleClass: color.roleClass,
+    frequency: color.frequency,
+    confidence: color.confidence,
+    rationale: color.rationale,
+  }));
+  const typography = bounded(model.typography, DESIGN_SYNTHESIS_MAX_TYPOGRAPHY).map(
+    (entry, index) => ({
       index,
       role: entry.role,
       family: entry.fontFamily,
       size: entry.fontSize,
       weight: entry.fontWeight,
       lineHeight: entry.lineHeight,
+      letterSpacing: entry.letterSpacing,
+      fontStyle: entry.fontStyle,
+      textTransform: entry.textTransform,
       frequency: entry.frequency,
-      confidence: entry.confidence,
       elementRoles: entry.elementRoles,
-    })),
-    typefaces: typefaces.slice.map((typeface, index) => ({
+    }),
+  );
+  const typefaces = bounded(model.typefaces, DESIGN_SYNTHESIS_MAX_TYPOGRAPHY).map(
+    (typeface, index) => ({
       index,
       family: typeface.family,
+      stack: typeface.stack,
       roles: typeface.roles,
       weights: typeface.measuredWeights,
       sizes: typeface.measuredSizes,
-      loadedEvidence: typeface.loadedEvidence,
-    })),
-    spacing: spacing.slice.map((token, index) => ({
-      index,
-      purpose: token.purpose,
-      property: token.property,
-      value: token.value,
-      frequency: token.frequency,
-      roles: token.roles,
-      confidence: token.confidence,
-    })),
-    radii: radii.slice.map((token, index) => ({
-      index,
-      purpose: token.purpose,
-      value: token.value,
-      frequency: token.frequency,
-      roles: token.roles,
-      scope: token.scope,
-      confidence: token.confidence,
-    })),
-    elevation: model.elevation.map((token) => ({
-      value: token.value,
-      frequency: token.frequency,
-      note: token.usageNote,
-    })),
-    surfaces: model.surfaces.map((surface) => ({
-      value: surface.value,
-      frequency: surface.frequency,
-      roles: surface.roles,
-    })),
-    measuredGuidelines: {
-      dos: model.guidelines.dos.slice(),
-      donts: model.guidelines.donts.slice(),
-    },
+      declaredFontLoaded: typeface.loadedEvidence,
+    }),
+  );
+  const spacing = bounded(model.spacing, DESIGN_SYNTHESIS_MAX_SPACING).map((token, index) => ({
+    index,
+    purpose: token.purpose,
+    property: token.property,
+    value: token.value,
+    frequency: token.frequency,
+    roles: token.roles,
+  }));
+  const radii = bounded(model.radii, DESIGN_SYNTHESIS_MAX_RADII).map((token, index) => ({
+    index,
+    purpose: token.purpose,
+    value: token.value,
+    frequency: token.frequency,
+    roles: token.roles,
+  }));
+  const borders = bounded(model.borders, DESIGN_SYNTHESIS_MAX_BORDERS).map(
+    ({ width, style, color, frequency, roles }) => ({ width, style, color, frequency, roles }),
+  );
+  const components = bounded(
+    model.observedComponents,
+    DESIGN_SYNTHESIS_MAX_OBSERVED_COMPONENTS,
+  ).map(componentEntry);
+  const viewport = { width: px(model.viewport.width), height: px(model.viewport.height) };
+  const payload = {
+    analysisScope: [
+      model.settings?.focus === "visual-tokens"
+        ? "Analyze visual tokens only; return no componentPatterns."
+        : model.settings?.focus === "components"
+          ? "Analyze observed component treatments and their measured tokens only."
+          : "Analyze visual tokens and observed components.",
+      model.settings?.depth === "detailed" ? "Depth detailed." : "Depth standard.",
+    ].join(" "),
+    sourceUrl: model.sourceUrl,
+    viewport,
+    theme: model.theme,
+    baseUnit: Number.isFinite(model.baseUnitPx) ? px(model.baseUnitPx) : null,
+    payloadTruncated: truncated,
+    colors,
+    typography,
+    typefaces,
+    spacing,
+    radii,
+    borders,
+    elevation: model.elevation.map(({ value, frequency, roles }) => ({ value, frequency, roles })),
+    surfaces: model.surfaces.map(({ value, frequency, roles }) => ({ value, frequency, roles })),
+    components,
     limitations: model.limitations.slice(),
   };
   let serialized = JSON.stringify(payload);
-  const optionalEvidence = [
-    payload.observedComponents,
-    payload.comparisons,
-    payload.viewContexts,
-    payload.capturedViews,
-    payload.measuredGuidelines.dos,
-    payload.measuredGuidelines.donts,
-    payload.limitations,
+  // Entries are popped from the end, so the remaining indices stay valid.
+  const trimmable = [
+    payload.components,
     payload.elevation,
     payload.surfaces,
-    payload.colors,
-    payload.typography,
-    payload.typefaces,
+    payload.borders,
+    payload.limitations,
     payload.spacing,
     payload.radii,
+    payload.typefaces,
+    payload.typography,
+    payload.colors,
   ];
-  for (const entries of optionalEvidence) {
-    while (serialized.length > DESIGN_SYNTHESIS_PAYLOAD_MAX_CHARS && entries?.length) {
+  for (const entries of trimmable) {
+    while (serialized.length > DESIGN_SYNTHESIS_PAYLOAD_MAX_CHARS && entries.length) {
       entries.pop();
       payload.payloadTruncated = true;
       serialized = JSON.stringify(payload);

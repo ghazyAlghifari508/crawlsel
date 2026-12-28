@@ -44,9 +44,9 @@ export function renderMergedComponentSections(
   if (!first) return;
   const focus = first.model.settings?.focus ?? "complete";
 
-  // Imagery and layout describe the component family, so a token-only document
-  // leaves them out.
-  const imageryNotes = focus === "visual-tokens" ? [] : (options.imageryNotes ?? []);
+  // AI component patterns and layout describe the component family, so a
+  // token-only document leaves them out.
+  const aiPatterns = focus === "visual-tokens" ? [] : (options.componentPatterns ?? []);
   const layoutPrinciples = focus === "visual-tokens" ? [] : (options.layoutPrinciples ?? []);
   let renderedComponents = false;
 
@@ -118,6 +118,27 @@ export function renderMergedComponentSections(
     }
   }
 
+  if (aiPatterns.length) {
+    if (!renderedComponents) lines.push("", heading(2, "Component Specifications"), "");
+    renderedComponents = true;
+    for (const pattern of aiPatterns)
+      lines.push(
+        heading(3, escapeCell(`${pattern.name} (AI inference)`)),
+        "",
+        escapeCell(pattern.description),
+        "",
+        `**Evidence:** ${escapeCell(pattern.evidence)}`,
+        "",
+      );
+  }
+
+  // Layout belongs to the component section, so it precedes the rules section.
+  if (layoutPrinciples.length) {
+    if (!renderedComponents) lines.push("", heading(2, "Component Specifications"));
+    lines.push("", heading(3, "Layout"));
+    for (const principle of layoutPrinciples) lines.push(`- ${escapeCell(principle)}`);
+  }
+
   // Rules are stated once for the document: a general rule repeated per capture
   // is the same instruction, not new evidence. Rule text never carries a capture
   // scope, so identical rules collapse and only a rule limited to some captures
@@ -150,18 +171,6 @@ export function renderMergedComponentSections(
     lines.push("", heading(2, "Do's & Don'ts"));
     if (dos.length) lines.push("", heading(3, "DO"), ...dos);
     if (donts.length) lines.push("", heading(3, "DON'T"), ...donts);
-  }
-
-  if (imageryNotes.length || layoutPrinciples.length) {
-    if (!renderedComponents) lines.push("", heading(2, "Component Specifications"));
-    if (imageryNotes.length) {
-      lines.push("", heading(3, "Imagery & Iconography"));
-      for (const note of imageryNotes) lines.push("", escapeCell(note));
-    }
-    if (layoutPrinciples.length) {
-      lines.push("", heading(3, "Layout"));
-      for (const principle of layoutPrinciples) lines.push(`- ${escapeCell(principle)}`);
-    }
   }
 }
 

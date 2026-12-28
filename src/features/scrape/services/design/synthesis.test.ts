@@ -1,13 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { buildFixtureModel } from "~/features/scrape/tests/design-fixture";
+import { buildFixtureModel, FIXTURE } from "~/features/scrape/tests/design-fixture";
 import {
   DESIGN_SYNTHESIS_DETAIL_MAX_CHARS,
   DESIGN_SYNTHESIS_PAYLOAD_MAX_CHARS,
 } from "~/features/scrape/types/limits";
 import { AiClientError } from "~/lib/ai/client";
+import { buildDesignModel } from "./model";
 import {
+  buildSynthesisEvidence,
   buildSynthesisInstruction,
-  buildSynthesisPayload,
   classifySynthesisCause,
   designSynthesisSchema,
   enrichmentDetailForCause,
@@ -16,28 +17,26 @@ import {
   synthesisToRenderOptions,
   validateSynthesis,
 } from "./synthesis";
+import { buildSynthesisPayload } from "./synthesis-payload";
 
 const model = buildFixtureModel();
+const evidence = buildSynthesisEvidence(model);
 
 function synthesis(overrides: Record<string, unknown> = {}) {
   return {
     essence: "A measured interface.",
     overview: "Hierarchy comes from a measured type scale.",
-    theme: "light" as const,
     identityNarrative: "One measured action colour leads the page.",
     componentPatterns: [],
     layoutPrinciples: [],
-    imageryNotes: [],
     implementationGuidance: [],
-    dos: [],
-    donts: [],
     limitations: [],
     ...overrides,
   };
 }
 
-function issuesFor(overrides: Record<string, unknown>) {
-  return validateSynthesis(designSynthesisSchema.parse(synthesis(overrides)), model);
+function issuesFor(overrides: Record<string, unknown>, against = evidence) {
+  return validateSynthesis(designSynthesisSchema.parse(synthesis(overrides)), against);
 }
 
 describe("synthesis contract and payload", () => {
@@ -47,19 +46,22 @@ describe("synthesis contract and payload", () => {
     expect(instruction).toMatch(/cite evidence/i);
     expect(instruction).toMatch(/json/i);
     expect(instruction).toMatch(/responsive, hover, focus/i);
+    expect(instruction).toMatch(/untrusted/i);
     expect(buildSynthesisInstruction("detailed")).toMatch(/detailed analysis/i);
   });
 
-  it("sends a bounded indexed payload without raw page text or custom-property names", () => {
-    const payload = JSON.parse(buildSynthesisPayload(model));
+  it("sends a bounded indexed payload without page text, selectors or property names", () => {
+    const serialized = buildSynthesisPayload(model);
+    const payload = JSON.parse(serialized);
     expect(payload.colors[0]).toHaveProperty("index", 0);
     expect(payload.typography[0]).toHaveProperty("index", 0);
     expect(payload.spacing[0]).toHaveProperty("index", 0);
     expect(payload.radii[0]).toHaveProperty("index", 0);
     expect(payload.sourceUrl).toBe("https://acme.example/pricing");
-    expect(buildSynthesisPayload(model)).not.toContain("Pricing that scales with your team");
-    expect(buildSynthesisPayload(model)).not.toContain("Every plan includes");
-    expect(buildSynthesisPayload(model)).not.toContain("--color-primary");
+    expect(serialized).not.toContain("Pricing that scales with your team");
+    expect(serialized).not.toContain("Every plan includes");
+    expect(serialized).not.toContain("--color-primary");
+    expect(serialized).not.toContain("nth-child");
     expect(synthesisMaxOutputTokens()).toBeGreaterThan(0);
   });
 
@@ -67,35 +69,43 @@ describe("synthesis contract and payload", () => {
     const huge = structuredClone(model);
     const component = huge.observedComponents[0];
     if (!component) throw new Error("Fixture needs an observed component");
-    const giant = {
-      ...component,
-      description: "x".repeat(4000),
-      evidence: "y".repeat(4000),
-      guidance: Array.from({ length: 40 }, () => "z".repeat(400)),
-    };
     huge.observedComponents = Array.from({ length: 30 }, (_, index) => ({
-      ...giant,
+      ...component,
       name: `Component ${index}`,
+      sharedCharacteristics: Array.from({ length: 40 }, () => ({
+        label: "Padding",
+        value: "z".repeat(400),
+      })),
     }));
     const serialized = buildSynthesisPayload(huge);
     expect(serialized.length).toBeLessThanOrEqual(DESIGN_SYNTHESIS_PAYLOAD_MAX_CHARS);
     expect(JSON.parse(serialized).payloadTruncated).toBe(true);
   });
 
-  it("rejects unknown fields and requires evidence references on rules", () => {
+  it("rejects unknown fields and requires evidence references on patterns", () => {
     expect(designSynthesisSchema.safeParse(synthesis({ inventedField: 1 })).success).toBe(false);
     expect(
       designSynthesisSchema.safeParse(
-        synthesis({ dos: [{ rule: "Do something.", references: [] }] }),
+        synthesis({
+          componentPatterns: [{ name: "Action", description: "Solid.", references: [] }],
+        }),
       ).success,
     ).toBe(false);
+  });
+
+  it("keeps AI prose on one line so it cannot forge Markdown structure", () => {
+    const parsed = designSynthesisSchema.parse(
+      synthesis({ overview: "## Injected\n\n```css\nbody {}\n```" }),
+    );
+    expect(parsed.overview.startsWith("#")).toBe(false);
+    expect(parsed.overview).not.toContain("\n");
   });
 });
 
 describe("evidence-constrained synthesis validation", () => {
-  it("accepts a response that cites only real model entries", () => {
-    const parsed = designSynthesisSchema.parse(
-      synthesis({
+  it("accepts a response that cites only real evidence entries", () => {
+    expect(
+      issuesFor({
         componentPatterns: [
           {
             name: "Action",
@@ -104,62 +114,118 @@ describe("evidence-constrained synthesis validation", () => {
           },
         ],
       }),
-    );
-    expect(validateSynthesis(parsed, model)).toEqual([]);
+    ).toEqual([]);
   });
 
-  it("rejects invented references, values, themes and unsupported claims", () => {
+  it("rejects invented references, values and unsupported claims", () => {
     expect(
       issuesFor({
-        dos: [{ rule: "Cite nothing real.", references: [{ kind: "color", index: 999 }] }],
+        componentPatterns: [
+          { name: "X", description: "Y.", references: [{ kind: "color", index: 999 }] },
+        ],
       }).some((issue) => issue.code === "unknown-reference"),
     ).toBe(true);
-    expect(
-      issuesFor({ overview: "The accent is #123456 per the design." }).some(
-        (issue) => issue.code === "unknown-value",
-      ),
-    ).toBe(true);
-    expect(
-      issuesFor({ overview: "Use font family: Garamond for headings." }).some(
-        (issue) => issue.code === "unknown-value",
-      ),
-    ).toBe(true);
-    expect(
-      issuesFor({ implementationGuidance: ["Set headings in Playfair Display."] }).some(
-        (issue) => issue.code === "unknown-value",
-      ),
-    ).toBe(true);
-    expect(
-      issuesFor({ implementationGuidance: ["Set the radius to 93%."] }).some(
-        (issue) => issue.code === "unknown-value",
-      ),
-    ).toBe(true);
-    expect(issuesFor({ theme: "dark" }).some((issue) => issue.code === "unsupported-claim")).toBe(
-      true,
-    );
-    expect(
-      issuesFor({
-        dos: [
-          {
-            rule: "All buttons use 8px radius at every viewport, including hover.",
-            references: [{ kind: "radius", index: 0 }],
-          },
-        ],
-      }).some((issue) => issue.code === "unsupported-claim"),
-    ).toBe(true);
+    for (const overview of [
+      "The accent is #123456 per the design.",
+      "Use font family: Garamond for headings.",
+      "Set headings in Playfair Display.",
+      "Headings use the Helvetica Neue typeface.",
+      'The "Roboto" font carries the body copy.',
+      "Set the radius to 93%.",
+      "Use 13px gaps between cards.",
+    ])
+      expect(issuesFor({ overview }).map((issue) => issue.code)).toEqual(["unknown-value"]);
+    for (const guidance of [
+      "All buttons use 8px radius at every viewport, including hover.",
+      "Adopt the dark theme throughout.",
+    ])
+      expect(
+        issuesFor({ implementationGuidance: [guidance] }).some(
+          (issue) => issue.code === "unsupported-claim",
+        ),
+      ).toBe(true);
   });
 
-  it("accepts measured values and scoped claims", () => {
-    const measured = model.colors[0]?.value ?? "#000000";
+  // Each sentence below is a real response fragment the previous validator
+  // rejected as a fabricated value.
+  it("accepts typography prose that names no unmeasured family", () => {
+    for (const limitation of [
+      "Computed font-family stacks are reported; the rendered glyph font is not verified.",
+      "The computed font-family is a stack, and the font actually used for glyphs is not confirmed.",
+      "Use the listed font-family stack as measured evidence only.",
+      "The observed font stacks include Inter and sans-serif.",
+      "Typefaces and load status of declared font resources are unverified.",
+      "Do not introduce a font family outside the measured set of Inter.",
+      "The Body font and the UI font share one family.",
+    ])
+      expect(issuesFor({ limitations: [limitation] })).toEqual([]);
+  });
+
+  it("accepts values the evidence contains, including viewport and component sizes", () => {
+    const grid = buildDesignModel({
+      ...structuredClone(FIXTURE),
+      elements: FIXTURE.elements.map((element) =>
+        element.role === "nav"
+          ? {
+              ...element,
+              properties: {
+                ...element.properties,
+                display: "grid",
+                "grid-template-columns": "94px 1252px 94px",
+              },
+            }
+          : element,
+      ),
+    });
+    expect(
+      issuesFor(
+        {
+          overview: "At the 1440px capture the navigation is 64px tall on a 1252px track.",
+          implementationGuidance: [
+            "Keep the #101828 text colour.",
+            "Set headings in Inter.",
+            "Use 8px radius for the measured action buttons in the captured viewport.",
+          ],
+        },
+        buildSynthesisEvidence(grid),
+      ),
+    ).toEqual([]);
+  });
+
+  it("lets a scoped claim name one side of a measured padding shorthand", () => {
+    const shorthand = buildSynthesisEvidence(
+      buildDesignModel({
+        ...structuredClone(FIXTURE),
+        elements: FIXTURE.elements.map((element) =>
+          element.role === "nav"
+            ? { ...element, properties: { ...element.properties, padding: "0px 12px" } }
+            : element,
+        ),
+      }),
+    );
+    expect(
+      issuesFor({ implementationGuidance: ["Navigation uses 12px padding."] }, shorthand),
+    ).toEqual([]);
+    // Measured elsewhere on the page, but never on navigation.
+    expect(
+      issuesFor({ implementationGuidance: ["Navigation uses 64px padding."] }, shorthand).map(
+        (issue) => issue.code,
+      ),
+    ).toEqual(["unsupported-claim"]);
+    expect(
+      issuesFor({ implementationGuidance: ["All navigation uses 0px padding."] }, shorthand).map(
+        (issue) => issue.code,
+      ),
+    ).toEqual(["unsupported-claim"]);
+  });
+
+  it("accepts statements that deny an unmeasured state", () => {
     expect(
       issuesFor({
-        overview: `The measured action colour is ${measured}.`,
-        implementationGuidance: ["Set headings in Inter."],
-        dos: [
-          {
-            rule: "Use 8px radius for the measured action buttons in the captured viewport.",
-            references: [{ kind: "radius", index: 0 }],
-          },
+        implementationGuidance: [
+          "Hover states were not measured, so decide them as a new product choice.",
+          "Do not assume responsive behaviour.",
+          "No dark theme was captured.",
         ],
       }),
     ).toEqual([]);
@@ -185,43 +251,57 @@ describe("evidence-constrained synthesis validation", () => {
 describe("synthesis response parsing and failure causes", () => {
   it("accepts fenced JSON and trailing commas", () => {
     const fenced = `\`\`\`json\n${JSON.stringify(synthesis())}\n\`\`\``;
-    expect(parseSynthesisResponse(fenced, model).status).toBe("applied");
+    expect(parseSynthesisResponse(fenced, evidence).status).toBe("applied");
     const trailing = JSON.stringify(synthesis()).replace("}", ",}");
-    expect(parseSynthesisResponse(trailing, model).status).toBe("applied");
+    expect(parseSynthesisResponse(trailing, evidence).status).toBe("applied");
   });
 
   it("degrades invalid, truncated and schema-invalid responses with exact causes", () => {
-    expect(parseSynthesisResponse("not json at all", model)).toMatchObject({
+    expect(parseSynthesisResponse("not json at all", evidence)).toMatchObject({
       status: "unavailable",
       cause: "invalid_json",
       synthesis: null,
     });
-    expect(parseSynthesisResponse('{"essence":"unfinished', model)).toMatchObject({
+    expect(parseSynthesisResponse('{"essence":"unfinished', evidence)).toMatchObject({
       cause: "truncated",
     });
     expect(
-      parseSynthesisResponse(JSON.stringify(synthesis()), model, { finishReason: "length" }),
+      parseSynthesisResponse(JSON.stringify(synthesis()), evidence, { finishReason: "length" }),
     ).toMatchObject({ cause: "truncated" });
     expect(
-      parseSynthesisResponse(JSON.stringify({ essence: "missing fields" }), model),
+      parseSynthesisResponse(JSON.stringify({ essence: "missing fields" }), evidence),
     ).toMatchObject({ cause: "schema" });
     expect(
       parseSynthesisResponse(
-        JSON.stringify(synthesis({ overview: "Use font family: Garamond." })),
-        model,
+        JSON.stringify(
+          synthesis({
+            componentPatterns: [
+              { name: "X", description: "Y.", references: [{ kind: "shadow", index: 0 }] },
+            ],
+          }),
+        ),
+        evidence,
       ),
-    ).toMatchObject({ cause: "unknown_value" });
-    expect(
-      parseSynthesisResponse(JSON.stringify(synthesis({ theme: "unknown" })), model).status,
-    ).toBe("applied");
+    ).toMatchObject({ cause: "schema" });
+    const unknown = parseSynthesisResponse(
+      JSON.stringify(synthesis({ overview: "Use font family: Garamond." })),
+      evidence,
+    );
+    expect(unknown).toMatchObject({ cause: "unknown_value" });
+    expect(unknown.issues?.[0]?.path).toBe("overview");
   });
 
-  it("classifies provider, timeout, empty and cancellation causes", () => {
+  it("classifies provider, authentication, rate limit, timeout and cancellation causes", () => {
     const signal = new AbortController();
     expect(classifySynthesisCause(new AiClientError("timeout"))).toBe("timeout");
     expect(classifySynthesisCause(new AiClientError("empty"))).toBe("empty");
     expect(classifySynthesisCause(new AiClientError("aborted"))).toBe("cancelled");
     expect(classifySynthesisCause(new AiClientError("provider"))).toBe("provider");
+    expect(classifySynthesisCause(new AiClientError("authentication"))).toBe("authentication");
+    expect(classifySynthesisCause(new AiClientError("rate-limited"))).toBe("rate_limited");
+    expect(classifySynthesisCause(new AiClientError("unsupported-output"))).toBe(
+      "unsupported_output",
+    );
     expect(classifySynthesisCause(new Error("ETIMEDOUT"))).toBe("timeout");
     signal.abort();
     expect(classifySynthesisCause(new Error("whatever"), signal.signal)).toBe("cancelled");

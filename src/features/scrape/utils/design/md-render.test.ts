@@ -130,12 +130,9 @@ describe("canonical DESIGN.md renderer", () => {
   });
 
   it("states AI enrichment status honestly", () => {
-    const unavailable = renderDesignMd(model, {
-      enrichmentUnavailable: true,
-      enrichmentDetail: "AI enrichment is not configured.",
-    });
-    expect(unavailable).toMatch(/AI synthesis unavailable/i);
-    expect(unavailable).toContain("AI enrichment is not configured.");
+    const unavailable = renderDesignMd(model, { enrichmentUnavailable: true });
+    expect(unavailable).toMatch(/AI analysis was not completed/i);
+    expect(unavailable).toContain("measurements only");
     const applied = renderDesignMd(model, {
       enrichmentUnavailable: false,
       identityNarrative: "A measured narrative.",

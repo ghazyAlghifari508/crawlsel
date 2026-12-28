@@ -20,21 +20,16 @@ export interface RenderDesignMdOptions {
   /** Enrichment prose from the AI step, already validated against the model. */
   essence?: string;
   overview?: string;
-  theme?: "light" | "dark" | "unknown";
   identityNarrative?: string;
   componentPatterns?: { name: string; description: string; evidence: string }[];
   layoutPrinciples?: string[];
-  imageryNotes?: string[];
   implementationGuidance?: string[];
   limitations?: string[];
-  /** True when the AI synthesis step did not run or did not succeed. */
-  enrichmentUnavailable?: boolean;
   /**
-   * Safe failure detail rendered as a limitation, so the cause survives
-   * persistence and reload inside the document. Must only carry fixed safe
-   * strings, never a raw provider message.
+   * True when the AI synthesis step did not run or did not succeed. Failure
+   * causes are developer diagnostics and never rendered into the document.
    */
-  enrichmentDetail?: string;
+  enrichmentUnavailable?: boolean;
   /** Labels the measured values of one capture inside a combined document. */
   captureScopeLabel?: string;
   /**

@@ -1,5 +1,6 @@
 import { createOpenAI } from "@ai-sdk/openai";
-import { streamText } from "ai";
+import { APICallError, Output, streamText } from "ai";
+import type { z } from "zod";
 import {
   AI_STREAM_STALL_TIMEOUT_MS,
   AI_SYNTHESIS_RESPONSE_MAX_CHARS,
@@ -8,28 +9,62 @@ import {
 import type { AiConfig } from "./config";
 
 export interface AiChatRequest {
-  system?: string;
+  instructions?: string;
   messages: Array<{ role: "user" | "assistant"; content: string }>;
+  /**
+   * Native JSON Schema constraint. Some 9Router upstreams drop it, so
+   * `instructions` must state the same contract and the caller must validate.
+   */
+  schema?: z.ZodType;
   signal: AbortSignal;
   maxOutputTokens: number;
   maxResponseChars?: number;
+}
+
+interface AiUsage {
+  input?: number;
+  output?: number;
+  reasoning?: number;
 }
 
 interface AiChatResult {
   text: string;
   finishReason?: string;
   rawFinishReason?: string;
+  usage?: AiUsage;
 }
 
-export type AiClientErrorKind = "timeout" | "aborted" | "provider" | "empty" | "too-long";
+export type AiClientErrorKind =
+  | "timeout"
+  | "aborted"
+  | "provider"
+  | "empty"
+  | "too-long"
+  | "authentication"
+  | "rate-limited"
+  | "unsupported-output";
+
+interface AiClientErrorOptions extends ErrorOptions {
+  statusCode?: number;
+  retryable?: boolean;
+  retryAfterMs?: number;
+}
 
 export class AiClientError extends Error {
   readonly kind: AiClientErrorKind;
+  readonly statusCode: number | undefined;
+  /** True for transient failures a bounded retry may resolve. */
+  readonly retryable: boolean;
+  readonly retryAfterMs: number | undefined;
 
-  constructor(kind: AiClientErrorKind, message?: string, options?: ErrorOptions) {
+  constructor(kind: AiClientErrorKind, message?: string, options: AiClientErrorOptions = {}) {
     super(message ?? kind, options);
     this.name = "AiClientError";
     this.kind = kind;
+    this.statusCode = options.statusCode;
+    this.retryable =
+      options.retryable ?? (kind === "provider" || kind === "empty" || kind === "rate-limited");
+    this.retryAfterMs = options.retryAfterMs;
   }
 }
 
@@ -38,20 +73,33 @@ export type AiChatCompletion = (
   request: AiChatRequest,
 ) => Promise<AiChatResult>;
 
-function extractReasoningContent(rawValue: unknown): string | undefined {
-  if (typeof rawValue !== "object" || rawValue === null || !("choices" in rawValue)) {
-    return undefined;
+const UNSUPPORTED_OUTPUT = /response_format|text\.format|json_schema|structured output/i;
+
+// Provider errors are reduced to a kind and status; their bodies never leave
+// this module because they can echo request content or account details.
+function toProviderError(error: unknown): AiClientError {
+  if (!APICallError.isInstance(error))
+    return new AiClientError("provider", "provider-stream", { cause: error });
+  const statusCode = error.statusCode;
+  const options = { cause: error, ...(statusCode === undefined ? {} : { statusCode }) };
+  if (statusCode === 401 || statusCode === 403)
+    return new AiClientError("authentication", "provider-auth", options);
+  if (statusCode === 429) {
+    const seconds = Number(error.responseHeaders?.["retry-after"]);
+    return new AiClientError("rate-limited", "provider-rate-limit", {
+      ...options,
+      ...(seconds > 0 ? { retryAfterMs: seconds * 1000 } : {}),
+    });
   }
-  const choices: unknown = rawValue.choices;
-  if (!Array.isArray(choices) || choices.length === 0) return undefined;
-  const first: unknown = choices[0];
-  if (typeof first !== "object" || first === null || !("delta" in first)) return undefined;
-  const delta: unknown = first.delta;
-  if (typeof delta !== "object" || delta === null || !("reasoning_content" in delta)) {
-    return undefined;
-  }
-  const content: unknown = delta.reasoning_content;
-  return typeof content === "string" && content.length > 0 ? content : undefined;
+  if (
+    (statusCode === 400 || statusCode === 422) &&
+    UNSUPPORTED_OUTPUT.test(`${error.message} ${error.responseBody ?? ""}`)
+  )
+    return new AiClientError("unsupported-output", "provider-output-mode", options);
+  return new AiClientError("provider", "provider-api", {
+    ...options,
+    retryable: error.isRetryable,
+  });
 }
 
 function isAbortError(error: unknown): boolean {
@@ -62,9 +110,11 @@ function isAbortError(error: unknown): boolean {
 }
 
 /**
- * Streams one chat completion through 9Router using the Vercel AI SDK. It pins
- * `/v1/chat/completions` via `provider.chat(model)` and enforces stall, total,
- * token and response-size bounds. Provider credentials never appear in errors.
+ * Streams one completion through 9Router using the Vercel AI SDK. It uses
+ * `/v1/responses`: 9Router's Chat Completions translation drops
+ * `response_format` for Codex-backed models, while the Responses path keeps
+ * `text.format`. Stall, total, token and response-size bounds are enforced and
+ * provider credentials never appear in errors.
  */
 export const completeAiChat: AiChatCompletion = async (config, request) => {
   const provider = createOpenAI({ baseURL: config.baseUrl, apiKey: config.apiKey });
@@ -75,8 +125,8 @@ export const completeAiChat: AiChatCompletion = async (config, request) => {
   let providerError: unknown = null;
   let finishReason: string | undefined;
   let rawFinishReason: string | undefined;
-  const startedAt = Date.now();
-  const totalDeadline = startedAt + AI_SYNTHESIS_TOTAL_TIMEOUT_MS;
+  let usage: AiUsage | undefined;
+  const totalDeadline = Date.now() + AI_SYNTHESIS_TOTAL_TIMEOUT_MS;
 
   // A caller abort must surface as cancellation; internal watchdogs surface as
   // timeout so the caller can degrade only the optional enrichment step.
@@ -88,31 +138,31 @@ export const completeAiChat: AiChatCompletion = async (config, request) => {
   if (request.signal.aborted) throw new AiClientError("aborted");
   request.signal.addEventListener("abort", onExternalAbort, { once: true });
 
-  let result: ReturnType<typeof streamText>;
+  let text = "";
+  let lastProgress = Date.now();
   try {
-    result = streamText({
-      model: provider.chat(config.model),
-      ...(request.system ? { system: request.system } : {}),
+    const result = streamText({
+      model: provider.responses(config.model),
       messages: request.messages,
+      ...(request.schema ? { output: Output.object({ schema: request.schema }) } : {}),
+      // `instructions` must travel as the Responses field: when it is empty,
+      // 9Router injects the Codex coding-agent prompt into the request.
+      providerOptions: {
+        openai: {
+          store: false,
+          strictJsonSchema: true,
+          ...(request.instructions ? { instructions: request.instructions } : {}),
+        },
+      },
       include: { rawChunks: true },
       abortSignal: internal.signal,
       maxOutputTokens: request.maxOutputTokens,
       maxRetries: 0,
-      stopSequences: ["<|eot_id|>", "<|end_of_text|>", "===DONE==="],
       onError({ error }) {
         providerError = error;
       },
     });
-  } catch (error) {
-    request.signal.removeEventListener("abort", onExternalAbort);
-    if (request.signal.aborted || isAbortError(error)) throw new AiClientError("aborted");
-    throw new AiClientError("provider", "provider-init", { cause: error });
-  }
-
-  let text = "";
-  let lastProgress = Date.now();
-  try {
-    const iterator = result.fullStream[Symbol.asyncIterator]();
+    const iterator = result.stream[Symbol.asyncIterator]();
     while (true) {
       const now = Date.now();
       if (request.signal.aborted) throw new AiClientError("aborted");
@@ -121,10 +171,9 @@ export const completeAiChat: AiChatCompletion = async (config, request) => {
         internal.abort();
         throw new AiClientError("timeout");
       }
-      const remainingTotal = totalDeadline - now;
       const stallMs = Math.min(
         Math.max(lastProgress + AI_STREAM_STALL_TIMEOUT_MS - now, 0),
-        remainingTotal,
+        totalDeadline - now,
       );
       const stall = Promise.withResolvers<never>();
       const stallTimer = setTimeout(() => {
@@ -137,15 +186,9 @@ export const completeAiChat: AiChatCompletion = async (config, request) => {
       });
       if (next.done) break;
       const part = next.value;
-      if (part.type === "reasoning-delta" || part.type === "raw") {
-        const thinking =
-          part.type === "reasoning-delta" ? part.text : extractReasoningContent(part.rawValue);
-        if (thinking) lastProgress = Date.now();
-        continue;
-      }
+      // Any provider event, including reasoning and keep-alives, is progress.
+      lastProgress = Date.now();
       if (part.type === "text-delta") {
-        if (!part.text) continue;
-        lastProgress = Date.now();
         text += part.text;
         if (text.length > maxResponseChars) {
           internal.abort();
@@ -153,35 +196,30 @@ export const completeAiChat: AiChatCompletion = async (config, request) => {
         }
         continue;
       }
-      if (part.type === "error") {
-        throw new AiClientError("provider", "provider-stream", { cause: part.error });
-      }
-      if (part.type === "abort") {
-        if (request.signal.aborted) throw new AiClientError("aborted");
-        throw new AiClientError("aborted");
-      }
+      if (part.type === "error") throw toProviderError(part.error);
+      if (part.type === "abort") throw new AiClientError("aborted");
       if (part.type === "finish") {
         finishReason = part.finishReason || "unknown";
         rawFinishReason = part.rawFinishReason;
+        const total = part.totalUsage;
+        const reasoning = total?.outputTokenDetails?.reasoningTokens;
+        usage = {
+          ...(total?.inputTokens === undefined ? {} : { input: total.inputTokens }),
+          ...(total?.outputTokens === undefined ? {} : { output: total.outputTokens }),
+          ...(reasoning === undefined ? {} : { reasoning }),
+        };
       }
     }
     if (request.signal.aborted) throw new AiClientError("aborted");
     if (!text.trim()) {
-      if (providerError) throw new AiClientError("provider", "provider-stream");
+      if (providerError) throw toProviderError(providerError);
       throw new AiClientError("empty");
-    }
-    if (finishReason === undefined) {
-      try {
-        finishReason = (await result.finishReason) ?? "unknown";
-        rawFinishReason = (await result.rawFinishReason) ?? rawFinishReason;
-      } catch {
-        finishReason = "error";
-      }
     }
     return {
       text,
       ...(finishReason === undefined ? {} : { finishReason }),
       ...(rawFinishReason === undefined ? {} : { rawFinishReason }),
+      ...(usage === undefined ? {} : { usage }),
     };
   } catch (error) {
     if (error instanceof AiClientError) {
@@ -190,7 +228,7 @@ export const completeAiChat: AiChatCompletion = async (config, request) => {
     }
     if (request.signal.aborted || isAbortError(error)) throw new AiClientError("aborted");
     if (timedOut) throw new AiClientError("timeout");
-    throw new AiClientError("provider", "provider-stream", { cause: error });
+    throw toProviderError(error);
   } finally {
     request.signal.removeEventListener("abort", onExternalAbort);
     if (!internal.signal.aborted) internal.abort();

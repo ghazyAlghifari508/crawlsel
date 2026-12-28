@@ -95,6 +95,7 @@ export const DESIGN_SYNTHESIS_MAX_COLORS = 40;
 export const DESIGN_SYNTHESIS_MAX_TYPOGRAPHY = 20;
 export const DESIGN_SYNTHESIS_MAX_SPACING = 30;
 export const DESIGN_SYNTHESIS_MAX_RADII = 20;
+export const DESIGN_SYNTHESIS_MAX_BORDERS = 12;
 export const DESIGN_SYNTHESIS_MAX_OBSERVED_COMPONENTS = 12;
 
 /** AI transport bounds. The worker job signal still caps total execution. */
@@ -102,6 +103,9 @@ export const AI_STREAM_STALL_TIMEOUT_MS = 45_000;
 export const AI_SYNTHESIS_TOTAL_TIMEOUT_MS = 120_000;
 export const AI_SYNTHESIS_MAX_ATTEMPTS = 2;
 export const AI_SYNTHESIS_RESPONSE_MAX_CHARS = 120_000;
+/** Wait before retrying a transient provider failure, and its Retry-After cap. */
+export const AI_RETRY_DELAY_MS = 2_000;
+export const AI_RETRY_AFTER_MAX_MS = 10_000;
 
 /** AI-only enrichment retry bounds (persisted in scrape metadata). */
 export const DESIGN_ENRICHMENT_MAX_ATTEMPTS = 2;

@@ -176,6 +176,7 @@ export function createDesignExtractionHandler(
         ...deps.generate,
         ...(aiBudgetMs === undefined ? {} : { aiBudgetMs }),
         signal,
+        log: (message, context) => log(message, { scrapeId: scrape.id, ...context }),
         onActivity: async (activity) => {
           abortCheck(signal);
           await updater({ metadata: activityPatch(activity) });

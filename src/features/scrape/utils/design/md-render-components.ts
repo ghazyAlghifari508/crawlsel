@@ -126,6 +126,16 @@ export function renderComponentSections(
     }
   }
 
+  // --- Layout shares the component section ---------------------------------
+  // Rendered only when the component family is in scope, and the parent heading
+  // is emitted once when the components themselves were absent.
+  const layout = focus === "visual-tokens" ? [] : (options.layoutPrinciples ?? []);
+  if (layout.length) {
+    if (!mergedComponents.length) lines.push("", heading(2, "Component Specifications"));
+    lines.push("", heading(3, "Layout"));
+    for (const principle of layout) lines.push(`- ${escapeCell(principle)}`);
+  }
+
   // --- Do's & Don'ts -------------------------------------------------------
   const { dos, donts } = model.guidelines;
   if (dos.length || donts.length) {
@@ -141,23 +151,6 @@ export function renderComponentSections(
     if (donts.length) {
       lines.push("", heading(3, "DON'T"));
       for (const rule of donts) lines.push(ruleLine(rule));
-    }
-  }
-
-  // --- Imagery, iconography and layout share the component section ---------
-  // They are only rendered when the component family is in scope, and the
-  // parent heading is emitted once when the components themselves were absent.
-  const imagery = focus === "visual-tokens" ? [] : (options.imageryNotes ?? []);
-  const layout = focus === "visual-tokens" ? [] : (options.layoutPrinciples ?? []);
-  if (imagery.length || layout.length) {
-    if (!mergedComponents.length) lines.push("", heading(2, "Component Specifications"));
-    if (imagery.length) {
-      lines.push("", heading(3, "Imagery & Iconography"));
-      for (const note of imagery) lines.push("", escapeCell(note));
-    }
-    if (layout.length) {
-      lines.push("", heading(3, "Layout"));
-      for (const principle of layout) lines.push(`- ${escapeCell(principle)}`);
     }
   }
 }

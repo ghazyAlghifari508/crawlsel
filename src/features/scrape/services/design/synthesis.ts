@@ -2,92 +2,99 @@ import type { DesignTokenModel } from "~/features/scrape/types/design-model";
 import type { RenderDesignMdOptions } from "~/features/scrape/utils/design/md-render";
 import { AiClientError } from "~/lib/ai/client";
 import { extractJson, looksTruncatedJson } from "~/lib/json-extract";
-import { validateSynthesisClaims } from "./synthesis-claims";
+import { findUnsupportedClaims } from "./synthesis-claims";
 import {
   type DesignSynthesis,
   designSynthesisSchema,
   type EvidenceReference,
 } from "./synthesis-contract";
-import { validateSynthesisValues } from "./synthesis-values";
+import { buildSynthesisPayload } from "./synthesis-payload";
+import {
+  buildEvidenceVocabulary,
+  type EvidenceVocabulary,
+  findUnsupportedValues,
+} from "./synthesis-values";
 
 export type { DesignSynthesis } from "./synthesis-contract";
 export {
   buildSynthesisInstruction,
-  buildSynthesisPayload,
   designSynthesisSchema,
   synthesisMaxOutputTokens,
 } from "./synthesis-contract";
 
 export interface SynthesisValidationIssue {
   code: "unknown-reference" | "unknown-value" | "unsupported-claim" | "schema";
+  /** Response field the issue was found in, e.g. "componentPatterns.0.description". */
+  path: string;
   detail: string;
 }
 
+/** The evidence sent for one capture, plus the vocabulary used to check the reply. */
+export interface SynthesisEvidence {
+  model: DesignTokenModel;
+  payload: string;
+  vocabulary: EvidenceVocabulary;
+}
+
+export function buildSynthesisEvidence(model: DesignTokenModel): SynthesisEvidence {
+  const payload = buildSynthesisPayload(model);
+  return { model, payload, vocabulary: buildEvidenceVocabulary(payload) };
+}
+
 /**
- * Checks every citation resolves to a real model entry, that no prose repeats
- * a value the model never measured, and that no rule claims a scope the capture
- * cannot support. This gate keeps a plausible-looking fabrication out of the
- * document.
+ * Checks every citation resolves to an evidence entry, that no prose repeats a
+ * value the evidence never contained, and that no sentence claims a scope the
+ * capture cannot support.
  */
 export function validateSynthesis(
   synthesis: DesignSynthesis,
-  model: DesignTokenModel,
+  evidence: SynthesisEvidence,
 ): SynthesisValidationIssue[] {
   const issues: SynthesisValidationIssue[] = [];
-  if (synthesis.theme !== "unknown" && synthesis.theme !== model.theme) {
-    issues.push({
-      code: "unsupported-claim",
-      detail: `Synthesis reports a ${synthesis.theme} theme, but the measured appearance is ${model.theme}.`,
-    });
-  }
-  const sizes: Record<EvidenceReference["kind"], number> = {
-    color: model.colors.length,
-    typography: model.typography.length,
-    typeface: model.typefaces.length,
-    spacing: model.spacing.length,
-    radius: model.radii.length,
-  };
-  const check = (references: EvidenceReference[], context: string): void => {
-    for (const reference of references) {
-      const limit = sizes[reference.kind];
-      if (reference.index >= limit) {
+  const { counts } = evidence.vocabulary;
+  for (const [patternIndex, pattern] of synthesis.componentPatterns.entries()) {
+    for (const reference of pattern.references) {
+      const limit = counts[reference.kind];
+      if (reference.index >= limit)
         issues.push({
           code: "unknown-reference",
-          detail: `${context} cites ${reference.kind}[${reference.index}] but the model has ${limit} entries of that kind.`,
+          path: `componentPatterns.${patternIndex}.references`,
+          detail: `Component pattern "${pattern.name}" cites ${reference.kind}[${reference.index}] but the evidence has ${limit} entries of that kind.`,
         });
-      }
     }
-  };
-  for (const pattern of synthesis.componentPatterns) {
-    check(pattern.references, `Component pattern "${pattern.name}"`);
   }
-  for (const rule of synthesis.dos) check(rule.references, `Do rule "${rule.rule}"`);
-  for (const rule of synthesis.donts) check(rule.references, `Don't rule "${rule.rule}"`);
 
-  const prose = [
-    synthesis.essence,
-    synthesis.overview,
-    synthesis.identityNarrative,
-    ...synthesis.componentPatterns.map((pattern) => pattern.description),
-    ...synthesis.layoutPrinciples,
-    ...synthesis.imageryNotes,
-    ...synthesis.implementationGuidance,
-    ...synthesis.dos.map((rule) => rule.rule),
-    ...synthesis.donts.map((rule) => rule.rule),
-    ...synthesis.limitations,
+  const fields: [path: string, text: string, claims: boolean][] = [
+    ["essence", synthesis.essence, false],
+    ["overview", synthesis.overview, false],
+    ["identityNarrative", synthesis.identityNarrative, false],
+    ...synthesis.componentPatterns.flatMap((pattern, index): [string, string, boolean][] => [
+      [`componentPatterns.${index}.name`, pattern.name, false],
+      [`componentPatterns.${index}.description`, pattern.description, true],
+    ]),
+    ...synthesis.layoutPrinciples.map((text, index): [string, string, boolean] => [
+      `layoutPrinciples.${index}`,
+      text,
+      true,
+    ]),
+    ...synthesis.implementationGuidance.map((text, index): [string, string, boolean] => [
+      `implementationGuidance.${index}`,
+      text,
+      true,
+    ]),
+    ...synthesis.limitations.map((text, index): [string, string, boolean] => [
+      `limitations.${index}`,
+      text,
+      false,
+    ]),
   ];
-  issues.push(...validateSynthesisValues(prose, model));
-  issues.push(
-    ...validateSynthesisClaims(
-      [
-        ...synthesis.dos.map((rule) => rule.rule),
-        ...synthesis.donts.map((rule) => rule.rule),
-        ...synthesis.implementationGuidance,
-        ...synthesis.componentPatterns.map((pattern) => pattern.description),
-      ],
-      model,
-    ),
-  );
+  for (const [path, text, claims] of fields) {
+    for (const detail of findUnsupportedValues(text, evidence.vocabulary))
+      issues.push({ code: "unknown-value", path, detail });
+    if (!claims) continue;
+    for (const detail of findUnsupportedClaims(text, evidence.model))
+      issues.push({ code: "unsupported-claim", path, detail });
+  }
   return issues;
 }
 
@@ -123,7 +130,6 @@ export function synthesisToRenderOptions(
   return {
     essence: synthesis.essence,
     overview: synthesis.overview,
-    theme: synthesis.theme,
     identityNarrative: synthesis.identityNarrative,
     componentPatterns: synthesis.componentPatterns.map((pattern) => ({
       name: pattern.name,
@@ -131,7 +137,6 @@ export function synthesisToRenderOptions(
       evidence: pattern.references.map(describe).join("; "),
     })),
     layoutPrinciples: synthesis.layoutPrinciples,
-    imageryNotes: synthesis.imageryNotes,
     implementationGuidance: synthesis.implementationGuidance,
     limitations: synthesis.limitations,
   };
@@ -144,7 +149,11 @@ export type SynthesisCause =
   | "unknown_reference"
   | "unknown_value"
   | "unsupported_claim"
+  | "invalid_document"
   | "provider"
+  | "authentication"
+  | "rate_limited"
+  | "unsupported_output"
   | "timeout"
   | "cancelled"
   | "empty"
@@ -163,14 +172,19 @@ export function classifySynthesisCause(error: unknown, signal?: AbortSignal): Sy
         return "empty";
       case "too-long":
         return "truncated";
+      case "authentication":
+        return "authentication";
+      case "rate-limited":
+        return "rate_limited";
+      case "unsupported-output":
+        return "unsupported_output";
       default:
         return "provider";
     }
   }
   const raw = error instanceof Error ? error.message : String(error ?? "");
   if (/abort|cancel/i.test(raw)) return "cancelled";
-  if (/timeout|timed out|ETIMEDOUT|deadline|stalled|batas waktu/i.test(raw)) return "timeout";
-  if (/empty response|zero chunks|respons kosong/i.test(raw)) return "empty";
+  if (/timeout|timed out|ETIMEDOUT|deadline|stalled/i.test(raw)) return "timeout";
   return "provider";
 }
 
@@ -189,12 +203,20 @@ export function enrichmentDetailForCause(cause: SynthesisCause, safeDetail?: str
       return safeDetail ?? "The AI response mentioned a value that was not measured.";
     case "unsupported_claim":
       return safeDetail ?? "The AI response claimed a rule broader than the measured evidence.";
+    case "invalid_document":
+      return "The enriched document did not pass document validation.";
     case "timeout":
       return "AI synthesis exceeded the time limit.";
     case "cancelled":
       return "AI synthesis was cancelled.";
     case "empty":
       return "The AI provider returned an empty response.";
+    case "authentication":
+      return "The AI provider rejected the configured credentials.";
+    case "rate_limited":
+      return "The AI provider rate limit was reached.";
+    case "unsupported_output":
+      return "The AI provider rejected the structured output request.";
     case "unconfigured":
       return "AI enrichment is not configured.";
     default:
@@ -207,20 +229,41 @@ export interface SynthesisOutcome {
   status: "applied" | "unavailable";
   detail?: string;
   cause?: SynthesisCause;
+  /** Every validation problem, used for diagnostics and the repair request. */
+  issues?: SynthesisValidationIssue[];
 }
 
 function tryParseJson(text: string): unknown {
   try {
     return JSON.parse(text);
   } catch {
-    const sanitized = text.replace(/,(\s*[}\]])/g, "$1");
     try {
-      return JSON.parse(sanitized);
+      return JSON.parse(text.replace(/,(\s*[}\]])/g, "$1"));
     } catch {
       return null;
     }
   }
 }
+
+function rejected(
+  cause: SynthesisCause,
+  issues: SynthesisValidationIssue[] = [],
+): SynthesisOutcome {
+  return {
+    synthesis: null,
+    status: "unavailable",
+    cause,
+    detail: enrichmentDetailForCause(cause, issues[0]?.detail).slice(0, 500),
+    ...(issues.length ? { issues } : {}),
+  };
+}
+
+const ISSUE_CAUSES: Record<SynthesisValidationIssue["code"], SynthesisCause> = {
+  "unknown-reference": "unknown_reference",
+  "unknown-value": "unknown_value",
+  "unsupported-claim": "unsupported_claim",
+  schema: "schema",
+};
 
 /**
  * Parses and validates a model response. Fenced or prose-wrapped JSON objects
@@ -229,66 +272,34 @@ function tryParseJson(text: string): unknown {
  */
 export function parseSynthesisResponse(
   response: string,
-  model: DesignTokenModel,
+  evidence: SynthesisEvidence,
   outcome?: { finishReason?: string; rawFinishReason?: string },
 ): SynthesisOutcome {
-  if (outcome?.finishReason === "length" || outcome?.rawFinishReason?.toLowerCase() === "length") {
-    return {
-      synthesis: null,
-      status: "unavailable",
-      detail: enrichmentDetailForCause("truncated"),
-      cause: "truncated",
-    };
-  }
+  if (outcome?.finishReason === "length" || outcome?.rawFinishReason?.toLowerCase() === "length")
+    return rejected("truncated");
   const direct = response.trim();
   let parsed: unknown = tryParseJson(direct);
   if (parsed === null) {
     const extracted = extractJson(response);
     if (extracted !== direct) parsed = tryParseJson(extracted);
   }
-  if (parsed === null) {
-    if (looksTruncatedJson(response)) {
-      return {
-        synthesis: null,
-        status: "unavailable",
-        detail: enrichmentDetailForCause("truncated"),
-        cause: "truncated",
-      };
-    }
-    return {
-      synthesis: null,
-      status: "unavailable",
-      detail: enrichmentDetailForCause("invalid_json"),
-      cause: "invalid_json",
-    };
-  }
+  if (parsed === null) return rejected(looksTruncatedJson(response) ? "truncated" : "invalid_json");
   const result = designSynthesisSchema.safeParse(parsed);
   if (!result.success) {
-    const firstIssue = result.error.issues[0];
-    const fieldPath = firstIssue?.path?.join(".") || "root";
-    const diagnostic = firstIssue
-      ? `The synthesis response did not match the schema at ${fieldPath}: ${firstIssue.message}`
-      : "The AI response did not match the analysis schema.";
-    return {
-      synthesis: null,
-      status: "unavailable",
-      detail: enrichmentDetailForCause("schema", diagnostic.slice(0, 500)),
-      cause: "schema",
-    };
+    return rejected(
+      "schema",
+      result.error.issues.map((issue) => {
+        const path = issue.path.join(".") || "root";
+        return {
+          code: "schema",
+          path,
+          detail: `The synthesis response did not match the schema at ${path}: ${issue.message}`,
+        };
+      }),
+    );
   }
-  const issues = validateSynthesis(result.data, model);
-  if (issues.length) {
-    return {
-      synthesis: null,
-      status: "unavailable",
-      detail: (issues[0]?.detail ?? enrichmentDetailForCause("unknown_reference")).slice(0, 500),
-      cause:
-        issues[0]?.code === "unsupported-claim"
-          ? "unsupported_claim"
-          : issues[0]?.code === "unknown-value"
-            ? "unknown_value"
-            : "unknown_reference",
-    };
-  }
+  const issues = validateSynthesis(result.data, evidence);
+  const first = issues[0];
+  if (first) return rejected(ISSUE_CAUSES[first.code], issues);
   return { synthesis: result.data, status: "applied" };
 }

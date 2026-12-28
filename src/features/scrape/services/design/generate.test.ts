@@ -39,7 +39,6 @@ interface PayloadSpacing {
 }
 
 function responseFromPayload(payload: {
-  theme: string;
   colors: PayloadColor[];
   radii: PayloadRadius[];
   typefaces: PayloadTypeface[];
@@ -52,33 +51,22 @@ function responseFromPayload(payload: {
   return JSON.stringify({
     essence: "A measured interface.",
     overview: color ? `The measured palette includes ${color.value}.` : "Measured hierarchy.",
-    theme: payload.theme === "light" || payload.theme === "dark" ? payload.theme : "unknown",
     identityNarrative: "Measured type and spacing establish a clear hierarchy.",
-    componentPatterns: color
-      ? [
-          {
-            name: "Action button",
-            description: "Uses the measured action colour.",
-            references: [{ kind: "color", index: color.index }],
-          },
-        ]
-      : [],
-    layoutPrinciples: spacing ? [`Use the measured ${spacing.value} spacing step.`] : [],
-    imageryNotes: [],
-    implementationGuidance: typeface ? [`Use ${typeface.family} for headings.`] : [],
-    dos:
+    componentPatterns:
       color && radius
         ? [
             {
-              rule: `Use ${radius.value} radius for measured action buttons in this captured viewport.`,
+              name: "Action button",
+              description: `Uses the measured action colour with ${radius.value} radius.`,
               references: [
-                { kind: "radius", index: radius.index },
                 { kind: "color", index: color.index },
+                { kind: "radius", index: radius.index },
               ],
             },
           ]
         : [],
-    donts: [],
+    layoutPrinciples: spacing ? [`Use the measured ${spacing.value} spacing step.`] : [],
+    implementationGuidance: typeface ? [`Use ${typeface.family} for headings.`] : [],
     limitations: ["Interaction states were not measured."],
   });
 }
@@ -91,7 +79,6 @@ function chatReturningValid(): {
   const chat: AiChatCompletion = async (_config, request) => {
     requests.push(request);
     const payload = JSON.parse(request.messages[0]?.content ?? "{}") as {
-      theme: string;
       colors: PayloadColor[];
       radii: PayloadRadius[];
       typefaces: PayloadTypeface[];
@@ -116,7 +103,8 @@ describe("deterministic generation and optional AI enrichment", () => {
     expect(validateDesignMd(result.document)).toEqual([]);
     expect(result.document).toContain("# Acme - Style Reference");
     expect(result.document).toContain("### Colors & Semantic Roles");
-    expect(result.document).toMatch(/AI synthesis unavailable/i);
+    expect(result.document).toMatch(/AI analysis was not completed/i);
+    expect(result.document).not.toContain("not configured");
     expect(result.model.colors.length).toBeGreaterThan(0);
   });
 
@@ -129,7 +117,8 @@ describe("deterministic generation and optional AI enrichment", () => {
     });
     expect(result.enrichment).toEqual({ status: "applied" });
     expect(requests).toHaveLength(1);
-    expect(requests[0]?.system).toMatch(/never invent/i);
+    expect(requests[0]?.instructions).toMatch(/never invent/i);
+    expect(requests[0]?.schema).toBeDefined();
     expect(requests[0]?.maxOutputTokens).toBeGreaterThan(0);
     expect(requests[0]?.messages[0]?.content).not.toContain("Pricing that scales with your team");
     expect(result.document).toContain("AI synthesis applied");
@@ -150,17 +139,14 @@ describe("deterministic generation and optional AI enrichment", () => {
     expect(schemaResult.enrichment).toMatchObject({ status: "unavailable", cause: "schema" });
     expect(schemaResult.document).not.toContain("## Visual Identity");
 
-    const claimChat: AiChatCompletion = async (_config, request) => {
+    const claimChat = vi.fn<AiChatCompletion>(async (_config, request) => {
       const payload = JSON.parse(request.messages[0]?.content ?? "{}");
       const response = JSON.parse(responseFromPayload(payload));
-      response.dos = [
-        {
-          rule: "All buttons use 8px radius at every viewport, including hover.",
-          references: [{ kind: "radius", index: 0 }],
-        },
+      response.implementationGuidance = [
+        "All buttons use 8px radius at every viewport, including hover.",
       ];
       return { text: JSON.stringify(response), finishReason: "stop" };
-    };
+    });
     const claimResult = await generateDesignMd(FIXTURE, {
       aiConfig: configured,
       chat: claimChat,
@@ -169,6 +155,8 @@ describe("deterministic generation and optional AI enrichment", () => {
       status: "unavailable",
       cause: "unsupported_claim",
     });
+    expect(claimChat).toHaveBeenCalledTimes(2);
+    expect(claimResult.document).not.toContain("including hover");
     expect(validateDesignMd(claimResult.document)).toEqual([]);
 
     const truncatedChat: AiChatCompletion = async (_config, request) => {
@@ -193,6 +181,51 @@ describe("deterministic generation and optional AI enrichment", () => {
     expect(result.document).toContain("### Colors & Semantic Roles");
   });
 
+  it("asks once for a repair with the validation feedback and accepts the fix", async () => {
+    const chat = vi.fn<AiChatCompletion>(async (_config, request) => {
+      const payload = JSON.parse(request.messages[0]?.content ?? "{}");
+      const response = JSON.parse(responseFromPayload(payload));
+      if (request.messages.length === 1) response.overview = "Headings use 999px type.";
+      return { text: JSON.stringify(response), finishReason: "stop" };
+    });
+    const log = vi.fn();
+    const result = await generateDesignMd(FIXTURE, { aiConfig: configured, chat, log });
+    expect(result.enrichment).toEqual({ status: "applied" });
+    expect(chat).toHaveBeenCalledTimes(2);
+    const repair = chat.mock.calls[1]?.[1].messages ?? [];
+    expect(repair.map((message) => message.role)).toEqual(["user", "assistant", "user"]);
+    expect(repair[0]).toEqual(chat.mock.calls[0]?.[1].messages[0]);
+    expect(repair[2]?.content).toContain("overview: Prose cites measurement 999px");
+    expect(log).toHaveBeenCalledWith(
+      "design synthesis attempt",
+      expect.objectContaining({ classification: "unknown_value", attempt: 1 }),
+    );
+    expect(result.document).not.toContain("999px");
+  });
+
+  it("does not retry permanent provider failures", async () => {
+    for (const [kind, cause] of [
+      ["authentication", "authentication"],
+      ["unsupported-output", "unsupported_output"],
+    ] as const) {
+      const chat = vi.fn<AiChatCompletion>(async () => {
+        throw new AiClientError(kind);
+      });
+      const result = await generateDesignMd(FIXTURE, { aiConfig: configured, chat });
+      expect(chat).toHaveBeenCalledTimes(1);
+      expect(result.enrichment).toMatchObject({ status: "unavailable", cause });
+    }
+  });
+
+  it("retries a rate limit once within the fixed attempt ceiling", async () => {
+    const chat = vi.fn<AiChatCompletion>(async () => {
+      throw new AiClientError("rate-limited", undefined, { retryAfterMs: 1 });
+    });
+    const result = await generateDesignMd(FIXTURE, { aiConfig: configured, chat });
+    expect(chat).toHaveBeenCalledTimes(2);
+    expect(result.enrichment).toMatchObject({ status: "unavailable", cause: "rate_limited" });
+  });
+
   it("bounds provider retries and still succeeds if a retry works", async () => {
     const alwaysFails = vi.fn<AiChatCompletion>(async () => {
       throw new AiClientError("provider", "upstream failure");
@@ -200,6 +233,7 @@ describe("deterministic generation and optional AI enrichment", () => {
     const failed = await generateDesignMd(FIXTURE, {
       aiConfig: configured,
       chat: alwaysFails,
+      retryDelayMs: 1,
     });
     expect(alwaysFails).toHaveBeenCalledTimes(2);
     expect(failed.enrichment).toMatchObject({ status: "unavailable", cause: "provider" });
@@ -214,6 +248,7 @@ describe("deterministic generation and optional AI enrichment", () => {
     const applied = await generateDesignMd(FIXTURE, {
       aiConfig: configured,
       chat: retrySucceeds,
+      retryDelayMs: 1,
     });
     expect(attempts).toBe(2);
     expect(applied.enrichment).toEqual({ status: "applied" });
@@ -223,7 +258,11 @@ describe("deterministic generation and optional AI enrichment", () => {
     const emptyChat = vi.fn<AiChatCompletion>(async () => {
       throw new AiClientError("empty");
     });
-    const result = await generateDesignMd(FIXTURE, { aiConfig: configured, chat: emptyChat });
+    const result = await generateDesignMd(FIXTURE, {
+      aiConfig: configured,
+      chat: emptyChat,
+      retryDelayMs: 1,
+    });
     expect(emptyChat).toHaveBeenCalledTimes(2);
     expect(result.enrichment).toMatchObject({ status: "unavailable", cause: "empty" });
     expect(validateDesignMd(result.document)).toEqual([]);
@@ -272,23 +311,27 @@ describe("deterministic generation and optional AI enrichment", () => {
     const { chat, requests } = chatReturningValid();
     const applied = await generateDesignMd(evidence, { aiConfig: configured, chat });
     expect(requests).toHaveLength(2);
-    expect(JSON.parse(requests[0]?.messages[0]?.content ?? "{}").viewport.width).toBe(1440);
-    expect(JSON.parse(requests[1]?.messages[0]?.content ?? "{}").viewport.width).toBe(390);
+    expect(JSON.parse(requests[0]?.messages[0]?.content ?? "{}").viewport.width).toBe("1440px");
+    expect(JSON.parse(requests[1]?.messages[0]?.content ?? "{}").viewport.width).toBe("390px");
     expect(applied.enrichment).toEqual({ status: "applied" });
+    expect(applied.document).toContain("Action button (AI inference)");
+    // AI limitations from every capture stay labelled as inference.
+    expect(applied.document).toContain(
+      "- AI inference (Capture 1), AI inference (Capture 2): Interaction states were not measured.",
+    );
 
-    let calls = 0;
     const partialFailure: AiChatCompletion = async (_config, request) => {
-      calls += 1;
-      if (calls === 2) return { text: "not json", finishReason: "stop" };
       const payload = JSON.parse(request.messages[0]?.content ?? "{}");
+      if (payload.viewport.width === "390px") return { text: "not json", finishReason: "stop" };
       return { text: responseFromPayload(payload), finishReason: "stop" };
     };
     const degraded = await generateDesignMd(evidence, {
       aiConfig: configured,
       chat: partialFailure,
     });
-    expect(degraded.enrichment.status).toBe("unavailable");
-    expect(degraded.document).toMatch(/AI synthesis unavailable/i);
+    expect(degraded.enrichment).toMatchObject({ status: "unavailable", cause: "invalid_json" });
+    expect(degraded.document).toMatch(/AI analysis was not completed/i);
+    expect(degraded.document).not.toContain("(AI inference)");
     expect(degraded.document).not.toContain("AI synthesis applied");
     expect(validateDesignMd(degraded.document)).toEqual([]);
   });

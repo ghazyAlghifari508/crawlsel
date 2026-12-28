@@ -54,7 +54,6 @@ function viewFor(options: CaptureSessionOptions): CaptureSessionResult {
 }
 
 interface Payload {
-  theme: string;
   colors: Array<{ index: number; value: string }>;
   radii: Array<{ index: number; value: string }>;
   typefaces: Array<{ index: number; family: string }>;
@@ -70,33 +69,22 @@ function validResponse(request: { messages: Array<{ content: string }> }): strin
   return JSON.stringify({
     essence: "A measured interface.",
     overview: color ? `The measured palette includes ${color.value}.` : "Measured hierarchy.",
-    theme: payload.theme === "light" || payload.theme === "dark" ? payload.theme : "unknown",
     identityNarrative: "Measured type and spacing establish a clear hierarchy.",
-    componentPatterns: color
-      ? [
-          {
-            name: "Action button",
-            description: "Uses the measured action colour.",
-            references: [{ kind: "color", index: color.index }],
-          },
-        ]
-      : [],
-    layoutPrinciples: spacing ? [`Use the measured ${spacing.value} spacing step.`] : [],
-    imageryNotes: [],
-    implementationGuidance: typeface ? [`Use ${typeface.family} for headings.`] : [],
-    dos:
+    componentPatterns:
       color && radius
         ? [
             {
-              rule: `Use ${radius.value} radius for measured action buttons in this captured viewport.`,
+              name: "Action button",
+              description: `Uses the measured action colour with ${radius.value} radius.`,
               references: [
-                { kind: "radius", index: radius.index },
                 { kind: "color", index: color.index },
+                { kind: "radius", index: radius.index },
               ],
             },
           ]
         : [],
-    donts: [],
+    layoutPrinciples: spacing ? [`Use the measured ${spacing.value} spacing step.`] : [],
+    implementationGuidance: typeface ? [`Use ${typeface.family} for headings.`] : [],
     limitations: ["Interaction states were not measured."],
   });
 }
@@ -189,7 +177,7 @@ describe("Generate DESIGN.md AI integration in the worker lifecycle", () => {
     expect(serialized).not.toContain("upstream 500");
     const detail = await readScrapeDetail(connection.db, { scrapeId: submitted.id, userId });
     const document = detail.document?.designMd ?? "";
-    expect(document).toMatch(/AI synthesis unavailable/i);
+    expect(document).toMatch(/AI analysis was not completed/i);
     expect(document).not.toContain("## Visual Identity");
     expect(document).not.toContain("secret-key");
     expect(validateDesignMd(document)).toEqual([]);

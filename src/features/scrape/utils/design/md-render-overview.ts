@@ -87,18 +87,10 @@ export function renderOverviewSection(
     `**Requested scope:** ${settings ? `viewport ${settings.viewport}; theme ${settings.theme}; focus ${settings.focus}; depth ${settings.depth}; code reference ${settings.codeReference}` : "not recorded"}.`,
     `**Analysis status:** ${elements} visible element${elements === 1 ? "" : "s"} measured across ${captures.length} capture${captures.length === 1 ? "" : "s"}; ${
       options.enrichmentUnavailable
-        ? "AI synthesis unavailable, so this is a measurement-only document"
+        ? "AI analysis was not completed, so this document contains measurements only"
         : "AI synthesis applied, so the narrative sections are included"
     }.`,
   );
-  if (options.enrichmentUnavailable) {
-    lines.push(
-      "",
-      "The AI synthesis step did not produce a narrative for this capture. AI synthesis is unavailable or did not run. Available measurements remain usable within the capture scope, not a complete website specification.",
-    );
-    if (options.enrichmentDetail?.trim())
-      lines.push(`- ${escapeCell(options.enrichmentDetail.trim())}`);
-  }
   if (captures.length > 1) {
     lines.push(
       "",
