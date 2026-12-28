@@ -96,7 +96,7 @@ describe("DesignResultView", () => {
 
     fireEvent.click(sourceTab);
     expect(sourceTab.getAttribute("aria-selected")).toBe("true");
-    expect(screen.getByTestId("design-markdown-source").textContent).toContain(
+    expect(screen.getByTestId("markdown-source-view").textContent).toContain(
       DOCUMENT.split("\n")[0] ?? "",
     );
     expect(fetchMock).not.toHaveBeenCalled();

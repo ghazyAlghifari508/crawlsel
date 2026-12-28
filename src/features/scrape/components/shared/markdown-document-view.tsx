@@ -2,6 +2,7 @@ import { CheckIcon, CopyIcon } from "@phosphor-icons/react";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { copy } from "~/config/copy";
 import { copyText } from "~/features/scrape/utils/design/file-actions";
+import { safeHttpUrl } from "~/lib/safe-url";
 
 type MarkdownBlock =
   | { kind: "heading"; level: number; text: string }
@@ -22,15 +23,6 @@ const ENTITIES: Record<string, string> = {
 
 function decodeEntities(text: string): string {
   return text.replace(/&(amp|lt|gt|quot|#39);/g, (match, name: string) => ENTITIES[name] ?? match);
-}
-
-function safeHref(url: string): string | null {
-  try {
-    const parsed = new URL(url.trim());
-    return parsed.protocol === "http:" || parsed.protocol === "https:" ? parsed.href : null;
-  } catch {
-    return null;
-  }
 }
 
 /**
@@ -98,7 +90,7 @@ function renderInline(text: string, keyPrefix: string): ReactNode[] {
         const closeUrl = text.indexOf(")", closeLabel + 2);
         if (closeUrl !== -1) {
           const label = text.slice(index + 1, closeLabel);
-          const href = safeHref(text.slice(closeLabel + 2, closeUrl));
+          const href = safeHttpUrl(text.slice(closeLabel + 2, closeUrl));
           flush();
           if (href) {
             nodes.push(
@@ -282,10 +274,10 @@ function MarkdownCodeBlock({ language, code }: { language: string; code: string 
   }
 
   return (
-    <div className="design-markdown__code-block">
+    <div className="markdown-document__code-block">
       <button
         type="button"
-        className="design-markdown__code-copy"
+        className="markdown-document__code-copy"
         onClick={() => void handleCopy()}
         aria-label={copied ? copy.designResult.codeCopied : copy.designResult.copyCode}
         title={copied ? copy.designResult.codeCopied : copy.designResult.copyCode}
@@ -304,14 +296,23 @@ function MarkdownCodeBlock({ language, code }: { language: string; code: string 
 }
 
 /**
- * Safe Markdown renderer for the canonical DESIGN.md document. It supports the
- * generated document's headings, tables, lists, blockquotes and code fences and
- * never injects raw HTML or executes content from scraped/AI text.
+ * Safe Markdown renderer for stored documents such as DESIGN.md and the crawl
+ * website blueprint. It supports headings, tables, lists, blockquotes and code
+ * fences and never injects raw HTML or executes content from scraped/AI text.
  */
-export function DesignMarkdownView({ markdown }: { markdown: string }) {
+export function MarkdownDocumentView({
+  markdown,
+  className,
+}: {
+  markdown: string;
+  className?: string;
+}) {
   const blocks = useMemo(() => parseBlocks(markdown), [markdown]);
   return (
-    <div className="design-markdown" data-testid="design-markdown-view">
+    <div
+      className={className ? `markdown-document ${className}` : "markdown-document"}
+      data-testid="markdown-document-view"
+    >
       {blocks.map((block, blockIndex) => {
         const key = `block-${blockIndex}`;
         if (block.kind === "heading") {
@@ -351,7 +352,7 @@ export function DesignMarkdownView({ markdown }: { markdown: string }) {
             return { rowKey, cells: keyedValues(row, rowKey) };
           });
           return (
-            <div key={key} className="design-markdown__table-wrap">
+            <div key={key} className="markdown-document__table-wrap">
               <table>
                 <thead>
                   <tr>

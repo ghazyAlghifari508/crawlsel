@@ -4,7 +4,7 @@ import {
   buildMarkdownSourceView,
   MARKDOWN_SOURCE_TOKEN_CLASS,
   type MarkdownSourceToken,
-} from "./design-markdown-highlight";
+} from "./markdown-source-highlight";
 
 function renderRowTokens(tokens: readonly MarkdownSourceToken[]) {
   let offset = 0;
@@ -25,12 +25,12 @@ function renderRowTokens(tokens: readonly MarkdownSourceToken[]) {
  * syntax presentation without adding a heavyweight editor dependency or a
  * nested vertical scrollbar.
  */
-export function DesignMarkdownSource({ markdown }: { markdown: string }) {
+export function MarkdownSourceView({ markdown }: { markdown: string }) {
   const view = useMemo(() => buildMarkdownSourceView(markdown), [markdown]);
   const clipped = view.truncatedLines || view.truncatedChars;
 
   return (
-    <div className="md-source" data-testid="design-markdown-source">
+    <div className="md-source" data-testid="markdown-source-view">
       {clipped ? (
         <p className="md-source__notice" role="status">
           {copy.designResult.sourceTruncationNotice} ({view.shownLines} / {view.totalLines} lines)

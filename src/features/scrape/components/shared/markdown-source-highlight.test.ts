@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildMarkdownSourceView } from "./design-markdown-highlight";
+import { buildMarkdownSourceView } from "./markdown-source-highlight";
 
 describe("buildMarkdownSourceView", () => {
   it("tokenizes headings, fences, tables, links, inline code, and bold", () => {

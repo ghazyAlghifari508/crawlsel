@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { DesignMarkdownView } from "./design-markdown-view";
+import { MarkdownDocumentView } from "./markdown-document-view";
 
 afterEach(cleanup);
 
-describe("DesignMarkdownView", () => {
+describe("MarkdownDocumentView", () => {
   it("renders generated headings, tables, lists, code fences and blockquotes", () => {
     const markdown = [
       "# Acme - Style Reference",
@@ -34,7 +34,7 @@ describe("DesignMarkdownView", () => {
       "}",
       "```",
     ].join("\n");
-    const { container } = render(<DesignMarkdownView markdown={markdown} />);
+    const { container } = render(<MarkdownDocumentView markdown={markdown} />);
     expect(container.querySelector("h2")?.textContent).toBe("Acme - Style Reference");
     expect(container.querySelector("h3")?.textContent).toBe("Foundations / Shared Tokens");
     expect(container.querySelector("blockquote")?.textContent).toContain("crisp ledger");
@@ -62,7 +62,7 @@ describe("DesignMarkdownView", () => {
       "| --- | --- |",
       "| <svg onload=alert(1)> | <iframe src=javascript:alert(1)> |",
     ].join("\n");
-    const { container } = render(<DesignMarkdownView markdown={markdown} />);
+    const { container } = render(<MarkdownDocumentView markdown={markdown} />);
     expect(container.querySelector("script")).toBeNull();
     expect(container.querySelector("img")).toBeNull();
     expect(container.querySelector("b")).toBeNull();
@@ -82,7 +82,7 @@ describe("DesignMarkdownView", () => {
       "",
       "[relative](/local)",
     ].join("\n");
-    const { container } = render(<DesignMarkdownView markdown={markdown} />);
+    const { container } = render(<MarkdownDocumentView markdown={markdown} />);
     const links = Array.from(container.querySelectorAll("a"));
     expect(links).toHaveLength(1);
     expect(links[0]?.getAttribute("href")).toBe("https://example.com/path");
@@ -98,7 +98,7 @@ describe("DesignMarkdownView", () => {
       "| --- | --- |",
       "| A &amp; B | &lt;tag&gt; &#39;quoted&#39; |",
     ].join("\n");
-    const { container } = render(<DesignMarkdownView markdown={markdown} />);
+    const { container } = render(<MarkdownDocumentView markdown={markdown} />);
     expect(container.querySelector("table")?.textContent).toContain("A & B");
     expect(container.querySelector("table")?.textContent).toContain("<tag>");
     expect(container.querySelector("td")?.querySelector("tag")).toBeNull();
@@ -111,7 +111,7 @@ describe("DesignMarkdownView", () => {
       value: { writeText },
     });
     const markdown = "##### Deep heading\n\n```css\n:root { color: #fff; }\n```";
-    const { container } = render(<DesignMarkdownView markdown={markdown} />);
+    const { container } = render(<MarkdownDocumentView markdown={markdown} />);
     expect(container.querySelector("h6")?.textContent).toBe("Deep heading");
     fireEvent.click(screen.getByRole("button", { name: "Copy code block" }));
     await waitFor(() => expect(writeText).toHaveBeenCalledWith(":root { color: #fff; }"));

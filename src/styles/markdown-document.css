@@ -1,0 +1,351 @@
+@layer components {
+  .markdown-document {
+    color: var(--color-fg-body);
+    font-size: var(--text-body-sm);
+    line-height: 1.72;
+    overflow-wrap: anywhere;
+  }
+
+  .markdown-document h2,
+  .markdown-document h3,
+  .markdown-document h4,
+  .markdown-document h5,
+  .markdown-document h6 {
+    margin: var(--spacing-32) 0 0;
+    color: var(--color-fg);
+    font-family: var(--font-heading);
+    letter-spacing: -0.012em;
+    line-height: 1.3;
+  }
+
+  .markdown-document h2 {
+    margin-top: 0;
+    padding-bottom: var(--spacing-12);
+    border-bottom: 1px solid var(--color-border-subtle);
+    font-size: 24px;
+    font-weight: var(--font-weight-semibold);
+  }
+
+  .markdown-document h3 {
+    padding-top: var(--spacing-20);
+    border-top: 1px solid var(--color-border-subtle);
+    font-size: var(--text-subheading);
+    line-height: var(--leading-subheading);
+    font-weight: var(--font-weight-medium);
+  }
+
+  .markdown-document h2 + h3 {
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  .markdown-document h4 {
+    margin-top: var(--spacing-24);
+    font-size: 15px;
+    font-weight: var(--font-weight-medium);
+  }
+
+  .markdown-document h5,
+  .markdown-document h6 {
+    margin-top: var(--spacing-20);
+    font-size: var(--text-body-sm);
+    font-weight: var(--font-weight-medium);
+    color: var(--color-fg-secondary);
+  }
+
+  .markdown-document h2 + *,
+  .markdown-document h3 + *,
+  .markdown-document h4 + *,
+  .markdown-document h5 + *,
+  .markdown-document h6 + * {
+    margin-top: var(--spacing-12);
+  }
+
+  .markdown-document p {
+    max-width: 72ch;
+    margin: var(--spacing-12) 0 0;
+  }
+
+  .markdown-document ul,
+  .markdown-document ol {
+    max-width: 72ch;
+    margin: var(--spacing-12) 0 0;
+    padding-left: var(--spacing-20);
+  }
+
+  .markdown-document li {
+    margin-top: var(--spacing-4);
+  }
+
+  .markdown-document li::marker {
+    color: var(--color-fg-tertiary);
+  }
+
+  .markdown-document blockquote {
+    max-width: 72ch;
+    margin: var(--spacing-16) 0 0;
+    padding: 2px 0 2px var(--spacing-16);
+    border-left: 2px solid var(--color-border-strong);
+    color: var(--color-fg-secondary);
+  }
+
+  .markdown-document code {
+    padding: 1px 5px;
+    border-radius: 4px;
+    background-color: var(--color-surface);
+    color: var(--color-fg);
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+  }
+
+  .markdown-document__code-block {
+    position: relative;
+    margin: var(--spacing-16) 0 0;
+  }
+
+  .markdown-document__code-copy {
+    position: absolute;
+    top: var(--spacing-8);
+    right: var(--spacing-8);
+    display: inline-flex;
+    width: 28px;
+    height: 28px;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-md);
+    background-color: var(--color-bg-elevated);
+    color: var(--color-fg-tertiary);
+    cursor: pointer;
+    transition:
+      color var(--duration-fast) var(--ease-standard),
+      border-color var(--duration-fast) var(--ease-standard);
+  }
+
+  .markdown-document__code-copy:hover,
+  .markdown-document__code-copy:focus-visible {
+    border-color: var(--color-border-strong);
+    color: var(--color-fg);
+  }
+
+  .markdown-document pre {
+    margin: 0;
+    overflow-x: auto;
+    padding: var(--spacing-16) var(--spacing-48) var(--spacing-16) var(--spacing-16);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-inputs);
+    background-color: var(--color-bg);
+  }
+
+  .markdown-document pre code {
+    padding: 0;
+    border-radius: 0;
+    background: none;
+    color: var(--color-fg-body);
+    font-size: 12.5px;
+    line-height: 1.65;
+    white-space: pre;
+  }
+
+  .markdown-document__table-wrap {
+    margin: var(--spacing-16) 0 0;
+    overflow-x: auto;
+  }
+
+  .markdown-document table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    line-height: 1.5;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .markdown-document th,
+  .markdown-document td {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--color-border-subtle);
+    text-align: left;
+    vertical-align: top;
+  }
+
+  .markdown-document thead th {
+    border-bottom-color: var(--color-border-strong);
+    color: var(--color-fg-tertiary);
+    font-family: var(--font-sans);
+    font-size: var(--text-caption);
+    font-weight: var(--font-weight-medium);
+    white-space: nowrap;
+  }
+
+  .markdown-document tbody td {
+    color: var(--color-fg-secondary);
+  }
+
+  .markdown-document th:first-child,
+  .markdown-document td:first-child {
+    padding-left: 0;
+  }
+
+  .markdown-document th:last-child,
+  .markdown-document td:last-child {
+    padding-right: 0;
+  }
+
+  .markdown-document tbody tr:last-child td {
+    border-bottom-color: var(--color-border-subtle);
+  }
+
+  .markdown-document a {
+    color: var(--color-fg);
+    text-decoration: underline;
+    text-decoration-color: var(--color-border-strong);
+    text-underline-offset: 3px;
+  }
+
+  .markdown-document a:hover {
+    text-decoration-color: var(--color-fg);
+  }
+
+  .markdown-document hr {
+    margin: var(--spacing-24) 0;
+    border: 0;
+    border-top: 1px solid var(--color-border-subtle);
+  }
+
+  /* -------------------------------------------- Document result surface */
+
+  .document-surface {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-cards);
+    background-color: var(--color-bg-elevated);
+    overflow: hidden;
+  }
+
+  .document-surface__toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--spacing-12);
+    min-height: 48px;
+    padding: var(--spacing-8) var(--spacing-12);
+    border-bottom: 1px solid var(--color-border-subtle);
+    background-color: var(--color-bg-elevated);
+  }
+
+  .document-surface__segmented {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 2px;
+    padding: 3px;
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-buttons);
+    background-color: var(--color-surface);
+  }
+
+  .document-surface__segment {
+    display: inline-flex;
+    width: 32px;
+    height: 28px;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    border-radius: var(--radius-md);
+    background: transparent;
+    color: var(--color-fg-tertiary);
+    cursor: pointer;
+    transition:
+      color var(--duration-fast) var(--ease-standard),
+      background-color var(--duration-fast) var(--ease-standard);
+  }
+
+  .document-surface__segment:hover {
+    color: var(--color-fg);
+  }
+
+  .document-surface__segment[aria-selected="true"] {
+    background-color: var(--color-bg-elevated);
+    color: var(--color-fg);
+    box-shadow: var(--shadow-inset-line);
+  }
+
+  .document-surface__actions {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-4);
+    min-width: 0;
+  }
+
+  .document-surface__extra {
+    margin-left: var(--spacing-4);
+    font-size: var(--text-caption);
+    padding-inline: 10px;
+  }
+
+  .document-surface__segment:focus-visible,
+  .document-surface__toolbar .result-icon-button:focus-visible,
+  .document-surface__extra:focus-visible {
+    outline: 1.5px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  .document-surface__error {
+    margin: 0;
+    padding: var(--spacing-8) var(--spacing-16);
+    border-bottom: 1px solid var(--color-danger-border);
+    background-color: var(--color-danger-subtle);
+    color: var(--color-fg);
+    font-size: var(--text-caption);
+  }
+
+  .document-surface__rendered {
+    min-width: 0;
+  }
+
+  .document-surface__column {
+    width: 100%;
+    max-width: 920px;
+    margin-inline: auto;
+    padding: var(--spacing-32) var(--spacing-24);
+  }
+
+  .document-surface__source {
+    min-width: 0;
+  }
+
+  @media (max-width: 639px) {
+    .document-surface__toolbar {
+      flex-wrap: wrap;
+      padding: var(--spacing-8);
+    }
+
+    .document-surface__column {
+      padding: var(--spacing-20) var(--spacing-16);
+    }
+
+    .document-surface__segment {
+      width: 36px;
+      height: 32px;
+    }
+
+    .document-surface__toolbar .result-icon-button {
+      width: 34px;
+      height: 34px;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .document-surface__column {
+      padding: var(--spacing-40) var(--spacing-32);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .document-surface__segment {
+      transition: none;
+    }
+  }
+}
