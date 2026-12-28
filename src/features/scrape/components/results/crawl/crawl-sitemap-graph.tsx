@@ -1,34 +1,54 @@
-import { ArrowCounterClockwiseIcon, MinusIcon, PlusIcon } from "@phosphor-icons/react";
+import {
+  ArrowsInSimpleIcon,
+  ArrowsOutSimpleIcon,
+  ArrowUUpLeftIcon,
+  MinusIcon,
+  PlusIcon,
+} from "@phosphor-icons/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Tooltip, TooltipGroup } from "~/components/ui/knowns/tooltip";
 import { copy } from "~/config/copy";
 import { useCanvasZoom } from "~/features/scrape/hooks/use-canvas-zoom";
 import type { CrawlPageSummary } from "~/features/scrape/types/crawl";
 import { layoutCrawlGraph } from "~/features/scrape/utils/crawl/graph";
-import { CrawlSitemapEdges } from "./crawl-sitemap-graph-edges";
-import { CrawlSitemapNodes } from "./crawl-sitemap-graph-nodes";
-import { CrawlSitemapSelection } from "./crawl-sitemap-selection";
+import { fitCrawlViewport, initialCrawlViewport } from "~/features/scrape/utils/crawl/viewport";
+import { CrawlSitemapEdges } from "./crawl-sitemap-edges";
+import { CrawlSitemapNodes } from "./crawl-sitemap-nodes";
 
-const CANVAS_FIT_PADDING = 24;
+const CANVAS_FIT_PADDING = 32;
 const DRAG_THRESHOLD_PX = 2;
 
+interface CanvasSize {
+  width: number;
+  height: number;
+}
+
 /**
- * Visual sitemap built only from persisted crawl rows: primary discovery edges
- * determine layout, observed links are revealed for the selected page on demand.
+ * Sitemap canvas built only from persisted crawl rows. Discovery edges decide
+ * the layout; links observed in page HTML stay hidden until the reader reveals
+ * the selected page's observed links. The initial viewport is chosen from the
+ * measured canvas and graph size, and the reader's zoom and pan are preserved
+ * across selection and unrelated updates.
  */
 export function CrawlSitemapGraph({
   pages,
   selectedId,
   onSelect,
-  onViewDetails,
+  onOpenDetails,
 }: {
   pages: ReadonlyArray<CrawlPageSummary>;
   selectedId: string;
   onSelect: (id: string) => void;
-  onViewDetails?: () => void;
+  onOpenDetails?: (id: string) => void;
 }) {
   const [revealedFor, setRevealedFor] = useState<string | null>(null);
+  const [revealedSelection, setRevealedSelection] = useState("");
+  const [canvas, setCanvas] = useState<CanvasSize>({ width: 0, height: 0 });
+  const [expanded, setExpanded] = useState(false);
   const canvasRef = useRef<HTMLDivElement>(null);
-  const layout = useMemo(() => layoutCrawlGraph(pages, { rankdir: "TB" }), [pages]);
+  const userAdjustedRef = useRef(false);
+  const dragOriginRef = useRef<{ x: number; y: number } | null>(null);
+  const layout = useMemo(() => layoutCrawlGraph(pages), [pages]);
   const {
     zoom,
     pan,
@@ -44,70 +64,92 @@ export function CrawlSitemapGraph({
     minZoom,
     maxZoom,
   } = useCanvasZoom({ containerRef: canvasRef });
-  const userAdjustedRef = useRef(false);
-  const dragOriginRef = useRef<{ x: number; y: number } | null>(null);
-  const focusPointRef = useRef<{ x: number; y: number } | null>(null);
 
   const byId = useMemo(() => {
     const map = new Map<string, CrawlPageSummary>();
     for (const row of pages) map.set(row.id, row);
     return map;
   }, [pages]);
-  const pageIdByUrl = useMemo(() => {
-    const map = new Map<string, string>();
-    for (const row of pages) map.set(row.url, row.id);
-    return map;
-  }, [pages]);
   const selectedPage = byId.get(selectedId) ?? null;
   const selectedUrl = selectedPage?.url ?? "";
   const selectedRelations = selectedUrl ? layout.relations.byUrl.get(selectedUrl) : undefined;
-  const showAdditional = Boolean(selectedUrl) && revealedFor === selectedUrl;
 
+  // Revealing observed links belongs to one selected page; selecting another
+  // page starts from the clean discovery-only view.
+  if (selectedId !== revealedSelection) {
+    setRevealedSelection(selectedId);
+    setRevealedFor(null);
+  }
+  const showObserved = Boolean(selectedUrl) && revealedFor === selectedUrl;
+
+  // Measure the canvas before choosing the initial viewport. A sidebar collapse
+  // only changes the measured width, which re-fits while the reader has not
+  // taken manual control of zoom or pan.
   useEffect(() => {
-    const node = layout.nodes.find((item) => item.url === selectedUrl);
-    focusPointRef.current = node ? { x: node.x + node.w / 2, y: node.y + node.h / 2 } : null;
-  }, [layout.nodes, selectedUrl]);
+    const element = canvasRef.current;
+    if (!element) return;
+    const measure = () => {
+      const rect = element.getBoundingClientRect();
+      setCanvas((current) =>
+        Math.abs(current.width - rect.width) < 0.5 && Math.abs(current.height - rect.height) < 0.5
+          ? current
+          : { width: rect.width, height: rect.height },
+      );
+    };
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+
+  const viewportInput = useMemo(
+    () => ({
+      width: layout.width,
+      height: layout.height,
+      viewportWidth: canvas.width,
+      viewportHeight: canvas.height,
+      padding: CANVAS_FIT_PADDING,
+      minZoom,
+      maxZoom,
+    }),
+    [layout.width, layout.height, canvas.width, canvas.height, minZoom, maxZoom],
+  );
 
   const fitToView = useCallback(() => {
-    const canvas = canvasRef.current;
-    if (!canvas || !layout.width || !layout.height) return;
-    const rect = canvas.getBoundingClientRect();
-    const availableWidth = rect.width - CANVAS_FIT_PADDING * 2;
-    const availableHeight = rect.height - CANVAS_FIT_PADDING * 2;
-    if (availableWidth <= 0 || availableHeight <= 0) return;
-    const fitZoom = Math.min(availableWidth / layout.width, availableHeight / layout.height, 1);
-    const clamped = Math.max(minZoom, Math.min(maxZoom, fitZoom));
-    setZoom(clamped);
-    const contentWidth = layout.width * clamped;
-    const contentHeight = layout.height * clamped;
-    const focus = focusPointRef.current;
-    const x =
-      contentWidth <= availableWidth
-        ? (rect.width - contentWidth) / 2
-        : focus
-          ? rect.width / 2 - focus.x * clamped
-          : CANVAS_FIT_PADDING;
-    const y =
-      contentHeight <= availableHeight ? (rect.height - contentHeight) / 2 : CANVAS_FIT_PADDING;
-    setPan({ x, y });
-  }, [layout.width, layout.height, minZoom, maxZoom, setZoom, setPan]);
+    const fitted = fitCrawlViewport(viewportInput);
+    if (!fitted) return;
+    setZoom(fitted.zoom);
+    setPan({ x: fitted.x, y: fitted.y });
+  }, [viewportInput, setZoom, setPan]);
+
+  const rootNode = useMemo(() => layout.nodes.find((node) => node.isRoot) ?? null, [layout.nodes]);
+  const initializedRef = useRef(false);
+  const appliedSizeRef = useRef<CanvasSize>({ width: 0, height: 0 });
 
   useEffect(() => {
-    if (!layout.width || !layout.height || userAdjustedRef.current) return;
-    fitToView();
-  }, [layout.width, layout.height, fitToView]);
-
-  // Sidebar expansion/collapse changes the canvas width without changing the
-  // crawl graph; refit only while the reader has not taken manual control.
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas || typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(() => {
-      if (!userAdjustedRef.current) fitToView();
-    });
-    observer.observe(canvas);
-    return () => observer.disconnect();
-  }, [fitToView]);
+    if (canvas.width <= 0 || canvas.height <= 0) return;
+    if (layout.width <= 0 || layout.height <= 0) return;
+    if (initializedRef.current) {
+      // A resized canvas re-fits only while the reader has not adjusted the view.
+      const previous = appliedSizeRef.current;
+      if (
+        userAdjustedRef.current ||
+        (previous.width === canvas.width && previous.height === canvas.height)
+      ) {
+        return;
+      }
+      fitToView();
+      appliedSizeRef.current = canvas;
+      return;
+    }
+    const initial = initialCrawlViewport({ ...viewportInput, root: rootNode });
+    if (!initial) return;
+    initializedRef.current = true;
+    appliedSizeRef.current = canvas;
+    setZoom(initial.zoom);
+    setPan({ x: initial.x, y: initial.y });
+  }, [canvas, layout.width, layout.height, viewportInput, rootNode, fitToView, setZoom, setPan]);
 
   const handlePointerDown = useCallback(
     (event: React.PointerEvent) => {
@@ -142,13 +184,24 @@ export function CrawlSitemapGraph({
     userAdjustedRef.current = true;
     zoomOut();
   }, [zoomOut]);
-  const handleWheel = useCallback(
-    (event: React.WheelEvent<HTMLDivElement>) => {
+
+  // React registers wheel listeners as passive, so the canvas owns a native
+  // non-passive listener: zooming the graph never scrolls the document.
+  useEffect(() => {
+    const canvasElement = canvasRef.current;
+    if (!canvasElement) return;
+    const handleWheel = (event: WheelEvent) => {
+      event.preventDefault();
       userAdjustedRef.current = true;
       onWheel(event);
-    },
-    [onWheel],
-  );
+    };
+    canvasElement.addEventListener("wheel", handleWheel, { passive: false });
+    return () => canvasElement.removeEventListener("wheel", handleWheel);
+  }, [onWheel]);
+  const handleFit = useCallback(() => {
+    userAdjustedRef.current = false;
+    fitToView();
+  }, [fitToView]);
   const handleKeyDown = useCallback(
     (event: React.KeyboardEvent) => {
       if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(event.key)) {
@@ -158,71 +211,96 @@ export function CrawlSitemapGraph({
       }
       if (event.key.toLowerCase() === "f") {
         event.preventDefault();
-        fitToView();
+        handleFit();
       }
     },
-    [nudgePan, fitToView],
+    [nudgePan, handleFit],
   );
 
   const displayEdges = useMemo(() => {
-    if (!showAdditional || !selectedUrl) return layout.primaryEdges;
-    const extra = layout.secondaryEdges.filter(
+    if (!showObserved || !selectedUrl) return layout.primaryEdges;
+    const observed = layout.secondaryEdges.filter(
       (edge) => edge.from === selectedUrl || edge.to === selectedUrl,
     );
-    return [...layout.primaryEdges, ...extra];
-  }, [layout.primaryEdges, layout.secondaryEdges, showAdditional, selectedUrl]);
+    return [...layout.primaryEdges, ...observed];
+  }, [layout.primaryEdges, layout.secondaryEdges, showObserved, selectedUrl]);
 
   if (pages.length === 0) return null;
   const atMinZoom = zoom <= minZoom + 0.005;
   const atMaxZoom = zoom >= maxZoom - 0.005;
+  const labels = copy.crawlResult.sitemap;
 
   return (
-    <div className="crawl-sitemap">
+    <div
+      className={expanded ? "crawl-sitemap crawl-sitemap--expanded" : "crawl-sitemap"}
+      data-expanded={expanded}
+    >
       <div
         className="crawl-sitemap__viewport"
         role="application"
-        aria-label={copy.crawlResult.sitemap.canvasLabel}
+        aria-label={labels.canvasLabel}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerEnd}
         onPointerLeave={handlePointerEnd}
-        onWheel={handleWheel}
         onKeyDown={handleKeyDown}
       >
-        <div className="crawl-sitemap__topbar" onPointerDown={(event) => event.stopPropagation()}>
-          <div className="crawl-sitemap__zoom-controls">
-            <button
-              type="button"
-              className="crawl-sitemap__icon-button"
-              onClick={handleZoomOut}
-              disabled={atMinZoom}
-              aria-label={copy.crawlResult.sitemap.zoomOut}
-            >
-              <MinusIcon size={16} weight="bold" aria-hidden="true" />
-            </button>
-            <span className="crawl-sitemap__zoom-value" aria-live="polite">
-              {Math.round(zoom * 100)}%
-            </span>
-            <button
-              type="button"
-              className="crawl-sitemap__icon-button"
-              onClick={handleZoomIn}
-              disabled={atMaxZoom}
-              aria-label={copy.crawlResult.sitemap.zoomIn}
-            >
-              <PlusIcon size={16} weight="bold" aria-hidden="true" />
-            </button>
-            <span className="crawl-sitemap__divider" aria-hidden="true" />
-            <button
-              type="button"
-              className="crawl-sitemap__icon-button"
-              onClick={fitToView}
-              aria-label={copy.crawlResult.sitemap.fit}
-              title={copy.crawlResult.sitemap.fit}
-            >
-              <ArrowCounterClockwiseIcon size={15} weight="bold" aria-hidden="true" />
-            </button>
-          </div>
+        <div className="crawl-sitemap__controls" onPointerDown={(event) => event.stopPropagation()}>
+          <TooltipGroup delay={250}>
+            <div className="crawl-sitemap__zoom-controls">
+              <Tooltip content={labels.zoomOut} side="bottom">
+                <button
+                  type="button"
+                  className="crawl-sitemap__icon-button"
+                  onClick={handleZoomOut}
+                  disabled={atMinZoom}
+                  aria-label={labels.zoomOut}
+                >
+                  <MinusIcon size={16} weight="bold" aria-hidden="true" />
+                </button>
+              </Tooltip>
+              <span className="crawl-sitemap__zoom-value" aria-live="polite">
+                {Math.round(zoom * 100)}%
+              </span>
+              <Tooltip content={labels.zoomIn} side="bottom">
+                <button
+                  type="button"
+                  className="crawl-sitemap__icon-button"
+                  onClick={handleZoomIn}
+                  disabled={atMaxZoom}
+                  aria-label={labels.zoomIn}
+                >
+                  <PlusIcon size={16} weight="bold" aria-hidden="true" />
+                </button>
+              </Tooltip>
+              <span className="crawl-sitemap__divider" aria-hidden="true" />
+              <Tooltip content={labels.fitHint} side="bottom">
+                <button
+                  type="button"
+                  className="crawl-sitemap__icon-button"
+                  onClick={handleFit}
+                  aria-label={labels.fit}
+                >
+                  <ArrowUUpLeftIcon size={15} weight="bold" aria-hidden="true" />
+                </button>
+              </Tooltip>
+              <Tooltip content={expanded ? labels.exitFullscreen : labels.fullscreen} side="bottom">
+                <button
+                  type="button"
+                  className="crawl-sitemap__icon-button"
+                  onClick={() => setExpanded((current) => !current)}
+                  aria-label={expanded ? labels.exitFullscreen : labels.fullscreen}
+                  aria-pressed={expanded}
+                >
+                  {expanded ? (
+                    <ArrowsInSimpleIcon size={15} weight="bold" aria-hidden="true" />
+                  ) : (
+                    <ArrowsOutSimpleIcon size={15} weight="bold" aria-hidden="true" />
+                  )}
+                </button>
+              </Tooltip>
+            </div>
+          </TooltipGroup>
         </div>
         <div ref={canvasRef} className="crawl-sitemap__canvas">
           <div
@@ -244,23 +322,30 @@ export function CrawlSitemapGraph({
               nodes={layout.nodes}
               selectedId={selectedId}
               onSelect={onSelect}
+              onOpenDetails={onOpenDetails}
             />
           </div>
         </div>
       </div>
-      <CrawlSitemapSelection
-        page={selectedPage}
-        relations={selectedRelations ?? null}
-        pageIdByUrl={pageIdByUrl}
-        showAdditional={showAdditional}
-        onToggleAdditional={() => setRevealedFor(showAdditional ? null : selectedUrl)}
-        onSelect={onSelect}
-        onViewDetails={onViewDetails}
-      />
-      <div className="crawl-sitemap__footer">
-        <p>{copy.crawlResult.sitemap.primaryNote}</p>
-        <p>{copy.crawlResult.sitemap.legend}</p>
-      </div>
+      {selectedPage && selectedRelations ? (
+        <div className="crawl-sitemap__footer">
+          <p className="crawl-sitemap__footer-text">
+            {labels.legend}
+            {selectedRelations.additionalCount > 0 ? (
+              <button
+                type="button"
+                className="crawl-sitemap__footer-action"
+                onClick={() => setRevealedFor(showObserved ? null : selectedUrl)}
+                aria-expanded={showObserved}
+              >
+                {showObserved
+                  ? labels.hideOtherLinks
+                  : labels.otherLinks(selectedRelations.additionalCount)}
+              </button>
+            ) : null}
+          </p>
+        </div>
+      ) : null}
     </div>
   );
 }

@@ -87,11 +87,7 @@ export function DetailView({
   }
 
   const wide = current.mode === "design" || current.mode === "crawl";
-  const classes = [
-    "detail",
-    wide ? "detail--wide" : "",
-    current.mode === "design" ? "detail--design" : "",
-  ]
+  const classes = ["detail", wide ? "detail--wide" : "", wide ? "detail--full" : ""]
     .filter(Boolean)
     .join(" ");
 

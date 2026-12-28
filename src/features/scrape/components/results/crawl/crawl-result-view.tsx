@@ -1,37 +1,51 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { EmptyState, EmptyStateDescription, EmptyStateTitle } from "~/components/ui/empty-state";
 import { copy } from "~/config/copy";
-import {
-  loadCrawlExportPages,
-  loadCrawlPageDetail,
-} from "~/features/scrape/services/crawl/result-client";
-import { ScrapeApiError } from "~/features/scrape/services/http/client";
+import { loadCrawlPageDetail } from "~/features/scrape/services/crawl/result-client";
 import type { ScrapeDetail } from "~/features/scrape/services/read/detail";
 import type { CrawlPageDetail, CrawlPageSummary } from "~/features/scrape/types/crawl";
-import { buildWebsiteBlueprint } from "~/features/scrape/utils/crawl/blueprint";
-import { Notice } from "../../shared/notice";
-import { CrawlOverview, type CrawlOverviewCounts } from "./crawl-overview";
-import { CrawlPageExplorer } from "./crawl-page-explorer";
-import { CrawlPageInventory } from "./crawl-page-inventory";
+import { ResultTabs } from "../../shared/result-tabs";
+import { CrawlBlueprintView } from "./crawl-blueprint-view";
+import { CrawlPageDrawer } from "./crawl-page-drawer";
+import { CrawlPagesTable } from "./crawl-pages-table";
 import { CrawlSitemapGraph } from "./crawl-sitemap-graph";
+import { type CrawlCounts, CrawlSummary } from "./crawl-summary";
+
+type CrawlTab = "sitemap" | "pages" | "blueprint";
 
 export interface CrawlResultDependencies {
   loadPage?: (scrapeId: string, pageId: string) => Promise<CrawlPageDetail>;
   loadExportPages?: (scrapeId: string) => Promise<CrawlPageDetail[]>;
 }
 
-export function resolveSelectedPageId(
-  pages: ReadonlyArray<CrawlPageSummary>,
-  current: string,
-): string {
-  if (current && pages.some((page) => page.id === current)) return current;
-  return pages[0]?.id ?? "";
+/** Counters come from the persisted page rows, never from an inferred total. */
+export function countCrawlPages(pages: ReadonlyArray<CrawlPageSummary>): CrawlCounts {
+  let completed = 0;
+  let failed = 0;
+  let skipped = 0;
+  let queued = 0;
+  for (const page of pages) {
+    if (page.status === "completed") completed += 1;
+    else if (page.status === "failed") failed += 1;
+    else if (page.status === "skipped") skipped += 1;
+    else queued += 1;
+  }
+  return { discovered: pages.length, completed, failed, skipped, queued };
+}
+
+/** The crawl root is the seed row: depth 0 without a discovery parent. */
+export function resolveCrawlRootId(pages: ReadonlyArray<CrawlPageSummary>): string | null {
+  const seed =
+    pages.find((page) => page.depth === 0 && !page.parentUrl) ??
+    pages.find((page) => !page.parentUrl);
+  return seed?.id ?? null;
 }
 
 /**
- * Crawl Website result: real overview counters, visual sitemap, page inventory
- * and a Page Explorer whose content is loaded on demand. Blueprint export loads
- * the complete persisted pages only when the reader asks for the document.
+ * Completed Crawl Website result as a focused exploration workspace: a compact
+ * summary over three primary views (Sitemap, Pages, Blueprint) and one shared
+ * contextual page drawer. Only the selected view is mounted, so the page no
+ * longer stacks the sitemap, the inventory, and the blueprint at once.
  */
 export function CrawlResultView({
   detail,
@@ -41,114 +55,122 @@ export function CrawlResultView({
   deps?: CrawlResultDependencies;
 }) {
   const pages = detail.pages;
-  const [selectedId, setSelectedId] = useState(pages[0]?.id ?? "");
-  const [downloading, setDownloading] = useState(false);
-  const [downloadNotice, setDownloadNotice] = useState<{
-    tone: "info" | "error";
-    text: string;
-  } | null>(null);
-  const explorerRef = useRef<HTMLElement | null>(null);
+  const [activeTab, setActiveTab] = useState<CrawlTab>("sitemap");
+  const [visited, setVisited] = useState<ReadonlySet<CrawlTab>>(() => new Set(["sitemap"]));
+  const [selectedId, setSelectedId] = useState("");
+  const [drawerId, setDrawerId] = useState<string | null>(null);
+  const counts = useMemo(() => countCrawlPages(pages), [pages]);
+  const rootId = useMemo(() => resolveCrawlRootId(pages), [pages]);
+  const loadPage = deps.loadPage ?? loadCrawlPageDetail;
 
+  // The first real page is selected once pages arrive, without overriding a
+  // reader's selection or reopening a drawer they closed.
   useEffect(() => {
-    setSelectedId((current) => resolveSelectedPageId(pages, current));
+    setSelectedId((current) =>
+      current && pages.some((page) => page.id === current) ? current : (pages[0]?.id ?? ""),
+    );
+    setDrawerId((current) =>
+      current && pages.some((page) => page.id === current) ? current : null,
+    );
   }, [pages]);
 
-  const selectedPage = pages.find((row) => row.id === selectedId) ?? null;
-  const counts: CrawlOverviewCounts = {
-    discovered: pages.length,
-    completed: pages.filter((row) => row.status === "completed").length,
-    skipped: pages.filter((row) => row.status === "skipped").length,
-    failed: pages.filter((row) => row.status === "failed").length,
-    pending: pages.filter((row) => row.status === "queued").length,
+  // A view is mounted the first time it is opened and then kept mounted, so its
+  // scroll, search, and fetched document survive tab switches. The blueprint is
+  // never requested before the reader opens that tab.
+  function selectTab(tab: CrawlTab) {
+    setActiveTab(tab);
+    setVisited((current) => (current.has(tab) ? current : new Set(current).add(tab)));
+  }
+
+  const drawerPage = drawerId ? (pages.find((page) => page.id === drawerId) ?? null) : null;
+  const labels = copy.crawlResult.tabs;
+  const panelIds: Record<CrawlTab, string> = {
+    sitemap: "crawl-panel-sitemap",
+    pages: "crawl-panel-pages",
+    blueprint: "crawl-panel-blueprint",
   };
 
-  function focusExplorer(): void {
-    const explorer = explorerRef.current;
-    if (!explorer) return;
-    explorer.scrollIntoView?.({ behavior: "smooth", block: "start" });
-    explorer.focus?.();
+  if (pages.length === 0) {
+    return (
+      <section className="result crawl-result" aria-label={copy.crawlResult.sectionLabel}>
+        <EmptyState variant="compact">
+          <EmptyStateTitle as="h2">{copy.crawlResult.emptyTitle}</EmptyStateTitle>
+          <EmptyStateDescription>{copy.crawlResult.emptyBody}</EmptyStateDescription>
+        </EmptyState>
+      </section>
+    );
   }
-
-  async function download(): Promise<void> {
-    if (downloading) return;
-    setDownloading(true);
-    setDownloadNotice(null);
-    try {
-      const loader = deps.loadExportPages ?? loadCrawlExportPages;
-      const fullPages = await loader(detail.id);
-      const markdown = buildWebsiteBlueprint({
-        pages: fullPages,
-        sourceUrl: detail.sourceUrl,
-        ...(detail.crawlScope ? { scope: detail.crawlScope } : {}),
-        ...(detail.metadata.capturedAt ? { capturedAt: detail.metadata.capturedAt } : {}),
-        domain: detail.domain,
-      });
-      const url = URL.createObjectURL(
-        new Blob([markdown], { type: "text/markdown;charset=utf-8" }),
-      );
-      const anchor = document.createElement("a");
-      anchor.href = url;
-      anchor.download = "website-blueprint.md";
-      anchor.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-      setDownloadNotice({ tone: "info", text: copy.crawlResult.downloadStarted });
-    } catch (cause) {
-      setDownloadNotice({
-        tone: "error",
-        text:
-          cause instanceof ScrapeApiError && cause.code === "UNAUTHENTICATED"
-            ? copy.auth.notice.expiredBody
-            : copy.crawlResult.downloadFailed,
-      });
-    } finally {
-      setDownloading(false);
-    }
-  }
-
-  const loadPage = deps.loadPage ?? loadCrawlPageDetail;
 
   return (
     <section className="result crawl-result" aria-label={copy.crawlResult.sectionLabel}>
-      <CrawlOverview
-        detail={detail}
+      <CrawlSummary
         counts={counts}
-        downloading={downloading}
-        onDownload={() => void download()}
+        maxPages={detail.crawlScope?.maxPages ?? null}
+        status={detail.status === "failed" ? "failed" : "other"}
       />
-      {downloadNotice ? (
-        <Notice tone={downloadNotice.tone === "error" ? "error" : "info"}>
-          {downloadNotice.text}
-        </Notice>
-      ) : null}
-      {pages.length === 0 ? (
-        <EmptyState variant="compact">
-          <EmptyStateTitle as="h3">{copy.crawlResult.emptyTitle}</EmptyStateTitle>
-          <EmptyStateDescription>{copy.crawlResult.emptyBody}</EmptyStateDescription>
-        </EmptyState>
-      ) : (
-        <>
-          <section className="crawl-result__sitemap" aria-labelledby="crawl-sitemap-title">
-            <h2 id="crawl-sitemap-title" className="crawl-section-title">
-              {copy.crawlResult.sitemapTitle}
-            </h2>
-            <CrawlSitemapGraph
-              pages={pages}
-              selectedId={selectedId}
-              onSelect={setSelectedId}
-              onViewDetails={focusExplorer}
-            />
-          </section>
-          <div className="crawl-split">
-            <CrawlPageInventory pages={pages} selectedId={selectedId} onSelect={setSelectedId} />
-            <CrawlPageExplorer
-              scrapeId={detail.id}
-              page={selectedPage}
-              loadPage={loadPage}
-              sectionRef={explorerRef}
-            />
-          </div>
-        </>
-      )}
+      <ResultTabs
+        value={activeTab}
+        items={[
+          { value: "sitemap", label: labels.sitemap },
+          { value: "pages", label: labels.pages },
+          { value: "blueprint", label: labels.blueprint },
+        ]}
+        onChange={selectTab}
+        label={labels.label}
+        panelId={(tab) => panelIds[tab]}
+      />
+
+      <div
+        id={panelIds.sitemap}
+        role="tabpanel"
+        aria-labelledby={`${panelIds.sitemap}-tab`}
+        hidden={activeTab !== "sitemap"}
+        className="crawl-result__panel"
+      >
+        {visited.has("sitemap") ? (
+          <CrawlSitemapGraph
+            pages={pages}
+            selectedId={selectedId}
+            onSelect={setSelectedId}
+            onOpenDetails={setDrawerId}
+          />
+        ) : null}
+      </div>
+
+      <div
+        id={panelIds.pages}
+        role="tabpanel"
+        aria-labelledby={`${panelIds.pages}-tab`}
+        hidden={activeTab !== "pages"}
+        className="crawl-result__panel"
+      >
+        {visited.has("pages") ? (
+          <CrawlPagesTable pages={pages} rootId={rootId} onOpen={setDrawerId} />
+        ) : null}
+      </div>
+
+      <div
+        id={panelIds.blueprint}
+        role="tabpanel"
+        aria-labelledby={`${panelIds.blueprint}-tab`}
+        hidden={activeTab !== "blueprint"}
+        className="crawl-result__panel"
+      >
+        {visited.has("blueprint") ? (
+          <CrawlBlueprintView
+            detail={detail}
+            hasCompletedPages={counts.completed > 0}
+            {...(deps.loadExportPages ? { loadExportPages: deps.loadExportPages } : {})}
+          />
+        ) : null}
+      </div>
+
+      <CrawlPageDrawer
+        scrapeId={detail.id}
+        page={drawerPage}
+        onClose={() => setDrawerId(null)}
+        loadPage={loadPage}
+      />
     </section>
   );
 }

@@ -63,14 +63,14 @@ describe("CrawlSitemapGraph", () => {
     expect(container.firstChild).toBeNull();
   });
 
-  it("draws only discovery edges by default and reveals observed links on request", () => {
+  it("draws only discovery edges until the reader reveals observed links", () => {
     const { container } = render(<Harness pages={treePages} initial="p-pricing" />);
     expect(edgePaths(container)).toHaveLength(2);
     expect(
       edgePaths(container).every((edge) => edge.getAttribute("data-edge-kind") === "primary"),
     ).toBe(true);
     const toggle = screen.getByRole("button", {
-      name: copy.crawlResult.sitemap.showAdditional(1),
+      name: copy.crawlResult.sitemap.otherLinks(1),
     });
     expect(toggle.getAttribute("aria-expanded")).toBe("false");
     fireEvent.click(toggle);
@@ -82,18 +82,20 @@ describe("CrawlSitemapGraph", () => {
     expect(observed?.getAttribute("data-edge-from")).toBe("https://example.test/pricing");
     expect(observed?.getAttribute("data-edge-to")).toBe("https://example.test/docs");
     expect(observed?.getAttribute("stroke-dasharray")).toBe("5 4");
-    expect(screen.getByText(copy.crawlResult.sitemap.additionalOutgoing(1))).toBeDefined();
   });
 
-  it("hides revealed observed links again when another page is selected", () => {
+  it("keeps observed links hidden again when another page is selected", () => {
     const { container } = render(<Harness pages={treePages} initial="p-pricing" />);
-    fireEvent.click(
-      screen.getByRole("button", { name: copy.crawlResult.sitemap.showAdditional(1) }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: copy.crawlResult.sitemap.otherLinks(1) }));
     expect(edgePaths(container)).toHaveLength(3);
     fireEvent.click(screen.getByRole("button", { name: /Docs, Completed/ }));
     expect(edgePaths(container)).toHaveLength(2);
-    expect(screen.queryByText(copy.crawlResult.sitemap.additionalOutgoing(1))).toBeNull();
+    // Docs has one observed incoming link from Pricing, so the toggle resets closed.
+    expect(
+      screen
+        .getByRole("button", { name: copy.crawlResult.sitemap.otherLinks(1) })
+        .getAttribute("aria-expanded"),
+    ).toBe("false");
   });
 
   it("deduplicates cycles, self-links and duplicate relationships", () => {
@@ -113,25 +115,26 @@ describe("CrawlSitemapGraph", () => {
     );
     expect(new Set(keys).size).toBe(keys.length);
     expect(keys).not.toContain("https://example.test/a->https://example.test/a");
-    expect(screen.queryByRole("button", { name: /Show other links/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Observed links/ })).toBeNull();
   });
 
-  it("selects real page ids from nodes and exposes status and tooltips", () => {
+  it("selects real page ids from nodes and describes root and status accessibly", () => {
     const onSelect = vi.fn();
     const longTitle = "A very long page title that is truncated in the node label";
     const pages = [page("root-id", "https://example.test/", null, 0, longTitle)];
     render(<CrawlSitemapGraph pages={pages} selectedId="root-id" onSelect={onSelect} />);
-    const node = screen.getByRole("button", { name: /Completed/ });
+    const node = screen.getByRole("button", { name: /Completed, crawl starting page/ });
     expect(node.getAttribute("aria-pressed")).toBe("true");
     expect(node.getAttribute("title")).toContain(longTitle);
     expect(node.getAttribute("title")).toContain("https://example.test/");
-    expect(screen.getByText(`${copy.crawlResult.sitemap.selected}:`)).toBeDefined();
-    expect(screen.getByText(/Starting page of the crawl/)).toBeDefined();
+    // Root treatment is a semantic class, and the path is the real normalized path.
+    expect(node.closest(".crawl-sitemap-node")?.className).toContain("crawl-sitemap-node--root");
+    expect(node.textContent).toContain("example.test");
     fireEvent.click(node);
     expect(onSelect).toHaveBeenCalledWith("root-id");
   });
 
-  it("renders failed, skipped and queued statuses with real counts", () => {
+  it("marks only the real seed as root and distinguishes failed, skipped and queued pages", () => {
     const pages = [
       page("root", "https://example.test/", null, 0, "Home"),
       page("failed", "https://example.test/failed", "https://example.test/", 1, "Failed", "failed"),
@@ -145,34 +148,43 @@ describe("CrawlSitemapGraph", () => {
       ),
       page("queued", "https://example.test/queued", "https://example.test/", 1, "Queued", "queued"),
     ];
-    render(<Harness pages={pages} initial="root" />);
+    const { container } = render(<Harness pages={pages} initial="root" />);
     expect(screen.getByRole("button", { name: /Failed, Failed/ })).toBeDefined();
     expect(screen.getByRole("button", { name: /Skipped, Skipped/ })).toBeDefined();
     expect(screen.getByRole("button", { name: /Queued, Pending/ })).toBeDefined();
-    expect(screen.getByText(copy.crawlResult.sitemap.outgoing(3), { exact: false })).toBeDefined();
+    expect(container.querySelectorAll(".crawl-sitemap-node--root")).toHaveLength(1);
+    expect(container.querySelector(".crawl-sitemap-node--failed")).not.toBeNull();
+    // Status never relies on colour alone: the accessible name carries it.
+    expect(
+      screen.getByRole("button", { name: /Failed, Failed/ }).getAttribute("aria-label"),
+    ).toContain(copy.crawlResult.status.failed);
   });
 
-  it("zooms with controls, preserves reader zoom, and supports keyboard pan", () => {
+  it("offers one zoom control set, fits explicitly, and preserves reader zoom across updates", () => {
     const { rerender } = render(
       <CrawlSitemapGraph pages={treePages} selectedId="p-root" onSelect={() => undefined} />,
     );
-    expect(screen.getByText("100%")).toBeDefined();
+    expect(screen.getAllByRole("button", { name: copy.crawlResult.sitemap.zoomIn })).toHaveLength(
+      1,
+    );
+    const before = screen.getByText(/%$/).textContent;
     fireEvent.click(screen.getByRole("button", { name: copy.crawlResult.sitemap.zoomIn }));
-    expect(screen.getByText("120%")).toBeDefined();
+    const zoomed = screen.getByText(/%$/).textContent;
+    expect(zoomed).not.toBe(before);
     fireEvent.click(screen.getByRole("button", { name: copy.crawlResult.sitemap.zoomOut }));
-    expect(screen.getByText("100%")).toBeDefined();
+    expect(screen.getByText(/%$/).textContent).toBe(before);
 
     const canvas = screen.getByRole("application", {
       name: copy.crawlResult.sitemap.canvasLabel,
     });
     const world = canvas.querySelector(".crawl-sitemap__world");
-    const before = world?.getAttribute("style") ?? "";
+    const panBefore = world?.getAttribute("style") ?? "";
     fireEvent.keyDown(canvas, { key: "ArrowRight" });
-    expect(world?.getAttribute("style")).not.toBe(before);
+    expect(world?.getAttribute("style")).not.toBe(panBefore);
     fireEvent.keyDown(canvas, { key: "f" });
 
     fireEvent.click(screen.getByRole("button", { name: copy.crawlResult.sitemap.zoomIn }));
-    expect(screen.getByText("120%")).toBeDefined();
+    const userZoom = screen.getByText(/%$/).textContent;
     rerender(
       <CrawlSitemapGraph
         pages={[
@@ -183,7 +195,18 @@ describe("CrawlSitemapGraph", () => {
         onSelect={() => undefined}
       />,
     );
-    expect(screen.getByText("120%")).toBeDefined();
+    expect(screen.getByText(/%$/).textContent).toBe(userZoom);
+  });
+
+  it("toggles the expanded canvas without leaving the workspace", () => {
+    render(<CrawlSitemapGraph pages={treePages} selectedId="p-root" onSelect={() => undefined} />);
+    const expand = screen.getByRole("button", { name: copy.crawlResult.sitemap.fullscreen });
+    expect(expand.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(expand);
+    const collapse = screen.getByRole("button", { name: copy.crawlResult.sitemap.exitFullscreen });
+    expect(collapse.getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(collapse);
+    expect(screen.getByRole("button", { name: copy.crawlResult.sitemap.fullscreen })).toBeDefined();
   });
 
   it("keeps a dense bounded graph accessible with ordinary buttons", () => {
@@ -204,7 +227,6 @@ describe("CrawlSitemapGraph", () => {
       />,
     );
     expect(screen.getAllByRole("button", { name: /, Completed/ })).toHaveLength(13);
-    expect(screen.getByText(copy.crawlResult.sitemap.legend)).toBeDefined();
-    expect(screen.getByText(copy.crawlResult.sitemap.primaryNote)).toBeDefined();
+    expect(screen.getByText(copy.crawlResult.sitemap.legend, { exact: false })).toBeDefined();
   });
 });

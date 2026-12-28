@@ -120,11 +120,16 @@ describe("ResultBoundary crawl outcomes", () => {
     const { rerender } = render(
       <ResultBoundary detail={crawlDetail("completed", [crawlPage("skipped")])} />,
     );
-    expect(screen.getByText(copy.crawlResult.title)).toBeDefined();
-    expect(screen.getByRole("region", { name: copy.crawlResult.inventoryTitle })).toBeDefined();
+    expect(screen.getByRole("tablist", { name: copy.crawlResult.tabs.label })).toBeDefined();
+    expect(
+      screen.getByRole("application", { name: copy.crawlResult.sitemap.canvasLabel }),
+    ).toBeDefined();
     rerender(<ResultBoundary detail={crawlDetail("failed", [crawlPage("failed")])} />);
     expect(screen.getByText(copy.crawlResult.allFailedNotice)).toBeDefined();
-    expect(screen.getAllByText("HTTP 500").length).toBeGreaterThanOrEqual(1);
+    // The only persisted row is the depth-0 seed, so it is both root and failed.
+    expect(
+      screen.getByRole("button", { name: "Example, Failed, crawl starting page" }),
+    ).toBeDefined();
   });
 
   it("does not render a failed crawl without persisted page evidence", () => {
