@@ -22,7 +22,6 @@ export interface DesignMdPanelProps {
   designMd: string;
   previewMd?: string;
   enrichment?: "applied" | "unavailable";
-  enrichmentDetail?: string;
   enrichmentAttempts?: number;
   canRetryEnrichment?: boolean;
   isRetryingEnrichment?: boolean;
@@ -50,7 +49,6 @@ export function DesignMdPanel({
   designMd,
   previewMd,
   enrichment,
-  enrichmentDetail,
   enrichmentAttempts = 0,
   canRetryEnrichment = false,
   isRetryingEnrichment = false,
@@ -242,9 +240,6 @@ export function DesignMdPanel({
       <div className="design-md-panel__status">
         <div className="design-md-panel__status-text">
           <p className="design-md-panel__status-title">{enrichmentStatus}</p>
-          {enrichment === "unavailable" && enrichmentDetail ? (
-            <p className="design-md-panel__status-detail">{enrichmentDetail}</p>
-          ) : null}
           {retryNotice ? (
             <p className="design-md-panel__status-notice" role="status">
               {retryNotice}

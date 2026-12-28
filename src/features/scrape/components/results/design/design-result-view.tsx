@@ -320,7 +320,6 @@ export function DesignResultView({
             designMd={designMd}
             previewMd={previewMd}
             enrichment={enrichment}
-            enrichmentDetail={detail.metadata.aiEnrichmentDetail}
             enrichmentAttempts={enrichmentAttempts}
             canRetryEnrichment={canRetryEnrichment}
             isRetryingEnrichment={retryingEnrichment}

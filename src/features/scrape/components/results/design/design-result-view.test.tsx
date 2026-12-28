@@ -282,10 +282,11 @@ describe("DesignResultView", () => {
     );
     render(<DesignResultView detail={makeDetail()} onRefresh={onRefresh} />);
     expect(
-      screen.getByText("AI enrichment unavailable. This is a measurement-only document."),
+      screen.getByText("Design measurements are available. AI analysis couldn't be completed."),
     ).toBeDefined();
-    expect(screen.getByText("AI enrichment is not configured.")).toBeDefined();
-    const retry = screen.getByRole("button", { name: "Retry AI enrichment" });
+    // Stored failure diagnostics stay out of the user interface.
+    expect(screen.queryByText("AI enrichment is not configured.")).toBeNull();
+    const retry = screen.getByRole("button", { name: "Retry AI analysis" });
     fireEvent.click(retry);
     await waitFor(() =>
       expect(fetchMock).toHaveBeenCalledWith("/api/scrape/s1/enrich", { method: "POST" }),
@@ -293,7 +294,7 @@ describe("DesignResultView", () => {
     expect(onRefresh).toHaveBeenCalledTimes(1);
     expect(
       await screen.findByText(
-        "AI enrichment was not applied. The existing DESIGN.md was preserved.",
+        "AI analysis couldn't be completed. The existing DESIGN.md was preserved.",
       ),
     ).toBeDefined();
   });
@@ -306,8 +307,8 @@ describe("DesignResultView", () => {
         })}
       />,
     );
-    expect(screen.getByText("AI enrichment applied.")).toBeDefined();
-    expect(screen.queryByRole("button", { name: "Retry AI enrichment" })).toBeNull();
+    expect(screen.getByText("AI analysis applied.")).toBeDefined();
+    expect(screen.queryByRole("button", { name: "Retry AI analysis" })).toBeNull();
 
     rerender(
       <DesignResultView
@@ -316,8 +317,8 @@ describe("DesignResultView", () => {
         })}
       />,
     );
-    expect(screen.getByText("The AI enrichment retry limit has been reached.")).toBeDefined();
-    expect(screen.queryByRole("button", { name: "Retry AI enrichment" })).toBeNull();
+    expect(screen.getByText("The AI analysis retry limit has been reached.")).toBeDefined();
+    expect(screen.queryByRole("button", { name: "Retry AI analysis" })).toBeNull();
   });
 
   it("opens the AI agent dialog and switches mobile tabs", async () => {
