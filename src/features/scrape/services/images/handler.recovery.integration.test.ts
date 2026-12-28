@@ -99,4 +99,123 @@ describe("Scrape Images recovery and cleanup", () => {
     const detail = await readScrapeDetail(connection.db, { scrapeId: submitted.id, userId });
     expect(detail.images).toHaveLength(0);
   }, 60_000);
+
+  it("tags image discovery failures distinctly from capture failures", async () => {
+    const userId = await owner();
+    const fs = await store();
+    const handler = createImageHandler({
+      capture: async () => {
+        throw new ExtractionError("CAPTURE_FAILED", "Image discovery could not be completed.", {
+          failureReason: "image-discovery",
+        });
+      },
+    });
+    const submitted = await submit(userId, imageBody("/retry"), handler);
+    const { loop, controller } = await start(handler, fs);
+    await waitFor(async () => (await readJob(submitted.id)).status === "failed", {
+      timeoutMs: 15_000,
+    });
+    controller.abort();
+    await loop.done;
+    expect(await readJob(submitted.id)).toMatchObject({
+      status: "failed",
+      metadata: {
+        imageDiscovery: "discovery-failed",
+        errorDetail: "CAPTURE_FAILED",
+        failureReason: "image-discovery",
+      },
+    });
+  }, 60_000);
+
+  it("reuses captured browser bytes while still enforcing robots policy and preserves partial results", async () => {
+    const userId = await owner();
+    const fs = await store();
+    let fetchCalls = 0;
+    const handler = createImageHandler({
+      fetchAsset: async (url) => {
+        fetchCalls += 1;
+        return {
+          body: Buffer.from("should-not-fetch"),
+          status: 500,
+          contentType: "text/plain",
+          finalUrl: url,
+        };
+      },
+      createPolicy: () => async (target) => {
+        if (target.endsWith("/blocked.png")) {
+          throw new ExtractionError("WEBSITE_ACCESS_DENIED", "Disallowed by robots.txt.");
+        }
+        return true;
+      },
+      capture: async () => ({
+        finalUrl: "https://images.fixture.crawlsel.test/reused",
+        title: "Reused",
+        httpStatus: 200,
+        resourceLoadTimedOut: false,
+        html: "<html><body>Reused fixture content</body></html>",
+        viewport: { width: 1440, height: 900 },
+        durationMs: 10,
+        stats: { requests: 2, bytes: 140, assetFailures: 0, blockedRequests: 0 },
+        images: [
+          {
+            url: "https://images.fixture.crawlsel.test/ok.png",
+            source: "img",
+            alt: "OK",
+            width: null,
+            height: null,
+          },
+          {
+            url: "https://images.fixture.crawlsel.test/blocked.png",
+            source: "img",
+            alt: "Blocked",
+            width: null,
+            height: null,
+          },
+        ],
+        imageResources: new Map([
+          [
+            "https://images.fixture.crawlsel.test/ok.png",
+            {
+              body: Buffer.from(
+                "89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000b49444154789c636000020000050001a5f645400000000049454e44ae426082",
+                "hex",
+              ),
+              status: 200,
+              contentType: "image/png",
+              finalUrl: "https://images.fixture.crawlsel.test/ok.png",
+            },
+          ],
+          [
+            "https://images.fixture.crawlsel.test/blocked.png",
+            {
+              body: Buffer.from(
+                "89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000b49444154789c636000020000050001a5f645400000000049454e44ae426082",
+                "hex",
+              ),
+              status: 200,
+              contentType: "image/png",
+              finalUrl: "https://images.fixture.crawlsel.test/blocked.png",
+            },
+          ],
+        ]),
+      }),
+    });
+    const submitted = await submit(userId, imageBody("/reused"), handler);
+    const { loop, controller } = await start(handler, fs);
+    await waitFor(async () => (await readJob(submitted.id)).status === "completed", {
+      timeoutMs: 15_000,
+    });
+    controller.abort();
+    await loop.done;
+    expect(fetchCalls).toBe(0);
+    expect(await readJob(submitted.id)).toMatchObject({
+      status: "completed",
+      metadata: {
+        imageOutcome: "partial",
+        discoveredImages: 2,
+        savedImages: 1,
+        failedResources: 1,
+      },
+    });
+  }, 60_000);
 });

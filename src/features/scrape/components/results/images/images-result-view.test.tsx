@@ -121,6 +121,21 @@ describe("ImagesResultView", () => {
     expect(document.body.textContent).toContain(copy.imagesResult.metadataUnavailable);
   });
 
+  it("hides the external open-original link for data URLs", () => {
+    render(
+      <ImageCard
+        image={image(1, { url: "data:image/png;base64,AAAA" })}
+        src="/api/scrape/scrape-1/artifact/artifact-1"
+        byteLength={12}
+        copied={false}
+        downloading={false}
+        onCopy={vi.fn()}
+        onDownload={vi.fn()}
+      />,
+    );
+    expect(screen.queryByRole("link", { name: copy.imagesResult.openOriginal })).toBeNull();
+  });
+
   it("filters by verified format and classification and resets both filters", () => {
     const { container } = render(
       <ImagesResultView detail={detail([image(1), image(2), image(3)])} />,

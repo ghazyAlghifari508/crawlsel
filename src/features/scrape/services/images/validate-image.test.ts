@@ -53,4 +53,13 @@ describe("validateStoredImage", () => {
       validateStoredImage(Buffer.alloc(SCRAPE_MAX_ASSET_BYTES + 1), "image/png"),
     ).toThrowError(expect.objectContaining({ assetCode: "IMAGE_TOO_LARGE" }));
   });
+
+  it("accepts common JPEG MIME aliases while rejecting HTML disguised as PNG", () => {
+    const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0xff, 0xd9]);
+    expect(validateStoredImage(jpeg, "image/jpg").mimeType).toBe("image/jpeg");
+    expect(validateStoredImage(jpeg, "image/pjpeg").mimeType).toBe("image/jpeg");
+    expect(() =>
+      validateStoredImage(Buffer.from("<!doctype html><html>error</html>"), "image/png"),
+    ).toThrowError(expect.objectContaining({ assetCode: "INVALID_IMAGE" }));
+  });
 });

@@ -52,6 +52,34 @@ beforeAll(async () => {
       </body></html>`);
       return;
     }
+    if (request.url === "/extended") {
+      const tinyPng =
+        "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+      response.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+      response.end(`<!doctype html><html><head><title>Extended</title></head><body>
+        <h1>Extended image discovery fixture</h1>
+        <p>Enough readable text for the guarded capture assessment.</p>
+        <picture>
+          <source media="(min-width: 100px)" srcset="/picture.png 1x, /picture-unused.png 2x">
+          <img alt="Picture">
+        </picture>
+        <img data-srcset="/lazy-small.png 320w, /lazy-large.png 1200w" alt="Lazy srcset">
+        <div id="shadow-host"></div>
+        <div style="background-image: linear-gradient(red, blue), image-set(url('/image-set.png') 1x, url('/image-set-2x.png') 2x)"></div>
+        <svg width="10" height="10"><image href="/svg-child.png" width="10" height="10"/></svg>
+        <video poster="/poster.png"></video>
+        <input type="image" src="/input-btn.png" alt="Go">
+        <img src="${tinyPng}" alt="Data PNG">
+        <img src="blob:https://example.com/1234" alt="Blob">
+        <img src="javascript:alert(1)" alt="JS">
+        <img src="data:text/html,<script>1</script>" alt="Bad data">
+        <script>
+          const root = document.querySelector('#shadow-host').attachShadow({ mode: 'open' });
+          root.innerHTML = '<img src="/shadow.png" alt="Shadow">';
+        </script>
+      </body></html>`);
+      return;
+    }
     if (request.url === "/cap") {
       const images = Array.from(
         { length: SCRAPE_LIMITS.imageCandidates + 2 },
@@ -76,9 +104,21 @@ beforeAll(async () => {
     }
     if (
       request.url?.startsWith("/pixel") ||
-      request.url === "/lazy.png" ||
-      request.url === "/background.png" ||
-      request.url === "/background-2.png"
+      [
+        "/lazy.png",
+        "/lazy-small.png",
+        "/lazy-large.png",
+        "/background.png",
+        "/background-2.png",
+        "/picture.png",
+        "/picture-unused.png",
+        "/shadow.png",
+        "/image-set.png",
+        "/image-set-2x.png",
+        "/svg-child.png",
+        "/poster.png",
+        "/input-btn.png",
+      ].includes(request.url ?? "")
     ) {
       response.writeHead(200, { "Content-Type": "image/png" });
       response.end(
@@ -124,14 +164,9 @@ describe("rendered image discovery", () => {
       });
       expect(new Set(result.images?.map((image) => image.url))).toEqual(
         new Set(
-          [
-            "/background-2.png",
-            "/background.png",
-            "/icon.svg",
-            "/lazy.png",
-            "/pixel-2.png",
-            "/pixel.png",
-          ].map((path) => `${origin}${path}`),
+          ["/background-2.png", "/background.png", "/icon.svg", "/lazy.png", "/pixel.png"].map(
+            (path) => `${origin}${path}`,
+          ),
         ),
       );
       expect(result.images?.filter((image) => image.url.endsWith("/pixel.png"))).toHaveLength(2);
@@ -146,6 +181,40 @@ describe("rendered image discovery", () => {
       expect(result.images?.some((image) => image.source === "data-src")).toBe(true);
       expect(result.images?.some((image) => image.source === "background")).toBe(true);
       expect(result.images?.some((image) => image.source === "icon")).toBe(true);
+      await lease.release();
+    } finally {
+      await provider.close();
+    }
+  }, 90_000);
+
+  it("discovers picture, data-srcset best candidate, shadow DOM, CSS image-set, SVG image, poster, data URLs and records skipped schemes", async () => {
+    const provider = new LocalChromiumProvider();
+    try {
+      const lease = await provider.acquire();
+      const result = await capturePage(lease.browser, {
+        url: `${origin}/extended`,
+        collectImages: { measureResolution: false },
+        guard: {
+          fetcher: fixtureFetcher(),
+          isBlocked: async (url) => !url.startsWith(origin),
+        },
+      });
+      const urls = new Set(result.images?.map((image) => image.url));
+      expect(urls.has(`${origin}/picture.png`)).toBe(true);
+      expect(urls.has(`${origin}/lazy-large.png`)).toBe(true);
+      expect(urls.has(`${origin}/lazy-small.png`)).toBe(false);
+      expect(urls.has(`${origin}/shadow.png`)).toBe(true);
+      expect(urls.has(`${origin}/image-set.png`)).toBe(true);
+      expect(urls.has(`${origin}/svg-child.png`)).toBe(true);
+      expect(urls.has(`${origin}/poster.png`)).toBe(true);
+      expect(urls.has(`${origin}/input-btn.png`)).toBe(true);
+      expect(result.images?.some((image) => image.url.startsWith("data:image/png;base64,"))).toBe(
+        true,
+      );
+      expect(result.imageDiscoverySkipped).toMatchObject({
+        "blob-url": 1,
+        "unsupported-scheme": 2,
+      });
       await lease.release();
     } finally {
       await provider.close();

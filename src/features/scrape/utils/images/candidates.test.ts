@@ -4,10 +4,14 @@ import {
   imageExtensionForFormat,
   imageFormatForMime,
   imageResultCounts,
+  mergeImageSkipCounts,
   normalizeImageCandidates,
   normalizeImageCandidateUrl,
   parseSrcsetCandidates,
+  parseSrcsetEntries,
+  pickBestSrcsetEntry,
   type RenderedImage,
+  totalSkippedCount,
 } from "./candidates";
 
 describe("image candidate normalization", () => {
@@ -66,7 +70,29 @@ describe("image candidate normalization", () => {
       "https://img.example/w=100,h=50",
       "other.jpg",
     ]);
+    expect(
+      parseSrcsetEntries(
+        "data:image/png;base64,AAA 1x, /hero-1200.webp 1200w, /hero-400.webp 400w",
+      ),
+    ).toEqual([
+      { url: "data:image/png;base64,AAA", descriptor: "1x", density: 1 },
+      { url: "/hero-1200.webp", descriptor: "1200w", width: 1200 },
+      { url: "/hero-400.webp", descriptor: "400w", width: 400 },
+    ]);
+    expect(
+      pickBestSrcsetEntry(parseSrcsetEntries("/hero-400.webp 400w, /hero-1200.webp 1200w"))?.url,
+    ).toBe("/hero-1200.webp");
     expect(parseSrcsetCandidates(" ")).toEqual([]);
+  });
+
+  it("merges and totals skipped candidate counts", () => {
+    const merged = mergeImageSkipCounts(
+      { "blob-url": 1, "unsupported-scheme": 2 },
+      { deadline: 3, "blob-url": 2 },
+    );
+    expect(merged).toEqual({ "blob-url": 3, "unsupported-scheme": 2, deadline: 3 });
+    expect(totalSkippedCount(merged)).toBe(8);
+    expect(totalSkippedCount(undefined)).toBe(0);
   });
 });
 

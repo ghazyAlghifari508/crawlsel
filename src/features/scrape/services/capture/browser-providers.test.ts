@@ -209,7 +209,7 @@ describe("Cloudflare Browser Run provider (CDP adapter with doubles)", () => {
     });
     await expect(malformed.acquire()).rejects.toMatchObject({
       code: "CAPTURE_FAILED",
-      failureReason: "content-capture",
+      failureReason: "browser-init",
     });
 
     const networkError = new CloudflareBrowserProvider({
@@ -237,5 +237,41 @@ describe("Cloudflare Browser Run provider (CDP adapter with doubles)", () => {
     const lease = await provider.acquire();
     await lease.release();
     expect(requested[0]).toContain("keep_alive=1200000");
+  });
+
+  it("times out hung CDP connections and releases the remote session", async () => {
+    const deletes: string[] = [];
+    let lateClosed = false;
+    let resolveLate: ((browser: Browser) => void) | undefined;
+    const provider = new CloudflareBrowserProvider({
+      accountId: "acct",
+      apiToken: "tok",
+      connectTimeoutMs: 25,
+      fetchImpl: async (input, init) => {
+        if (init?.method === "DELETE") {
+          deletes.push(String(input));
+          return new Response(null, { status: 204 });
+        }
+        return okResponse();
+      },
+      connect: () =>
+        new Promise<Browser>((resolve) => {
+          resolveLate = resolve;
+        }),
+    });
+    await expect(provider.acquire()).rejects.toMatchObject({
+      code: "CAPTURE_FAILED",
+      failureReason: "browser-init",
+    });
+    expect(deletes).toEqual([
+      "https://api.cloudflare.com/client/v4/accounts/acct/browser-run/devtools/browser/session-123",
+    ]);
+    resolveLate?.({
+      close: async () => {
+        lateClosed = true;
+      },
+    } as unknown as Browser);
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(lateClosed).toBe(true);
   });
 });
