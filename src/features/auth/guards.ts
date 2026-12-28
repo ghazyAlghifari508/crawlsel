@@ -40,6 +40,19 @@ function hasEncodedTraversalOrSlash(pathname: string): boolean {
   return decoded.includes("\\") || decoded.startsWith("//") || hasUnsafeCharacters(decoded);
 }
 
+function isNormalizedAuthInternalPath(pathname: string): boolean {
+  if (isAuthInternalPath(pathname)) {
+    return true;
+  }
+  try {
+    const decoded = decodeURIComponent(pathname);
+    const normalized = new URL(decoded, "https://crawlsel.invalid").pathname;
+    return isAuthInternalPath(normalized);
+  } catch {
+    return true;
+  }
+}
+
 export function sanitizeNextPath(nextPath: string | undefined): string {
   if (!nextPath?.startsWith("/") || nextPath.startsWith("//")) {
     return "/";
@@ -53,7 +66,10 @@ export function sanitizeNextPath(nextPath: string | undefined): string {
     if (parsed.origin !== "https://crawlsel.invalid") {
       return "/";
     }
-    if (hasEncodedTraversalOrSlash(parsed.pathname) || isAuthInternalPath(parsed.pathname)) {
+    if (
+      hasEncodedTraversalOrSlash(parsed.pathname) ||
+      isNormalizedAuthInternalPath(parsed.pathname)
+    ) {
       return "/";
     }
     return `${parsed.pathname}${parsed.search}${parsed.hash}`;
@@ -95,8 +111,11 @@ export function resolveAuthGuard(
     return { status: "authorized", user: session };
   }
 
-  const next = sanitizeNextPath(options.nextPath);
   const signInPath = options.signInPath.startsWith("/") ? options.signInPath : "/";
+  const { next } = buildSignInSearch(options.nextPath);
+  if (!next) {
+    return { status: "redirect", to: signInPath };
+  }
   const separator = signInPath.includes("?") ? "&" : "?";
   return {
     status: "redirect",

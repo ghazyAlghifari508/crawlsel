@@ -3,7 +3,8 @@ import { type AuthActionResult, signOutAccount } from "../client";
 
 /**
  * Shared sign-out completion: delegates Better Auth sign-out, clears router
- * cache, and leaves /account or detail pages for the public home route.
+ * caches, replaces the current protected entry with the public landing route,
+ * and invalidates route state so Back navigation cannot restore private data.
  */
 export function useSignOutAction(onSignOut?: () => Promise<AuthActionResult>) {
   const location = useLocation();
@@ -16,10 +17,10 @@ export function useSignOutAction(onSignOut?: () => Promise<AuthActionResult>) {
       return result;
     }
     router.clearCache();
-    await router.invalidate();
-    if (location.pathname !== "/" && location.pathname !== "/scrape") {
-      await navigate({ to: "/" });
+    if (location.pathname !== "/") {
+      await navigate({ to: "/", replace: true });
     }
+    await router.invalidate();
     return result;
   };
 }

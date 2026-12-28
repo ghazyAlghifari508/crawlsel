@@ -4,10 +4,11 @@ import {
   ShieldCheckIcon,
   SignOutIcon,
 } from "@phosphor-icons/react";
-import { Link, useNavigate, useRouter } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import { useRef, useState } from "react";
 import { copy } from "~/config/copy";
-import { type AuthActionResult, signOutAccount } from "~/features/auth/client";
+import type { AuthActionResult } from "~/features/auth/client";
+import { useSignOutAction } from "~/features/auth/hooks/use-sign-out-action";
 import type { AccountSummary } from "~/features/auth/types";
 import { AccountBillingSection } from "~/features/billing/components/account-billing-section";
 import type { AccountBillingData } from "~/features/billing/types";
@@ -35,8 +36,7 @@ export function AccountView({
   highlightOrderId = null,
   onSignOut,
 }: AccountViewProps) {
-  const navigate = useNavigate();
-  const router = useRouter();
+  const defaultSignOut = useSignOutAction();
   const [signingOut, setSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState<string | null>(null);
   const signingOutRef = useRef(false);
@@ -49,30 +49,15 @@ export function AccountView({
     setSigningOut(true);
     setSignOutError(null);
 
-    if (onSignOut) {
-      const result = await onSignOut();
-      if (!result.ok) {
-        signingOutRef.current = false;
-        setSigningOut(false);
-        setSignOutError(result.error ?? copy.auth.errors.signOutFailed);
-        return;
-      }
-      signingOutRef.current = false;
-      setSigningOut(false);
-      return;
-    }
-
-    const result = await signOutAccount();
+    const result = onSignOut ? await onSignOut() : await defaultSignOut();
     if (!result.ok) {
       signingOutRef.current = false;
       setSigningOut(false);
       setSignOutError(result.error ?? copy.auth.errors.signOutFailed);
       return;
     }
-
-    router.clearCache();
-    await router.invalidate();
-    await navigate({ to: "/" });
+    signingOutRef.current = false;
+    setSigningOut(false);
   }
 
   return (
