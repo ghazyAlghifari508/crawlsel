@@ -1,4 +1,7 @@
-import { type ReactNode, useMemo } from "react";
+import { CheckIcon, CopyIcon } from "@phosphor-icons/react";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { copy } from "~/config/copy";
+import { copyText } from "~/features/scrape/utils/design/file-actions";
 
 type MarkdownBlock =
   | { kind: "heading"; level: number; text: string }
@@ -164,7 +167,7 @@ function isBlockStart(lines: string[], index: number): boolean {
   const line = lines[index] ?? "";
   const trimmed = line.trim();
   if (!trimmed) return true;
-  if (/^#{1,4}\s+/.test(trimmed)) return true;
+  if (/^#{1,6}\s+/.test(trimmed)) return true;
   if (/^```/.test(trimmed)) return true;
   if (/^>\s?/.test(trimmed)) return true;
   if (/^\s*(?:[-*+]|\d+[.)])\s+/.test(line)) return true;
@@ -205,7 +208,7 @@ function parseBlocks(markdown: string): MarkdownBlock[] {
       blocks.push({ kind: "code", language, lines: codeLines });
       continue;
     }
-    const heading = trimmed.match(/^(#{1,4})\s+(.*)$/);
+    const heading = trimmed.match(/^(#{1,6})\s+(.*)$/);
     if (heading) {
       blocks.push({ kind: "heading", level: heading[1]?.length ?? 1, text: heading[2] ?? "" });
       index += 1;
@@ -264,6 +267,42 @@ function parseBlocks(markdown: string): MarkdownBlock[] {
   return blocks;
 }
 
+function MarkdownCodeBlock({ language, code }: { language: string; code: string }) {
+  const [copied, setCopied] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => () => clearTimeout(timer.current ?? undefined), []);
+
+  async function handleCopy() {
+    const ok = await copyText(code);
+    if (!ok) return;
+    setCopied(true);
+    clearTimeout(timer.current ?? undefined);
+    timer.current = setTimeout(() => setCopied(false), 1800);
+  }
+
+  return (
+    <div className="design-markdown__code-block">
+      <button
+        type="button"
+        className="design-markdown__code-copy"
+        onClick={() => void handleCopy()}
+        aria-label={copied ? copy.designResult.codeCopied : copy.designResult.copyCode}
+        title={copied ? copy.designResult.codeCopied : copy.designResult.copyCode}
+      >
+        {copied ? (
+          <CheckIcon size={14} weight="bold" aria-hidden="true" />
+        ) : (
+          <CopyIcon size={14} weight="regular" aria-hidden="true" />
+        )}
+      </button>
+      <pre>
+        <code data-language={language || undefined}>{code}</code>
+      </pre>
+    </div>
+  );
+}
+
 /**
  * Safe Markdown renderer for the canonical DESIGN.md document. It supports the
  * generated document's headings, tables, lists, blockquotes and code fences and
@@ -281,7 +320,8 @@ export function DesignMarkdownView({ markdown }: { markdown: string }) {
           if (level === 2) return <h2 key={key}>{content}</h2>;
           if (level === 3) return <h3 key={key}>{content}</h3>;
           if (level === 4) return <h4 key={key}>{content}</h4>;
-          return <h5 key={key}>{content}</h5>;
+          if (level === 5) return <h5 key={key}>{content}</h5>;
+          return <h6 key={key}>{content}</h6>;
         }
         if (block.kind === "paragraph") {
           return <p key={key}>{renderInline(block.text, key)}</p>;
@@ -291,9 +331,7 @@ export function DesignMarkdownView({ markdown }: { markdown: string }) {
         }
         if (block.kind === "code") {
           return (
-            <pre key={key}>
-              <code data-language={block.language || undefined}>{block.lines.join("\n")}</code>
-            </pre>
+            <MarkdownCodeBlock key={key} language={block.language} code={block.lines.join("\n")} />
           );
         }
         if (block.kind === "list") {

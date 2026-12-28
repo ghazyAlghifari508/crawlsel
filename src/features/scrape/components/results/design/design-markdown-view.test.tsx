@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { cleanup, render } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { DesignMarkdownView } from "./design-markdown-view";
 
 afterEach(cleanup);
@@ -102,5 +102,18 @@ describe("DesignMarkdownView", () => {
     expect(container.querySelector("table")?.textContent).toContain("A & B");
     expect(container.querySelector("table")?.textContent).toContain("<tag>");
     expect(container.querySelector("td")?.querySelector("tag")).toBeNull();
+  });
+
+  it("supports h6 headings and copying fenced code blocks", async () => {
+    const writeText = vi.fn(async (_text: string) => undefined);
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: { writeText },
+    });
+    const markdown = "##### Deep heading\n\n```css\n:root { color: #fff; }\n```";
+    const { container } = render(<DesignMarkdownView markdown={markdown} />);
+    expect(container.querySelector("h6")?.textContent).toBe("Deep heading");
+    fireEvent.click(screen.getByRole("button", { name: "Copy code block" }));
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith(":root { color: #fff; }"));
   });
 });
