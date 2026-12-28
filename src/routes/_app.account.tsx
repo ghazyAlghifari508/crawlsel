@@ -5,7 +5,6 @@ import { DEFAULT_SIGN_IN_PATH, resolveAuthGuard } from "~/features/auth/guards";
 import { loadAccountSummary } from "~/features/auth/session-fn";
 import { loadAccountBillingData } from "~/features/billing/services/server-fn";
 import { Notice } from "~/features/scrape/components/shared/notice";
-import { SignInNotice } from "~/features/scrape/components/shared/sign-in-notice";
 
 export const Route = createFileRoute("/_app/account")({
   preload: false,
@@ -15,21 +14,19 @@ export const Route = createFileRoute("/_app/account")({
     typeof search.order === "string" && search.order.trim().length > 0
       ? { order: search.order.trim() }
       : {},
-  beforeLoad: ({ context }) => {
-    const guard = resolveAuthGuard(context.session, {
-      nextPath: "/account",
-      signInPath: DEFAULT_SIGN_IN_PATH,
-    });
-    if (guard.status === "redirect") {
-      throw redirect({ href: guard.to });
-    }
-  },
-  loader: async () => {
+  loader: async ({ location }) => {
     const [accountResult, billingData] = await Promise.all([
       loadAccountSummary(),
       loadAccountBillingData(),
     ]);
-    return { accountResult, billingData };
+    if (accountResult.kind === "unauthenticated") {
+      const guard = resolveAuthGuard(null, {
+        nextPath: `${location.pathname}${location.searchStr}`,
+        signInPath: DEFAULT_SIGN_IN_PATH,
+      });
+      throw redirect({ href: guard.status === "redirect" ? guard.to : DEFAULT_SIGN_IN_PATH });
+    }
+    return { account: accountResult.account, billingData };
   },
   head: () => ({
     meta: [
@@ -44,20 +41,9 @@ export const Route = createFileRoute("/_app/account")({
 
 function AccountPage() {
   const { order } = Route.useSearch();
-  const { accountResult, billingData } = Route.useLoaderData();
-  if (accountResult.kind === "unauthenticated") {
-    return (
-      <div className="route-state">
-        <SignInNotice nextPath="/account" reason="expired" />
-      </div>
-    );
-  }
+  const { account, billingData } = Route.useLoaderData();
   return (
-    <AccountView
-      account={accountResult.account}
-      billingData={billingData}
-      highlightOrderId={order ?? null}
-    />
+    <AccountView account={account} billingData={billingData} highlightOrderId={order ?? null} />
   );
 }
 

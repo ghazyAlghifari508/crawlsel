@@ -49,7 +49,6 @@ function initialSettingsFor(
 }
 
 function WorkspacePage() {
-  const { session } = Route.useRouteContext();
   const router = useRouter();
   const search = Route.useSearch();
   const { mode, setMode } = useWorkspaceMode();
@@ -64,7 +63,6 @@ function WorkspacePage() {
       available={isModeAvailable(mode, modes)}
       maxDesignViews={SCRAPE_LIMITS.designViews}
       billing={billing}
-      authenticated={session !== null}
       onUnauthenticated={() => {
         router.clearCache();
         return router.invalidate();

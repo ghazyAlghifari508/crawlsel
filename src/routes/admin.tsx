@@ -19,8 +19,12 @@ export const Route = createFileRoute("/admin")({
     }
     const adminAccess = await loadAdminAccess();
     if (adminAccess.status === "unauthenticated") {
+      const retryGuard = resolveAuthGuard(null, {
+        nextPath: `${location.pathname}${location.searchStr}`,
+        signInPath: DEFAULT_SIGN_IN_PATH,
+      });
       throw redirect({
-        href: `${DEFAULT_SIGN_IN_PATH}?next=${encodeURIComponent(location.pathname)}`,
+        href: retryGuard.status === "redirect" ? retryGuard.to : DEFAULT_SIGN_IN_PATH,
       });
     }
     return { adminAccess };

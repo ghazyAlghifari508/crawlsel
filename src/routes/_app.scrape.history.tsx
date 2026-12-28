@@ -1,9 +1,9 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 import { copy } from "~/config/copy";
+import { DEFAULT_SIGN_IN_PATH, resolveAuthGuard } from "~/features/auth/guards";
 import { HistoryError } from "~/features/scrape/components/history/history-error";
 import { HistoryPending } from "~/features/scrape/components/history/history-pending";
 import { HistoryView } from "~/features/scrape/components/history/history-view";
-import { SignInNotice } from "~/features/scrape/components/shared/sign-in-notice";
 import { loadScrapeHistory } from "~/features/scrape/services/server/loaders";
 import {
   parseScrapeHistorySearch,
@@ -22,7 +22,17 @@ export const Route = createFileRoute("/_app/scrape/history")({
   }),
   validateSearch: (search) => toScrapeHistorySearchParams(parseScrapeHistorySearch(search)),
   loaderDeps: ({ search }) => ({ ...search }),
-  loader: async ({ deps }) => loadScrapeHistory({ data: parseScrapeHistorySearch(deps) }),
+  loader: async ({ deps, location }) => {
+    const loaded = await loadScrapeHistory({ data: parseScrapeHistorySearch(deps) });
+    if (loaded.kind === "unauthenticated") {
+      const guard = resolveAuthGuard(null, {
+        nextPath: `${location.pathname}${location.searchStr}`,
+        signInPath: DEFAULT_SIGN_IN_PATH,
+      });
+      throw redirect({ href: guard.status === "redirect" ? guard.to : DEFAULT_SIGN_IN_PATH });
+    }
+    return loaded;
+  },
   pendingComponent: HistoryPending,
   errorComponent: ({ reset }) => <HistoryError onRetry={reset} />,
   component: HistoryPage,
@@ -30,13 +40,6 @@ export const Route = createFileRoute("/_app/scrape/history")({
 
 function HistoryPage() {
   const loaded = Route.useLoaderData();
-  if (loaded.kind === "unauthenticated") {
-    return (
-      <div className="route-state">
-        <SignInNotice nextPath="/scrape/history" />
-      </div>
-    );
-  }
   return (
     <HistoryView
       search={loaded.search}

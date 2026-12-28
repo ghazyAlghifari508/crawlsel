@@ -1,9 +1,9 @@
-import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
+import { createFileRoute, Link, redirect, useRouter } from "@tanstack/react-router";
 import { copy } from "~/config/copy";
+import { DEFAULT_SIGN_IN_PATH, resolveAuthGuard } from "~/features/auth/guards";
 import { DetailView } from "~/features/scrape/components/detail/detail-view";
 import { ExtractionNotFound } from "~/features/scrape/components/detail/extraction-not-found";
 import { Notice } from "~/features/scrape/components/shared/notice";
-import { SignInNotice } from "~/features/scrape/components/shared/sign-in-notice";
 import { loadScrapeDetail } from "~/features/scrape/services/server/loaders";
 
 export const Route = createFileRoute("/_app/scrape/$id")({
@@ -16,23 +16,25 @@ export const Route = createFileRoute("/_app/scrape/$id")({
       { name: "description", content: "Inspect one Crawlsel extraction and its results." },
     ],
   }),
-  loader: async ({ params }) => loadScrapeDetail({ data: params.id }),
+  loader: async ({ params, location }) => {
+    const loaded = await loadScrapeDetail({ data: params.id });
+    if (loaded.kind === "unauthenticated") {
+      const guard = resolveAuthGuard(null, {
+        nextPath: `${location.pathname}${location.searchStr}`,
+        signInPath: DEFAULT_SIGN_IN_PATH,
+      });
+      throw redirect({ href: guard.status === "redirect" ? guard.to : DEFAULT_SIGN_IN_PATH });
+    }
+    return loaded;
+  },
   pendingComponent: DetailPending,
   errorComponent: ({ reset }) => <DetailError onRetry={reset} />,
   component: DetailPage,
 });
 
 function DetailPage() {
-  const { id } = Route.useParams();
   const router = useRouter();
   const loaded = Route.useLoaderData();
-  if (loaded.kind === "unauthenticated") {
-    return (
-      <div className="route-state">
-        <SignInNotice nextPath={`/scrape/${encodeURIComponent(id)}`} />
-      </div>
-    );
-  }
   if (loaded.kind === "not_found") {
     return <ExtractionNotFound />;
   }
