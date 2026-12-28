@@ -8,7 +8,7 @@ Date: 2026-12-28
 validated DESIGN.md documents: all four distinct previously failing captures,
 one end-to-end "Retry AI analysis" through the real service, and one live
 two-capture job. Not verified: the panel in a real browser (component tests
-only), and any non-Codex model (see H and K). Nothing was pushed.
+only), and any non-Codex model (see H and K).
 
 ## B. Confirmed root causes
 
@@ -218,8 +218,9 @@ real model.
   measured. UI-23 should present it as fully rounded.
 - Legacy records: old documents still contain the old failure sentence
   (versions are immutable); a successful retry adds a clean version. Old
-  evidence is not rewritten. Attempts already consumed by the false positives
-  are not reset.
+  evidence is not rewritten. The one local record that had spent a retry attempt
+  on a false positive was reset to 0 attempts on request (development database
+  only; no code or migration).
 - `aiEnrichmentDetail` is still part of the owner's detail payload as a
   diagnostic; the UI no longer renders it.
 
