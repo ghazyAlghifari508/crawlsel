@@ -17,7 +17,7 @@ import {
   classifyEmptyCapture,
   htmlCaptureFailureMessage,
 } from "~/features/scrape/utils/html-capture-assessment";
-import type { RenderedImage } from "~/features/scrape/utils/images/candidates";
+import type { ImageSkipCounts, RenderedImage } from "~/features/scrape/utils/images/candidates";
 import { ExtractionError } from "~/lib/errors";
 import { collectVisualEvidence } from "./evidence";
 import {
@@ -25,11 +25,16 @@ import {
   type GuardedContextStats,
   guardBrowserContext,
 } from "./guard-context";
-import { collectPageImages } from "./image-discovery";
+import { collectPageImagesDetailed } from "./image-discovery";
 import { type NavigationResult, navigateAndSettle } from "./navigation";
 import { collectSpriteUrls, type PreviewSnapshot, takePreviewSnapshot } from "./preview-snapshot";
 import { inlineIframes, prepareRenderedDom } from "./render-page-helpers";
-import { type CapturedResources, recordResource, resourceKey } from "./resources";
+import {
+  type CapturedResources,
+  recordImageResource,
+  recordResource,
+  resourceKey,
+} from "./resources";
 import { settleVisualResources } from "./visual-readiness";
 
 const MAX_DOM_BYTES = SCRAPE_ARTIFACT_LIMITS.html;
@@ -73,6 +78,9 @@ export interface CaptureSessionResult {
   iframesInlined?: number;
   iframesSkipped?: number;
   images?: RenderedImage[];
+  imageDiscoverySkipped?: ImageSkipCounts;
+  /** Successful image responses observed during capture for safe reuse. */
+  imageResources?: CapturedResources;
   preview?: PreviewCapture;
   stats: GuardedContextStats;
   viewport: { width: number; height: number };
@@ -85,6 +93,29 @@ function evidenceLimitsFor(detailed: boolean): DesignEvidenceLimits {
 
 function abortCheck(signal?: AbortSignal): void {
   if (signal?.aborted) throw new ExtractionError("JOB_TIMEOUT");
+}
+
+/**
+ * Playwright 1.62.0 can leave `context.newPage()` or `guardBrowserContext()`
+ * pending indefinitely when `context.close()` runs concurrently on abort.
+ * Racing setup calls against `signal` guarantees timely cancellation and cleanup.
+ */
+async function raceWithAbort<T>(promise: Promise<T>, signal?: AbortSignal): Promise<T> {
+  if (!signal) return promise;
+  if (signal.aborted) {
+    void promise.catch(() => undefined);
+    throw new ExtractionError("JOB_TIMEOUT");
+  }
+  let onAbort = () => {};
+  const aborted = new Promise<never>((_, reject) => {
+    onAbort = () => reject(new ExtractionError("JOB_TIMEOUT"));
+    signal.addEventListener("abort", onAbort, { once: true });
+  });
+  try {
+    return await Promise.race([promise, aborted]);
+  } finally {
+    signal.removeEventListener("abort", onAbort);
+  }
 }
 
 export async function capturePage(
@@ -118,25 +149,44 @@ export async function capturePage(
     void context.close().catch(() => undefined);
   };
   options.signal?.addEventListener("abort", abortContext, { once: true });
-  const resources: CapturedResources | null = options.preview ? new Map() : null;
-  const guarded = await guardBrowserContext(context, {
+  const resources: CapturedResources | null =
+    options.preview || options.collectImages ? new Map() : null;
+  const guardPromise = guardBrowserContext(context, {
     ...options.guard,
     ...(options.signal ? { signal: options.signal } : {}),
     ...(resources
-      ? { onAsset: (url, type, asset) => recordResource(resources, url, type, asset) }
+      ? {
+          onAsset: (url, type, asset) =>
+            options.preview
+              ? recordResource(resources, url, type, asset)
+              : recordImageResource(resources, url, type, asset),
+        }
       : {}),
-  }).catch(async (error: unknown) => {
-    options.signal?.removeEventListener("abort", abortContext);
-    await context.close().catch(() => undefined);
-    abortCheck(options.signal);
-    throw error;
   });
+  void guardPromise.catch(() => undefined);
+  const guarded = await raceWithAbort(guardPromise, options.signal).catch(
+    async (error: unknown) => {
+      options.signal?.removeEventListener("abort", abortContext);
+      await context.close().catch(() => undefined);
+      abortCheck(options.signal);
+      throw error;
+    },
+  );
 
   try {
     let page: Page;
+    let pageAborted = false;
     try {
-      page = await context.newPage();
+      const pagePromise = context.newPage();
+      void pagePromise
+        .then((latePage) => {
+          if (pageAborted) return latePage.close().catch(() => undefined);
+          return undefined;
+        })
+        .catch(() => undefined);
+      page = await raceWithAbort(pagePromise, options.signal);
     } catch (error) {
+      pageAborted = true;
       abortCheck(options.signal);
       throw new ExtractionError("CAPTURE_FAILED", "The capture page could not be opened.", {
         cause: error,
@@ -159,8 +209,9 @@ export async function capturePage(
       viewport,
       options,
       startedAt,
+      resources,
     );
-    if (!resources) return captured;
+    if (!options.preview || !resources) return captured;
     // Last step: the snapshot rewrites the live document.
     const preview = await snapshotPreview(page, resources, options.signal);
     return { ...captured, preview, durationMs: Date.now() - startedAt };
@@ -177,9 +228,11 @@ async function assembleCapture(
   viewport: { width: number; height: number },
   options: CaptureSessionOptions,
   startedAt: number,
+  resources: CapturedResources | null,
 ): Promise<CaptureSessionResult> {
-  if (options.preview) {
+  if (options.preview || options.collectImages) {
     await settleVisualResources(page, SCRAPE_PREVIEW_LIMITS.settleTimeoutMs);
+    abortCheck(options.signal);
   }
   if (options.prepareDom) {
     await prepareRenderedDom(page);
@@ -222,12 +275,14 @@ async function assembleCapture(
     });
   }
   const title = (await page.title().catch(() => "")).trim();
-  const images = options.collectImages
-    ? await collectPageImages(page, {
+  const discoveredImages = options.collectImages
+    ? await collectPageImagesDetailed(page, {
         measureResolution: options.collectImages.measureResolution,
         ...(options.signal ? { signal: options.signal } : {}),
       })
     : undefined;
+  const images = discoveredImages?.images;
+  const imageDiscoverySkipped = discoveredImages?.skipped;
   const evidence = options.evidence
     ? (
         await collectVisualEvidence(
@@ -260,6 +315,8 @@ async function assembleCapture(
     ...(iframesInlined === undefined ? {} : { iframesInlined }),
     ...(iframesSkipped === undefined ? {} : { iframesSkipped }),
     ...(images === undefined ? {} : { images }),
+    ...(imageDiscoverySkipped === undefined ? {} : { imageDiscoverySkipped }),
+    ...(options.collectImages && resources ? { imageResources: resources } : {}),
     stats,
     viewport,
     durationMs: Date.now() - startedAt,

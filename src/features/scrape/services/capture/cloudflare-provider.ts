@@ -98,7 +98,7 @@ export class CloudflareBrowserProvider implements BrowserProvider {
       throw new ExtractionError(
         "CAPTURE_FAILED",
         "The remote browser session could not be requested.",
-        { cause: error },
+        { cause: error, failureReason: "browser-init" },
       );
     }
     if (response.status === 429) {
@@ -113,7 +113,7 @@ export class CloudflareBrowserProvider implements BrowserProvider {
       throw new ExtractionError(
         "CAPTURE_FAILED",
         `The remote browser session request failed with HTTP ${response.status}.`,
-        { httpStatus: response.status },
+        { httpStatus: response.status, failureReason: "browser-init" },
       );
     }
     let payload: CloudflareSessionResponse;
@@ -123,7 +123,7 @@ export class CloudflareBrowserProvider implements BrowserProvider {
       throw new ExtractionError(
         "CAPTURE_FAILED",
         "The remote browser session response was not valid JSON.",
-        { cause: error },
+        { cause: error, failureReason: "browser-init" },
       );
     }
     const sessionId = readString(payload.result?.sessionId) ?? readString(payload.sessionId);
@@ -133,12 +133,14 @@ export class CloudflareBrowserProvider implements BrowserProvider {
       throw new ExtractionError(
         "CAPTURE_FAILED",
         "The remote browser provider did not return a usable session.",
+        { failureReason: "browser-init" },
       );
     }
     if (!/^wss:\/\//.test(webSocketDebuggerUrl)) {
       throw new ExtractionError(
         "CAPTURE_FAILED",
         "The remote browser session endpoint is not a secure WebSocket URL.",
+        { failureReason: "browser-init" },
       );
     }
     return { sessionId, webSocketDebuggerUrl };
@@ -154,17 +156,36 @@ export class CloudflareBrowserProvider implements BrowserProvider {
   async acquire(): Promise<BrowserLease> {
     const session = await this.acquireSession();
     let browser: Browser;
+    let timer: NodeJS.Timeout | undefined;
+    let timedOut = false;
     try {
-      browser = await this.connect(session.webSocketDebuggerUrl, {
+      const connectPromise = this.connect(session.webSocketDebuggerUrl, {
         headers: { Authorization: `Bearer ${this.apiToken}` },
       });
+      // Close any connection that resolves after the timeout fires.
+      void connectPromise
+        .then((lateBrowser) => {
+          if (timedOut) return lateBrowser.close().catch(() => undefined);
+          return undefined;
+        })
+        .catch(() => undefined);
+      const timeoutPromise = new Promise<never>((_, reject) => {
+        timer = setTimeout(() => {
+          timedOut = true;
+          reject(new Error("Remote browser CDP connection timed out."));
+        }, this.connectTimeoutMs);
+        timer.unref?.();
+      });
+      browser = await Promise.race([connectPromise, timeoutPromise]);
     } catch (error) {
       await this.releaseSession(session.sessionId);
       throw new ExtractionError(
         "CAPTURE_FAILED",
         "The remote browser session could not be connected over CDP.",
-        { cause: error },
+        { cause: error, failureReason: "browser-init" },
       );
+    } finally {
+      clearTimeout(timer);
     }
     return {
       provider: "cloudflare",

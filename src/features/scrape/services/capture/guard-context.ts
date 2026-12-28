@@ -152,8 +152,20 @@ export async function guardBrowserContext(
     context,
     stats,
     async dispose() {
-      await context.unrouteAll({ behavior: "ignoreErrors" }).catch(() => undefined);
-      await context.close().catch(() => undefined);
+      let timer: NodeJS.Timeout | undefined;
+      const cleanup = (async () => {
+        await context.unrouteAll({ behavior: "ignoreErrors" }).catch(() => undefined);
+        await context.close().catch(() => undefined);
+      })();
+      const bound = new Promise<void>((resolve) => {
+        timer = setTimeout(resolve, 5_000);
+        timer.unref?.();
+      });
+      try {
+        await Promise.race([cleanup, bound]);
+      } finally {
+        clearTimeout(timer);
+      }
     },
   };
 }

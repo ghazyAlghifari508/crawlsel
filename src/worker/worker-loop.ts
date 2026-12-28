@@ -157,6 +157,7 @@ export function startWorkerLoop(options: WorkerLoopOptions): WorkerLoopHandle {
         error instanceof ExtractionError && !timedOut
           ? {
               ...(error.message ? { message: error.message } : {}),
+              failureReason: error.failureReason,
               ...(error.retryAfterSeconds === undefined
                 ? {}
                 : { retryAfterSeconds: error.retryAfterSeconds }),

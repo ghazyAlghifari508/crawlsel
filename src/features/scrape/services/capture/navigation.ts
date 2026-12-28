@@ -85,6 +85,15 @@ async function scrollForLazyContent(page: Page, signal?: AbortSignal): Promise<v
   abortIfNeeded(signal);
 }
 
+const BROWSER_DISCONNECT_PATTERN =
+  /target (?:page, context or browser )?has been closed|browser (?:has been )?closed|connection closed|session closed/i;
+
+function isDisconnectError(page: Page, error: unknown): boolean {
+  if (page.isClosed()) return true;
+  if (!(error instanceof Error)) return false;
+  return BROWSER_DISCONNECT_PATTERN.test(error.message);
+}
+
 export async function navigateAndSettle(
   page: Page,
   options: NavigationOptions,
@@ -103,6 +112,13 @@ export async function navigateAndSettle(
     }
     if (isTimeoutError(error)) {
       throw new ExtractionError("WEBSITE_NAVIGATION_TIMEOUT", undefined, { cause: error });
+    }
+    if (isDisconnectError(page, error)) {
+      throw new ExtractionError(
+        "CAPTURE_FAILED",
+        "The browser disconnected while loading the page.",
+        { cause: error, failureReason: "browser-disconnect" },
+      );
     }
     throw new ExtractionError("WEBSITE_BLOCKED", undefined, { cause: error });
   }

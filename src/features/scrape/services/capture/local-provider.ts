@@ -36,17 +36,26 @@ export class LocalChromiumProvider implements BrowserProvider {
             new ExtractionError(
               "CAPTURE_FAILED",
               "The local browser did not start within the time limit.",
+              { failureReason: "browser-init" },
             ),
           );
         }, this.launchTimeoutMs);
         timer.unref?.();
       });
-      return await Promise.race([launch, timeout]);
+      const browser = await Promise.race([launch, timeout]);
+      browser.once("disconnected", () => {
+        // Clear stale references so the next lease relaunches Chromium.
+        void this.browserPromise?.then((current) => {
+          if (current === browser) this.browserPromise = null;
+        });
+      });
+      return browser;
     } catch (error) {
       this.browserPromise = null;
       if (error instanceof ExtractionError) throw error;
       throw new ExtractionError("CAPTURE_FAILED", "The local browser could not start.", {
         cause: error,
+        failureReason: "browser-init",
       });
     } finally {
       clearTimeout(timer);
@@ -64,7 +73,11 @@ export class LocalChromiumProvider implements BrowserProvider {
   }
 
   async acquire(): Promise<BrowserLease> {
-    const browser = await this.getBrowser();
+    let browser = await this.getBrowser();
+    if (!browser.isConnected()) {
+      this.browserPromise = null;
+      browser = await this.getBrowser();
+    }
     return {
       provider: "local",
       browser,
