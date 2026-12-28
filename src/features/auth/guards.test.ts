@@ -27,6 +27,28 @@ describe("authentication guards", () => {
     });
   });
 
+  it("omits next for invalid or root paths while keeping safe encoded destinations", () => {
+    expect(
+      resolveAuthGuard(null, { nextPath: "https://evil.example", signInPath: "/sign-in" }),
+    ).toEqual({
+      status: "redirect",
+      to: "/sign-in",
+    });
+    expect(resolveAuthGuard(null, { nextPath: "/", signInPath: "/sign-in" })).toEqual({
+      status: "redirect",
+      to: "/sign-in",
+    });
+    expect(
+      resolveAuthGuard(null, {
+        nextPath: "/account?order=CSL-20261228-ABCD",
+        signInPath: "/sign-in",
+      }),
+    ).toEqual({
+      status: "redirect",
+      to: `/sign-in?next=${encodeURIComponent("/account?order=CSL-20261228-ABCD")}`,
+    });
+  });
+
   it("rejects external, encoded, control-char, and looping next paths", () => {
     expect(sanitizeNextPath(undefined)).toBe("/");
     expect(sanitizeNextPath("https://evil.example/phish")).toBe("/");
@@ -37,9 +59,15 @@ describe("authentication guards", () => {
     expect(sanitizeNextPath("/scrape\t?mode=html")).toBe("/");
     expect(sanitizeNextPath("/sign-in")).toBe("/");
     expect(sanitizeNextPath("/sign-in?next=/scrape")).toBe("/");
+    expect(sanitizeNextPath("/%73ign-in")).toBe("/");
+    expect(sanitizeNextPath("/%61pi/auth/callback/google")).toBe("/");
+    expect(sanitizeNextPath("/scrape/..%2fsign-in")).toBe("/");
     expect(sanitizeNextPath("/scrape/../sign-in")).toBe("/");
     expect(sanitizeNextPath("/api/auth/callback/google")).toBe("/");
     expect(sanitizeNextPath("/scrape?mode=design#result")).toBe("/scrape?mode=design#result");
+    expect(sanitizeNextPath("/scrape?mode=html&url=https%3A%2F%2Fexample.com%2F")).toBe(
+      "/scrape?mode=html&url=https%3A%2F%2Fexample.com%2F",
+    );
   });
 
   it("resolves safe post-auth destinations with workspace fallback", () => {

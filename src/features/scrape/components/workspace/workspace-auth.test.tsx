@@ -54,27 +54,22 @@ function renderWithRouter(ui: ReactNode, initialEntry = "/scrape") {
 }
 
 describe("Workspace, detail, and history authentication integration", () => {
-  it("allows inspecting parameters when signed out while gating submission with a clear sign-in path", async () => {
+  it("does not render a guest sign-in gate inside the authenticated workspace form", async () => {
     renderWithRouter(
       <WorkspaceForm
         mode="html"
         groups={ADVANCED_PARAMETER_GROUPS.html}
         available={true}
         maxDesignViews={4}
-        authenticated={false}
       />,
     );
 
-    expect(await screen.findByText(copy.workspace.form.signInRequired)).toBeDefined();
-    const signInLink = screen.getByRole("link", { name: copy.workspace.form.signIn });
-    expect(signInLink.getAttribute("href")).toBe("/sign-in?next=%2Fscrape%3Fmode%3Dhtml");
-
-    const input = screen.getByLabelText(copy.workspace.form.urlLabel);
+    const input = await screen.findByLabelText(copy.workspace.form.urlLabel);
+    expect(screen.queryByRole("link", { name: copy.navigation.signIn })).toBeNull();
     fireEvent.change(input, { target: { value: "example.com" } });
     const submitBtn = screen.getByRole("button", { name: COMPOSER_ACTION_LABELS.html });
-    expect(submitBtn.hasAttribute("disabled")).toBe(true);
+    expect(submitBtn.hasAttribute("disabled")).toBe(false);
 
-    // Advanced parameters remain inspectable while signed out.
     const advancedBtn = screen.getByRole("button", { name: copy.workspace.form.advanced });
     fireEvent.click(advancedBtn);
     expect(advancedBtn.getAttribute("aria-expanded")).toBe("true");
@@ -94,7 +89,6 @@ describe("Workspace, detail, and history authentication integration", () => {
           groups={ADVANCED_PARAMETER_GROUPS.design}
           available={true}
           maxDesignViews={4}
-          authenticated={true}
           onUnauthenticated={onUnauthenticated}
         />,
       );
@@ -107,6 +101,14 @@ describe("Workspace, detail, and history authentication integration", () => {
         expect(onUnauthenticated).toHaveBeenCalledTimes(1);
       });
       expect(screen.getByText(copy.auth.notice.expiredTitle)).toBeDefined();
+      expect(screen.getByRole("link", { name: copy.navigation.signIn }).getAttribute("href")).toBe(
+        "/sign-in?next=%2Fscrape%3Fmode%3Ddesign",
+      );
+      expect(
+        screen
+          .getByRole("button", { name: COMPOSER_ACTION_LABELS.design })
+          .hasAttribute("disabled"),
+      ).toBe(true);
     } finally {
       globalThis.fetch = originalFetch;
     }
@@ -148,9 +150,10 @@ describe("Workspace, detail, and history authentication integration", () => {
       });
       expect(onUnauthenticated).toHaveBeenCalledTimes(1);
       expect(fetchMock).toHaveBeenCalledTimes(1);
-      expect(
-        screen.getByRole("link", { name: copy.workspace.form.signIn }).getAttribute("href"),
-      ).toBe("/sign-in?next=%2Fscrape%2Fscrape-expired-1");
+      expect(screen.getByRole("link", { name: copy.navigation.signIn }).getAttribute("href")).toBe(
+        "/sign-in?next=%2Fscrape%2Fscrape-expired-1",
+      );
+      expect(screen.queryByRole("link", { name: copy.auth.signIn.backToWorkspace })).toBeNull();
     } finally {
       globalThis.fetch = originalFetch;
     }

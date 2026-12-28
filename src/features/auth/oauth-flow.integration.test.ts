@@ -164,9 +164,10 @@ describe("Google OAuth lifecycle and session revocation", () => {
         );
       };
 
-      const callback1 = await startOAuth("/scrape?mode=html");
+      const intentCallbackUrl = "/scrape?mode=html&url=https%3A%2F%2Fexample.com%2F";
+      const callback1 = await startOAuth(intentCallbackUrl);
       expect(callback1.status).toBe(302);
-      expect(callback1.headers.get("location")).toBe("/scrape?mode=html");
+      expect(callback1.headers.get("location")).toBe(intentCallbackUrl);
       const sessionCookie1 = mergeCookies(callback1.headers);
       expect(sessionCookie1).toContain("better-auth.session_token=");
 

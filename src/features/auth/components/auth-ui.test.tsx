@@ -11,10 +11,24 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AccountMenu } from "~/components/shell/account-menu";
+import { AppSidebar } from "~/components/shell/app-sidebar";
 import { SiteHeader } from "~/components/shell/site-header";
+import { SidebarProvider } from "~/components/ui/knowns/blocks/sidebar/sidebar";
 import { copy } from "~/config/copy";
 import { AccountView } from "~/features/auth/components/account-view";
 import { SignInView } from "~/features/auth/components/sign-in-view";
+import { useSignOutAction } from "~/features/auth/hooks/use-sign-out-action";
+
+let signOutTriggerMock = vi.fn(async () => ({ ok: true }));
+
+function SignOutTrigger() {
+  const signOut = useSignOutAction(signOutTriggerMock);
+  return (
+    <button type="button" onClick={() => void signOut()}>
+      Trigger sign out
+    </button>
+  );
+}
 
 afterEach(cleanup);
 
@@ -235,5 +249,56 @@ describe("Authentication UI components", () => {
     await waitFor(() => {
       expect(signOutBtn.hasAttribute("disabled")).toBe(false);
     });
+  });
+
+  it("renders authenticated workspace sidebar without any guest Sign in action", async () => {
+    renderWithRouter(
+      <SidebarProvider storageKey="test-sidebar" mobileBelow={768}>
+        <AppSidebar
+          session={{ id: "u1", email: "owner@example.test" }}
+          billing={null}
+          recent={[]}
+          onNavigate={() => undefined}
+          onNewExtraction={() => undefined}
+          onSignOut={async () => ({ ok: true })}
+        />
+      </SidebarProvider>,
+      "/scrape",
+    );
+
+    expect(
+      await screen.findByRole("button", {
+        name: `${copy.navigation.accountMenuLabel}: owner@example.test`,
+      }),
+    ).toBeDefined();
+    expect(screen.queryByRole("link", { name: copy.navigation.signIn })).toBeNull();
+    expect(screen.getByText(copy.shell.creditsUnavailable)).toBeDefined();
+  });
+
+  it("redirects from /scrape to / on sign-out instead of lingering inside the workspace", async () => {
+    signOutTriggerMock = vi.fn(async () => ({ ok: true }));
+
+    const rootRoute = createRootRoute({ component: () => <Outlet /> });
+    const homeRoute = createRoute({
+      getParentRoute: () => rootRoute,
+      path: "/",
+      component: () => <div>Public home</div>,
+    });
+    const scrapeRoute = createRoute({
+      getParentRoute: () => rootRoute,
+      path: "/scrape",
+      component: SignOutTrigger,
+    });
+    const router = createRouter({
+      routeTree: rootRoute.addChildren([homeRoute, scrapeRoute]),
+      history: createMemoryHistory({ initialEntries: ["/scrape"] }),
+    });
+
+    render(<RouterProvider router={router} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Trigger sign out" }));
+
+    expect(await screen.findByText("Public home")).toBeDefined();
+    expect(signOutTriggerMock).toHaveBeenCalledTimes(1);
+    expect(router.state.location.pathname).toBe("/");
   });
 });

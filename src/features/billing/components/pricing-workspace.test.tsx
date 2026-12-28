@@ -187,7 +187,6 @@ describe("PricingSection and workspace billing experience", () => {
           available={true}
           maxDesignViews={4}
           billing={billing}
-          authenticated={true}
         />,
         "/scrape",
       );
