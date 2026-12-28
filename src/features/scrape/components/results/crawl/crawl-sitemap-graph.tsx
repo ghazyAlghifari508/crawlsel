@@ -17,6 +17,9 @@ import { CrawlSitemapNodes } from "./crawl-sitemap-nodes";
 
 const CANVAS_FIT_PADDING = 32;
 const DRAG_THRESHOLD_PX = 2;
+/** Fit must be able to show a wide graph whole; the initial view stays readable. */
+const CRAWL_MIN_ZOOM = 0.15;
+const CRAWL_MAX_ZOOM = 1.8;
 
 interface CanvasSize {
   width: number;
@@ -63,7 +66,11 @@ export function CrawlSitemapGraph({
     onWheel,
     minZoom,
     maxZoom,
-  } = useCanvasZoom({ containerRef: canvasRef });
+  } = useCanvasZoom({
+    containerRef: canvasRef,
+    minZoom: CRAWL_MIN_ZOOM,
+    maxZoom: CRAWL_MAX_ZOOM,
+  });
 
   const byId = useMemo(() => {
     const map = new Map<string, CrawlPageSummary>();

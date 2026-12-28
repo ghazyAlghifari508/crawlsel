@@ -201,33 +201,16 @@
     text-align: right;
   }
 
-  .crawl-pages__page {
-    display: grid;
-    width: 100%;
-    min-width: 0;
-    gap: 2px;
-    padding: 0;
-    border: 0;
-    background: transparent;
-    color: var(--color-fg);
-    text-align: left;
-    cursor: pointer;
-  }
-
-  .crawl-pages__page:focus-visible {
-    outline: 1.5px solid var(--ring);
-    outline-offset: 2px;
-    border-radius: 3px;
-  }
-
   .crawl-pages__page-title,
   .crawl-pages__page-path {
+    display: block;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
 
   .crawl-pages__page-title {
+    color: var(--color-fg);
     font-size: var(--text-body-sm);
     font-weight: var(--font-weight-medium);
   }

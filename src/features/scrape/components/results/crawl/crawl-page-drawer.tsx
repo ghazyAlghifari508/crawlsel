@@ -92,14 +92,16 @@ export function CrawlPageDrawer({
   }, [pageId, status, scrapeId, loadPage, attempt, loadFailed]);
 
   // Focus moves into the drawer when it opens and returns to the trigger on close.
+  // Switching pages inside an open drawer keeps focus where the reader is.
+  const open = page !== null;
   useEffect(() => {
-    if (!page) return;
+    if (!open) return;
     returnFocusRef.current = document.activeElement as HTMLElement | null;
     closeRef.current?.focus();
     return () => {
       returnFocusRef.current?.focus?.({ preventScroll: true });
     };
-  }, [page]);
+  }, [open]);
 
   useEffect(() => {
     if (!page) return;
@@ -133,12 +135,7 @@ export function CrawlPageDrawer({
         aria-label={labels.close}
         tabIndex={-1}
       />
-      <aside
-        className="crawl-drawer__panel"
-        role="dialog"
-        aria-modal="false"
-        aria-labelledby={`${panelId}-title`}
-      >
+      <aside className="crawl-drawer__panel" role="dialog" aria-labelledby={`${panelId}-title`}>
         <header className="crawl-drawer__head">
           <div className="crawl-drawer__identity">
             <h2 id={`${panelId}-title`} className="crawl-drawer__title">

@@ -117,19 +117,13 @@ export function CrawlPagesTable({
                 return (
                   <tr key={row.id} data-crawl-status={row.status}>
                     <td>
-                      <button
-                        type="button"
-                        className="crawl-pages__page"
-                        onClick={() => onOpen(row.id)}
-                      >
-                        <span className="crawl-pages__page-title">{title}</span>
-                        <span className="crawl-pages__page-path" title={row.url}>
-                          {crawlUrlPath(row.url)}
-                          {row.id === rootId ? (
-                            <span className="crawl-pages__root"> · {labels.rootLabel}</span>
-                          ) : null}
-                        </span>
-                      </button>
+                      <span className="crawl-pages__page-title">{title}</span>
+                      <span className="crawl-pages__page-path" title={row.url}>
+                        {crawlUrlPath(row.url)}
+                        {row.id === rootId ? (
+                          <span className="crawl-pages__root"> · {labels.rootLabel}</span>
+                        ) : null}
+                      </span>
                     </td>
                     <td className={`crawl-pages__status crawl-pages__status--${row.status}`}>
                       {crawlStatusText(row.status)}
