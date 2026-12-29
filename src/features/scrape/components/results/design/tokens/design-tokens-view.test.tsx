@@ -29,7 +29,7 @@ function richModel(): DesignTokenModel {
     height: 36,
     properties: {
       "background-color": "rgba(20, 40, 200, 0.5)",
-      color: "rgb(255, 255, 255)",
+      color: "color(display-p3 1 0 0 / 0.6)",
       "border-radius": "3.35544e+07px",
       "border-top-width": "1px",
       "border-top-style": "solid",
@@ -65,7 +65,9 @@ describe("DesignTokensView", () => {
     expect(screen.getAllByText("Design with intention.").length).toBeGreaterThan(0);
     expect(screen.getByText(/locally available fallback fonts/i)).toBeDefined();
     expect(screen.getAllByText(/Load status unverified/i).length).toBeGreaterThan(0);
-    expect(screen.getByText(/Displayed at 48px; measured 64px/)).toBeDefined();
+    expect(screen.getAllByText(/Displayed at 48px; measured 64px/).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/measurement notes/i)).toBeNull();
+    expect(screen.getByText("Outside sRGB gamut", { exact: false })).toBeDefined();
     expect(screen.getAllByText("Fully rounded").length).toBeGreaterThan(0);
     expect(screen.getAllByText("3.35544e+07px").length).toBeGreaterThan(0);
     expect(screen.getByText(/Top border sampled/i)).toBeDefined();
@@ -83,6 +85,10 @@ describe("DesignTokensView", () => {
     expect(container.querySelector(".token-component__stage button")).toBeNull();
 
     const writeText = navigator.clipboard.writeText as ReturnType<typeof vi.fn>;
+    fireEvent.click(
+      screen.getByRole("button", { name: "Copy color color(display-p3 1 0 0 / 0.6)" }),
+    );
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith("color(display-p3 1 0 0 / 0.6)"));
     fireEvent.click(screen.getByRole("button", { name: "Copy color rgba(20, 40, 200, 0.5)" }));
     await waitFor(() => expect(writeText).toHaveBeenCalledWith("rgba(20, 40, 200, 0.5)"));
   });

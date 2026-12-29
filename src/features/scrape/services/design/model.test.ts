@@ -208,7 +208,8 @@ describe("honest limitations and focus", () => {
         element({ "background-color": "oklch(0.7 0.1 250)" }, { role: "section" }),
       ],
     });
-    expect(oklch.limitations.some((note) => /oklch/i.test(note))).toBe(true);
+    expect(oklch.colors.some((color) => color.value === "oklch(0.7 0.1 250)")).toBe(true);
+    expect(oklch.limitations.some((note) => /omitted from tokens/i.test(note))).toBe(false);
   });
 
   it("produces no fabricated tokens from sparse evidence", () => {

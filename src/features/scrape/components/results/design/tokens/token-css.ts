@@ -27,7 +27,10 @@ export function isSafeLineHeight(value: string): boolean {
 
 export function isSafeFontWeight(value: string): boolean {
   const trimmed = value.trim();
-  return /^(?:[1-9]00|normal|bold|bolder|lighter)$/i.test(trimmed);
+  return (
+    /^(?:normal|bold|bolder|lighter)$/i.test(trimmed) ||
+    (/^\d+(?:\.\d+)?$/.test(trimmed) && Number(trimmed) >= 1 && Number(trimmed) <= 1000)
+  );
 }
 
 export function isSafeColor(value: string): boolean {

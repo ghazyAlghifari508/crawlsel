@@ -84,7 +84,7 @@ export function normalizeBorders(elements: VisualElementEvidence[]): BorderToken
     const normalized = normalizeColor(color);
     if (normalized?.isNoOp) continue;
     const css = normalized?.css ?? color;
-    const key = `${width}\u0000${style}\u0000${css}`;
+    const key = `${width}\u0000${style}\u0000${normalized?.key ?? css}`;
     const existing = borders.get(key);
     if (!existing) {
       borders.set(key, { width, style, color: css, frequency: 1, roles: [element.role] });
@@ -114,11 +114,8 @@ export function normalizeSurfaces(elements: VisualElementEvidence[]): SurfaceTok
     // become the only surface.
     if (!normalized || normalized.isNoOp) continue;
     const roles = rolesFor(elements, "background-color", group.value);
-    const isPageSurface = roles.some((role) =>
-      ["canvas", "main", "section", "header", "footer", "nav"].includes(role),
-    );
-    if (group.frequency < 2 || !isPageSurface) continue;
-    const key = `${normalized.hex}@${normalized.a.toFixed(3)}`;
+
+    const key = normalized.key;
     const existing = seen.get(key);
     if (existing) {
       existing.frequency += group.frequency;
@@ -136,5 +133,16 @@ export function normalizeSurfaces(elements: VisualElementEvidence[]): SurfaceTok
       selectors: group.selectors.slice(0, AUDIT_LIMIT),
     });
   }
-  return [...seen.values()].sort((a, b) => b.frequency - a.frequency);
+  return [...seen.values()]
+    .filter(
+      (surface) =>
+        surface.roles.includes("canvas") ||
+        (surface.frequency >= 2 &&
+          surface.roles.some((role) =>
+            ["main", "section", "header", "footer", "nav", "card", "article", "aside"].includes(
+              role,
+            ),
+          )),
+    )
+    .sort((a, b) => b.frequency - a.frequency);
 }

@@ -19,6 +19,11 @@ export const SEMANTIC_PROPERTIES: Record<string, string> = {
   "max-width": "Maximum content width",
   display: "Layout mode",
   "grid-template-columns": "Grid tracks",
+  "flex-direction": "Flex direction",
+  "align-items": "Cross-axis alignment",
+  "justify-content": "Main-axis alignment",
+  "text-transform": "Text transform",
+  "font-style": "Font style",
   "box-shadow": "Elevation",
 };
 

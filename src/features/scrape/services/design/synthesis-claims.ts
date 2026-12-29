@@ -18,7 +18,7 @@ import type { DesignTokenModel } from "~/features/scrape/types/design-model";
 // A measurement that was never taken. Any rule that names one of these is
 // claiming a state or a scope the capture cannot support.
 const UNMEASURED_SCOPE =
-  /\b(?:every|all|each|any)\s+(?:viewport|viewports|breakpoint|breakpoints|screen|screens|device|devices|state|states)\b|\bat\s+every\s+(?:viewport|breakpoint|screen|size)\b|\bincluding\s+hover\b|\bhover\s+(?:state|states|style|styles)\b|\bfocus\s+(?:state|states|style|styles)\b|\bresponsive\s+(?:behaviou?r|layout|rule|rules)\b/gi;
+  /\b(?:every|all|each|any)\s+(?:viewport|viewports|breakpoint|breakpoints|screen|screens|device|devices|state|states)\b|\bat\s+every\s+(?:viewport|breakpoint|screen|size)\b|\bincluding\s+hover\b|\b(?:hover|focus|active|disabled|loading|pressed)\s+(?:state|states|style|styles)\b|\bresponsive\s+(?:behaviou?r|layout|rule|rules)\b/gi;
 
 const COMPONENT_CLAIM =
   /\b(?:(all|every|each)\s+)?(buttons?|ctas?|inputs?|cards?|nav(?:igation)?|links?|badges?|chips?)\b[^.\n]{0,40}?(?:(\d+(?:\.\d+)?(?:px|rem|em|%))\s+(radius|padding|margin|gap)\b|(radius|padding|margin|gap)\s*(?:of|:|is|uses?)?\s*(\d+(?:\.\d+)?(?:px|rem|em|%)))/gi;
@@ -57,10 +57,10 @@ const CLASS_ROLES: Record<string, string> = {
   nav: "nav",
   link: "a",
   links: "a",
-  badge: "span",
-  badges: "span",
-  chip: "span",
-  chips: "span",
+  badge: "badge",
+  badges: "badge",
+  chip: "badge",
+  chips: "badge",
 };
 
 function denied(sentence: string, index: number): boolean {
@@ -70,24 +70,49 @@ function denied(sentence: string, index: number): boolean {
 }
 
 /** Returns one message per claim the measured model does not support. */
-export function findUnsupportedClaims(text: string, model: DesignTokenModel): string[] {
+export function findUnsupportedClaims(
+  text: string,
+  model: DesignTokenModel,
+  recommendation = false,
+): string[] {
   const issues: string[] = [];
   for (const sentence of text.split(/(?<=[.!?;])\s+/)) {
+    const targetAdaptation =
+      recommendation &&
+      /^(?:For (?:the|a|your) (?:target|new) (?:application|project|product),?\s+)?(?:add|adapt|design|choose|provide|use|include|ensure|support|consider|allow)\b/i.test(
+        sentence,
+      ) &&
+      !/\b(?:source|reference site|was measured|were measured|observed|captured)\b/i.test(sentence);
+
     for (const match of sentence.matchAll(UNMEASURED_SCOPE))
-      if (!denied(sentence, match.index))
+      if (!targetAdaptation && !denied(sentence, match.index))
         issues.push(`Claim "${match[0]}" generalises beyond the measured states and viewports.`);
     for (const match of sentence.matchAll(APPEARANCE_CLAIM))
-      if ((match[1] ?? "").toLowerCase() !== model.theme && !denied(sentence, match.index))
+      if (
+        !targetAdaptation &&
+        (match[1] ?? "").toLowerCase() !== model.theme &&
+        !denied(sentence, match.index)
+      )
         issues.push(
           `Claim "${match[0]}" contradicts the measured appearance, which is ${model.theme}.`,
         );
     for (const match of sentence.matchAll(COMPONENT_CLAIM)) {
       if (denied(sentence, match.index)) continue;
+      if (
+        targetAdaptation &&
+        /^For (?:the|a|your) (?:target|new) (?:application|project|product),/i.test(sentence)
+      )
+        continue;
       const className = (match[2] ?? "").toLowerCase();
       const value = (match[3] ?? match[6] ?? "").toLowerCase();
       const property = (match[4] ?? match[5] ?? "").toLowerCase();
       const values = classValues(model, className, property);
-      if (!values.size) continue;
+      if (!values.size) {
+        issues.push(
+          `Claim binds ${className} ${property} to ${value} without a measured component value.`,
+        );
+        continue;
+      }
       // A scoped claim may name one side of a measured shorthand ("12px" of
       // "0px 12px"); a universal claim needs the single measured value.
       const supported = match[1]

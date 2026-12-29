@@ -39,6 +39,7 @@ function ColorSpecimen({ item }: { item: TokenColorItem }) {
         : `${labels.palette.copyColor} ${token.value}`;
   const usageParts = [
     token.role,
+    token.representations?.some((color) => !color.inSrgbGamut) ? "Outside sRGB gamut" : null,
     token.confidence !== "observed" ? labels.confidenceLabel[token.confidence] : null,
   ].filter((part): part is string => Boolean(part));
   const metaParts = [
@@ -53,7 +54,7 @@ function ColorSpecimen({ item }: { item: TokenColorItem }) {
         className="token-color__swatch"
         onClick={() => void handleCopy()}
         aria-label={ariaLabel}
-        title={ariaLabel}
+        title={token.contexts?.length ? `${ariaLabel} · ${token.contexts.join(", ")}` : ariaLabel}
       >
         <span className="token-color__checker" aria-hidden="true">
           <span className="token-color__paint" style={paintStyle} />

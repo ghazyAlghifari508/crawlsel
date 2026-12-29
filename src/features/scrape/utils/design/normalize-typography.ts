@@ -1,9 +1,7 @@
 import type { VisualElementEvidence } from "~/features/scrape/types/design-evidence";
 
-// Typography normalization. Raw captures store one row per element, which for a
-// paragraph-heavy page produces dozens of near-identical "body" entries. This
-// module groups them by the properties that actually distinguish a type style
-// and assigns one representative per role in a real type scale.
+// Typography normalization groups exact combinations of computed properties
+// and retains the observed contexts and frequency of each distinct style.
 
 export type TypeScaleRole =
   | "Display"
@@ -60,8 +58,8 @@ export function primaryFontFamily(stack: string): string {
 }
 
 function normalizeFontWeight(value: string): string {
-  const numeric = value.trim().match(/^(\d{3})\b/)?.[1];
-  if (numeric) return numeric;
+  const numeric = Number(value.trim());
+  if (Number.isFinite(numeric) && numeric >= 1 && numeric <= 1000) return String(numeric);
   const keyword = value.trim().match(/^(bold|normal|bolder|lighter)\b/i)?.[1];
   if (!keyword) return "";
   const lowered = keyword.toLowerCase();
@@ -98,11 +96,12 @@ function classifyTypeRole(
   }
   if (fontSizePx >= DISPLAY_MIN_PX) return "Display";
   const interactive = elementRoles.some((role) => ["cta", "nav", "a", "button"].includes(role));
-  if (interactive && fontSizePx >= 10 && fontSizePx < 14) return "UI label";
+  if (interactive) return "UI label";
+  if (!elementRoles.some((role) => ["body", "p", "article"].includes(role))) return "Unknown";
   if (fontSizePx >= 20) return "Body large";
   if (fontSizePx >= 15) return "Body";
   if (fontSizePx >= 13) return "Body small";
-  if (fontSizePx > 0) return "Caption";
+  if (fontSizePx > 0) return "Body small";
   return "Unknown";
 }
 
@@ -125,12 +124,8 @@ function typeRoleRank(role: TypeScaleRole): number {
   return index === -1 ? ROLE_ORDER.length : index;
 }
 
-// Groups every measured text-bearing element into one specimen per distinct
-// type style, keeping the largest and most frequent representative per role.
-export function groupTypeSpecimens(
-  elements: VisualElementEvidence[],
-  preserveVariants = false,
-): TypeSpecimen[] {
+// Groups every measured text-bearing element into one specimen per distinct type style.
+export function groupTypeSpecimens(elements: VisualElementEvidence[]): TypeSpecimen[] {
   const groups = new Map<string, TypeSpecimen>();
   for (const element of elements) {
     // Canvas elements carry the document default, not a design decision, and
@@ -188,21 +183,11 @@ export function groupTypeSpecimens(
       selectors: [element.selector],
     });
   }
-  if (preserveVariants) return [...groups.values()];
-  // One representative per role keeps the scale a scale: the specimen with the
-  // most measured usage wins, ties broken by the larger size.
-  const byRole = new Map<TypeScaleRole, TypeSpecimen>();
-  for (const specimen of groups.values()) {
-    const existing = byRole.get(specimen.role);
-    if (
-      !existing ||
-      specimen.frequency > existing.frequency ||
-      (specimen.frequency === existing.frequency && specimen.fontSizePx > existing.fontSizePx)
-    )
-      byRole.set(specimen.role, specimen);
-  }
-  return [...byRole.values()].sort(
-    (a, b) => typeRoleRank(a.role) - typeRoleRank(b.role) || b.fontSizePx - a.fontSizePx,
+  return [...groups.values()].sort(
+    (a, b) =>
+      typeRoleRank(a.role) - typeRoleRank(b.role) ||
+      b.frequency - a.frequency ||
+      b.fontSizePx - a.fontSizePx,
   );
 }
 
@@ -235,15 +220,6 @@ export interface NormalizedTypeface {
   sample: string;
 }
 
-// Placeholder families are what a page writes before a webfont resolves. They
-// are never a typeface of their own.
-const PLACEHOLDER_FAMILY =
-  /^(?:sans-serif|serif|monospace|cursive|fantasy|system-ui|ui-sans-serif|ui-serif|ui-monospace|inherit|initial|unset|revert)$/i;
-
-function isPlaceholderFamily(family: string): boolean {
-  return PLACEHOLDER_FAMILY.test(family.trim());
-}
-
 // Normalizes fonts into typefaces. Declared font-face resources, the observed
 // computed stack and the actually-rendered family are kept as separate facts so
 // the document never claims a declared font is the font that rendered.
@@ -254,7 +230,7 @@ export function normalizeTypefaces(
   const typefaces = new Map<string, NormalizedTypeface>();
   for (const specimen of specimens) {
     const family = primaryFontFamily(specimen.fontFamily);
-    if (!family || isPlaceholderFamily(family)) continue;
+    if (!family) continue;
     const existing = typefaces.get(family) ?? {
       family,
       stack: specimen.fontFamily,

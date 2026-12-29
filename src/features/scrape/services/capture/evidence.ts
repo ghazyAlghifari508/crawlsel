@@ -48,13 +48,29 @@ function collectEvidenceInPage(limits: DesignEvidenceLimits): RawEvidence {
     "max-width",
     "display",
     "grid-template-columns",
+    "flex-direction",
+    "justify-content",
+    "align-items",
+    "text-align",
+    "opacity",
+    "backdrop-filter",
+    "text-shadow",
+    "object-fit",
+    "aspect-ratio",
+    "fill",
+    "stroke",
+    "stroke-width",
+    "transition-property",
+    "transition-duration",
+    "transition-timing-function",
+    "animation-name",
+    "animation-duration",
+    "animation-timing-function",
+    "transform",
   ];
 
   const candidates: Element[] = [];
   const idCounts = new Map<string, number>();
-  for (const node of Array.from(document.querySelectorAll("[id]"))) {
-    idCounts.set(node.id, (idCounts.get(node.id) ?? 0) + 1);
-  }
   if (document.documentElement) candidates.push(document.documentElement);
 
   let scanned = 0;
@@ -62,20 +78,68 @@ function collectEvidenceInPage(limits: DesignEvidenceLimits): RawEvidence {
   while (walker.nextNode() && scanned < limits.scanElements) {
     scanned += 1;
     const node = walker.currentNode;
-    if (node instanceof Element) candidates.push(node);
+    if (node instanceof Element) {
+      candidates.push(node);
+      if (node.id) idCounts.set(node.id, (idCounts.get(node.id) ?? 0) + 1);
+    }
   }
 
   // Semantic elements are sampled first so the bounded element budget keeps
   // the structures readers care about even on very large documents.
-  const prioritySelector =
-    "body, header, nav, main, h1, h2, h3, p, button, a, input, select, textarea, section, footer";
-  candidates.sort(
-    (left, right) =>
-      Number(right.matches(prioritySelector)) - Number(left.matches(prioritySelector)),
-  );
+  const roleOf = (element: Element): string => {
+    const tag = element.tagName.toLowerCase();
+    if (
+      element.matches(
+        "button, [role='button'], a[class*='button'], a[class*='btn'], a[class*='cta']",
+      )
+    )
+      return "cta";
+    if (element.matches("input, textarea")) return "input";
+    if (element.matches("select, [role='combobox']")) return "select";
+    if (element.matches("dialog, [role='dialog']")) return "dialog";
+    if (element.matches("table, [role='table'], [role='grid']")) return "table";
+    if (element.matches("[role='tab']")) return "tab";
+    if (element.matches("[role='tooltip']")) return "tooltip";
+    if (element.matches("[data-slot='card'], article.card, [role='group'].card")) return "card";
+    if (element.matches("[data-slot='badge']")) return "badge";
+    if (element.matches("[role='status']")) return "status";
+    if (element.matches("svg") && !element.parentElement?.closest("svg")) return "svg";
+    if (tag === "img") return "img";
+    if (tag === "a") return element.closest("nav") ? "nav" : "a";
+    if (/^h[1-6]$/.test(tag)) return tag;
+    if (tag === "body" || tag === "html") return "canvas";
+    if (tag === "p") return "body";
+    if (element.matches("header, main, section, article, footer, nav, aside")) return tag;
+    return "element";
+  };
+  // Reserve early sampling opportunities for each semantic class; repeated
+  // links or paragraphs must not exhaust the budget before inputs and media.
+  const groups = new Map<string, Element[]>();
+  for (const candidate of candidates) {
+    const role = roleOf(candidate);
+    const group = groups.get(role) ?? [];
+    group.push(candidate);
+    groups.set(role, group);
+  }
+  groups
+    .get("canvas")
+    ?.sort(
+      (left, right) =>
+        Number(right.tagName.toLowerCase() === "body") -
+        Number(left.tagName.toLowerCase() === "body"),
+    );
+  const semantic = [...groups].filter(([role]) => role !== "element").map(([, group]) => group);
+  const ordered: Element[] = [];
+  const largestGroup = Math.max(0, ...semantic.map((group) => group.length));
+  for (let index = 0; index < largestGroup; index++)
+    for (const group of semantic) {
+      const candidate = group[index];
+      if (candidate) ordered.push(candidate);
+    }
+  ordered.push(...(groups.get("element") ?? []));
 
   const elements: ValidatedVisualEvidence["elements"] = [];
-  for (const element of candidates) {
+  for (const element of ordered) {
     if (elements.length >= limits.elements) break;
     const style = getComputedStyle(element);
     const rect = element.getBoundingClientRect();
@@ -100,24 +164,7 @@ function collectEvidenceInPage(limits: DesignEvidenceLimits): RawEvidence {
     }
     if (hidden) continue;
 
-    const tag = element.tagName.toLowerCase();
-    const role = element.matches("input, select, textarea")
-      ? "input"
-      : element.matches(
-            "button, [role='button'], a[class*='button'], a[class*='btn'], a[class*='cta']",
-          )
-        ? "cta"
-        : element.closest("nav")
-          ? "nav"
-          : /^h[1-6]$/.test(tag)
-            ? tag
-            : tag === "body" || tag === "html"
-              ? "canvas"
-              : tag === "p"
-                ? "body"
-                : element.matches("header, main, section, article, footer")
-                  ? tag
-                  : "element";
+    const role = roleOf(element);
 
     const values: Record<string, string> = {};
     for (const property of properties) {
@@ -132,7 +179,7 @@ function collectEvidenceInPage(limits: DesignEvidenceLimits): RawEvidence {
       const property = style.item(index);
       if (!/^--[\w-]+$/.test(property)) continue;
       const value = style.getPropertyValue(property).trim().slice(0, limits.valueChars);
-      if (!/^(?:#|rgba?\(|(?:black|white|red|green|blue|gray|grey)$)/i.test(value)) continue;
+      if (!/^(?:#|(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\(|[a-z]+$)/i.test(value)) continue;
       variables[property] = value;
       variableCount += 1;
     }
@@ -168,9 +215,10 @@ function collectEvidenceInPage(limits: DesignEvidenceLimits): RawEvidence {
       role,
       text,
       directText,
-      ...(role === "input" &&
+      ...((role === "input" || role === "select") &&
       elementId &&
       elementId.length <= limits.valueChars &&
+      scanned < limits.scanElements &&
       idCounts.get(elementId) === 1
         ? { elementId }
         : {}),
@@ -182,7 +230,8 @@ function collectEvidenceInPage(limits: DesignEvidenceLimits): RawEvidence {
   }
 
   const fonts: CollectedFont[] = [];
-  for (const font of Array.from(document.fonts).slice(0, limits.fonts)) {
+  for (const font of document.fonts) {
+    if (fonts.length >= limits.fonts) break;
     const status: CollectedFont["status"] =
       font.status === "loaded" || font.status === "loading" || font.status === "error"
         ? font.status
@@ -194,6 +243,7 @@ function collectEvidenceInPage(limits: DesignEvidenceLimits): RawEvidence {
     "Only selected viewport sizes are measured; intermediate widths and interaction states are not verified.",
     "Computed font-family is a stack; selected glyph font is not verified.",
     "Pseudo-elements, third-party overlays and glyph-level font selection are not verified.",
+    "Motion properties describe computed declarations; playback, interaction states and visual asset style are not established.",
     ...(scanned >= limits.scanElements || elements.length >= limits.elements
       ? [
           "Only the sampled portion of the DOM was measured; content beyond the sampling limit may contain styles this document does not describe.",
@@ -225,11 +275,11 @@ function keepPaintVariables(element: RawEvidence["elements"][number]): void {
   const painted = new Set<string>();
   for (const property of PAINT_PROPERTIES) {
     const color = normalizeColor(element.properties[property] ?? "");
-    if (color && !color.isNoOp) painted.add(`${color.hex}@${color.a}`);
+    if (color && !color.isNoOp) painted.add(color.key);
   }
   const kept = Object.entries(element.variables).filter(([, value]) => {
     const color = normalizeColor(value);
-    return color !== null && painted.has(`${color.hex}@${color.a}`);
+    return color !== null && painted.has(color.key);
   });
   if (kept.length) element.variables = Object.fromEntries(kept);
   else delete element.variables;

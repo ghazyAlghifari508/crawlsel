@@ -36,6 +36,7 @@ import {
   RULE_FREQUENCY_MINIMUM,
   TREATMENT_LIMIT,
 } from "./model-observation";
+import { collectDesignObservations } from "./model-patterns";
 
 // Model assembly: every normalization step the document and the inspector read
 // are combined into one validated model here. Model types live in
@@ -93,7 +94,7 @@ export function buildDesignModel(
   const elevation = normalizeElevation(evidence.elements);
   const surfaces = normalizeSurfaces(evidence.elements);
   const specimens = groupTypeSpecimens(evidence.elements);
-  const typefaces = normalizeTypefaces(groupTypeSpecimens(evidence.elements, true), evidence.fonts);
+  const typefaces = normalizeTypefaces(specimens, evidence.fonts);
 
   const colorTokens: ModelColorToken[] = colors.map((entry, index) => ({
     name: colorNameFor(entry, index),
@@ -108,6 +109,8 @@ export function buildDesignModel(
     userAgentDefault: entry.userAgentDefault,
     variableNames: entry.token.usage.variableNames,
     selectors: entry.token.usage.selectors,
+    representations: entry.token.representations,
+    contexts: [...new Set(entry.token.usage.contexts)],
   }));
 
   const typeEntries: ModelTypeEntry[] = specimens.map((specimen) => ({
@@ -146,6 +149,7 @@ export function buildDesignModel(
     scope: token.scope,
     confidence: "observed",
     pill: token.pill,
+    shape: token.shape,
   }));
 
   const elevationTokens: ModelElevationToken[] = elevation.map((token) => ({
@@ -193,14 +197,19 @@ export function buildDesignModel(
     limitations.push(
       "Only a single surface colour was measured, so a surface stack cannot be established from this capture.",
     );
-  if (surfaces.some((surface) => surface.value.startsWith("rgba(")))
+  if (
+    colors.some(
+      (entry) =>
+        entry.token.color.hasAlpha && entry.token.usage.properties.includes("background-color"),
+    )
+  )
     limitations.push(
       "One or more measured surfaces are translucent, so the effective colour depends on what is painted beneath and is reported as measured rather than as a solid surface.",
     );
   const unsupportedColors = collectUnsupportedColors(evidence.elements);
   if (unsupportedColors.length)
     limitations.push(
-      `${unsupportedColors.length} measured colour value${unsupportedColors.length === 1 ? "" : "s"} use${unsupportedColors.length === 1 ? "s" : ""} a modern colour space the parser cannot reduce to sRGB (${unsupportedColors.slice(0, 3).join(", ")}); ${unsupportedColors.length === 1 ? "it is" : "they are"} omitted from tokens rather than guessed.`,
+      `${unsupportedColors.length} measured colour value${unsupportedColors.length === 1 ? "" : "s"} use${unsupportedColors.length === 1 ? "s" : ""} an unsupported or invalid computed colour syntax (${unsupportedColors.slice(0, 3).join(", ")}); ${unsupportedColors.length === 1 ? "it is" : "they are"} omitted from tokens rather than guessed.`,
     );
   // Text measured at a non-positive size cannot describe a type scale, but the
   // measurement is evidence and stays in the capture instead of being deleted.
@@ -268,12 +277,16 @@ export function buildDesignModel(
         : "No declared font resource for this family reported a loaded state, so the glyph font is not confirmed.",
       sample: typeface.sample,
     })),
+    fontResources: [
+      ...new Map(evidence.fonts.map((face) => [JSON.stringify(face), face])).values(),
+    ],
     spacing: spacingTokens,
     radii: radiusTokens,
     elevation: elevationTokens,
     surfaces: surfaceTokens,
     borders: borderTokens,
     observedComponents,
+    observations: collectDesignObservations(evidence.elements),
     guidelines,
     limitations,
     measurementProvenance: {

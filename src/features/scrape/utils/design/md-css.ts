@@ -1,37 +1,15 @@
 import type { DesignTokenModel } from "~/features/scrape/types/design-model";
+import { normalizeColor } from "./color-parse";
+import { radiusShapeLabel } from "./radius-geometry";
 
 // Only values that are valid CSS are emitted into a stylesheet block. Anything
 // else is dropped rather than shipped as a broken declaration.
-const HEX = /^#([0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
-const RGBA = /^rgba?\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})(?:\s*,\s*([\d.]+))?\s*\)$/i;
 const CSS_LENGTH =
-  /^-?(?:\d+(?:\.\d+)?|\.\d+)(px|rem|em|%|vw|vh|vmin|vmax|dvh|dvw|ch|ex|cap|lh|cqw|cqh)$/;
+  /^-?(?:\d+(?:\.\d+)?|\.\d+)(?:[eE][+-]?\d+)?(px|rem|em|%|vw|vh|vmin|vmax|dvh|dvw|ch|ex|cap|lh|cqw|cqh)$/;
 const CSS_NUMBER = /^-?(?:\d+(?:\.\d+)?|\.\d+)$/;
 
 export function isValidCssColor(value: string): boolean {
-  const trimmed = value.trim();
-  if (HEX.test(trimmed)) return true;
-  const match = trimmed.match(RGBA);
-  if (!match) return false;
-  const r = Number(match[1]);
-  const g = Number(match[2]);
-  const b = Number(match[3]);
-  const a = match[4] === undefined ? 1 : Number(match[4]);
-  return (
-    Number.isFinite(r) &&
-    Number.isFinite(g) &&
-    Number.isFinite(b) &&
-    Number.isFinite(a) &&
-    r >= 0 &&
-    r <= 255 &&
-    g >= 0 &&
-    g <= 255 &&
-    b >= 0 &&
-    b <= 255 &&
-    a >= 0 &&
-    a <= 1 &&
-    match[4] !== "."
-  );
+  return normalizeColor(value) !== null;
 }
 
 function isValidCssLength(value: string): boolean {
@@ -116,7 +94,8 @@ const GROUP_ORDER: (keyof TokenDeclarations)[] = [
 // emitted as overrides instead of extra global aliases.
 export function radiusAliasLabel(token: DesignTokenModel["radii"][number]): string {
   const base = token.purpose === "Measured radius" ? (token.roles[0] ?? "measured") : token.purpose;
-  return token.pill ? `${base} pill` : base;
+  const shape = radiusShapeLabel(token);
+  return shape ? `${base} ${token.shape ?? "pill"}` : base;
 }
 
 // A radius measured on a single element is a scoped observation, not a

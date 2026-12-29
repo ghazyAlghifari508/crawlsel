@@ -50,6 +50,8 @@ export function buildSynthesisPayload(model: DesignTokenModel): string {
     frequency: color.frequency,
     confidence: color.confidence,
     rationale: color.rationale,
+    contexts: color.contexts,
+    inSrgbGamut: color.representations?.[0]?.inSrgbGamut,
   }));
   const typography = bounded(model.typography, DESIGN_SYNTHESIS_MAX_TYPOGRAPHY).map(
     (entry, index) => ({
@@ -75,6 +77,7 @@ export function buildSynthesisPayload(model: DesignTokenModel): string {
       weights: typeface.measuredWeights,
       sizes: typeface.measuredSizes,
       declaredFontLoaded: typeface.loadedEvidence,
+      declaredFaces: typeface.declaredFaces,
     }),
   );
   const spacing = bounded(model.spacing, DESIGN_SYNTHESIS_MAX_SPACING).map((token, index) => ({
@@ -89,6 +92,7 @@ export function buildSynthesisPayload(model: DesignTokenModel): string {
     index,
     purpose: token.purpose,
     value: token.value,
+    shape: token.shape,
     frequency: token.frequency,
     roles: token.roles,
   }));
@@ -117,17 +121,20 @@ export function buildSynthesisPayload(model: DesignTokenModel): string {
     colors,
     typography,
     typefaces,
+    fontResources: bounded(model.fontResources ?? [], DESIGN_SYNTHESIS_MAX_TYPOGRAPHY),
     spacing,
     radii,
     borders,
     elevation: model.elevation.map(({ value, frequency, roles }) => ({ value, frequency, roles })),
     surfaces: model.surfaces.map(({ value, frequency, roles }) => ({ value, frequency, roles })),
     components,
+    observations: model.observations ?? [],
     limitations: model.limitations.slice(),
   };
   let serialized = JSON.stringify(payload);
   // Entries are popped from the end, so the remaining indices stay valid.
   const trimmable = [
+    payload.observations,
     payload.components,
     payload.elevation,
     payload.surfaces,
@@ -135,6 +142,7 @@ export function buildSynthesisPayload(model: DesignTokenModel): string {
     payload.limitations,
     payload.spacing,
     payload.radii,
+    payload.fontResources,
     payload.typefaces,
     payload.typography,
     payload.colors,

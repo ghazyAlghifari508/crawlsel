@@ -36,6 +36,9 @@ export interface ModelColorToken {
   userAgentDefault: boolean;
   variableNames: string[];
   selectors: string[];
+  /** Original measured spellings and the contexts that used this paint. */
+  representations?: import("~/features/scrape/utils/design/color-parse").NormalizedColor[];
+  contexts?: string[];
 }
 
 export interface ModelTypeEntry {
@@ -95,6 +98,7 @@ export interface ModelRadiusToken {
   confidence: Confidence;
   /** True when element geometry proves the shape is fully rounded. */
   pill?: boolean;
+  shape?: import("~/features/scrape/utils/design/radius-geometry").RadiusShape;
 }
 
 export interface ModelElevationToken {
@@ -209,6 +213,7 @@ export interface DesignTokenModel {
   colors: ModelColorToken[];
   typography: ModelTypeEntry[];
   typefaces: ModelTypeface[];
+  fontResources?: import("./design-evidence").VisualEvidence["fonts"];
   spacing: ModelSpacingToken[];
   radii: ModelRadiusToken[];
   elevation: ModelElevationToken[];
@@ -216,6 +221,7 @@ export interface DesignTokenModel {
   borders: ModelBorderToken[];
   /** Deterministic component patterns observed in the capture. */
   observedComponents: ModelComponent[];
+  observations?: import("~/features/scrape/services/design/model-patterns").DesignObservation[];
   guidelines: ModelGuidelines;
   /** Honest statement of what the capture could not establish. */
   limitations: string[];

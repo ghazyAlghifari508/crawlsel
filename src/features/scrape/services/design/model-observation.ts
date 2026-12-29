@@ -9,6 +9,7 @@ import type {
 } from "~/features/scrape/types/design-model";
 import { normalizeColor } from "~/features/scrape/utils/design/color-parse";
 import { parsePx, primaryFontFamily } from "~/features/scrape/utils/design/normalize-typography";
+import { radiusShape, radiusShapeLabel } from "~/features/scrape/utils/design/radius-geometry";
 import { SEMANTIC_PROPERTIES } from "./capture-comparison";
 
 export const RULE_FREQUENCY_MINIMUM = 2;
@@ -71,9 +72,18 @@ function curateComponentProperties(properties: Record<string, string>): Record<s
     const value = raw.replace(/\s+/g, " ").trim();
     if (!value) continue;
     if (DEFAULT_VALUES[property]?.includes(value)) continue;
+    if (property === "flex-direction" && !properties.display?.includes("flex")) continue;
+    if (
+      ["align-items", "justify-content"].includes(property) &&
+      !/(flex|grid)/.test(properties.display ?? "")
+    )
+      continue;
     if (property.startsWith("border-top-") && !hasBorder) continue;
-    if ((property === "background-color" || property === "color") && isTransparent(value)) continue;
-    curated[property] = value;
+    if (["background-color", "color", "border-top-color"].includes(property)) {
+      const paint = normalizeColor(value);
+      if (paint?.isNoOp || isTransparent(value)) continue;
+      curated[property] = paint?.css ?? value;
+    } else curated[property] = value;
   }
   return curated;
 }
@@ -99,6 +109,13 @@ function describeComponentProperties(
   push("Line height", properties["line-height"] ?? "");
   push("Tracking", properties["letter-spacing"] ?? "");
   push("Layout", properties.display ?? "");
+  push(
+    "Alignment",
+    [properties["align-items"], properties["justify-content"]].filter(Boolean).join(" / "),
+  );
+  push("Direction", properties["flex-direction"] ?? "");
+  if (elements.length === 1)
+    push("Sample dimensions", `${elements[0]?.width}px × ${elements[0]?.height}px`);
   push("Grid tracks", properties["grid-template-columns"] ?? "");
   push("Background", properties["background-color"] ?? "");
   push("Text color", properties.color ?? "");
@@ -114,20 +131,12 @@ function describeComponentProperties(
   }
   const radius = properties["border-radius"];
   if (radius) {
-    const scalar = radius.trim();
-    const value = /^(?:\d+(?:\.\d+)?|\.\d+)px$/.test(scalar) ? Number(scalar.slice(0, -2)) : 0;
-    const pill =
-      value > 0 &&
-      elements.length > 0 &&
-      elements.every(
-        (element) =>
-          Number.isFinite(element.width) &&
-          Number.isFinite(element.height) &&
-          element.width > 0 &&
-          element.height > 0 &&
-          value >= Math.min(element.width, element.height) / 2,
-      );
-    push("Corner radius", pill ? `${radius} (pill)` : radius);
+    const shapes = new Set(
+      elements.map((element) => radiusShape(radius, element.width, element.height)),
+    );
+    const shape = shapes.size === 1 ? [...shapes][0] : undefined;
+    const label = radiusShapeLabel({ shape });
+    push("Corner radius", label ? `${radius} (${label})` : radius);
   }
   push("Padding", properties.padding ?? "");
   push("Gap", properties.gap ?? "");
@@ -159,7 +168,7 @@ export function inferTheme(evidence: VisualEvidence): "light" | "dark" | "unknow
   for (const element of canvas) {
     const normalized = normalizeColor(element.properties["background-color"] ?? "");
     if (!normalized || normalized.isNoOp || normalized.hasAlpha) continue;
-    const luminance = (0.2126 * normalized.r + 0.7152 * normalized.g + 0.0722 * normalized.b) / 255;
+    const luminance = normalized.luminance;
     if (luminance >= 0.6) return "light";
     if (luminance <= 0.4) return "dark";
     return "unknown";
@@ -178,7 +187,7 @@ export function deriveObservedComponents(evidence: VisualEvidence): ModelCompone
   }
   const roleLabel: Record<string, string> = {
     nav: "Navigation",
-    h1: "Hero heading",
+    h1: "Level-one heading",
     h2: "Section heading",
     h3: "Subheading",
     body: "Body copy",
@@ -192,7 +201,7 @@ export function deriveObservedComponents(evidence: VisualEvidence): ModelCompone
   };
   const rolePurpose: Record<string, string> = {
     nav: "Primary site navigation.",
-    h1: "Lead hero heading.",
+    h1: "Level-one heading.",
     h2: "Section heading.",
     h3: "Subheading within a section.",
     body: "Body copy.",
@@ -269,12 +278,11 @@ export function deriveObservedComponents(evidence: VisualEvidence): ModelCompone
       treatmentCount: treatments.size,
       guidance: [
         repeated
-          ? "Apply these measured values only to components that match this class and capture scope."
-          : "Apply this recipe only to the measured sample; do not treat it as a shared rule.",
+          ? "Reuse the measured treatment on analogous components; adjust sizing and composition to the target context."
+          : "Use this sample as an adaptation reference where the target component has a similar purpose.",
         "Do not copy the reference site's text, links, images, or brand assets as product content.",
       ],
     });
-    if (components.length >= 8) break;
   }
   return components;
 }

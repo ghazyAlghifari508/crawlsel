@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { copy } from "~/config/copy";
 import type { ModelRadiusToken, ModelSpacingToken } from "~/features/scrape/types/design-model";
+import { radiusShapeLabel } from "~/features/scrape/utils/design/radius-geometry";
 import { CopyValueButton } from "./copy-value-button";
 import { isSafeRadius, parseSinglePx } from "./token-css";
 import { groupSpacing, TOKEN_PREVIEW_LIMIT, type TokenSpacingGroup } from "./token-data";
@@ -133,36 +134,45 @@ export function RadiusSection({ radii }: { radii: readonly ModelRadiusToken[] })
       <div className="token-section__body">
         <div className="token-radius-grid">
           {visible.map((token) => {
-            const previewRadius = token.pill
-              ? "9999px"
-              : isSafeRadius(token.value)
-                ? token.value
-                : undefined;
+            const shapeLabel = radiusShapeLabel(token);
+            const previewRadius =
+              token.shape === "circle" || token.shape === "ellipse"
+                ? "50%"
+                : token.pill
+                  ? "9999px"
+                  : isSafeRadius(token.value)
+                    ? token.value
+                    : undefined;
             const meta = [
-              token.pill ? labels.radii.pillLabel : null,
+              shapeLabel,
               labels.elementsCount(token.frequency),
               token.roles.length > 0 ? token.roles.join(", ") : null,
             ].filter((part): part is string => Boolean(part));
 
             return (
               <div
-                key={`${token.value}-${token.pill ? "pill" : "exact"}`}
+                key={`${token.value}-${token.shape ?? (token.pill ? "pill" : "exact")}`}
                 className="token-radius-item"
               >
                 <div
                   className="token-radius-item__shape"
-                  style={previewRadius ? { borderRadius: previewRadius } : undefined}
+                  style={
+                    previewRadius
+                      ? {
+                          borderRadius: previewRadius,
+                          ...(token.shape === "circle" ? { aspectRatio: "1", width: "44px" } : {}),
+                        }
+                      : undefined
+                  }
                   role="img"
-                  aria-label={`${labels.tokensSections.radii} ${token.pill ? labels.radii.pillLabel : token.value}`}
+                  aria-label={`${labels.tokensSections.radii} ${shapeLabel ?? token.value}`}
                 />
                 <div className="token-radius-item__body">
                   <div className="token-radius-item__value-row">
-                    <code className="token-radius-item__value">
-                      {token.pill ? labels.radii.pillLabel : token.value}
-                    </code>
+                    <code className="token-radius-item__value">{shapeLabel ?? token.value}</code>
                     <CopyValueButton value={token.value} />
                   </div>
-                  {token.pill ? (
+                  {shapeLabel ? (
                     <code className="token-radius-item__raw">{token.value}</code>
                   ) : null}
                   <p className="token-radius-item__meta">{meta.join(labels.contextSeparator)}</p>

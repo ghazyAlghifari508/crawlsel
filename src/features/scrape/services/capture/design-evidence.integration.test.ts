@@ -66,6 +66,7 @@ const STYLED_PAGE = `<!doctype html>
     h1 { font-size: 48px; line-height: 1.1; color: var(--heading-color); }
     p { font-size: 16px; line-height: 1.5; }
     .card { background: #f8fafc; border: 1px solid #e5e5e5; border-radius: 24px; padding: 24px; }
+    .motion { background: oklab(0.755256 0.1233 0.0960409); transition: opacity 120ms ease; }
     button.cta { background: #155eef; color: #ffffff; border: 0; border-radius: 8px; padding: 12px 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.2); }
     @media (max-width: 600px) { button.cta { border-radius: 16px; } h1 { font-size: 32px; } }
     @media (prefers-color-scheme: dark) {
@@ -81,6 +82,7 @@ const STYLED_PAGE = `<!doctype html>
     <p>This fixture page contains enough visible text to be considered analyzable content by capture assessment.</p>
     <section class="card"><p>Card surface copy for measured spacing and radii.</p></section>
     <button class="cta" id="action">Primary Action</button>
+    <div role="dialog" class="motion">Observed dialog surface</div>
     <div style="display:none">Hidden-Display</div>
     <div hidden>Hidden-Attribute</div>
     <div aria-hidden="true">Hidden-Aria</div>
@@ -166,6 +168,9 @@ describe("rendered design evidence collection", () => {
       expect(evidence.colorScheme).toBe("light");
       expect(evidence.elements.length).toBeGreaterThan(0);
 
+      const dialog = evidence.elements.find((element) => element.role === "dialog");
+      expect(dialog?.properties["background-color"]).toContain("oklab(");
+      expect(dialog?.properties["transition-duration"]).toBe("0.12s");
       const heading = evidence.elements.find((element) => element.role === "h1");
       expect(heading?.properties["font-size"]).toBe("48px");
       expect(heading?.properties["line-height"]).toBe("52.8px");

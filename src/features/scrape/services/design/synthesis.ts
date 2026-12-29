@@ -65,9 +65,9 @@ export function validateSynthesis(
   }
 
   const fields: [path: string, text: string, claims: boolean][] = [
-    ["essence", synthesis.essence, false],
-    ["overview", synthesis.overview, false],
-    ["identityNarrative", synthesis.identityNarrative, false],
+    ["essence", synthesis.essence, true],
+    ["overview", synthesis.overview, true],
+    ["identityNarrative", synthesis.identityNarrative, true],
     ...synthesis.componentPatterns.flatMap((pattern, index): [string, string, boolean][] => [
       [`componentPatterns.${index}.name`, pattern.name, false],
       [`componentPatterns.${index}.description`, pattern.description, true],
@@ -92,7 +92,11 @@ export function validateSynthesis(
     for (const detail of findUnsupportedValues(text, evidence.vocabulary))
       issues.push({ code: "unknown-value", path, detail });
     if (!claims) continue;
-    for (const detail of findUnsupportedClaims(text, evidence.model))
+    for (const detail of findUnsupportedClaims(
+      text,
+      evidence.model,
+      path.startsWith("implementationGuidance."),
+    ))
       issues.push({ code: "unsupported-claim", path, detail });
   }
   return issues;

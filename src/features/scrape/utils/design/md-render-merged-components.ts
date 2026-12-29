@@ -135,7 +135,7 @@ export function renderMergedComponentSections(
   // Layout belongs to the component section, so it precedes the rules section.
   if (layoutPrinciples.length) {
     if (!renderedComponents) lines.push("", heading(2, "Component Specifications"));
-    lines.push("", heading(3, "Layout"));
+    lines.push("", heading(3, "Layout principles (AI interpretation)"));
     for (const principle of layoutPrinciples) lines.push(`- ${escapeCell(principle)}`);
   }
 

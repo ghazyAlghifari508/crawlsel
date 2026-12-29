@@ -17,6 +17,7 @@ export type SpacingPurpose =
   | "Section gap"
   | "Container max-width"
   | "Card padding"
+  | "Section padding"
   | "Action padding"
   | "Element gap"
   | "Navigation spacing"
@@ -47,38 +48,30 @@ function canonicalSpacingValue(value: string): string {
   return value;
 }
 
-// The spacing step that explains the most measurements.
-//
-// Two rules keep this honest. The step must account for nearly every measured
-// value, and it must be at least 4px: every set of even numbers is divisible by
-// 2, so reporting "2px" would always succeed while describing no real rhythm.
-// When nothing satisfies both, the capture has no single grid and that is
-// reported as a gap instead of an invented unit.
-const BASE_UNIT_CANDIDATES = [4, 6, 8, 10, 12, 16, 20, 24, 32] as const;
+// An observed step must explain at least three distinct spacing values and
+// almost all sampled padding/gap observations. A dominant single value or a
+// mathematical divisor absent from the capture cannot establish a system.
 const BASE_UNIT_COVERAGE = 0.9;
+const MIN_DISTINCT_STEPS = 3;
+const isMultiple = (value: number, step: number) =>
+  Math.abs(value / step - Math.round(value / step)) < 1e-8;
 
 export function inferSpacingBaseUnit(elements: VisualElementEvidence[]): number {
-  const observations: { value: number; frequency: number }[] = [];
-  for (const group of groupMeasurements(elements, ["padding", "gap"])) {
-    const value = pxOf(group.value);
-    if (!Number.isFinite(value) || value <= 0) continue;
-    observations.push({ value, frequency: group.frequency });
-  }
-  if (!observations.length) return Number.NaN;
+  const observations = groupMeasurements(elements, ["padding", "gap"])
+    .map((group) => ({
+      value: pxOf(canonicalSpacingValue(group.value)),
+      frequency: group.frequency,
+    }))
+    .filter((entry) => Number.isFinite(entry.value) && entry.value > 0);
   const total = observations.reduce((sum, entry) => sum + entry.frequency, 0);
-  const coverage = BASE_UNIT_CANDIDATES.map((candidate) => ({
-    candidate,
-    covered: observations
-      .filter((entry) => entry.value % candidate === 0)
-      .reduce((sum, entry) => sum + entry.frequency, 0),
-  }));
-  const bestCoverage = coverage.reduce((best, entry) => Math.max(best, entry.covered), 0);
-  if (bestCoverage / total < BASE_UNIT_COVERAGE) return Number.NaN;
-  // Among candidates that explain the rhythm equally well, the largest is the
-  // most informative step.
-  return coverage
-    .filter((entry) => entry.covered === bestCoverage)
-    .reduce((largest, entry) => Math.max(largest, entry.candidate), 0);
+  const candidates = [...new Set(observations.map((entry) => entry.value))].sort((a, b) => b - a);
+  for (const candidate of candidates) {
+    const covered = observations.filter((entry) => isMultiple(entry.value, candidate));
+    if (new Set(covered.map((entry) => entry.value)).size < MIN_DISTINCT_STEPS) continue;
+    if (covered.reduce((sum, entry) => sum + entry.frequency, 0) / total >= BASE_UNIT_COVERAGE)
+      return candidate;
+  }
+  return Number.NaN;
 }
 
 // Classifies a spacing value by the context it was measured in. A value only
@@ -91,13 +84,13 @@ function classifySpacingToken(
   baseUnit: number,
 ): SpacingToken {
   const roles = rolesFor(elements, group.property, group.value);
-  const valuePx = pxOf(group.value);
+  const valuePx = pxOf(canonicalSpacingValue(group.value));
   const onScale =
     Number.isFinite(baseUnit) &&
     baseUnit > 0 &&
     Number.isFinite(valuePx) &&
     valuePx > 0 &&
-    valuePx % baseUnit === 0;
+    isMultiple(valuePx, baseUnit);
   let purpose: SpacingPurpose = "Measured spacing";
   // A max-width on a single small element is not the page container. The class
   // is claimed only when a page-level role or a repeated measurement supports
@@ -109,21 +102,16 @@ function classifySpacingToken(
     if (containerEvidence) purpose = "Container max-width";
   } else if (roles.includes("nav")) purpose = "Navigation spacing";
   else if (roles.includes("cta") && group.property === "padding") purpose = "Action padding";
+  else if (group.property === "padding" && roles.includes("card")) purpose = "Card padding";
   else if (
     group.property === "padding" &&
-    Number.isFinite(valuePx) &&
-    valuePx > 0 &&
-    (roles.includes("section") ||
-      roles.includes("header") ||
-      roles.includes("article") ||
-      roles.includes("footer"))
+    roles.some((role) => CONTAINER_ROLES.some((container) => container === role))
   )
-    purpose = "Card padding";
+    purpose = "Section padding";
   else if (group.property === "gap" && group.frequency >= 2) purpose = "Element gap";
   else if (
-    (group.property === "padding" || group.property === "margin") &&
-    valuePx >= 48 &&
-    onScale
+    group.property === "margin" &&
+    roles.some((role) => CONTAINER_ROLES.some((container) => container === role))
   )
     purpose = "Section gap";
   else if (onScale && group.frequency >= 2) purpose = "Repeated spacing scale";

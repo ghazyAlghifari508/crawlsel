@@ -87,6 +87,13 @@ const DESCRIPTOR_WORDS = [
   "english",
   "title",
   "case",
+  "stack",
+  "stacks",
+  "family",
+  "families",
+  "loading",
+  "hierarchy",
+  "scale",
 ];
 
 function familyKey(value: string): string {
@@ -104,9 +111,7 @@ function lengthKey(value: string): string {
 
 function colorKey(value: string): string {
   const normalized = normalizeColor(value);
-  return normalized
-    ? `${normalized.hex}@${normalized.a.toFixed(3)}`
-    : value.toLowerCase().replace(/\s+/g, "");
+  return normalized ? normalized.key : value.toLowerCase().replace(/\s+/g, "");
 }
 
 function walk(value: unknown, key: string, visit: (text: string, key: string) => void): void {
@@ -145,7 +150,8 @@ export function buildEvidenceVocabulary(payload: string): EvidenceVocabulary {
   }
   walk(root, "", (text, key) => {
     for (const match of text.matchAll(COLOR_LITERAL)) vocabulary.colors.add(colorKey(match[0]));
-    for (const match of text.matchAll(LENGTH_LITERAL)) vocabulary.lengths.add(lengthKey(match[0]));
+    for (const match of text.replace(COLOR_LITERAL, "").matchAll(LENGTH_LITERAL))
+      vocabulary.lengths.add(lengthKey(match[0]));
     if (key === "family" || key === "stack")
       for (const family of text.split(",")) vocabulary.families.add(familyKey(family));
     if (key === "role" || key === "name" || key === "roles" || key === "elementRoles")
@@ -205,7 +211,7 @@ export function findUnsupportedValues(text: string, vocabulary: EvidenceVocabula
   for (const [literal] of text.matchAll(COLOR_LITERAL))
     if (!vocabulary.colors.has(colorKey(literal)))
       issues.push(`Prose cites colour ${literal}, which was not measured.`);
-  for (const [literal] of text.matchAll(LENGTH_LITERAL))
+  for (const [literal] of text.replace(COLOR_LITERAL, "").matchAll(LENGTH_LITERAL))
     if (!vocabulary.lengths.has(lengthKey(literal)))
       issues.push(`Prose cites measurement ${literal}, which was not measured.`);
   const families = new Set<string>();

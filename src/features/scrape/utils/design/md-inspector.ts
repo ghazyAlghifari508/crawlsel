@@ -150,15 +150,16 @@ export function designModelFromEvidence(
 ): DesignTokenModel | null {
   const evidence = parseVisualEvidence(value);
   if (!evidence) return null;
+  const model = buildDesignModel(evidence);
   // The paired document must still describe this capture; otherwise the
   // inspector falls back to the explicitly unverified archive parser.
   if (
     document !== undefined &&
     (!isCurrentModelDocument(document, MODEL_VERSION) ||
-      !documentMatchesEvidence(document, evidence))
+      !documentMatchesEvidence(document, evidence, model))
   )
     return null;
-  return buildDesignModel(evidence);
+  return model;
 }
 
 export function inspectorFromEvidence(
@@ -181,26 +182,13 @@ function documentMatchesEvidence(
     sourceUrl?: string;
     viewport?: { width: number; height: number };
   },
+  model: DesignTokenModel,
 ): boolean {
   if (designMdVersionOf(document) < MODEL_VERSION) return false;
   if (evidence.sourceUrl && !document.includes(evidence.sourceUrl)) return false;
   if (evidence.viewport) {
     const dims = `${evidence.viewport.width}x${evidence.viewport.height}`;
     if (!document.includes(dims)) return false;
-  }
-  let model: DesignTokenModel;
-  try {
-    const parsed = parseVisualEvidence(
-      evidence.sourceUrl
-        ? evidence
-        : { ...evidence, sourceUrl: "", viewport: { width: 1, height: 1 } },
-    );
-    if (!parsed) {
-      return fallbackStringMatch(document, evidence);
-    }
-    model = buildDesignModel(parsed);
-  } catch {
-    return fallbackStringMatch(document, evidence);
   }
   const canonical: string[] = [
     ...model.colors.map((color) => color.value),

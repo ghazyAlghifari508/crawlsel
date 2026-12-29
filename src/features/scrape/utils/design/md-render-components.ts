@@ -132,7 +132,7 @@ export function renderComponentSections(
   const layout = focus === "visual-tokens" ? [] : (options.layoutPrinciples ?? []);
   if (layout.length) {
     if (!mergedComponents.length) lines.push("", heading(2, "Component Specifications"));
-    lines.push("", heading(3, "Layout"));
+    lines.push("", heading(3, "Layout principles (AI interpretation)"));
     for (const principle of layout) lines.push(`- ${escapeCell(principle)}`);
   }
 

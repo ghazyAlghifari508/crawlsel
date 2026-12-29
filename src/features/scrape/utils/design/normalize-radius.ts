@@ -1,5 +1,6 @@
 import type { VisualElementEvidence } from "~/features/scrape/types/design-evidence";
 import { type GroupedMeasurement, groupMeasurements } from "./measurements";
+import { type RadiusShape, radiusShape } from "./radius-geometry";
 import { AUDIT_LIMIT, rolesFor } from "./shape-measure";
 
 // Radius normalization. Radius values are meaningful by the component they
@@ -34,6 +35,7 @@ export interface RadiusToken {
    * that rounds at least half its shortest side. Shorthands remain unclassified.
    */
   pill: boolean;
+  shape: RadiusShape;
 }
 
 // The capture a flattened selector belongs to. buildDesignModel prefixes every
@@ -61,18 +63,8 @@ function classifyRadiusToken(
       ? 0
       : Number.NaN;
   const contextual = roles.some((role) => role !== "element") || group.frequency >= 2;
-  const pill =
-    Number.isFinite(valuePx) &&
-    valuePx > 0 &&
-    matching.length > 0 &&
-    matching.every(
-      (element) =>
-        Number.isFinite(element.width) &&
-        Number.isFinite(element.height) &&
-        element.width > 0 &&
-        element.height > 0 &&
-        valuePx >= Math.min(element.width, element.height) / 2,
-    );
+  const shape = radiusShape(group.value, matching[0]?.width ?? 0, matching[0]?.height ?? 0);
+  const pill = shape === "pill";
   let purpose: RadiusPurpose = "Measured radius";
   if (roles.includes("cta")) purpose = "Buttons";
   else if (roles.includes("input")) purpose = "Inputs";
@@ -90,6 +82,7 @@ function classifyRadiusToken(
     scope: scopeOf(group.selectors[0] ?? ""),
     contextual,
     pill,
+    shape,
   };
 }
 
@@ -98,7 +91,12 @@ export function normalizeRadii(elements: VisualElementEvidence[]): RadiusToken[]
   for (const element of elements) {
     // buildDesignModel prefixes selectors when flattening separate captures.
     const scope = element.selector.match(/^\[capture [^\]]+\]/)?.[0] ?? "";
-    const key = `${scope}\u0000${element.role}`;
+    const geometry = radiusShape(
+      element.properties["border-radius"] ?? "",
+      element.width,
+      element.height,
+    );
+    const key = `${scope}\u0000${element.role}\u0000${geometry}`;
     const context = contexts.get(key);
     if (context) context.push(element);
     else contexts.set(key, [element]);
@@ -121,7 +119,7 @@ export function normalizeRadii(elements: VisualElementEvidence[]): RadiusToken[]
   // value in the same capture. That is one component fact, not two tokens.
   const merged = new Map<string, RadiusToken>();
   for (const token of measured) {
-    const key = [token.scope, token.purpose, token.value, token.pill].join("\u0000");
+    const key = [token.scope, token.purpose, token.value, token.shape].join("\u0000");
     const existing = merged.get(key);
     if (existing) {
       existing.frequency += token.frequency;

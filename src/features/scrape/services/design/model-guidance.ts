@@ -178,7 +178,7 @@ export function deriveModelGuidelines(
     addRule(
       dos,
       `Keep the measured type contrast${mergedCaptures ? " within this capture" : ""}: ${heading.role} at ${heading.fontSize} against ${body.role} at ${body.fontSize}.`,
-      `Both sizes were measured on rendered text (${heading.frequency} and ${body.frequency} elements of the same family); the hierarchy comes from measured size, not from colour or decoration.`,
+      `Both sizes were measured on text-bearing elements (${heading.frequency} and ${body.frequency} elements of the same family); the hierarchy comes from measured size, not from colour or decoration.`,
     );
 
   // The font restriction must list every family that was actually measured on
@@ -191,11 +191,11 @@ export function deriveModelGuidelines(
   );
   if (distinctFamilies.size > 1)
     addRule(
-      donts,
-      `Do not introduce a font family outside the measured set (${[...distinctFamilies]
+      dos,
+      `Prefer measured font stacks when available (${[...distinctFamilies]
         .filter(Boolean)
         .join(", ")}).`,
-      `${distinctFamilies.size} families were measured on rendered text.`,
+      `${distinctFamilies.size} requested families appear in computed stacks on sampled text.`,
     );
 
   const userAgentColor = colors.find((entry) => entry.userAgentDefault);
@@ -214,9 +214,9 @@ export function deriveModelGuidelines(
   );
   if (darkRequested && !darkVerified)
     addRule(
-      donts,
-      "Do not add dark-mode tokens: the dark browser preference rendered a light canvas.",
-      "The measured canvas background stayed light in the capture that requested a dark preference.",
+      dos,
+      "Create a separate dark palette only as an adaptation; the dark browser preference did not verify one.",
+      "The requested dark preference did not establish a dark canvas appearance.",
     );
 
   if (!dos.length && !donts.length && !limitations.length)

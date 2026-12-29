@@ -104,6 +104,7 @@ function classifyColorToken(token: NormalizedColorToken): ColorClassification {
   const facts = usageFacts(token);
   const isUserAgentDefault =
     token.color.hex === USER_AGENT_TEXT &&
+    !token.color.hasAlpha &&
     !token.usage.hasVariableEvidence &&
     token.usage.roles.every((role) => role === "element" || role === "body" || role === "canvas");
   const group = (roleClass: ColorRoleClass) =>

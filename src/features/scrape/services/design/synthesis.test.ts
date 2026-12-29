@@ -219,6 +219,25 @@ describe("evidence-constrained synthesis validation", () => {
     ).toEqual(["unsupported-claim"]);
   });
 
+  it("accepts target adaptations without treating them as source measurements", () => {
+    expect(
+      issuesFor({
+        implementationGuidance: [
+          "For the target project, provide keyboard focus states.",
+          "For the target project, use cards with 8px radius.",
+        ],
+      }),
+    ).toEqual([]);
+    expect(
+      issuesFor({
+        implementationGuidance: ["For the target project, use cards with 93px radius."],
+      }),
+    ).toEqual(expect.arrayContaining([expect.objectContaining({ code: "unknown-value" })]));
+    expect(issuesFor({ overview: "The source has disabled states." })).toEqual(
+      expect.arrayContaining([expect.objectContaining({ code: "unsupported-claim" })]),
+    );
+  });
+
   it("accepts statements that deny an unmeasured state", () => {
     expect(
       issuesFor({

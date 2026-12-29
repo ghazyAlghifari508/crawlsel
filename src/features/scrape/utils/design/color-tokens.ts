@@ -38,6 +38,7 @@ export interface NormalizedColorToken {
   /** Canonical value, deduplicated across equivalent representations. */
   color: NormalizedColor;
   usage: ColorUsage;
+  representations: NormalizedColor[];
 }
 
 interface ColorMeasurement {
@@ -48,11 +49,6 @@ interface ColorMeasurement {
 
 const AUDIT_SELECTOR_LIMIT = 3;
 const AUDIT_ROLE_LIMIT = 6;
-
-// Values from a colour space the parser cannot reduce to sRGB. They are
-// reported as evidence with a limitation instead of being guessed or silently
-// dropped.
-const UNSUPPORTED_COLOR_SPACE = /^(oklch|oklab|lch|lab|hwb|hsl|hsla|color|color-mix|light-dark)\(/i;
 
 // Collects the distinct raw colour values the palette cannot represent, so
 // callers can state the gap instead of dropping the measurement silently.
@@ -65,10 +61,11 @@ export function collectUnsupportedColors(elements: VisualElementEvidence[]): str
       if (!value) continue;
       if (
         property === "border-top-color" &&
-        (properties["border-top-style"] === "none" || properties["border-top-width"] === "0px")
+        (["none", "hidden"].includes(properties["border-top-style"] ?? "") ||
+          properties["border-top-width"] === "0px")
       )
         continue;
-      if (!UNSUPPORTED_COLOR_SPACE.test(value.trim())) continue;
+      if (!value.trim()) continue;
       if (normalizeColor(value) !== null) continue;
       if (!unsupported.includes(value)) unsupported.push(value);
     }
@@ -88,7 +85,8 @@ function collectColorMeasurements(elements: VisualElementEvidence[]): ColorMeasu
       if (!value) continue;
       if (
         property === "border-top-color" &&
-        (properties["border-top-style"] === "none" || properties["border-top-width"] === "0px")
+        (["none", "hidden"].includes(properties["border-top-style"] ?? "") ||
+          properties["border-top-width"] === "0px")
       )
         continue;
       const normalized = normalizeColor(value);
@@ -106,13 +104,14 @@ export function normalizeColors(elements: VisualElementEvidence[]): NormalizedCo
   for (const measurement of collectColorMeasurements(elements)) {
     const normalized = normalizeColor(measurement.value);
     if (!normalized || normalized.isNoOp) continue;
-    // Key on the opaque identity plus the alpha bucket, so #fff and
-    // rgb(255,255,255) merge while a 50% variant stays distinct.
-    const key = `${normalized.hex}@${normalized.a}`;
+    // Use the conversion-precision identity and exact alpha, including wide gamut.
+    const key = normalized.key;
     const context = colorContext(measurement.element.role, measurement.property);
     const existing = tokens.get(key);
     if (existing) {
       existing.usage.frequency += 1;
+      if (!existing.representations.some((color) => color.original === normalized.original))
+        existing.representations.push(normalized);
       existing.usage.contexts.push(context);
       if (
         existing.usage.roles.length < AUDIT_ROLE_LIMIT &&
@@ -136,6 +135,7 @@ export function normalizeColors(elements: VisualElementEvidence[]): NormalizedCo
     const variableNames = matchingVariableNames(measurement);
     tokens.set(key, {
       color: normalized,
+      representations: [normalized],
       usage: {
         frequency: 1,
         roles: [measurement.element.role],
@@ -148,7 +148,7 @@ export function normalizeColors(elements: VisualElementEvidence[]): NormalizedCo
     });
   }
   return [...tokens.values()].sort(
-    (a, b) => b.usage.frequency - a.usage.frequency || a.color.hex.localeCompare(b.color.hex),
+    (a, b) => b.usage.frequency - a.usage.frequency || a.color.css.localeCompare(b.color.css),
   );
 }
 
@@ -161,7 +161,7 @@ function matchingVariableNames(measurement: ColorMeasurement): string[] {
   return Object.entries(variables)
     .filter(([, value]) => {
       const candidate = normalizeColor(value);
-      return candidate !== null && candidate.hex === normalized.hex && candidate.a === normalized.a;
+      return candidate !== null && candidate.key === normalized.key;
     })
     .map(([name]) => name);
 }

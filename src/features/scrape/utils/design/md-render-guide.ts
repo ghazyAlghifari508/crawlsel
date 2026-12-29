@@ -8,6 +8,7 @@ import { radiusAliasLabel } from "./md-css";
 import { escapeCell, heading } from "./md-markdown";
 import type { RenderDesignMdOptions } from "./md-render";
 import { captureContexts } from "./md-render-overview";
+import { radiusShapeLabel } from "./radius-geometry";
 
 // The implementation brief. It answers "what do I build with" before the reader
 // reaches the measurement tables, and it only states facts the model contains:
@@ -66,7 +67,7 @@ function visualDirection(model: DesignTokenModel): string[] {
     model.colors.find((color) => color.role === "Action accent");
   if (action) parts.push(`actions in ${code(action.value)}`);
   const family = model.typefaces[0];
-  if (family) parts.push(`type set in ${escapeCell(family.family)}`);
+  if (family) parts.push(`computed type stack starts with ${escapeCell(family.family)}`);
   return parts.length ? [`- ${parts.join("; ")}.`] : [];
 }
 
@@ -157,7 +158,9 @@ function surfacesAndElevation(model: DesignTokenModel): string[] {
 function spacingAndShapes(model: DesignTokenModel): string[] {
   const lines: string[] = [];
   if (Number.isFinite(model.baseUnitPx))
-    lines.push(`- Base unit: ${model.baseUnitPx}px; keep new spacing on its multiples.`);
+    lines.push(
+      `- Inferred recurring step: ${model.baseUnitPx}px. Use its multiples where appropriate for the target layout.`,
+    );
   const spacing = model.spacing.filter((token) => token.property !== "max-width");
   const scale = spacing.filter((token) => token.onScale).slice(0, BRIEF_STEP_LIMIT);
   if (scale.length)
@@ -192,7 +195,7 @@ function spacingAndShapes(model: DesignTokenModel): string[] {
       `- Radius by component: ${repeated
         .map(
           (token) =>
-            `${escapeCell(radiusLabel(token))} ${token.pill ? "fully rounded" : code(token.value)}`,
+            `${escapeCell(radiusLabel(token))} ${radiusShapeLabel(token)?.toLowerCase() ?? code(token.value)}`,
         )
         .join("; ")}.`,
     );
@@ -216,7 +219,7 @@ function responsiveBehaviour(model: DesignTokenModel): string[] {
     return [
       widths.size > 1
         ? `- ${widths.size} viewports were measured and no matched measurement changed, so no responsive override is defined.`
-        : `- Only one viewport (${[...widths][0] ?? model.viewport.width}px) was measured, so no responsive behaviour is prescribed.`,
+        : `- Only one viewport (${[...widths][0] ?? model.viewport.width}px) was measured; choose responsive behavior for the target content.`,
     ];
   const lines = [
     `- ${differences.length} matched measurement${differences.length === 1 ? "" : "s"} changed between captures.`,
@@ -228,7 +231,7 @@ function responsiveBehaviour(model: DesignTokenModel): string[] {
         .join(" vs ")}.`,
     );
   lines.push(
-    "- Apply these endpoint values only; they are measurements at the captured widths, not the site's original breakpoints.",
+    "- Use these endpoint values to inform responsive adaptation. Select breakpoints according to the target content.",
   );
   return lines;
 }
@@ -280,15 +283,15 @@ export function renderImplementationGuide(
     "2. **Treat this document as a style reference:** it describes visual language, not features or content.",
     "3. **Map styles to existing components:** reuse the application's own component classes instead of inventing equivalents.",
     "4. **Preserve hierarchy and semantic roles:** keep the measured role of each colour and type step; never promote an inferred role to a measurement.",
-    "5. **Apply only proven responsive differences:** use the values recorded for desktop and mobile, and treat the endpoint widths as observations, not breakpoints.",
-    "6. **Invent no unseen variants:** hover, focus, disabled and intermediate breakpoints were not captured unless stated.",
+    "5. **Adapt composition to the target product:** choose containers, navigation, tables, grids and breakpoints for its own content and tasks. Use captured endpoints as reference observations.",
+    "6. **Design accessible interaction variants:** add keyboard focus, hover, disabled and loading treatments as target-project adaptations; honor reduced-motion preferences. Captured states are described only when measured.",
     "7. **Copy no proprietary assets:** do not reuse the source site's text, logos, images or brand assets as product content.",
-    "8. **Build the product, not a design showcase:** no palette galleries, token inspectors or design-documentation pages unless the user asks for them.",
+    "8. **Implement with the target stack:** use generic CSS values and the target project’s existing primitives; translate the visual hierarchy to new component types.",
     "9. **Report what this document cannot establish:** treat an uncovered requirement as a new product decision and say it is unknown.",
   );
 
   if (options.implementationGuidance?.length) {
-    lines.push("", "**Additional Guidance**");
+    lines.push("", "**Recommended adaptations (AI interpretation)**");
     for (const note of options.implementationGuidance) lines.push(`- ${escapeCell(note)}`);
   }
 }

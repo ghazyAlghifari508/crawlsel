@@ -1,7 +1,7 @@
 import type { DesignTokenModel } from "~/features/scrape/types/design-model";
 import { distinctNonEmpty, escapeCell, heading, table } from "./md-markdown";
 import type { RenderDesignMdOptions } from "./md-render";
-import { primaryFontFamily } from "./normalize-typography";
+import { radiusShapeLabel } from "./radius-geometry";
 
 // Identity, theme narrative and the measured token tables (sections 4-7).
 // Capture contexts, requested scope and analysis status live in the overview, so
@@ -27,7 +27,9 @@ interface RadiusRow {
 function radiusRows(model: DesignTokenModel, fallbackScope: string): string[][] {
   const rows = new Map<string, RadiusRow>();
   for (const token of model.radii) {
-    const key = [token.purpose, token.value, token.pill ? "pill" : ""].join("\u0000");
+    const key = [token.purpose, token.value, token.shape ?? (token.pill ? "pill" : "")].join(
+      "\u0000",
+    );
     const scope = token.scope || fallbackScope;
     const existing = rows.get(key);
     if (existing) {
@@ -39,8 +41,8 @@ function radiusRows(model: DesignTokenModel, fallbackScope: string): string[][] 
       label: token.purpose,
       // The shape annotation comes from measured geometry. A large number
       // alone does not make a shape a pill.
-      value: token.pill
-        ? `\`${escapeCell(token.value)}\` (fully rounded / pill)`
+      value: radiusShapeLabel(token)
+        ? `\`${escapeCell(token.value)}\` (${radiusShapeLabel(token)})`
         : `\`${escapeCell(token.value)}\``,
       scopes: new Set([scope]),
       samples: token.frequency,
@@ -80,8 +82,19 @@ export function renderTokenSections(
     foundation.push(
       "",
       table(
-        ["Semantic Role", "Value", "Confidence"],
-        [...uniqueColors.values()].map((color) => [color.role, color.value, color.confidence]),
+        ["Usage / inferred role", "CSS value", "Samples", "Color space / gamut", "Role confidence"],
+        [...uniqueColors.values()].map((color) => [
+          escapeCell(color.contexts?.join(", ") || color.role),
+          escapeCell(color.value),
+          String(color.frequency),
+          escapeCell(
+            color.representations
+              ?.map((entry) => (entry.inSrgbGamut ? entry.space : `${entry.space} (outside sRGB)`))
+              .filter((value, index, all) => all.indexOf(value) === index)
+              .join(", ") ?? "legacy",
+          ),
+          color.confidence,
+        ]),
       ),
     );
   }
@@ -92,10 +105,19 @@ export function renderTokenSections(
     foundation.push(
       "",
       table(
-        ["Role", "Family", "Size", "Weight", "Line height", "Letter spacing", "Transform"],
+        [
+          "Inferred role",
+          "Computed stack",
+          "Size",
+          "Weight",
+          "Line height",
+          "Letter spacing",
+          "Transform",
+          "Context / samples",
+        ],
         model.typography.map((entry) => [
           escapeCell(entry.role),
-          escapeCell(primaryFontFamily(entry.fontFamily)),
+          escapeCell(entry.fontFamily),
           escapeCell(entry.fontSize),
           escapeCell(entry.fontWeight),
           escapeCell(entry.lineHeight),
@@ -105,6 +127,7 @@ export function renderTokenSections(
               .filter((value) => value && value !== "none" && value !== "normal")
               .join(" ") || "none",
           ),
+          escapeCell(`${entry.elementRoles.join(", ")} / ${entry.frequency}`),
         ]),
       ),
     );
@@ -133,6 +156,24 @@ export function renderTokenSections(
       if (typeface.uncertainty)
         foundation.push(`- Uncertainty: ${escapeCell(typeface.uncertainty)}`);
     }
+  }
+
+  if (tokens && model.fontResources?.length) {
+    foundation.push(
+      "",
+      heading(3, "Declared font resources"),
+      "",
+      "FontFaceSet status during capture; loaded resources do not establish which font rendered a particular glyph.",
+      "",
+      table(
+        ["Declared family", "Weight", "Status"],
+        model.fontResources.map((face) => [
+          escapeCell(face.family),
+          escapeCell(face.weight),
+          face.status,
+        ]),
+      ),
+    );
   }
 
   // Spacing & Radius
@@ -220,5 +261,42 @@ export function renderTokenSections(
     }
   }
 
+  for (const category of [
+    "Layout and composition",
+    "Surfaces and effects",
+    "Iconography and imagery",
+    "Declared motion",
+  ]) {
+    const observations = model.observations?.filter((entry) => entry.category === category) ?? [];
+    if (!observations.length) continue;
+    foundation.push("", heading(3, category));
+    if (category === "Declared motion")
+      foundation.push(
+        "",
+        "Computed CSS declarations only; observed playback and interaction behavior remain unverified.",
+      );
+    if (category === "Layout and composition")
+      foundation.push(
+        "",
+        "Source composition observations. Adapt the relationships to the target product's tasks and content.",
+      );
+    if (category === "Iconography and imagery")
+      foundation.push(
+        "",
+        "DOM dimensions and CSS treatment; artwork style and icon library are unverified.",
+      );
+    foundation.push(
+      "",
+      table(
+        ["Context", "Property", "Measured value", "Samples"],
+        observations.map((entry) => [
+          escapeCell(entry.role),
+          escapeCell(entry.property),
+          escapeCell(entry.value),
+          String(entry.samples),
+        ]),
+      ),
+    );
+  }
   if (foundation.length) lines.push("", heading(2, "Foundations / Shared Tokens"), ...foundation);
 }

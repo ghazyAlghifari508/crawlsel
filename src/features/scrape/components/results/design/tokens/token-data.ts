@@ -89,7 +89,6 @@ export interface ScopedDesignTokens {
   elevation: ModelElevationToken[];
   components: ModelComponent[];
   baseUnitPx: number;
-  limitations: string[];
   provenance: DesignTokenModel["measurementProvenance"];
 }
 
@@ -119,7 +118,6 @@ export function resolveScopedTokens(
       elevation: model.elevation,
       components: model.observedComponents,
       baseUnitPx: model.baseUnitPx,
-      limitations: model.limitations,
       provenance: model.measurementProvenance,
     };
   }
@@ -164,7 +162,7 @@ export function resolveScopedTokens(
     radii: dedupeRadii(
       mergeWithCaptures(
         sources((m) => m.radii),
-        (r) => [r.purpose, r.value, r.pill === true].join("|"),
+        (r) => [r.purpose, r.value, r.shape ?? (r.pill === true ? "pill" : "exact")].join("|"),
       ).map(({ entry }) => entry),
     ),
     borders: mergeWithCaptures(
@@ -184,9 +182,6 @@ export function resolveScopedTokens(
       (c) => c.name,
     ).map(({ entry }) => entry),
     baseUnitPx: primarySelected.baseUnitPx,
-    limitations: [
-      ...new Set([...shared.limitations, ...selected.flatMap((v) => v.model.limitations)]),
-    ],
     provenance: primarySelected.measurementProvenance,
   };
 }
@@ -222,7 +217,7 @@ function dedupeTypography(entries: readonly ModelTypeEntry[]): ModelTypeEntry[] 
 export function dedupeRadii(radii: readonly ModelRadiusToken[]): ModelRadiusToken[] {
   const map = new Map<string, ModelRadiusToken>();
   for (const token of radii) {
-    const key = [token.value, token.pill === true ? "pill" : "exact"].join("|");
+    const key = [token.value, token.shape ?? (token.pill === true ? "pill" : "exact")].join("|");
     const existing = map.get(key);
     if (!existing) {
       map.set(key, { ...token, roles: [...token.roles] });

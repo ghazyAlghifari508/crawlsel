@@ -107,16 +107,6 @@ export function DesignTokensView({ model }: { model: DesignTokenModel | null }) 
             scoped.provenance.typeStyles,
           )}
         </p>
-        {scoped.limitations.length > 0 ? (
-          <details className="token-footer__notes">
-            <summary>{labels.limitationsTitle}</summary>
-            <ul>
-              {scoped.limitations.map((note) => (
-                <li key={note}>{note}</li>
-              ))}
-            </ul>
-          </details>
-        ) : null}
       </footer>
     </div>
   );

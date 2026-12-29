@@ -249,7 +249,6 @@ export const copy = {
     samplesCount: (count: number) => `${count} ${count === 1 ? "sample" : "samples"}`,
     provenanceSummary: (elements: number, colors: number, typeStyles: number) =>
       `Measured across ${elements} visible elements (${colors} distinct colors, ${typeStyles} type styles).`,
-    limitationsTitle: "Measurement notes",
     confidenceLabel: {
       observed: "Measured",
       inferred: "Inferred",
@@ -307,7 +306,6 @@ export const copy = {
     },
     radii: {
       description: "Observed border-radius values. Asymmetric values are preserved verbatim.",
-      pillLabel: "Fully rounded",
     },
     surfaces: {
       bordersTitle: "Borders",

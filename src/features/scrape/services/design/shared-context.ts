@@ -59,6 +59,11 @@ export function partitionDesignViews(views: DesignView[]): {
     ({ sample: _sample, ...entry }) => entry,
   );
   partition(
+    "fontResources",
+    (model) => model.fontResources ?? [],
+    (face) => face,
+  );
+  partition(
     "spacing",
     (model) => model.spacing,
     ({ frequency: _frequency, ...entry }) => entry,
@@ -95,6 +100,11 @@ export function partitionDesignViews(views: DesignView[]): {
         height,
       })),
     }),
+  );
+  partition(
+    "observations",
+    (model) => model.observations ?? [],
+    ({ samples: _samples, ...entry }) => entry,
   );
   shared.guidelines = { ...first.model.guidelines };
   for (const key of ["dos", "donts"] as const) {

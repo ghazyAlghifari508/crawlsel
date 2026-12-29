@@ -1,123 +1,86 @@
-// Parses a raw computed CSS colour into a canonical sRGB value. Nothing here
-// invents a value: a colour the browser resolved from a modern colour space is
-// returned as unparsed rather than guessed.
+import Color from "colorjs.io";
+import { lexer } from "css-tree";
 
-interface RgbaColor {
-  r: number;
-  g: number;
-  b: number;
-  /** 0..1. */
+export interface NormalizedColor {
+  original: string;
+  space: string;
+  coordinates: (number | null)[];
   a: number;
-}
-
-export interface NormalizedColor extends RgbaColor {
-  /** Canonical lowercase hex, without alpha. */
-  hex: string;
-  /** Canonical CSS the document and inspector can paste directly. */
+  /** Exact 8-bit sRGB representation, when one exists. */
+  hex: string | null;
   css: string;
-  /** True when the colour is not fully opaque. */
+  inSrgbGamut: boolean;
+  /** XYZ D65 identity at numerical conversion precision, including alpha. */
+  key: string;
+  luminance: number;
   hasAlpha: boolean;
-  /** True when the paint contributes nothing (fully transparent). */
   isNoOp: boolean;
 }
 
-const NAMED_COLORS: Record<string, string> = {
-  transparent: "rgba(0, 0, 0, 0)",
-  black: "rgb(0, 0, 0)",
-  white: "rgb(255, 255, 255)",
-  red: "rgb(255, 0, 0)",
-  green: "rgb(0, 128, 0)",
-  blue: "rgb(0, 0, 255)",
-  gray: "rgb(128, 128, 128)",
-  grey: "rgb(128, 128, 128)",
-};
+// Cache only bounded CSS values. Historical captures repeat inherited paint
+// and custom properties thousands of times.
+const cache = new Map<string, NormalizedColor | null>();
+const CACHE_LIMIT = 2048;
+const CONVERSION_PRECISION = 1e-10;
 
-function clampChannel(value: number): number {
-  return Math.min(255, Math.max(0, Math.round(value)));
-}
-
-function parseHex(value: string): RgbaColor | null {
-  const match = value.match(/^#([0-9a-f]{3,8})$/i);
-  if (!match?.[1]) return null;
-  const digits = match[1];
-  const expand = (chunk: string) => (chunk.length === 1 ? `${chunk}${chunk}` : chunk);
-  if (digits.length === 3 || digits.length === 4) {
-    const [r, g, b, a] = [
-      expand(digits[0] ?? ""),
-      expand(digits[1] ?? ""),
-      expand(digits[2] ?? ""),
-      digits[3] ? expand(digits[3]) : undefined,
-    ];
+function parseColor(raw: string): NormalizedColor | null {
+  if (!raw || raw.length > 2000 || !/^[\w\s#.,%()+\-/]+$/.test(raw)) return null;
+  try {
+    if (!lexer.matchProperty("color", raw).matched) return null;
+    const color = new Color(raw);
+    const coordinates = color.coords;
+    if (!coordinates.every((value) => value === null || Number.isFinite(value))) return null;
+    const a = color.alpha ?? 0;
+    if (!Number.isFinite(a)) return null;
+    // Missing channels render as zero outside interpolation (CSS Color 4).
+    const resolved = new Color(
+      color.space,
+      [coordinates[0] ?? 0, coordinates[1] ?? 0, coordinates[2] ?? 0],
+      a,
+    );
+    const srgb = resolved.to("srgb");
+    const inSrgbGamut = resolved.inGamut("srgb", { epsilon: CONVERSION_PRECISION });
+    const channels = srgb.coords.map((value) => (value ?? 0) * 255);
+    const exactBytes =
+      inSrgbGamut &&
+      channels.every((value) => Math.abs(value - Math.round(value)) < CONVERSION_PRECISION * 255);
+    const hex = exactBytes
+      ? `#${channels.map((value) => Math.round(value).toString(16).padStart(2, "0")).join("")}`
+      : null;
+    const xyz = resolved.to("xyz-d65").coords;
+    if (!xyz.every((value) => Number.isFinite(value))) return null;
+    const key = `${xyz.map((value) => Math.round((value ?? 0) / CONVERSION_PRECISION)).join(",")}@${a}`;
+    const css =
+      hex && a === 1
+        ? hex
+        : hex && a < 1
+          ? `rgba(${channels.map(Math.round).join(", ")}, ${a})`
+          : raw;
     return {
-      r: Number.parseInt(r ?? "0", 16),
-      g: Number.parseInt(g ?? "0", 16),
-      b: Number.parseInt(b ?? "0", 16),
-      a: a === undefined ? 1 : Number.parseInt(a, 16) / 255,
+      original: raw,
+      space: color.spaceId,
+      coordinates,
+      a,
+      hex,
+      css,
+      inSrgbGamut,
+      key,
+      luminance: resolved.luminance,
+      hasAlpha: a < 1,
+      isNoOp: a === 0,
     };
+  } catch {
+    return null;
   }
-  if (digits.length === 6 || digits.length === 8) {
-    return {
-      r: Number.parseInt(digits.slice(0, 2), 16),
-      g: Number.parseInt(digits.slice(2, 4), 16),
-      b: Number.parseInt(digits.slice(4, 6), 16),
-      a: digits.length === 8 ? Number.parseInt(digits.slice(6, 8), 16) / 255 : 1,
-    };
-  }
-  return null;
 }
 
-// rgb()/rgba() accept both legacy comma syntax and modern space syntax, and the
-// alpha channel may be a percentage. All forms collapse to one representation.
-function parseFunctional(value: string): RgbaColor | null {
-  const match = value.match(/^rgba?\(([^)]+)\)$/i);
-  if (!match?.[1]) return null;
-  const body = match[1].replace(/\//g, " ").replace(/,/g, " ");
-  const parts = body.split(/\s+/).filter(Boolean);
-  if (parts.length < 3) return null;
-  const channel = (raw: string): number | null => {
-    const trimmed = raw.trim();
-    if (trimmed.endsWith("%")) {
-      const percent = Number.parseFloat(trimmed);
-      return Number.isFinite(percent) ? (percent / 100) * 255 : null;
-    }
-    const numeric = Number.parseFloat(trimmed);
-    return Number.isFinite(numeric) ? numeric : null;
-  };
-  const r = channel(parts[0] ?? "");
-  const g = channel(parts[1] ?? "");
-  const b = channel(parts[2] ?? "");
-  if (r === null || g === null || b === null) return null;
-  const rawAlpha = parts[3];
-  let a = 1;
-  if (rawAlpha !== undefined) {
-    const trimmed = rawAlpha.trim();
-    const numeric = trimmed.endsWith("%")
-      ? Number.parseFloat(trimmed) / 100
-      : Number.parseFloat(trimmed);
-    a = Number.isFinite(numeric) ? numeric : 1;
-  }
-  return { r, g, b, a };
-}
-
-// A colour the browser resolved from a modern colour space cannot be reduced to
-// sRGB without a conversion we do not have evidence for, so it is reported as
-// unparsed rather than guessed.
 export function normalizeColor(raw: string): NormalizedColor | null {
-  const value = raw.trim().toLowerCase();
-  if (!value) return null;
-  const named = NAMED_COLORS[value];
-  const source = named ?? value;
-  if (/^(currentcolor|inherit|initial|unset|revert)$/.test(source)) return null;
-  const parsed = source.startsWith("#") ? parseHex(source) : parseFunctional(source);
-  if (!parsed) return null;
-  const r = clampChannel(parsed.r);
-  const g = clampChannel(parsed.g);
-  const b = clampChannel(parsed.b);
-  const a = Math.min(1, Math.max(0, Number.isFinite(parsed.a) ? parsed.a : 1));
-  const hex = `#${[r, g, b]
-    .map((channelValue) => channelValue.toString(16).padStart(2, "0"))
-    .join("")}`;
-  const hasAlpha = a < 1;
-  const css = hasAlpha ? `rgba(${r}, ${g}, ${b}, ${a})` : hex;
-  return { r, g, b, a, hex, css, hasAlpha, isNoOp: a === 0 };
+  const value = raw.trim();
+  if (value.length > 2000) return null;
+  const cached = cache.get(value);
+  if (cached !== undefined) return cached;
+  const color = parseColor(value);
+  if (cache.size >= CACHE_LIMIT) cache.clear();
+  cache.set(value, color);
+  return color;
 }
