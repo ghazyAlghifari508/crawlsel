@@ -20,12 +20,12 @@ Status implementasi: **PARTIAL** — seluruh perubahan kode untuk UI-26 sudah di
 | #7 Workspace layout | FAIL | `DetailView` memakai `wide/full`, `detail` max 1080, header max 1040, wrapper max-width terpisah di history/composer/account. |
 | #15 Loading | FAIL | `DetailPending` memakai `route-state` + `Notice` card di area atas; `AppShellPending` spinner + teks; `HistoryPending` skeleton terpisah. |
 
-FIX-05 juga mencatat baseline verifikasi: full test suite memiliki satu failure pre-existing di `src/features/scrape/services/html/handler-failures.integration.test.ts` (ekspektasi content-capture vs browser-init), dan repo-wide lint gagal karena `.agents/skills` serta CRLF pada `src/features/landing/hooks/use-typewriter.ts`. UI-19/20/21/22 standalone report tidak ditemukan; UI-20 History dinyatakan PASS untuk fungsi deletion.
+FIX-05 juga mencatat baseline verifikasi: full test suite memiliki satu failure pre-existing di `src/features/scrape/services/html/handler-failures.integration.test.ts` (ekspektasi content-capture vs browser-init), dan repo-wide lint gagal karena `.agents/skills` serta CRLF pada `src/features/landing/hooks/use-typewriter.ts`. UI-19/20/21/22 standalone report tidak ditemukan di `docs/` (yang ada hanya UI-23, UI-24, UI-25); UI-20 History dinyatakan PASS untuk fungsi deletion. `docs/FIX-04-better-auth-protected-routes.md` telah ditinjau: guard `_app.tsx` `beforeLoad`, redirect 307, dan ownership server sudah diverifikasi di FIX-04; UI-26 tidak mengubah arsitektur auth tersebut.
 
 ## 3. Upstream source research
 
 - **Knowns UI Sidebar** (terpasang di `src/components/ui/knowns/blocks/sidebar/`, registry free/MIT; tidak di-reinstall): `SidebarProvider` menyimpan state collapsed di `${storageKey}:collapsed`, mendukung Cmd/Ctrl+B, mobile sheet di bawah `mobileBelow`, keyboard tree navigation, dan tooltip rail. `Sidebar` merender rail 56px (`width={56}` saat collapsed) dan expanded 256px; `SidebarContent`/`SidebarFooter` memakai `p-2`; `ROW` memakai `h-8`, `px-3`, `gap-2.5`, `rounded-[9px]`, `w-full`. `SidebarHeader` memakai `flex-col p-2`. Rail hanya menampilkan ikon; recent entries memang sebaiknya tidak menjadi kumpulan ikon tanpa label.
-- **TanStack Router** (`@tanstack/react-router` 1.171.0, MIT): `pendingComponent` route dirender oleh match pending di dalam parent layout yang sudah match; `Match.js` memakai `route.options.pendingComponent ?? router.options.defaultPendingComponent`. `beforeLoad` guard `_app` tetap dijalankan sebelum layout. Router saat ini memakai `defaultPreload: "intent"` tanpa konfigurasi delay buatan.
+- **TanStack Router** (`@tanstack/react-router` 1.171.0, MIT): `pendingComponent` route dirender oleh match pending di dalam parent layout yang sudah match; `Match.js` memakai `route.options.pendingComponent ?? router.options.defaultPendingComponent`. `beforeLoad` guard `_app` tetap dijalankan sebelum layout. Router saat ini memakai `defaultPreload: "intent"` tanpa konfigurasi delay buatan; default terpasang (`router-core` 1.171.0) adalah `defaultPendingMs: 1000` dan `defaultPendingMinMs: 500`, sehingga navigasi cepat tidak menampilkan flash loading.
 - **shadcn/ui AlertDialog** (referensi pola aksesibilitas dialog): pola modal, labelled title/description, busy state, Escape/outside cancel, focus restore. Crawlsel sudah memiliki `DeleteDialog` yang memenuhi pola tersebut, sehingga dialog itu yang dipertahankan dan digunakan ulang sesuai instruksi.
 - **Ikon**: `@phosphor-icons/react` 2.1.10 (MIT) untuk `TrashIcon` di recent list dan ikon result; `lucide-react` 1.96.0 (ISC) tetap untuk navigasi shell. Tidak ada dependency baru.
 
@@ -85,7 +85,9 @@ _app.tsx (beforeLoad auth guard + loader billing/recent)
 
 - `AppRecent` merender tombol trash (`TrashIcon`, 14px, Phosphor) sebagai sibling `Link` di dalam `.app-recent__row`; `preventDefault`/`stopPropagation` mencegah navigasi row.
 - Tombol tersembunyi secara visual (`opacity: 0`, `pointer-events: none`) tetapi muncul saat row hover, `focus-within`, dan selalu terlihat pada `(hover: none), (pointer: coarse)`.
+- Pada mobile, sheet sidebar adalah native `<dialog>` di top layer; saat trash di sheet ditekan, `AppSidebar` menutup sheet (`setMobileOpen(false)`) sebelum membuka `DeleteDialog` agar dialog konfirmasi tidak tertutup sheet dan bisa menerima fokus.
 - `useDeleteFlow` diekstrak sebagai abstraksi terkecil yang dipakai History dan sidebar: menyimpan `request`, `deleting`, `error`, busy ref untuk mencegah double submit, memanggil `deleteScrapeItem`/`deleteScrapeItems`, menangani `unauthenticated`, dan mengekspos error `copy.history.deleteFailed`.
+- Semantik deletion yang dipertahankan dari server existing (`history.ts`/`history-delete.ts`): soft-delete `deletedAt` dalam transaksi owner-scoped untuk status apa pun (queued/running/completed/failed), queue artifact ke deletion outbox, drain outbox best-effort (`cleanupPending`), dan rekonsiliasi credit existing; worker lease/write gagal setelah `deletedAt`; foreign/missing id no-op tanpa disclosure. Tidak ada job cancellation, refund, atau kebijakan deletion baru.
 - Sidebar memakai `DeleteDialog` yang sama. Sukses menghapus: `router.invalidate()` menyegarkan loader `_app` (recent) dan halaman aktif. Jika extraction yang sedang dibuka dihapus, sidebar bernavigasi ke `/scrape/history` lalu menginvalidate cache. Jika outcome `deleted: false`, pesan `deleteOutcomeMissing` ditampilkan inline sebagai error dan tidak ada penghapusan palsu di client.
 - History juga diubah agar setelah delete (single/bulk, termasuk saat pindah halaman) selalu melakukan `router.invalidate()` setelah navigasi, sehingga recent sidebar ikut tersinkron.
 - Semua ownership/authorization tetap di server mutation yang sudah ada; tidak ada API deletion baru, refund, atau perubahan kebijakan job/artifact.
@@ -178,7 +180,7 @@ Keterangan: **PASS** = terimplementasi dan didukung bukti kode/test/check statis
 | New extraction button is centered | NOT VERIFIED | `.app-sidebar__new` 100% lebar, `justify-content:center` di rail, ikon 16px. |
 | Navigation icons are centered | NOT VERIFIED | Row 40px, padding 12px, ikon 16px → pusat 28px; tooltip/aria tetap dari Knowns. |
 | Plan control and account avatar are centered | NOT VERIFIED | `.app-plan__rail-trigger` dan `.account-menu[data-rail] .account-menu__trigger` 100% lebar, center, tinggi 36px. |
-| Existing collapse persistence and accessibility remain functional | PASS | Kode Knowns (storageKey `${key}:collapsed`, hotkey Cmd/Ctrl+B, tooltip, keyboard tree, mobile sheet) tidak diubah; `SidebarProvider storageKey="app-sidebar"` tetap; test auth-ui lolos. Interaksi manual tetap NOT VERIFIED. |
+| Existing collapse persistence and accessibility remain functional | NOT VERIFIED | Kode Knowns (storageKey `${key}:collapsed`, hotkey Cmd/Ctrl+B, tooltip, keyboard tree, mobile sheet) tidak diubah; `SidebarProvider storageKey="app-sidebar"` tetap; test auth-ui lolos. Perilaku interaktif (collapse/expand, shortcut, fokus) belum diverifikasi manual. |
 
 ### Recent extraction deletion
 
@@ -189,7 +191,7 @@ Keterangan: **PASS** = terimplementasi dan didukung bukti kode/test/check statis
 | Existing History confirmation dialog is reused | PASS | `AppSidebar` merender `DeleteDialog` yang sama; tipe `DeleteRequest` dibagi di `types/history.ts`. |
 | Existing deletion operation is reused | PASS | `useDeleteFlow` memanggil `deleteScrapeItem`/`deleteScrapeItems` existing; tidak ada API baru. |
 | Cancel does not delete | PASS | `onCancel` hanya menutup request; mutasi hanya di `confirmDelete`; dialog `DeleteDialog` existing diuji di `workspace-auth.test.tsx`. |
-| Successful deletion synchronizes History and Recent | PASS | Sidebar: `router.invalidate()` (dan navigate + invalidate jika detail aktif dihapus); History: `refreshAfterDelete` selalu navigate (jika perlu) lalu invalidate. |
+| Successful deletion synchronizes History and Recent | PASS | Sidebar: `router.invalidate()` (dan navigate + invalidate jika detail aktif dihapus); History: `refreshAfterDelete` selalu navigate (jika perlu) lalu invalidate. Verifikasi interaktif manual tetap NOT VERIFIED. |
 | Failed deletion is handled correctly | PASS | `useDeleteFlow` menangkap error → `copy.history.deleteFailed`, tidak invalidate/remove; busy ref mencegah duplikasi; error ditampilkan di dialog/sidebar. |
 | Existing authorization and ownership checks remain intact | PASS | Mutation server existing tetap owner-scoped; `onUnauthenticated` clear cache + invalidate; tidak ada perubahan schema/policy. |
 
@@ -221,7 +223,8 @@ Keterangan: **PASS** = terimplementasi dan didukung bukti kode/test/check statis
 
 ## 17. Remaining blockers
 
-- Verifikasi visual/manual di browser belum dilakukan: simetri padding expanded sidebar, center axis rail 56px, hover/focus/touch trash button, dialog deletion di browser, transisi collapse/expand, reduced-motion, dan posisi loading di berbagai viewport.
+- Verifikasi visual/manual di browser belum dilakukan: simetri padding expanded sidebar, center axis rail 56px, hover/focus/touch trash button, dialog deletion di browser (termasuk penutupan mobile sheet), transisi collapse/expand, reduced-motion, dan posisi loading di berbagai viewport.
+- Verifikasi interaktif collapse/expand, shortcut Cmd/Ctrl+B, tooltip, keyboard navigation, dan mobile drawer belum dijalankan otomatis/manual; kode Knowns tidak diubah.
 - `bun run lint` repo-wide masih gagal karena isu pre-existing (`.agents/skills`, CRLF landing hook); tidak diperbaiki dalam phase ini karena di luar scope.
 - Full test suite memiliki satu failure pre-existing `handler-failures.integration.test.ts` (kontrak content-capture vs browser-init); tidak diubah/dilemahkan.
 - Live integration (OAuth interaktif, Browser Run/R2/AI/payment) tidak diverifikasi dalam phase UI-26 dan bukan bagian perubahan ini.
