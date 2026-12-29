@@ -181,7 +181,7 @@ export function HistoryList(props: HistoryListProps) {
             </button>
             <button
               type="button"
-              className="button-primary"
+              className="button-destructive"
               onClick={() =>
                 props.onDelete({ kind: "bulk", count: selection.count, ids: [...selection.ids] })
               }

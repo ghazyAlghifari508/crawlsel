@@ -85,7 +85,7 @@ export function DeleteDialog({
           </button>
           <button
             type="button"
-            className="button-primary"
+            className="button-destructive"
             onClick={onConfirm}
             disabled={deleting}
             aria-busy={deleting}

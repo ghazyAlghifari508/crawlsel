@@ -267,6 +267,29 @@ describe("History page states", () => {
     });
     expect(onSearchChange).toHaveBeenLastCalledWith(parseScrapeHistorySearch({ pageSize: 20 }));
   });
+
+  it("uses semantic destructive button styling for bulk delete actions", async () => {
+    const selected = new Set(["s-1", "s-2"]);
+    renderHistory(
+      <HistoryList
+        {...listProps({
+          items: [historyItem({ id: "s-1" }), historyItem({ id: "s-2" })],
+          total: 2,
+          hasHistory: true,
+          selection: {
+            ...selection(),
+            scope: "none",
+            ids: selected,
+            count: 2,
+          },
+        })}
+      />,
+    );
+
+    const bulkDelete = await screen.findByRole("button", { name: copy.history.deleteSelected });
+    expect(bulkDelete.className).toContain("button-destructive");
+    expect(bulkDelete.className).not.toContain("button-primary");
+  });
 });
 
 describe("History loading and failure states", () => {
