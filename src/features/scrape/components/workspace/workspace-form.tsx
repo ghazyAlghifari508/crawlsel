@@ -1,6 +1,6 @@
 import { CircleNotchIcon, LinkSimpleIcon } from "@phosphor-icons/react";
 import { Link, useNavigate, useRouter } from "@tanstack/react-router";
-import { type SubmitEvent, useRef, useState } from "react";
+import { type SubmitEvent, useId, useRef, useState } from "react";
 import { copy } from "~/config/copy";
 import { buildSignInSearch } from "~/features/auth/guards";
 import { WorkspaceCostEstimateLine } from "~/features/billing/components/workspace-credit-bar";
@@ -21,7 +21,7 @@ import type { ScrapeMode } from "~/features/scrape/types/status";
 import { scrapeSubmissionResponseSchema } from "~/features/scrape/types/submission";
 import { joinUrlInput, splitUrlInput } from "~/features/scrape/utils/url-input";
 import { Notice } from "../shared/notice";
-import { AdvancedPanel } from "./advanced-panel";
+import { AdvancedPanelBody, AdvancedPanelTrigger } from "./advanced-panel";
 
 function defaultSettingsByMode(): Record<ScrapeMode, AnySettings> {
   return {
@@ -62,6 +62,7 @@ export function WorkspaceForm({
 }) {
   const navigate = useNavigate();
   const router = useRouter();
+  const advancedPanelId = useId();
   const initialUrlParts = splitUrlInput(initialUrl ?? "");
   const [settingsByMode, setSettingsByMode] = useState<Record<ScrapeMode, AnySettings>>(() => {
     const defaults = defaultSettingsByMode();
@@ -272,10 +273,9 @@ export function WorkspaceForm({
           </div>
         ) : null}
 
-        {groups.length > 0 ? (
-          <AdvancedPanel
-            open={advancedOpen}
-            onToggle={() => setAdvancedOpen((open) => !open)}
+        {groups.length > 0 && advancedOpen ? (
+          <AdvancedPanelBody
+            id={advancedPanelId}
             groups={groups}
             settings={settings}
             issues={fieldIssues}
@@ -290,17 +290,27 @@ export function WorkspaceForm({
       </fieldset>
 
       <div className="workspace-composer__footer">
-        <WorkspaceCostEstimateLine mode={mode} settings={settings} billing={billing} />
-        <button
-          type="submit"
-          className="button-primary workspace-composer__submit"
-          disabled={pending || !available || sessionExpired || urlText.trim().length === 0}
-        >
-          {pending ? (
-            <CircleNotchIcon size={16} weight="bold" aria-hidden="true" className="spin" />
-          ) : null}
-          <span>{submitLabel}</span>
-        </button>
+        {groups.length > 0 ? (
+          <AdvancedPanelTrigger
+            open={advancedOpen}
+            onToggle={() => setAdvancedOpen((open) => !open)}
+            controlsId={advancedPanelId}
+            disabled={pending || !available}
+          />
+        ) : null}
+        <div className="workspace-composer__actions">
+          <WorkspaceCostEstimateLine mode={mode} settings={settings} billing={billing} />
+          <button
+            type="submit"
+            className="button-primary workspace-composer__submit"
+            disabled={pending || !available || sessionExpired || urlText.trim().length === 0}
+          >
+            {pending ? (
+              <CircleNotchIcon size={16} weight="bold" aria-hidden="true" className="spin" />
+            ) : null}
+            <span>{submitLabel}</span>
+          </button>
+        </div>
       </div>
 
       {error ? (

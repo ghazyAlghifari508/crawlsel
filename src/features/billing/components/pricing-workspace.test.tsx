@@ -191,7 +191,7 @@ describe("PricingSection and workspace billing experience", () => {
         "/scrape",
       );
 
-      expect(await screen.findByText(/Estimated cost: 5 credits/i)).toBeDefined();
+      expect(await screen.findByText("5 credits")).toBeDefined();
 
       const input = screen.getByLabelText("Website URL") as HTMLInputElement;
       fireEvent.change(input, { target: { value: "example.com/design" } });
