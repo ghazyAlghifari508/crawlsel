@@ -90,6 +90,7 @@ export const copy = {
     loadErrorBody: "Something went wrong while loading your extractions. Try again.",
     retry: "Retry",
     deleting: "Deleting…",
+    deleteFailed: "Deleting failed. Try again.",
     cancel: "Cancel",
     confirmDelete: "Delete",
     open: "Open",

@@ -4,17 +4,17 @@ import { copy } from "~/config/copy";
 import { useHistorySelection } from "~/features/scrape/hooks/use-history-selection";
 import type { ScrapeHistoryItem } from "~/features/scrape/services/read/history";
 import { prepareHistorySelection } from "~/features/scrape/services/server/loaders";
-import { deleteScrapeItem, deleteScrapeItems } from "~/features/scrape/services/server/mutations";
 import {
+  type DeleteRequest,
   historyFilterKey,
   resolvePageAfterBulkDelete,
   resolvePageAfterDelete,
   type ScrapeHistorySearch,
   toScrapeHistorySearchParams,
 } from "~/features/scrape/types/history";
-import type { DeleteRequest } from "./delete-dialog";
 import { HistoryList } from "./history-list";
 import { HistoryPageHeader } from "./history-page-header";
+import { type DeleteFlowResult, useDeleteFlow } from "./use-delete-flow";
 
 function formatSingleDeleteMessage(deleted: boolean, cleanupPending: number): string {
   if (!deleted) {
@@ -63,10 +63,13 @@ export function HistoryView({
   const router = useRouter();
   const isNavigating = useRouterState({ select: (state) => state.isLoading });
   const selection = useHistorySelection(historyFilterKey(search));
-  const [deleteRequest, setDeleteRequest] = useState<DeleteRequest | null>(null);
-  const [deleting, setDeleting] = useState(false);
   const [preparing, setPreparing] = useState(false);
   const [message, setMessage] = useState<{ text: string; tone: "info" | "error" } | null>(null);
+  const flow = useDeleteFlow({
+    onUnauthenticated: handleUnauthenticated,
+    onDeleted: handleDeleted,
+    onError: (text) => setMessage({ text, tone: "error" }),
+  });
 
   function onSearchChange(next: ScrapeHistorySearch) {
     void navigate({ to: "/scrape/history", search: toScrapeHistorySearchParams(next) });
@@ -77,8 +80,58 @@ export function HistoryView({
     await router.invalidate();
   }
 
+  async function refreshAfterDelete(nextSearch: ScrapeHistorySearch | null) {
+    if (nextSearch) {
+      await navigate({
+        to: "/scrape/history",
+        search: toScrapeHistorySearchParams(nextSearch),
+      });
+    }
+    await router.invalidate();
+  }
+
+  async function handleDeleted(
+    request: DeleteRequest,
+    result: DeleteFlowResult,
+  ): Promise<string | undefined> {
+    if (result.kind === "single") {
+      if (request.kind !== "single") return undefined;
+      const outcome = result.outcome;
+      if (selection.ids.has(request.id)) {
+        selection.replace([...selection.ids].filter((id) => id !== request.id));
+      }
+      const nextPage = outcome.deleted
+        ? resolvePageAfterDelete(total, search.page, search.pageSize)
+        : search.page;
+      await refreshAfterDelete(nextPage !== search.page ? { ...search, page: nextPage } : null);
+      setMessage({
+        text: formatSingleDeleteMessage(outcome.deleted, outcome.cleanupPending),
+        tone: outcome.deleted ? "info" : "error",
+      });
+      return undefined;
+    }
+    if (request.kind !== "bulk") return undefined;
+    const ids = request.ids;
+    const { result: bulkResult, cleanupPending } = result.outcome;
+    const deletedIds = new Set(bulkResult.deletedIds);
+    const remaining = ids.filter((id) => !deletedIds.has(id));
+    if (remaining.length > 0) selection.replace(remaining);
+    else selection.clear();
+    const nextPage = resolvePageAfterBulkDelete(
+      total,
+      bulkResult.deleted,
+      search.page,
+      search.pageSize,
+    );
+    await refreshAfterDelete(nextPage !== search.page ? { ...search, page: nextPage } : null);
+    setMessage(
+      formatBulkDeleteMessage(bulkResult.deleted, ids.length, bulkResult.skipped, cleanupPending),
+    );
+    return undefined;
+  }
+
   async function onSelectFiltered() {
-    if (preparing || deleting) return;
+    if (preparing || flow.deleting) return;
     setPreparing(true);
     try {
       const loaded = await prepareHistorySelection({ data: search });
@@ -94,65 +147,8 @@ export function HistoryView({
     }
   }
 
-  async function confirmDelete() {
-    if (!deleteRequest || deleting) return;
-    setDeleting(true);
-    try {
-      if (deleteRequest.kind === "single") {
-        const outcome = await deleteScrapeItem({ data: deleteRequest.id });
-        if (outcome.kind === "unauthenticated") {
-          await handleUnauthenticated();
-          return;
-        }
-        if (selection.ids.has(deleteRequest.id)) {
-          selection.replace([...selection.ids].filter((id) => id !== deleteRequest.id));
-        }
-        const nextPage = outcome.deleted
-          ? resolvePageAfterDelete(total, search.page, search.pageSize)
-          : search.page;
-        if (nextPage !== search.page) {
-          onSearchChange({ ...search, page: nextPage });
-        } else {
-          await router.invalidate();
-        }
-        setMessage({
-          text: formatSingleDeleteMessage(outcome.deleted, outcome.cleanupPending),
-          tone: outcome.deleted ? "info" : "error",
-        });
-      } else {
-        const ids = [...selection.ids];
-        const outcome = await deleteScrapeItems({ data: { ids } });
-        if (outcome.kind === "unauthenticated") {
-          await handleUnauthenticated();
-          return;
-        }
-        const { result, cleanupPending } = outcome;
-        const deletedIds = new Set(result.deletedIds);
-        const remaining = ids.filter((id) => !deletedIds.has(id));
-        if (remaining.length > 0) selection.replace(remaining);
-        else selection.clear();
-        const nextPage = resolvePageAfterBulkDelete(
-          total,
-          result.deleted,
-          search.page,
-          search.pageSize,
-        );
-        if (nextPage !== search.page) onSearchChange({ ...search, page: nextPage });
-        else await router.invalidate();
-        setMessage(
-          formatBulkDeleteMessage(result.deleted, ids.length, result.skipped, cleanupPending),
-        );
-      }
-    } catch {
-      setMessage({ text: "Deleting failed. Try again.", tone: "error" });
-    } finally {
-      setDeleting(false);
-      setDeleteRequest(null);
-    }
-  }
-
   return (
-    <section className="history-page">
+    <section className="history-page workspace-page">
       <HistoryPageHeader />
       <HistoryList
         search={search}
@@ -163,11 +159,11 @@ export function HistoryView({
         loading={isNavigating}
         onSearchChange={onSearchChange}
         onSelectFiltered={() => void onSelectFiltered()}
-        onDelete={setDeleteRequest}
-        deleteRequest={deleteRequest}
-        deleting={deleting}
-        onCancelDelete={() => setDeleteRequest(null)}
-        onConfirmDelete={() => void confirmDelete()}
+        onDelete={flow.requestDelete}
+        deleteRequest={flow.request}
+        deleting={flow.deleting}
+        onCancelDelete={flow.cancelDelete}
+        onConfirmDelete={() => void flow.confirmDelete()}
         message={message}
         preparing={preparing}
       />

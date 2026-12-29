@@ -1,8 +1,6 @@
 import { useEffect, useRef } from "react";
 import { copy } from "~/config/copy";
-
-export type DeleteRequest =
-  { kind: "single"; id: string; label?: string } | { kind: "bulk"; count: number };
+import type { DeleteRequest } from "~/features/scrape/types/history";
 
 /** Confirmation is a real dialog with a labelled heading, busy state, and focus restoration. */
 export function DeleteDialog({

@@ -23,6 +23,7 @@
     min-width: 0;
     min-height: 36px;
     align-items: center;
+    padding-inline: var(--spacing-12);
     border-radius: var(--radius-md);
   }
 
@@ -33,16 +34,9 @@
   .app-sidebar__new {
     width: 100%;
     height: 36px;
-    justify-content: center;
-    gap: var(--spacing-8);
+    justify-content: flex-start;
+    gap: 10px;
     padding-inline: var(--spacing-12);
-  }
-
-  .app-sidebar__new--rail {
-    width: 36px;
-    height: 36px;
-    margin-inline: auto;
-    padding: 0;
   }
 
   .app-sidebar__footer {
@@ -80,12 +74,18 @@
     list-style: none;
   }
 
+  .app-recent__row {
+    position: relative;
+    min-width: 0;
+  }
+
   .app-recent__item {
     display: flex;
+    width: 100%;
     min-width: 0;
     align-items: flex-start;
     gap: 10px;
-    padding: 7px var(--spacing-12);
+    padding: 7px 36px 7px var(--spacing-12);
     border-radius: 8px;
     color: var(--color-fg-secondary);
     transition:
@@ -101,6 +101,54 @@
   .app-recent__item[aria-current="page"] {
     background-color: color-mix(in srgb, var(--color-fg) 8%, transparent);
     color: var(--color-fg);
+  }
+
+  .app-recent__delete {
+    position: absolute;
+    top: 50%;
+    right: 6px;
+    display: grid;
+    width: 24px;
+    height: 24px;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-md);
+    background-color: transparent;
+    color: var(--color-fg-tertiary);
+    cursor: pointer;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(-50%);
+    transition:
+      opacity var(--duration-fast) var(--ease-standard),
+      background-color var(--duration-fast) var(--ease-standard),
+      color var(--duration-fast) var(--ease-standard);
+  }
+
+  .app-recent__delete:hover,
+  .app-recent__delete:focus-visible {
+    background-color: var(--color-surface-hover);
+    color: var(--color-danger);
+  }
+
+  .app-recent__delete:focus-visible {
+    outline: 1.5px solid var(--ring);
+    outline-offset: 1px;
+  }
+
+  .app-recent__row:hover .app-recent__delete,
+  .app-recent__row:focus-within .app-recent__delete {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .app-recent__error {
+    margin: 0;
+    padding: 0 var(--spacing-12);
+    color: var(--color-danger);
+    font-size: var(--text-caption);
+    line-height: 1.4;
   }
 
   .app-recent__icon {
@@ -160,8 +208,8 @@
     min-width: 0;
     min-height: 44px;
     align-items: center;
-    gap: var(--spacing-8);
-    padding: 6px var(--spacing-8);
+    gap: 10px;
+    padding: 6px var(--spacing-12);
     border: 0;
     border-radius: var(--radius-md);
     background-color: transparent;
@@ -216,9 +264,9 @@
   }
 
   .account-menu[data-rail="true"] .account-menu__trigger {
-    width: 36px;
+    width: 100%;
     min-height: 36px;
-    margin-inline: auto;
+    margin-inline: 0;
     justify-content: center;
     padding: 0;
   }
@@ -264,8 +312,16 @@
     line-height: 1.4;
   }
 
+  @media (hover: none), (pointer: coarse) {
+    .app-recent__delete {
+      opacity: 1;
+      pointer-events: auto;
+    }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .app-recent__item,
+    .app-recent__delete,
     .account-menu__trigger,
     .account-menu__caret {
       transition: none;
@@ -274,24 +330,32 @@
 }
 
 /* Knowns Sidebar geometry refinements. Unlayered so they can tune the
- * component's Tailwind utilities without forking its source. */
+ * component's Tailwind utilities without forking its source.
+ *
+ * One grid for every sidebar surface: an 8px outer gutter, a 12px row inset,
+ * and a 56px rail whose 40px inner column centers every control on x=28px. */
+.app-sidebar-panel {
+  border-right: 0;
+  box-shadow: inset -1px 0 0 var(--color-border-subtle);
+}
+
 .app-sidebar-panel .app-sidebar__header,
 .app-sidebar-sheet .app-sidebar__header {
   flex-direction: row;
   justify-content: flex-start;
-  padding: var(--spacing-12);
+  padding: 10px var(--spacing-8);
 }
 
 .app-sidebar-panel .app-sidebar__content,
 .app-sidebar-sheet .app-sidebar__content {
   gap: var(--spacing-20);
-  padding: var(--spacing-12);
+  padding: var(--spacing-12) var(--spacing-8);
 }
 
 .app-sidebar-panel .app-sidebar__footer,
 .app-sidebar-sheet .app-sidebar__footer {
   gap: var(--spacing-12);
-  padding: var(--spacing-12);
+  padding: var(--spacing-12) var(--spacing-8);
 }
 
 .app-sidebar-panel .app-sidebar__nav [data-kn-sidebar-list],
@@ -307,13 +371,14 @@
 
 .app-sidebar-panel[data-rail] .app-sidebar__header {
   justify-content: center;
-  padding: var(--spacing-8);
+  padding: 10px var(--spacing-8);
 }
 
 .app-sidebar-panel[data-rail] .app-sidebar__brand {
-  width: 40px;
-  min-height: 40px;
+  width: 100%;
+  min-height: 36px;
   justify-content: center;
+  padding: 0;
 }
 
 .app-sidebar-panel[data-rail] .app-sidebar__content {
@@ -321,16 +386,13 @@
   padding: var(--spacing-8);
 }
 
+.app-sidebar-panel[data-rail] .app-sidebar__new {
+  justify-content: center;
+}
+
 .app-sidebar-panel[data-rail] .app-sidebar__footer {
   gap: var(--spacing-8);
   padding: var(--spacing-8);
-}
-
-.app-sidebar-panel[data-rail] .app-sidebar__nav [data-kn-sidebar-row] {
-  width: 36px;
-  margin-inline: auto;
-  justify-content: center;
-  padding-inline: 0;
 }
 
 @media (pointer: coarse) {
@@ -339,7 +401,10 @@
     height: 40px;
   }
 
-  .app-sidebar-panel[data-rail] .app-sidebar__nav [data-kn-sidebar-row] {
-    width: 40px;
+  .app-sidebar-panel[data-rail] .app-sidebar__brand,
+  .app-sidebar-panel[data-rail] .app-sidebar__new,
+  .app-sidebar-panel[data-rail] .account-menu__trigger,
+  .app-sidebar-panel[data-rail] .app-plan__rail-trigger {
+    min-height: 40px;
   }
 }

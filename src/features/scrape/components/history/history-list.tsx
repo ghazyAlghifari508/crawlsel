@@ -11,6 +11,7 @@ import { copy } from "~/config/copy";
 import type { HistorySelectionController } from "~/features/scrape/hooks/use-history-selection";
 import type { ScrapeHistoryItem } from "~/features/scrape/services/read/history";
 import {
+  type DeleteRequest,
   historyPageRange,
   historyTotalPages,
   isHistoryFiltered,
@@ -18,7 +19,7 @@ import {
   SCRAPE_HISTORY_PAGE_SIZES,
   type ScrapeHistorySearch,
 } from "~/features/scrape/types/history";
-import { DeleteDialog, type DeleteRequest } from "./delete-dialog";
+import { DeleteDialog } from "./delete-dialog";
 import { HistoryEmptyIllustration } from "./history-empty-illustration";
 import { HistoryFilters } from "./history-filters";
 import { HistoryTable } from "./history-table";
@@ -181,7 +182,9 @@ export function HistoryList(props: HistoryListProps) {
             <button
               type="button"
               className="button-primary"
-              onClick={() => props.onDelete({ kind: "bulk", count: selection.count })}
+              onClick={() =>
+                props.onDelete({ kind: "bulk", count: selection.count, ids: [...selection.ids] })
+              }
             >
               {copy.history.deleteSelected}
             </button>

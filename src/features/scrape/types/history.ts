@@ -108,6 +108,10 @@ export interface ScrapeHistoryBulkSelection {
   truncated: boolean;
 }
 
+/** Confirmation dialog request shared by History and the sidebar recent list. */
+export type DeleteRequest =
+  { kind: "single"; id: string; label?: string } | { kind: "bulk"; count: number; ids: string[] };
+
 export const scrapeHistoryBulkDeleteInputSchema = z.strictObject({
   ids: z.array(z.string().min(1).max(SCRAPE_HISTORY_ID_MAX_CHARS)).min(1),
 });

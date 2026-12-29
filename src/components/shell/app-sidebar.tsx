@@ -1,4 +1,4 @@
-import { Link, useLocation } from "@tanstack/react-router";
+import { Link, useLocation, useNavigate, useRouter } from "@tanstack/react-router";
 import { Compass, History as HistoryIcon, Layers, Plus } from "lucide-react";
 import type { KeyboardEvent as ReactKeyboardEvent, ReactNode } from "react";
 import { BrandLogo } from "~/components/brand/brand-logo";
@@ -16,7 +16,10 @@ import { copy } from "~/config/copy";
 import type { AuthActionResult } from "~/features/auth/client";
 import type { SessionIdentity } from "~/features/auth/types";
 import type { WorkspaceBillingSnapshot } from "~/features/billing/types";
+import { DeleteDialog } from "~/features/scrape/components/history/delete-dialog";
+import { useDeleteFlow } from "~/features/scrape/components/history/use-delete-flow";
 import type { ScrapeHistoryItem } from "~/features/scrape/services/read/history";
+import type { DeleteRequest } from "~/features/scrape/types/history";
 import { AccountMenu } from "./account-menu";
 import { AppRecent } from "./app-recent";
 import { SidebarPlan } from "./app-sidebar-plan";
@@ -71,6 +74,21 @@ export function resolveActiveNav(pathname: string): string | undefined {
   return undefined;
 }
 
+/** Extraction id of an open detail route, or null for every other workspace route. */
+export function resolveDetailId(pathname: string): string | null {
+  const prefix = "/scrape/";
+  if (!pathname.startsWith(prefix)) return null;
+  const rest = pathname.slice(prefix.length);
+  if (!rest || rest === "history" || rest.startsWith("history/")) return null;
+  const segment = rest.split("/")[0] ?? "";
+  if (!segment) return null;
+  try {
+    return decodeURIComponent(segment);
+  } catch {
+    return segment;
+  }
+}
+
 export interface AppSidebarProps {
   session: SessionIdentity;
   billing: WorkspaceBillingSnapshot | null;
@@ -89,67 +107,110 @@ export function AppSidebar({
   onSignOut,
 }: AppSidebarProps) {
   const location = useLocation();
+  const navigate = useNavigate();
+  const router = useRouter();
   const { collapsed, isMobile } = useSidebar();
   const rail = collapsed && !isMobile;
   const active = resolveActiveNav(location.pathname);
+  const openDetailId = resolveDetailId(location.pathname);
+  const deletion = useDeleteFlow({
+    onUnauthenticated: async () => {
+      router.clearCache();
+      await router.invalidate();
+    },
+    onDeleted: async (request: DeleteRequest, result) => {
+      if (request.kind !== "single" || result.kind !== "single") return undefined;
+      const outcome = result.outcome;
+      if (outcome.deleted && openDetailId === request.id) {
+        await navigate({ to: "/scrape/history" });
+        await router.invalidate();
+        return undefined;
+      }
+      await router.invalidate();
+      return outcome.deleted ? undefined : copy.history.deleteOutcomeMissing;
+    },
+  });
 
   return (
-    <Sidebar
-      label={copy.shell.sidebarLabel}
-      width={256}
-      className="app-sidebar-panel border-border bg-[var(--color-bg-elevated)]"
-      sheetClassName="app-sidebar-sheet border-border bg-[var(--color-bg-elevated)]"
-    >
-      <SidebarHeader className="app-sidebar__header">
-        <Link
-          to="/scrape"
-          className="app-sidebar__brand"
-          aria-label={copy.shell.workspaceLabel}
-          onClick={onNavigate}
-        >
-          <BrandLogo size={rail ? 20 : 24} showWordmark={!rail} label={rail ? "" : undefined} />
-        </Link>
-      </SidebarHeader>
-
-      <SidebarContent className="app-sidebar__content">
-        <Tooltip
-          content={copy.shell.newExtraction}
-          side="right"
-          disabled={!rail}
-          className={rail ? "inline-flex" : "flex w-full"}
-        >
-          <button
-            type="button"
-            className={`button-primary app-sidebar__new${rail ? " app-sidebar__new--rail" : ""}`}
-            onClick={onNewExtraction}
-            aria-label={rail ? copy.shell.newExtraction : undefined}
+    <>
+      <Sidebar
+        label={copy.shell.sidebarLabel}
+        width={256}
+        className="app-sidebar-panel border-border bg-[var(--color-bg-elevated)]"
+        sheetClassName="app-sidebar-sheet border-border bg-[var(--color-bg-elevated)]"
+      >
+        <SidebarHeader className="app-sidebar__header">
+          <Link
+            to="/scrape"
+            className="app-sidebar__brand"
+            aria-label={copy.shell.workspaceLabel}
+            onClick={onNavigate}
           >
-            <Plus size={16} strokeWidth={2} aria-hidden="true" />
-            {rail ? null : <span>{copy.shell.newExtraction}</span>}
-          </button>
-        </Tooltip>
+            <BrandLogo size={rail ? 20 : 24} showWordmark={!rail} label={rail ? "" : undefined} />
+          </Link>
+        </SidebarHeader>
 
-        <SidebarNav
-          items={NAV_ITEMS}
-          active={active}
-          linkAs={SidebarRouterLink}
-          storageKey="app-sidebar:nav"
-          label={copy.shell.navigationLabel}
-          className="app-sidebar__nav"
-          onSelect={onNavigate}
-        />
+        <SidebarContent className="app-sidebar__content">
+          <Tooltip
+            content={copy.shell.newExtraction}
+            side="right"
+            disabled={!rail}
+            className={rail ? "inline-flex" : "flex w-full"}
+          >
+            <button
+              type="button"
+              className="button-primary app-sidebar__new"
+              onClick={onNewExtraction}
+              aria-label={rail ? copy.shell.newExtraction : undefined}
+            >
+              <Plus size={16} strokeWidth={2} aria-hidden="true" />
+              {rail ? null : <span>{copy.shell.newExtraction}</span>}
+            </button>
+          </Tooltip>
 
-        <AppRecent items={recent} hidden={rail} onNavigate={onNavigate} />
-      </SidebarContent>
+          <SidebarNav
+            items={NAV_ITEMS}
+            active={active}
+            linkAs={SidebarRouterLink}
+            storageKey="app-sidebar:nav"
+            label={copy.shell.navigationLabel}
+            className="app-sidebar__nav"
+            onSelect={onNavigate}
+          />
 
-      <SidebarFooter className="app-sidebar__footer">
-        {billing ? (
-          <SidebarPlan billing={billing} rail={rail} onNavigate={onNavigate} />
-        ) : !rail ? (
-          <p className="app-plan__unavailable">{copy.shell.creditsUnavailable}</p>
-        ) : null}
-        <AccountMenu session={session} rail={rail} onSignOut={onSignOut} onNavigate={onNavigate} />
-      </SidebarFooter>
-    </Sidebar>
+          <AppRecent
+            items={recent}
+            hidden={rail}
+            onNavigate={onNavigate}
+            onDelete={deletion.requestDelete}
+          />
+          {deletion.error ? (
+            <p className="app-recent__error" role="alert">
+              {deletion.error}
+            </p>
+          ) : null}
+        </SidebarContent>
+
+        <SidebarFooter className="app-sidebar__footer">
+          {billing ? (
+            <SidebarPlan billing={billing} rail={rail} onNavigate={onNavigate} />
+          ) : !rail ? (
+            <p className="app-plan__unavailable">{copy.shell.creditsUnavailable}</p>
+          ) : null}
+          <AccountMenu
+            session={session}
+            rail={rail}
+            onSignOut={onSignOut}
+            onNavigate={onNavigate}
+          />
+        </SidebarFooter>
+      </Sidebar>
+      <DeleteDialog
+        request={deletion.request}
+        deleting={deletion.deleting}
+        onCancel={deletion.cancelDelete}
+        onConfirm={() => void deletion.confirmDelete()}
+      />
+    </>
   );
 }
