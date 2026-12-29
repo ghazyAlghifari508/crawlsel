@@ -109,7 +109,7 @@ export function AppSidebar({
   const location = useLocation();
   const navigate = useNavigate();
   const router = useRouter();
-  const { collapsed, isMobile } = useSidebar();
+  const { collapsed, isMobile, setMobileOpen } = useSidebar();
   const rail = collapsed && !isMobile;
   const active = resolveActiveNav(location.pathname);
   const openDetailId = resolveDetailId(location.pathname);
@@ -130,6 +130,13 @@ export function AppSidebar({
       return outcome.deleted ? undefined : copy.history.deleteOutcomeMissing;
     },
   });
+
+  function handleRecentDelete(request: DeleteRequest) {
+    // The mobile sheet is a native modal dialog in the top layer; close it so
+    // the shared confirmation dialog can receive focus and paint above the page.
+    if (isMobile) setMobileOpen(false);
+    deletion.requestDelete(request);
+  }
 
   return (
     <>
@@ -182,7 +189,7 @@ export function AppSidebar({
             items={recent}
             hidden={rail}
             onNavigate={onNavigate}
-            onDelete={deletion.requestDelete}
+            onDelete={handleRecentDelete}
           />
           {deletion.error ? (
             <p className="app-recent__error" role="alert">
