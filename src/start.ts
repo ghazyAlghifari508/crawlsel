@@ -1,4 +1,4 @@
-import { createMiddleware, createStart } from "@tanstack/react-start";
+import { createCsrfMiddleware, createMiddleware, createStart } from "@tanstack/react-start";
 import { getServerEnv } from "~/config/env.server";
 import { resolveMidtransConfig } from "~/features/payments/config";
 import {
@@ -41,6 +41,23 @@ const securityHeadersMiddleware = createMiddleware().server(async ({ next, pathn
   return result;
 });
 
+const csrfMiddleware = createCsrfMiddleware({
+  filter: ({ handlerType, pathname, request }) => {
+    if (handlerType === "serverFn") return true;
+    if (request.method !== "POST") return false;
+    // Cookie-authenticated application mutations also use HTTP routes.
+    // Better Auth and the signed Midtrans webhook validate their own requests.
+    return (
+      pathname === "/api/scrape" ||
+      pathname.startsWith("/api/scrape/") ||
+      pathname.startsWith("/api/admin/") ||
+      (pathname.startsWith("/api/payments/") &&
+        pathname !== "/api/payments/midtrans/webhook" &&
+        pathname !== "/api/payments/midtrans/webhook/")
+    );
+  },
+});
+
 export const startInstance = createStart(() => ({
-  requestMiddleware: [securityHeadersMiddleware],
+  requestMiddleware: [securityHeadersMiddleware, csrfMiddleware],
 }));
