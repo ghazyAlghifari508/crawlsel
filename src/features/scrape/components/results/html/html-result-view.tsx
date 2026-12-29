@@ -18,6 +18,7 @@ import {
   useHtmlPreview,
 } from "~/features/scrape/hooks/use-html-preview";
 import { fetchSourceDocument } from "~/features/scrape/services/html/result-client";
+import { ScrapeApiError } from "~/features/scrape/services/http/client";
 import type { ScrapeDetail } from "~/features/scrape/services/read/detail";
 import { artifactUrl } from "~/features/scrape/utils/artifact-url";
 import { safeScrapeFilename } from "~/features/scrape/utils/filename";
@@ -40,7 +41,13 @@ function extensionFor(contentType: string, fallback: string): string {
  * Scrape HTML result interface: Preview (isolated stored preview artifact) and
  * HTML (bounded source viewer) tabs over the owner-scoped stored artifacts.
  */
-export function HtmlResultView({ detail }: { detail: ScrapeDetail }) {
+export function HtmlResultView({
+  detail,
+  onUnauthenticated,
+}: {
+  detail: ScrapeDetail;
+  onUnauthenticated?: () => Promise<void> | void;
+}) {
   const htmlArtifact = detail.artifacts.find((artifact) => artifact.kind === "html") ?? null;
   const previewArtifact =
     detail.artifacts.find((artifact) => artifact.kind === "preview_html") ?? null;
@@ -49,7 +56,7 @@ export function HtmlResultView({ detail }: { detail: ScrapeDetail }) {
   const htmlArtifactId = htmlArtifact?.id ?? null;
 
   const [activeTab, setActiveTab] = useState<HtmlViewTab>("preview");
-  const preview = useHtmlPreview(detail.id, previewArtifact?.id ?? null);
+  const preview = useHtmlPreview(detail.id, previewArtifact?.id ?? null, onUnauthenticated);
   const [sourceState, setSourceState] = useState<PreviewLoadState>("idle");
   const [sourceHtml, setSourceHtml] = useState<string | null>(null);
   const [sourceError, setSourceError] = useState<string | null>(null);
@@ -60,6 +67,8 @@ export function HtmlResultView({ detail }: { detail: ScrapeDetail }) {
   const sourceHtmlRef = useRef<string | null>(null);
   const sourceLoadedFor = useRef<string | null>(null);
   const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const onUnauthenticatedRef = useRef(onUnauthenticated);
+  onUnauthenticatedRef.current = onUnauthenticated;
 
   useEffect(
     () => () => {
@@ -89,6 +98,9 @@ export function HtmlResultView({ detail }: { detail: ScrapeDetail }) {
       return text;
     } catch (error) {
       if (controller.signal.aborted) return null;
+      if (error instanceof ScrapeApiError && error.code === "UNAUTHENTICATED") {
+        void onUnauthenticatedRef.current?.();
+      }
       setSourceError(artifactLoadError(error, "The extracted HTML source could not be loaded."));
       setSourceState("error");
       return null;
@@ -135,7 +147,7 @@ export function HtmlResultView({ detail }: { detail: ScrapeDetail }) {
     }
   }
 
-  if (!htmlArtifact) {
+  if (!htmlArtifact && !previewArtifact && !screenshotArtifact) {
     return (
       <section className="result html-result" aria-label={copy.htmlResult.sectionLabel}>
         <EmptyState variant="compact">
@@ -159,7 +171,6 @@ export function HtmlResultView({ detail }: { detail: ScrapeDetail }) {
         "screenshot",
       )
     : null;
-  const finalUrl = detail.metadata.finalUrl;
   const refreshDisabled = activeTab !== "preview" || !previewArtifact || preview.refreshing;
   const refreshTooltip = !previewArtifact
     ? copy.htmlResult.refreshUnavailable
@@ -168,19 +179,21 @@ export function HtmlResultView({ detail }: { detail: ScrapeDetail }) {
       : preview.refreshing
         ? copy.htmlResult.refreshingPreview
         : copy.htmlResult.refreshPreview;
-  const copyLabel = copied ? copy.htmlResult.copied : copy.htmlResult.copy;
-  const downloadHtmlLabel = `${copy.htmlResult.downloadHtml} ${htmlFilename}`;
+  const copyDisabled = copyBusy || !htmlArtifactId;
+  const copyLabel = !htmlArtifactId
+    ? copy.htmlResult.sourceArtifactUnavailable
+    : copied
+      ? copy.htmlResult.copied
+      : copy.htmlResult.copy;
+  const downloadHtmlLabel = htmlArtifact
+    ? `${copy.htmlResult.downloadHtml} ${htmlFilename}`
+    : copy.htmlResult.sourceArtifactUnavailable;
   const downloadScreenshotLabel = screenshotFilename
     ? `${copy.htmlResult.downloadScreenshot} ${screenshotFilename}`
-    : null;
+    : copy.htmlResult.downloadScreenshotUnavailable;
 
   return (
     <section className="result html-result" aria-label={copy.htmlResult.sectionLabel}>
-      {finalUrl && finalUrl !== detail.sourceUrl ? (
-        <p className="html-result__meta">
-          Final URL: <span>{finalUrl}</span>
-        </p>
-      ) : null}
       <div className="html-result__shell">
         <TooltipGroup delay={250}>
           <div
@@ -227,8 +240,10 @@ export function HtmlResultView({ detail }: { detail: ScrapeDetail }) {
                 <button
                   type="button"
                   className="result-icon-button"
-                  onClick={preview.refresh}
-                  disabled={refreshDisabled}
+                  onClick={() => {
+                    if (!refreshDisabled) preview.refresh();
+                  }}
+                  aria-disabled={refreshDisabled || undefined}
                   aria-label={refreshTooltip}
                 >
                   <ArrowClockwiseIcon
@@ -239,7 +254,7 @@ export function HtmlResultView({ detail }: { detail: ScrapeDetail }) {
                   />
                 </button>
               </Tooltip>
-              {screenshotArtifact && screenshotFilename && downloadScreenshotLabel ? (
+              {screenshotArtifact && screenshotFilename ? (
                 <Tooltip content={downloadScreenshotLabel} side="bottom">
                   <a
                     className="result-icon-button"
@@ -250,13 +265,26 @@ export function HtmlResultView({ detail }: { detail: ScrapeDetail }) {
                     <ImageIcon size={16} weight="regular" aria-hidden="true" />
                   </a>
                 </Tooltip>
-              ) : null}
+              ) : (
+                <Tooltip content={downloadScreenshotLabel} side="bottom">
+                  <button
+                    type="button"
+                    className="result-icon-button"
+                    aria-disabled="true"
+                    aria-label={downloadScreenshotLabel}
+                  >
+                    <ImageIcon size={16} weight="regular" aria-hidden="true" />
+                  </button>
+                </Tooltip>
+              )}
               <Tooltip content={copyLabel} side="bottom">
                 <button
                   type="button"
                   className="result-icon-button"
-                  onClick={() => void handleCopy()}
-                  disabled={copyBusy}
+                  onClick={() => {
+                    if (!copyDisabled) void handleCopy();
+                  }}
+                  aria-disabled={copyDisabled || undefined}
                   aria-label={copyLabel}
                 >
                   {copied ? (
@@ -266,16 +294,29 @@ export function HtmlResultView({ detail }: { detail: ScrapeDetail }) {
                   )}
                 </button>
               </Tooltip>
-              <Tooltip content={downloadHtmlLabel} side="bottom">
-                <a
-                  className="result-icon-button"
-                  href={artifactUrl(detail.id, htmlArtifact.id, { download: true })}
-                  download={htmlFilename}
-                  aria-label={downloadHtmlLabel}
-                >
-                  <DownloadSimpleIcon size={16} weight="regular" aria-hidden="true" />
-                </a>
-              </Tooltip>
+              {htmlArtifact ? (
+                <Tooltip content={downloadHtmlLabel} side="bottom">
+                  <a
+                    className="result-icon-button"
+                    href={artifactUrl(detail.id, htmlArtifact.id, { download: true })}
+                    download={htmlFilename}
+                    aria-label={downloadHtmlLabel}
+                  >
+                    <DownloadSimpleIcon size={16} weight="regular" aria-hidden="true" />
+                  </a>
+                </Tooltip>
+              ) : (
+                <Tooltip content={downloadHtmlLabel} side="bottom">
+                  <button
+                    type="button"
+                    className="result-icon-button"
+                    aria-disabled="true"
+                    aria-label={downloadHtmlLabel}
+                  >
+                    <DownloadSimpleIcon size={16} weight="regular" aria-hidden="true" />
+                  </button>
+                </Tooltip>
+              )}
             </div>
           </div>
         </TooltipGroup>
@@ -307,6 +348,7 @@ export function HtmlResultView({ detail }: { detail: ScrapeDetail }) {
           className="html-result__panel"
         >
           <HtmlSourcePanel
+            hasSourceArtifact={htmlArtifact !== null}
             sourceState={sourceState}
             sourceHtml={sourceHtml}
             sourceError={sourceError}

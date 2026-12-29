@@ -35,11 +35,17 @@ const IDLE: PreviewSnapshot = {
 };
 
 /** Loads one scrape's stored, sanitized preview document. */
-export function useHtmlPreview(scrapeId: string, previewArtifactId: string | null): HtmlPreview {
+export function useHtmlPreview(
+  scrapeId: string,
+  previewArtifactId: string | null,
+  onUnauthenticated?: () => Promise<void> | void,
+): HtmlPreview {
   const [preview, setPreview] = useState<PreviewSnapshot>(IDLE);
   const controller = useRef<AbortController | null>(null);
   const inFlight = useRef(false);
   const requestId = useRef(0);
+  const onUnauthenticatedRef = useRef(onUnauthenticated);
+  onUnauthenticatedRef.current = onUnauthenticated;
 
   const load = useCallback(
     (allowInterrupt: boolean) => {
@@ -79,6 +85,9 @@ export function useHtmlPreview(scrapeId: string, previewArtifactId: string | nul
         .catch((error: unknown) => {
           if (current.signal.aborted || id !== requestId.current) return;
           inFlight.current = false;
+          if (error instanceof ScrapeApiError && error.code === "UNAUTHENTICATED") {
+            void onUnauthenticatedRef.current?.();
+          }
           const message = artifactLoadError(error, "The safe preview could not be loaded.");
           setPreview((previous) =>
             previous.state === "ready" && previous.html !== null

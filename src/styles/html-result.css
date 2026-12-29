@@ -6,18 +6,6 @@
     min-width: 0;
   }
 
-  .html-result__meta {
-    margin: 0;
-    color: var(--color-fg-tertiary);
-    font-family: var(--font-mono);
-    font-size: 11px;
-    overflow-wrap: anywhere;
-  }
-
-  .html-result__meta span {
-    color: var(--color-fg-secondary);
-  }
-
   /* Unified surface shared by the toolbar, preview, and HTML source viewer. */
   .html-result__shell {
     min-width: 0;
@@ -103,9 +91,17 @@
     color: var(--color-fg);
   }
 
-  .result-icon-button:disabled {
+  .result-icon-button:disabled,
+  .result-icon-button[aria-disabled="true"] {
     cursor: not-allowed;
     opacity: 0.45;
+  }
+
+  .result-icon-button:disabled:hover,
+  .result-icon-button[aria-disabled="true"]:hover {
+    border-color: transparent;
+    background-color: transparent;
+    color: var(--color-fg-tertiary);
   }
 
   .html-result__tab:focus-visible,

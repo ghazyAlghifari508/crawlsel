@@ -135,10 +135,12 @@ describe("HtmlResultView", () => {
     expect(screen.getByRole("tab", { name: "Preview" }).getAttribute("aria-selected")).toBe(
       "false",
     );
+    const disabledRefresh = screen.getByRole("button", { name: "Switch to Preview to refresh" });
+    expect(disabledRefresh.getAttribute("aria-disabled")).toBe("true");
+    fireEvent.click(disabledRefresh);
     expect(
-      (screen.getByRole("button", { name: "Switch to Preview to refresh" }) as HTMLButtonElement)
-        .disabled,
-    ).toBe(true);
+      fetchMock.mock.calls.filter((call) => call[0] === "/api/scrape/s1/preview"),
+    ).toHaveLength(1);
     await waitFor(() =>
       expect(screen.getAllByTestId("html-source-row").length).toBeGreaterThanOrEqual(1),
     );
@@ -190,15 +192,52 @@ describe("HtmlResultView", () => {
     expect(screen.queryByRole("button", { name: "Screenshot" })).toBeNull();
     expect(screen.getByText(/No preview is available for this extraction/)).toBeDefined();
     expect(
-      (screen.getByRole("button", { name: "No stored preview available" }) as HTMLButtonElement)
-        .disabled,
-    ).toBe(true);
+      screen
+        .getByRole("button", { name: "No stored preview available" })
+        .getAttribute("aria-disabled"),
+    ).toBe("true");
     expect(
       screen.getByRole("link", { name: /Download screenshot example\.com-page-screenshot\.jpg/ }),
     ).toBeDefined();
 
     rerender(<HtmlResultView detail={detail([HTML_ARTIFACT])} />);
     expect(screen.queryByRole("link", { name: /Download screenshot/ })).toBeNull();
+    expect(
+      screen.getByRole("button", { name: "No screenshot available" }).getAttribute("aria-disabled"),
+    ).toBe("true");
+  });
+
+  it("keeps preview accessible and hides duplicate Final URL when a legacy record lacks html", async () => {
+    respond = (url) =>
+      url === "/api/scrape/s1/preview"
+        ? htmlResponse("<html><body><h1>Preview only</h1></body></html>")
+        : htmlResponse("missing", 404);
+    const legacy = detail([PREVIEW_ARTIFACT]);
+    legacy.metadata = { ...legacy.metadata, finalUrl: "https://www.example.com/redirected" };
+    render(<HtmlResultView detail={legacy} />);
+    await screen.findByTestId("html-result-preview-frame");
+    expect(screen.queryByText(/Final URL/)).toBeNull();
+    const unavailable = screen.getAllByRole("button", { name: "No HTML source available" });
+    expect(unavailable).toHaveLength(2);
+    expect(unavailable.every((btn) => btn.getAttribute("aria-disabled") === "true")).toBe(true);
+
+    fireEvent.click(screen.getByRole("tab", { name: "HTML" }));
+    expect(
+      screen.getByText("This extraction does not include an HTML source artifact."),
+    ).toBeDefined();
+  });
+
+  it("notifies onUnauthenticated when source loading returns 401", async () => {
+    const onUnauthenticated = vi.fn();
+    respond = (url) =>
+      url === "/api/scrape/s1/artifact/a-html"
+        ? htmlResponse('{"error":"Sign in.","code":"UNAUTHENTICATED"}', 401)
+        : htmlResponse("missing", 404);
+    render(
+      <HtmlResultView detail={detail([HTML_ARTIFACT])} onUnauthenticated={onUnauthenticated} />,
+    );
+    fireEvent.click(screen.getByRole("tab", { name: "HTML" }));
+    await waitFor(() => expect(onUnauthenticated).toHaveBeenCalledTimes(1));
   });
 
   it("frames the preview at the capture viewport and reports unbuildable assets", async () => {

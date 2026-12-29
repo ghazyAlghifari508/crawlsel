@@ -96,7 +96,11 @@ export function DetailView({
         ) : null}
         {retryError ? <Notice tone="error">{retryError}</Notice> : null}
       </div>
-      <ResultBoundary detail={current} onRefresh={refresh} />
+      <ResultBoundary
+        detail={current}
+        onRefresh={refresh}
+        {...(onUnauthenticated ? { onUnauthenticated } : {})}
+      />
     </section>
   );
 }

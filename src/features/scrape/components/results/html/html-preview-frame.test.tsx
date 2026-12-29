@@ -128,6 +128,25 @@ describe("useHtmlPreview", () => {
     await waitFor(() => expect(result.current.html).toContain("reloaded preview"));
     expect(result.current.error).toBeNull();
   });
+
+  it("notifies onUnauthenticated when initial load or refresh returns 401", async () => {
+    const onUnauthenticated = vi.fn();
+    let reads = 0;
+    respond = () => {
+      reads += 1;
+      return reads === 1
+        ? htmlResponse("<html><body>initial preview</body></html>")
+        : htmlResponse('{"error":"Sign in.","code":"UNAUTHENTICATED"}', 401);
+    };
+    const { result } = renderHook(() => useHtmlPreview("s1", "a-preview", onUnauthenticated));
+    await waitFor(() => expect(result.current.html).toContain("initial preview"));
+    expect(onUnauthenticated).not.toHaveBeenCalled();
+
+    act(() => result.current.refresh());
+    await waitFor(() => expect(onUnauthenticated).toHaveBeenCalledTimes(1));
+    expect(result.current.state).toBe("ready");
+    expect(result.current.html).toContain("initial preview");
+  });
 });
 
 describe("HtmlPreviewFrame", () => {

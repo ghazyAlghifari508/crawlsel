@@ -12,6 +12,7 @@ import {
 import { Notice } from "../../shared/notice";
 
 export interface HtmlSourcePanelProps {
+  hasSourceArtifact: boolean;
   sourceState: PreviewLoadState;
   sourceHtml: string | null;
   sourceError: string | null;
@@ -44,6 +45,7 @@ function formatBytes(bytes: number): string {
  * representation.
  */
 export function HtmlSourcePanel({
+  hasSourceArtifact,
   sourceState,
   sourceHtml,
   sourceError,
@@ -53,6 +55,16 @@ export function HtmlSourcePanel({
     () => (sourceHtml === null ? null : buildHtmlSourceView(sourceHtml)),
     [sourceHtml],
   );
+
+  if (!hasSourceArtifact) {
+    return (
+      <div className="html-source-panel html-source-panel--padded">
+        <EmptyState variant="compact">
+          <EmptyStateDescription>{copy.htmlResult.sourceEmpty}</EmptyStateDescription>
+        </EmptyState>
+      </div>
+    );
+  }
 
   if (sourceState === "idle" || sourceState === "loading") {
     return (

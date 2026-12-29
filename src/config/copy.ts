@@ -171,6 +171,8 @@ export const copy = {
     copyFailed: "Copy failed. Clipboard access may be blocked.",
     downloadHtml: "Download HTML",
     downloadScreenshot: "Download screenshot",
+    downloadScreenshotUnavailable: "No screenshot available",
+    sourceArtifactUnavailable: "No HTML source available",
     retry: "Retry",
     preparingPreview: "Preparing preview…",
     loadingSource: "Loading HTML source…",

@@ -13,9 +13,11 @@ import { ImagesResultView } from "../results/images/images-result-view";
 export function ResultBoundary({
   detail,
   onRefresh,
+  onUnauthenticated,
 }: {
   detail: ScrapeDetail;
   onRefresh?: () => Promise<unknown>;
+  onUnauthenticated?: () => Promise<void> | void;
 }) {
   if (
     detail.mode === "images" &&
@@ -31,7 +33,7 @@ export function ResultBoundary({
   }
   if (detail.status !== "completed") return null;
   if (detail.mode === "html") {
-    return <HtmlResultView detail={detail} />;
+    return <HtmlResultView detail={detail} {...(onUnauthenticated ? { onUnauthenticated } : {})} />;
   }
   if (detail.mode === "design") {
     return <DesignResultView detail={detail} onRefresh={onRefresh} />;
