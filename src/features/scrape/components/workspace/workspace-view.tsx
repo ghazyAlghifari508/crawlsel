@@ -32,7 +32,7 @@ export function WorkspaceView({
 }) {
   const { keyboardFocus, focusProps } = useComposerFocusContour();
   return (
-    <section className="workspace">
+    <section className="workspace workspace-page">
       <div className="workspace__inner">
         <h1 className="workspace__title">{copy.workspace.heading}</h1>
         <div

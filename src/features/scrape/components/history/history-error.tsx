@@ -7,7 +7,7 @@ import { HistoryPageHeader } from "./history-page-header";
 export function HistoryError({ onRetry }: { onRetry: () => void }) {
   const router = useRouter();
   return (
-    <section className="history-page">
+    <section className="history-page workspace-page">
       <HistoryPageHeader />
       <div className="history">
         <div className="history-error">

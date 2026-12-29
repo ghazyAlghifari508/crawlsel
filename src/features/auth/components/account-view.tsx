@@ -61,7 +61,7 @@ export function AccountView({
   }
 
   return (
-    <div className="account-page">
+    <div className="account-page workspace-page">
       <header className="account-page__head">
         <h1 className="account-page__title">{copy.auth.account.heading}</h1>
         <p className="account-page__lead">{copy.auth.account.lead}</p>

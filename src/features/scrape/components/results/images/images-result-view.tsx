@@ -7,7 +7,6 @@ import type { ScrapeImageDetail } from "~/features/scrape/types/detail";
 import { artifactUrl } from "~/features/scrape/utils/artifact-url";
 import { safeScrapeFilename } from "~/features/scrape/utils/filename";
 import { imageExtensionForFormat } from "~/features/scrape/utils/images/candidates";
-import { hostnameFromUrl } from "~/features/scrape/utils/images/failures";
 import { Notice } from "../../shared/notice";
 import { ImageCard } from "./image-card";
 import { ArtifactRequestError, downloadStoredImage } from "./image-result-asset";
@@ -96,7 +95,6 @@ export function ImagesResultView({ detail }: { detail: ScrapeDetail }) {
   const nextBatchCount = Math.min(LOAD_MORE_BATCH_SIZE, remainingCount);
   const hasMore = remainingCount > 0;
   const progressPct = totalCount > 0 ? Math.round((displayedCount / totalCount) * 100) : 0;
-  const host = hostnameFromUrl(detail.sourceUrl) ?? copy.imagesResult.sourceHostFallback;
 
   function changeFormat(value: string) {
     setFormatFilter(value);
@@ -154,21 +152,6 @@ export function ImagesResultView({ detail }: { detail: ScrapeDetail }) {
 
   return (
     <section className="result images-result" aria-label={copy.imagesResult.sectionLabel}>
-      <header className="images-result__head">
-        <h2 id="result-title" className="result__title">
-          Image gallery
-        </h2>
-        <a
-          className="images-result__source"
-          href={detail.sourceUrl}
-          target="_blank"
-          rel="noreferrer"
-          title={detail.sourceUrl}
-        >
-          {host}
-        </a>
-      </header>
-
       {saved > 0 ? (
         <div className="images-result__toolbar">
           <p className="images-result__summary">

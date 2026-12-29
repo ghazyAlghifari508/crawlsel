@@ -144,10 +144,7 @@ export function HtmlResultView({ detail }: { detail: ScrapeDetail }) {
 
   if (!htmlArtifact) {
     return (
-      <section className="result html-result" aria-labelledby="result-title">
-        <h2 id="result-title" className="result__title">
-          HTML result
-        </h2>
+      <section className="result html-result" aria-label={copy.htmlResult.sectionLabel}>
         <EmptyState variant="compact">
           <EmptyStateMedia>
             <span className="empty-state__icon">
@@ -173,10 +170,7 @@ export function HtmlResultView({ detail }: { detail: ScrapeDetail }) {
   const finalUrl = detail.metadata.finalUrl;
 
   return (
-    <section className="result html-result" aria-labelledby="result-title">
-      <h2 id="result-title" className="result__title">
-        HTML result
-      </h2>
+    <section className="result html-result" aria-label={copy.htmlResult.sectionLabel}>
       {finalUrl && finalUrl !== detail.sourceUrl ? (
         <p className="html-result__meta">
           Final URL: <span>{finalUrl}</span>

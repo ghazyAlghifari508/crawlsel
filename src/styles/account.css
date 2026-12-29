@@ -2,10 +2,7 @@
   /* --------------------------------------------------------- Account page */
 
   .account-page {
-    width: 100%;
-    max-width: 1080px;
-    margin-inline: auto;
-    padding-block: var(--spacing-8) var(--spacing-64);
+    padding-block: 0 var(--spacing-40);
   }
 
   .account-page__head {

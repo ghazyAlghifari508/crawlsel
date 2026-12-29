@@ -54,7 +54,7 @@ export function DetailView({
 
   if (unauthenticated || retryUnauthenticated) {
     return (
-      <section className="detail">
+      <section className="detail workspace-page">
         <SignInNotice nextPath={`/scrape/${encodeURIComponent(initial.id)}`} />
       </section>
     );
@@ -62,7 +62,7 @@ export function DetailView({
 
   if (notFound) {
     return (
-      <section className="detail">
+      <section className="detail workspace-page">
         <ExtractionNotFound />
       </section>
     );
@@ -86,13 +86,8 @@ export function DetailView({
     }
   }
 
-  const wide = current.mode === "design" || current.mode === "crawl";
-  const classes = ["detail", wide ? "detail--wide" : "", wide ? "detail--full" : ""]
-    .filter(Boolean)
-    .join(" ");
-
   return (
-    <section className={classes}>
+    <section className="detail workspace-page">
       <div className="detail__top">
         <ResultHeader detail={current} />
         {terminal ? null : <ProgressView current={current} />}

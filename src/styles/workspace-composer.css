@@ -2,13 +2,13 @@
   /* ------------------------------------------------------ Workspace page */
 
   .workspace {
-    width: 100%;
-    padding-block: clamp(var(--spacing-32), 8vh, var(--spacing-80)) var(--spacing-80);
+    padding-block: clamp(var(--spacing-32), 8vh, var(--spacing-80)) var(--spacing-40);
   }
 
   .workspace__inner {
     width: 100%;
     max-width: 800px;
+    min-width: 0;
     margin-inline: auto;
   }
 
@@ -203,7 +203,7 @@
 
   @media (max-width: 599px) {
     .workspace {
-      padding-block: var(--spacing-24) var(--spacing-64);
+      padding-block: var(--spacing-24) var(--spacing-40);
     }
 
     .workspace__title {

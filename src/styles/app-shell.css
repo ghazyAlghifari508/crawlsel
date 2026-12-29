@@ -9,6 +9,8 @@
   }
 
   .app-main {
+    --workspace-gutter: var(--spacing-16);
+    --workspace-block-gutter: var(--spacing-20);
     display: flex;
     min-width: 0;
     min-height: 100dvh;
@@ -25,56 +27,86 @@
     flex: none;
     align-items: center;
     gap: var(--spacing-8);
-    padding: 0 var(--spacing-20);
+    padding: 0 var(--workspace-gutter);
     border-bottom: 1px solid var(--color-border-subtle);
     background-color: var(--color-bg);
   }
 
   .app-header__trigger {
-    margin-left: -6px;
+    margin-left: -8px;
   }
 
   .app-content {
+    display: flex;
     min-width: 0;
     flex: 1 1 auto;
-    padding: var(--spacing-20) var(--spacing-16);
+    flex-direction: column;
+    padding: var(--workspace-block-gutter) var(--workspace-gutter) var(--spacing-40);
+  }
+
+  /* Shared outer boundary for every authenticated workspace page. Individual
+   * pages may center narrower content inside it without changing its gutters. */
+  .workspace-page {
+    width: 100%;
+    max-width: var(--page-max-width);
+    margin-inline: auto;
+    min-width: 0;
   }
 
   .app-pending {
-    display: grid;
+    display: flex;
     min-height: 100dvh;
-    place-content: center;
-    justify-items: center;
-    gap: var(--spacing-12);
+    width: 100%;
+    align-items: center;
+    justify-content: center;
     padding: var(--spacing-24);
-    color: var(--color-fg-secondary);
-    font-size: var(--text-body-sm);
-    text-align: center;
   }
 
-  .app-pending p {
-    margin: 0;
+  .workspace-loading {
+    display: grid;
+    min-width: 0;
+    flex: 1 1 auto;
+    place-items: center;
+    width: 100%;
+  }
+
+  .workspace-loading__logo {
+    animation: crawlsel-brand-pulse 1.8s ease-in-out infinite;
+  }
+
+  @keyframes crawlsel-brand-pulse {
+    0%,
+    100% {
+      opacity: 0.45;
+    }
+
+    50% {
+      opacity: 1;
+    }
   }
 
   @media (min-width: 768px) {
-    .app-content {
-      padding: var(--spacing-24);
+    .app-main {
+      --workspace-gutter: var(--spacing-24);
+      --workspace-block-gutter: var(--spacing-24);
     }
   }
 
   @media (min-width: 1024px) {
-    .app-header {
-      padding: 0 var(--spacing-32);
-    }
-
-    .app-content {
-      padding: var(--spacing-32);
+    .app-main {
+      --workspace-gutter: var(--spacing-32);
+      --workspace-block-gutter: var(--spacing-32);
     }
   }
 
   @media (prefers-reduced-motion: reduce) {
     .app-header__trigger {
       transition: none;
+    }
+
+    .workspace-loading__logo {
+      animation: none;
+      opacity: 1;
     }
   }
 }
