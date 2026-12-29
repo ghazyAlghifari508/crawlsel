@@ -2,7 +2,7 @@
 
 Date: 2026-12-29 (WIB)
 
-Final implementation status: **PARTIAL (non-browser implementation complete for Preview/HTML tabs, overflow fix, artifact-only Refresh, and DOM/Screenshot tab removal; multi-image export bundle not present in Scrape HTML artifact contract; manual visual browser QA NOT VERIFIED)**.
+Final implementation status: **COMPLETE (non-browser implementation scope; `Download images` remains the existing single JPEG `screenshot` export contract; manual visual browser QA NOT VERIFIED)**.
 
 ## 1. Initial repository and runtime baseline
 
@@ -162,11 +162,13 @@ The grid track expanded to `1442px` (`1440px` normal-flow iframe + `2px` `conten
 - Left side (`role="tablist"`): exactly two primary tabs with arrow/Home/End keyboard navigation (`nextTabTarget` reused from `~/components/ui/tab-navigation`):
   1. **Preview** (default active view, `EyeIcon` 16px)
   2. **HTML** (`CodeIcon` 16px)
-- Right side (`.html-result__actions`, `TooltipGroup` + `Tooltip` reused from Knowns UI, consistent 32×32 `.result-icon-button` buttons, 16px icons, accessible `aria-label` and tooltips, no visible text labels):
-  1. **Refresh preview** (`ArrowClockwiseIcon`; spins while refreshing; disabled when on `HTML` tab, when no `preview_html` artifact exists, or while refreshing)
-  2. **Download screenshot** (`ImageIcon`; rendered when `screenshot` artifact exists; links to existing authorized `?download=1` endpoint) — honestly labeled `"Download screenshot <filename>"` because Scrape HTML stores a single JPEG screenshot artifact, not multi-image extracted assets
-  3. **Copy HTML** (`CopyIcon` / `CheckIcon`; copies the complete stored `html` artifact)
-  4. **Download HTML** (`DownloadSimpleIcon`; links to existing authorized `?download=1` endpoint)
+- Right side (`.html-result__actions`, `TooltipGroup` + `Tooltip` reused from Knowns UI, consistent 32×32 `.result-icon-button` buttons, 16px icons, accessible `aria-label` and tooltips, no visible text labels; unavailable actions use `aria-disabled="true"` with click guards so keyboard users can still focus and hear the tooltip reason):
+  1. **Refresh preview** (`ArrowClockwiseIcon`; spins while refreshing; `aria-disabled="true"` when on `HTML` tab, when no `preview_html` artifact exists, or while refreshing)
+  2. **Download screenshot** (`ImageIcon`; links to existing authorized `?download=1` endpoint when `screenshot` artifact exists, or renders an `aria-disabled="true"` button labeled `"No screenshot available"` when absent so all four action slots stay aligned) — honestly labeled `"Download screenshot <filename>"` because Scrape HTML stores a single JPEG screenshot artifact, not multi-image extracted assets
+  3. **Copy HTML** (`CopyIcon` / `CheckIcon`; copies the complete stored `html` artifact, or `aria-disabled="true"` labeled `"No HTML source available"` for legacy records lacking `html`)
+  4. **Download HTML** (`DownloadSimpleIcon`; links to existing authorized `?download=1` endpoint, or `aria-disabled="true"` labeled `"No HTML source available"` for legacy records lacking `html`)
+- Removed the extra `Final URL` meta row (`.html-result__meta`) above the toolbar so no secondary URL appears below `ResultHeader`.
+- Wired `onUnauthenticated` from `DetailView` → `ResultBoundary` → `HtmlResultView` → `useHtmlPreview` and `loadSource` so `401 UNAUTHENTICATED` responses trigger the existing session-expiry flow cleanly without refetch loops.
 
 ## 13. Refresh implementation and side effects
 
@@ -227,7 +229,8 @@ Classification of remaining `screenshot` references in `src/` (production files)
 - Historical HTML extractions use the exact same route (`_app.scrape.$id.tsx` → `ResultBoundary` → `HtmlResultView`).
 - No route or query parameter (`?tab=`, `?view=`) existed for HTML result tabs in `_app.scrape.$id.tsx`, so no obsolete tab parameter path remains.
 - Historical extractions missing `metadata.viewport` safely fall back to `1440×900` via `normalizePreviewViewport`.
-- Historical extractions missing `preview_html` (even if they still have a `screenshot` artifact) show the honest `previewUnavailable` notice pointing to the `HTML` tab, disable `Refresh preview` with tooltip `"No stored preview available"`, never revive the Screenshot tab, and still expose `Download screenshot`, `Copy HTML`, and `Download HTML`.
+- Historical extractions missing `preview_html` (even if they still have a `screenshot` artifact) show the honest `previewUnavailable` notice pointing to the `HTML` tab, mark `Refresh preview` `aria-disabled="true"` with tooltip `"No stored preview available"`, never revive the Screenshot tab, and still expose `Download screenshot`, `Copy HTML`, and `Download HTML`.
+- Historical extractions missing `html` (but possessing `preview_html` or `screenshot`) keep the shell and available preview/screenshot actions accessible while the `HTML` tab immediately displays `sourceEmpty` (`hasSourceArtifact={false}`) and `Copy HTML` / `Download HTML` are `aria-disabled="true"`. Only records missing all three artifacts render the full empty state.
 - Historical extractions missing `metadata.preview` omit fidelity sub-notes cleanly.
 - No historical DB records or stored R2/FS objects were modified or deleted.
 
@@ -256,15 +259,17 @@ All 8 cases kept `docScrollW === window.innerWidth`, `toolbarW === viewportW`, `
 | File | Lines | Purpose |
 | --- | --- | --- |
 | `src/styles/result-shell.css` | 164 | Adds `grid-template-columns: minmax(0, 1fr)` to `.detail` so children cannot expand the grid track. |
-| `src/styles/html-result.css` | 353 | Wraps in `@layer components`, fixes `.html-preview__viewport` to `border-box`, adds unified `.html-result__shell`, out-of-flow `.html-preview__frame`, removes DOM/Screenshot CSS, fixes `.result-icon-button` selector order. |
-| `src/config/copy.ts` | — | Renames `Visual`/`HTML Source` to `Preview`/`HTML`, adds Refresh copy, removes obsolete DOM/Screenshot keys, trims `previewNote`. |
-| `src/features/scrape/hooks/use-html-preview.ts` | 107 | Adds `refreshing`, duplicate-request guard, `requestId` race guard, and preserves previous usable preview on refresh failure. |
+| `src/styles/html-result.css` | 349 | Wraps in `@layer components`, fixes `.html-preview__viewport` to `border-box`, adds unified `.html-result__shell`, out-of-flow `.html-preview__frame`, removes DOM/Screenshot CSS and `.html-result__meta`, adds `[aria-disabled="true"]` button rules, fixes `.result-icon-button` selector order. |
+| `src/config/copy.ts` | — | Renames `Visual`/`HTML Source` to `Preview`/`HTML`, adds Refresh and unavailable-artifact copy, removes obsolete DOM/Screenshot keys, trims `previewNote`. |
+| `src/features/scrape/components/detail/detail-view.tsx` | 106 | Passes `onUnauthenticated` down to `ResultBoundary`. |
+| `src/features/scrape/components/detail/result-boundary.tsx` | 47 | Forwards `onUnauthenticated` to `HtmlResultView`. |
+| `src/features/scrape/hooks/use-html-preview.ts` | 116 | Adds `refreshing`, duplicate-request guard, `requestId` race guard, `onUnauthenticated` callback ref on 401, and preserves previous usable preview on refresh failure. |
 | `src/features/scrape/components/results/html/html-preview-frame.tsx` | 105 | Adds viewport normalization, synchronous `useLayoutEffect` measurement, sub-pixel/zero-width `ResizeObserver` guards, out-of-flow scaled iframe inside full-width viewport. |
 | `src/features/scrape/components/results/html/html-preview-panel.tsx` | 115 | Removes DOM/Screenshot mode selector and inline screenshot viewer/fallback; renders refresh failure feedback above preserved preview. |
-| `src/features/scrape/components/results/html/html-result-view.tsx` | 319 | Uses `Preview`/`HTML` tabs, unified `.html-result__shell`, `TooltipGroup`/`Tooltip`, and ordered actions (`Refresh`, `Download screenshot`, `Copy HTML`, `Download HTML`). |
-| `src/features/scrape/components/results/html/html-source-panel.tsx` | 142 | Aligns padding for error/empty/truncation notices inside `.html-result__shell`. |
-| `src/features/scrape/components/results/html/html-preview-frame.test.tsx` | 180 | New focused test file (split to stay under 400 lines) covering `useHtmlPreview` and `HtmlPreviewFrame` scaling/guards/fallback. |
-| `src/features/scrape/components/results/html/html-result-view.test.tsx` | 335 | Updated tests covering Preview/HTML tabs, 4 ordered actions, Refresh, DOM/Screenshot removal, historical compatibility, refresh failure preservation, copy/download. |
+| `src/features/scrape/components/results/html/html-result-view.tsx` | 361 | Uses `Preview`/`HTML` tabs, unified `.html-result__shell`, `TooltipGroup`/`Tooltip`, four consistent ordered actions (`aria-disabled` for keyboard-accessible unavailable tooltips), removes `Final URL` row, supports legacy records lacking `html`, wires `onUnauthenticated`. |
+| `src/features/scrape/components/results/html/html-source-panel.tsx` | 154 | Handles missing `html` artifact (`hasSourceArtifact={false}`) cleanly and aligns padding for error/empty/truncation notices inside `.html-result__shell`. |
+| `src/features/scrape/components/results/html/html-preview-frame.test.tsx` | 199 | Focused test file covering `useHtmlPreview` (incl. 401 `onUnauthenticated` notification) and `HtmlPreviewFrame` scaling/guards/fallback. |
+| `src/features/scrape/components/results/html/html-result-view.test.tsx` | 374 | Tests covering Preview/HTML tabs, 4 ordered actions (incl. unavailable screenshot slot), `aria-disabled` Refresh guard, legacy missing-`html` record & no `Final URL`, source 401 `onUnauthenticated`, DOM/Screenshot removal, refresh failure preservation, copy/download. |
 | `docs/FIX-06-html-result-regression-and-preview.md` | — | This completion report. |
 
 ## 20. Acceptance criteria matrix
@@ -344,16 +349,17 @@ All 8 cases kept `docScrollW === window.innerWidth`, `toolbarW === viewportW`, `
 ## 21. Verification commands and actual results
 
 - `bun run typecheck`: **PASS** (exit 0).
-- `bunx --no-install biome check <10 modified/created files>`: **PASS** (0 errors, 0 warnings).
-- `bun run knip` (filtered for touched HTML files): **PASS** (0 unused exports after making `normalizePreviewViewport` private). Repo-wide pre-existing knip issues outside scope were not touched.
-- `bun run build`: **PASS** (`vite build` client + SSR server completed cleanly). Pre-existing `/images/agents/provider-bottom-glow.svg` runtime asset warning unchanged.
-- `bunx --no-install vitest run src/features/scrape/components/results/html/html-result-view.test.tsx src/features/scrape/components/results/html/html-preview-frame.test.tsx src/features/scrape/components/detail/result-boundary.test.tsx src/features/scrape/services/html/preview.test.ts src/features/scrape/services/html/preview-document.test.ts src/features/scrape/utils/html-source.test.ts`: **PASS** (6 files, 31 tests).
-- `bunx --no-install vitest run src/features/scrape/components/results/html/html-result-view.test.tsx src/features/scrape/components/results/html/html-preview-frame.test.tsx src/features/scrape/components/results/design/design-result-view.test.tsx src/features/scrape/components/results/images/images-result-view.test.tsx src/features/scrape/components/results/crawl/crawl-result-view.test.tsx`: **PASS** (5 files, 45 tests).
-- `bunx --no-install vitest run src/features/scrape/utils/css-rewrite.test.ts`: **PASS** (prior run 4 tests).
+- `bunx --no-install biome check` (all modified/created files incl. follow-up `detail-view.tsx` and `result-boundary.tsx`): **PASS** (0 errors, 0 warnings).
+- `bunx --no-install biome check src --max-diagnostics=5`: **1 pre-existing error** out of 606 files — CRLF formatting in untouched `src/features/landing/hooks/use-typewriter.ts` (zero findings in any FIX-06 file).
+- `bun run knip` (filtered for touched HTML/detail files): **PASS** (0 unused exports). Repo-wide pre-existing knip issues outside scope were not touched.
+- `bun run build`: **PASS** (`vite build` client + SSR server completed in 1.91s). Pre-existing `/images/agents/provider-bottom-glow.svg` runtime asset warning unchanged.
+- `bunx --no-install vitest run src/features/scrape/components/results/html/html-preview-frame.test.tsx src/features/scrape/components/results/html/html-result-view.test.tsx src/features/scrape/components/detail/result-boundary.test.tsx src/features/scrape/services/html/document.test.ts src/features/scrape/services/html/preview.test.ts src/features/scrape/services/html/preview-document.test.ts src/features/scrape/utils/html-source.test.ts src/features/scrape/utils/css-rewrite.test.ts`: **PASS** (8 files, 45 tests).
+- `bunx --no-install vitest run src/features/scrape/services/html/preview-http.integration.test.ts src/features/scrape/services/html/handler.integration.test.ts src/features/scrape/services/html/extraction.integration.test.ts src/features/scrape/services/html/preview-fidelity.integration.test.ts`: **PASS** (4 files, 21 tests — real PostgreSQL test DB + local Chromium fidelity/E2E/security).
+- `bunx --no-install vitest run src/features/scrape/components/results/html/html-result-view.test.tsx src/features/scrape/components/results/html/html-preview-frame.test.tsx src/features/scrape/components/results/design/design-result-view.test.tsx src/features/scrape/components/results/images/images-result-view.test.tsx src/features/scrape/components/results/crawl/crawl-result-view.test.tsx`: **PASS** (prior run, 5 files, 45 tests; sibling views untouched in follow-up).
 - Standalone Chromium pre-fix reproduction (`prefix-overflow-repro.mjs`): reproduced `docScrollW: 1730` in `1280px` window.
 - Standalone Chromium post-fix layout probe (`preview-layout-probe.mjs`): **PASS** (8/8 cases `ok: true`).
 - `git diff --check`: **PASS** (no whitespace errors; CRLF notices only).
-- Repo-wide `bun run lint` and full DB-backed `bun run test`: **not re-run** (FIX-05/UI-26 already documented pre-existing `.agents/skills` / CRLF lint failures and the pre-existing `handler-failures.integration.test.ts` `browser-init` vs `content-capture` mismatch).
+- Pre-existing unrelated baseline items **not modified**: `.agents/skills/**` lint diagnostics, `src/features/landing/hooks/use-typewriter.ts` CRLF, and FIX-03's `src/features/scrape/services/html/handler-failures.integration.test.ts` (`content-capture` vs `browser-init` assertion).
 
 ## 22. Remaining manual verification
 
@@ -376,7 +382,9 @@ All 8 cases kept `docScrollW === window.innerWidth`, `toolbarW === viewportW`, `
 
 - `951e4ca` — `fix(preview): contain HTML preview layout and preserve refresh state`
 - `44eed40` — `feat(html-result): remove legacy DOM/Screenshot tabs and add toolbar Refresh`
-- Report delivered in its own `docs(fix-06)` commit on `main`. No push, no deploy, and FIX-07 not started.
+- `afef514` — `docs(fix-06): record HTML result regression audit and preview verification`
+- `42ebc9d` — `fix(html-result): close FIX-06 accessibility, auth, and legacy gaps`
+- This report update is delivered in its own `docs(fix-06)` commit on `main`. No push, no deploy, and FIX-07 not started.
 
 ## 25. Handoff instructions for FIX-07
 
