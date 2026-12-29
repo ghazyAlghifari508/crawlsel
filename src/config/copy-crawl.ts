@@ -13,8 +13,9 @@ export const crawlCopy = {
     failed: "failed",
     skipped: "skipped",
     pending: "pending",
-    scopeLimit: (maxPages: number) =>
-      `Crawl limited to ${maxPages} ${maxPages === 1 ? "page" : "pages"}.`,
+    limitReachedNotice: (maxPages: number) =>
+      `Stopped at ${maxPages}-page limit; additional pages remain.`,
+    incompleteQueueNotice: "Additional discovered pages were not crawled.",
     partialNotice: (failed: number, skipped: number) => {
       const parts: string[] = [];
       if (failed > 0) parts.push(`${failed} ${failed === 1 ? "page" : "pages"} failed`);
@@ -38,15 +39,17 @@ export const crawlCopy = {
     },
     sitemap: {
       canvasLabel: "Sitemap canvas: pages and the links observed during the crawl",
-      legend: "Solid lines are discovery parents. Dashed lines are links observed in page HTML.",
+      discoveryLegend: "Discovery",
+      pageLinksLegend: "Page links",
       zoomIn: "Zoom in",
       zoomOut: "Zoom out",
       fit: "Fit graph",
       fitHint: "Fit graph (F)",
       fullscreen: "Expand sitemap",
       exitFullscreen: "Exit expanded sitemap",
-      otherLinks: (count: number) => `Observed links (${count})`,
-      hideOtherLinks: "Hide observed links",
+      otherLinks: (count: number) => `Page links (${count})`,
+      showPageLinks: "Show page links for selected page",
+      hidePageLinks: "Hide page links for selected page",
       nodeLabel: (label: string, status: string, isRoot: boolean) =>
         isRoot ? `${label}, ${status}, crawl starting page` : `${label}, ${status}`,
       nodeTooltip: (

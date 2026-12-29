@@ -12,10 +12,12 @@ export interface CrawlCounts {
 export function CrawlSummary({
   counts,
   maxPages,
+  hasRemainingPages,
   status,
 }: {
   counts: CrawlCounts;
   maxPages: number | null;
+  hasRemainingPages: boolean;
   status: "failed" | "other";
 }) {
   const labels = copy.crawlResult;
@@ -37,6 +39,13 @@ export function CrawlSummary({
       : partial
         ? labels.partialNotice(counts.failed, counts.skipped)
         : null;
+  const reachedPageLimit =
+    maxPages !== null && counts.discovered >= maxPages && (counts.queued > 0 || hasRemainingPages);
+  const limitNote = reachedPageLimit
+    ? labels.limitReachedNotice(maxPages)
+    : counts.queued > 0
+      ? labels.incompleteQueueNotice
+      : null;
 
   return (
     <div className="crawl-summary">
@@ -48,8 +57,10 @@ export function CrawlSummary({
           </div>
         ))}
       </dl>
-      {maxPages !== null ? (
-        <p className="crawl-summary__note">{labels.scopeLimit(maxPages)}</p>
+      {limitNote ? (
+        <p className="crawl-summary__note" role="status">
+          {limitNote}
+        </p>
       ) : null}
       {notice ? (
         <p

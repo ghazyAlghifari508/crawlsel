@@ -333,26 +333,63 @@ export function CrawlSitemapGraph({
             />
           </div>
         </div>
-      </div>
-      {selectedPage && selectedRelations ? (
-        <div className="crawl-sitemap__footer">
-          <p className="crawl-sitemap__footer-text">
-            {labels.legend}
-            {selectedRelations.additionalCount > 0 ? (
-              <button
-                type="button"
-                className="crawl-sitemap__footer-action"
-                onClick={() => setRevealedFor(showObserved ? null : selectedUrl)}
-                aria-expanded={showObserved}
-              >
-                {showObserved
-                  ? labels.hideOtherLinks
-                  : labels.otherLinks(selectedRelations.additionalCount)}
-              </button>
-            ) : null}
-          </p>
+        <div className="crawl-sitemap__legend" onPointerDown={(event) => event.stopPropagation()}>
+          <span className="crawl-sitemap__legend-item">
+            <svg width="16" height="6" viewBox="0 0 16 6" aria-hidden="true">
+              <line
+                x1="0"
+                y1="3"
+                x2="16"
+                y2="3"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+              />
+            </svg>
+            <span>{labels.discoveryLegend}</span>
+          </span>
+          {selectedPage && selectedRelations && selectedRelations.additionalCount > 0 ? (
+            <button
+              type="button"
+              className="crawl-sitemap__legend-toggle"
+              data-active={showObserved ? "true" : undefined}
+              onClick={() => setRevealedFor(showObserved ? null : selectedUrl)}
+              aria-expanded={showObserved}
+              title={showObserved ? labels.hidePageLinks : labels.showPageLinks}
+            >
+              <svg width="16" height="6" viewBox="0 0 16 6" aria-hidden="true">
+                <line
+                  x1="0"
+                  y1="3"
+                  x2="16"
+                  y2="3"
+                  stroke="currentColor"
+                  strokeWidth="1.4"
+                  strokeDasharray="4 3"
+                  strokeLinecap="round"
+                />
+              </svg>
+              <span>{labels.otherLinks(selectedRelations.additionalCount)}</span>
+            </button>
+          ) : (
+            <span className="crawl-sitemap__legend-item">
+              <svg width="16" height="6" viewBox="0 0 16 6" aria-hidden="true">
+                <line
+                  x1="0"
+                  y1="3"
+                  x2="16"
+                  y2="3"
+                  stroke="currentColor"
+                  strokeWidth="1.4"
+                  strokeDasharray="4 3"
+                  strokeLinecap="round"
+                />
+              </svg>
+              <span>{labels.pageLinksLegend}</span>
+            </span>
+          )}
         </div>
-      ) : null}
+      </div>
     </div>
   );
 }

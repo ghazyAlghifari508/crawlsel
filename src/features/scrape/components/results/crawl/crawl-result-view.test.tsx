@@ -134,7 +134,7 @@ describe("CrawlResultView information architecture", () => {
     expect(summary.textContent).toContain("3");
     expect(summary.textContent).toContain(copy.crawlResult.discovered);
     expect(summary.textContent).toContain(copy.crawlResult.crawled);
-    expect(screen.getByText(copy.crawlResult.scopeLimit(10))).toBeDefined();
+    expect(screen.queryByText(/Crawl limited to/i)).toBeNull();
     const tabs = screen.getByRole("tablist", { name: copy.crawlResult.tabs.label });
     const sitemapTab = within(tabs).getByRole("tab", { name: copy.crawlResult.tabs.sitemap });
     expect(sitemapTab.getAttribute("aria-selected")).toBe("true");
@@ -198,6 +198,28 @@ describe("CrawlResultView information architecture", () => {
     rerender(<CrawlResultView detail={scrapeDetail([])} deps={{}} />);
     expect(screen.getByText(copy.crawlResult.emptyTitle)).toBeDefined();
     expect(screen.getByText(copy.crawlResult.emptyBody)).toBeDefined();
+  });
+
+  it("distinguishes reaching maxPages with remaining pages from normal bounded crawls", () => {
+    const atLimitNoRemaining = Array.from({ length: 10 }, (_, i) =>
+      pageSummary(`p-${i}`, `https://example.test/p-${i}`, `Page ${i}`, {
+        parentUrl: i === 0 ? null : "https://example.test/p-0",
+        depth: i === 0 ? 0 : 1,
+      }),
+    );
+    const { rerender } = render(
+      <CrawlResultView detail={scrapeDetail(atLimitNoRemaining)} deps={{}} />,
+    );
+    expect(screen.queryByText(copy.crawlResult.limitReachedNotice(10))).toBeNull();
+
+    const atLimitWithRemaining = [
+      pageSummary("p-0", "https://example.test/", "Home", {
+        outgoingPages: ["https://example.test/unvisited-page"],
+      }),
+      ...atLimitNoRemaining.slice(1),
+    ];
+    rerender(<CrawlResultView detail={scrapeDetail(atLimitWithRemaining)} deps={{}} />);
+    expect(screen.getByText(copy.crawlResult.limitReachedNotice(10))).toBeDefined();
   });
 });
 

@@ -115,6 +115,7 @@ describe("CrawlSitemapGraph", () => {
     );
     expect(new Set(keys).size).toBe(keys.length);
     expect(keys).not.toContain("https://example.test/a->https://example.test/a");
+    expect(screen.queryByRole("button", { name: /Page links/ })).toBeNull();
     expect(screen.queryByRole("button", { name: /Observed links/ })).toBeNull();
   });
 
@@ -209,7 +210,7 @@ describe("CrawlSitemapGraph", () => {
     expect(screen.getByRole("button", { name: copy.crawlResult.sitemap.fullscreen })).toBeDefined();
   });
 
-  it("keeps a dense bounded graph accessible with ordinary buttons", () => {
+  it("keeps a dense bounded graph accessible and renders a viewport-independent canvas legend", () => {
     const children = Array.from({ length: 12 }, (_, index) =>
       page(
         `p-${index}`,
@@ -219,7 +220,7 @@ describe("CrawlSitemapGraph", () => {
         `Page ${index}`,
       ),
     );
-    render(
+    const { container } = render(
       <CrawlSitemapGraph
         pages={[page("p-root", "https://example.test/", null, 0, "Home"), ...children]}
         selectedId="p-root"
@@ -227,6 +228,12 @@ describe("CrawlSitemapGraph", () => {
       />,
     );
     expect(screen.getAllByRole("button", { name: /, Completed/ })).toHaveLength(13);
-    expect(screen.getByText(copy.crawlResult.sitemap.legend, { exact: false })).toBeDefined();
+    const legend = container.querySelector(".crawl-sitemap__legend");
+    expect(legend).not.toBeNull();
+    expect(legend?.closest(".crawl-sitemap__world")).toBeNull();
+    expect(legend?.closest(".crawl-sitemap__viewport")).not.toBeNull();
+    expect(legend?.textContent).toContain(copy.crawlResult.sitemap.discoveryLegend);
+    expect(legend?.textContent).toContain(copy.crawlResult.sitemap.pageLinksLegend);
+    expect(screen.queryByText(/Solid lines are discovery parents/i)).toBeNull();
   });
 });

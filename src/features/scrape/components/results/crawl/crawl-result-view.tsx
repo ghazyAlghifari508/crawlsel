@@ -2,8 +2,13 @@ import { useEffect, useMemo, useState } from "react";
 import { EmptyState, EmptyStateDescription, EmptyStateTitle } from "~/components/ui/empty-state";
 import { copy } from "~/config/copy";
 import { loadCrawlPageDetail } from "~/features/scrape/services/crawl/result-client";
+import { isCrawlScope } from "~/features/scrape/services/crawl/scope";
 import type { ScrapeDetail } from "~/features/scrape/services/read/detail";
-import type { CrawlPageDetail, CrawlPageSummary } from "~/features/scrape/types/crawl";
+import type {
+  CrawlPageDetail,
+  CrawlPageSummary,
+  CrawlScopeInfo,
+} from "~/features/scrape/types/crawl";
 import { ResultTabs } from "../../shared/result-tabs";
 import { CrawlBlueprintView } from "./crawl-blueprint-view";
 import { CrawlPageDrawer } from "./crawl-page-drawer";
@@ -41,6 +46,25 @@ export function resolveCrawlRootId(pages: ReadonlyArray<CrawlPageSummary>): stri
   return seed?.id ?? null;
 }
 
+/** Returns true when completed pages link to eligible in-scope pages not yet in the crawl set. */
+function hasRemainingKnownCrawlPages(
+  pages: ReadonlyArray<CrawlPageSummary>,
+  scope: CrawlScopeInfo | null,
+  sourceUrl: string,
+): boolean {
+  if (!scope || scope.urlRegex) return false;
+  const knownUrls = new Set(pages.map((page) => page.url));
+  for (const page of pages) {
+    if (page.status !== "completed" || page.depth >= scope.maxDepth) continue;
+    for (const target of page.outgoingPages) {
+      if (!knownUrls.has(target) && isCrawlScope(target, sourceUrl, scope.followSubdomains)) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
 /**
  * Completed Crawl Website result as a focused exploration workspace: a compact
  * summary over three primary views (Sitemap, Pages, Blueprint) and one shared
@@ -61,6 +85,10 @@ export function CrawlResultView({
   const [drawerId, setDrawerId] = useState<string | null>(null);
   const counts = useMemo(() => countCrawlPages(pages), [pages]);
   const rootId = useMemo(() => resolveCrawlRootId(pages), [pages]);
+  const hasRemainingPages = useMemo(
+    () => hasRemainingKnownCrawlPages(pages, detail.crawlScope, detail.sourceUrl),
+    [pages, detail.crawlScope, detail.sourceUrl],
+  );
   const loadPage = deps.loadPage ?? loadCrawlPageDetail;
 
   // The first real page is selected once pages arrive, without overriding a
@@ -106,6 +134,7 @@ export function CrawlResultView({
       <CrawlSummary
         counts={counts}
         maxPages={detail.crawlScope?.maxPages ?? null}
+        hasRemainingPages={hasRemainingPages}
         status={detail.status === "failed" ? "failed" : "other"}
       />
       <ResultTabs
