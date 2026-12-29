@@ -16,18 +16,12 @@ function StageIcon({ state }: { state: ProgressStageState }) {
   if (state === "active") {
     return (
       <>
-        <CircleNotchIcon
-          size={16}
-          weight="bold"
-          aria-hidden="true"
-          className="progress-step__spinner"
-        />
-        <CircleHalfIcon
-          size={16}
-          weight="bold"
-          aria-hidden="true"
-          className="progress-step__static-active"
-        />
+        <span className="progress-step__spinner" aria-hidden="true">
+          <CircleNotchIcon size={16} weight="regular" aria-hidden="true" />
+        </span>
+        <span className="progress-step__static-active" aria-hidden="true">
+          <CircleHalfIcon size={16} weight="regular" aria-hidden="true" />
+        </span>
       </>
     );
   }

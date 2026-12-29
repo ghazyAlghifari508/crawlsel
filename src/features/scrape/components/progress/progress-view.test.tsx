@@ -66,6 +66,12 @@ describe("ProgressView", () => {
     expect(
       container.querySelector('[aria-current="step"] .progress-step__static-active'),
     ).not.toBeNull();
+    expect(container.querySelectorAll(".progress-step__icon")).toHaveLength(4);
+    expect(
+      container
+        .querySelector('[aria-current="step"] .progress-step__icon')
+        ?.classList.contains("progress-step__spinner"),
+    ).toBe(false);
     expect(
       container.querySelectorAll(
         '.progress-step[data-state="pending"] .progress-step__spinner, .progress-step[data-state="pending"] .progress-step__static-active',
