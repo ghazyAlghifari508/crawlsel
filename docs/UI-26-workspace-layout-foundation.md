@@ -1,6 +1,6 @@
 # UI-26 — Workspace Layout Foundation, Sidebar Refinement & Loading Experience
 
-Status implementasi: **PARTIAL** — seluruh perubahan kode untuk UI-26 sudah diterapkan dan lolos typecheck, build, lint terarah, serta test terarah. Verifikasi visual/interaktif manual (pixel alignment, hover/focus, dialog di browser, reduced-motion, animasi) belum dilakukan dan ditandai **NOT VERIFIED** pada matriks. Fase UI-27, FIX-06, FIX-07, FIX-08, dan UI-28 tidak disentuh.
+Status implementasi: **COMPLETE (non-browser)** — seluruh perubahan kode dan verifikasi non-browser UI-26 sudah diterapkan dan lolos typecheck, build, lint terarah, serta test terarah (12 file, 67 test). Verifikasi visual/interaktif browser di-skip atas instruksi user dan tetap ditandai **NOT VERIFIED** pada matriks. Fase UI-27, FIX-06, FIX-07, FIX-08, dan UI-28 tidak disentuh.
 
 ## 1. Initial repository state
 
@@ -132,6 +132,8 @@ Semua jalur di atas diganti dengan komponen bermerek bersama; `ProgressView`/`Er
 
 - `src/components/brand/brand-loading.tsx` — status loading bermerek bersama.
 - `src/features/scrape/components/history/use-delete-flow.ts` — alur konfirmasi/mutasi deletion bersama History + sidebar.
+- `src/features/scrape/components/history/use-delete-flow.test.tsx` — test terarah deletion flow (single/bulk, cancel, duplicate guard, unauthenticated, error, missing outcome).
+- `src/components/shell/app-sidebar.test.tsx` — test terarah `resolveDetailId`, tombol trash tanpa navigasi, navigasi row normal, dan recent tersembunyi di rail.
 
 **Diubah**
 
@@ -186,14 +188,17 @@ Keterangan: **PASS** = terimplementasi dan didukung bukti kode/test/check statis
 
 | Kriteria | Status | Bukti |
 | --- | --- | --- |
-| Recent entries expose a trash action | PASS | `AppRecent` merender `.app-recent__delete`; CSS hover/focus-within/coarse pointer; ruang kanan 36px disediakan. Tampilan visual NOT VERIFIED. |
-| Delete action does not trigger row navigation | PASS | Button sibling `Link`; `preventDefault` + `stopPropagation`; tidak memanggil `onNavigate`. |
+| Recent entries expose a trash action | PASS | `AppRecent` merender `.app-recent__delete`; `app-sidebar.test.tsx` memverifikasi tombol berlabel; CSS hover/focus-within/coarse pointer; ruang kanan 36px disediakan. Tampilan visual browser NOT VERIFIED (di-skip). |
+| Delete action does not trigger row navigation | PASS | Button sibling `Link`; `preventDefault` + `stopPropagation`; test `app-sidebar.test.tsx` memastikan path tetap `/scrape` dan `onNavigate` tidak dipanggil. |
+| Clicking the extraction row still navigates normally | PASS | Test `app-sidebar.test.tsx` memastikan klik link berpindah ke `/scrape/s-1` dan memanggil `onNavigate`. |
+| Recent entries remain hidden in collapsed rail | PASS | `hidden={rail}`; test `app-sidebar.test.tsx` memastikan tidak ada link/button/heading saat hidden. |
 | Existing History confirmation dialog is reused | PASS | `AppSidebar` merender `DeleteDialog` yang sama; tipe `DeleteRequest` dibagi di `types/history.ts`. |
-| Existing deletion operation is reused | PASS | `useDeleteFlow` memanggil `deleteScrapeItem`/`deleteScrapeItems` existing; tidak ada API baru. |
-| Cancel does not delete | PASS | `onCancel` hanya menutup request; mutasi hanya di `confirmDelete`; dialog `DeleteDialog` existing diuji di `workspace-auth.test.tsx`. |
-| Successful deletion synchronizes History and Recent | PASS | Sidebar: `router.invalidate()` (dan navigate + invalidate jika detail aktif dihapus); History: `refreshAfterDelete` selalu navigate (jika perlu) lalu invalidate. Verifikasi interaktif manual tetap NOT VERIFIED. |
-| Failed deletion is handled correctly | PASS | `useDeleteFlow` menangkap error → `copy.history.deleteFailed`, tidak invalidate/remove; busy ref mencegah duplikasi; error ditampilkan di dialog/sidebar. |
-| Existing authorization and ownership checks remain intact | PASS | Mutation server existing tetap owner-scoped; `onUnauthenticated` clear cache + invalidate; tidak ada perubahan schema/policy. |
+| Existing deletion operation is reused | PASS | `useDeleteFlow` memanggil `deleteScrapeItem`/`deleteScrapeItems` existing; test `use-delete-flow.test.tsx` memverifikasi payload single dan bulk. |
+| Cancel does not delete | PASS | `onCancel` hanya menutup request; test `use-delete-flow.test.tsx` memastikan cancel tidak memanggil mutation; `DeleteDialog` existing diuji di `workspace-auth.test.tsx`. |
+| Repeated confirmation does not duplicate operations | PASS | Busy ref + disabled dialog; test `use-delete-flow.test.tsx` memastikan dua klik confirm hanya memanggil mutation sekali. |
+| Successful deletion synchronizes History and Recent | PASS | Sidebar: `router.invalidate()` (dan navigate + invalidate jika detail aktif dihapus); History: `refreshAfterDelete` selalu navigate (jika perlu) lalu invalidate. Test `use-delete-flow.test.tsx` memverifikasi callback `onDeleted`; verifikasi browser NOT VERIFIED (di-skip). |
+| Failed deletion is handled correctly | PASS | Test `use-delete-flow.test.tsx` memverifikasi error `copy.history.deleteFailed`, `onError`, `onDeleted` tidak dipanggil, state request bersih; outcome missing memunculkan `deleteOutcomeMissing`. |
+| Existing authorization and ownership checks remain intact | PASS | Mutation server existing tetap owner-scoped; `onUnauthenticated` clear cache + invalidate diuji; tidak ada perubahan schema/policy. |
 
 ### Workspace loading
 
@@ -216,15 +221,18 @@ Keterangan: **PASS** = terimplementasi dan didukung bukti kode/test/check statis
 | `bunx --no-install biome check <31 modified TS/TSX/CSS files>` | PASS | Checked 31 files, no fixes/errors/warnings. |
 | `bun run lint` | FAIL (pre-existing) | Exit 1, 660 files, 122 errors, 263 warnings, 56 infos; diagnostik berasal dari `.agents/skills/security-audit` dan file pre-existing lain, bukan file UI-26. |
 | `bunx --no-install vitest run <10 targeted files>` | PASS | 10 files, 57 tests passed: `auth-ui`, `account-billing`, `history-ui`, `result-header`, `html-result-view`, `images-result-view`, `workspace-auth`, `progress-view`, `design-tokens`, `pricing-workspace`. |
-| `bun run build` | PASS | Exit 0; Vite client dan SSR server berhasil (`dist/client`, `dist/server`). |
+| `bunx --no-install vitest run src/features/scrape/components/history/use-delete-flow.test.tsx src/components/shell/app-sidebar.test.tsx` | PASS | 2 files, 10 tests passed (delete flow single/bulk/error/unauthenticated/duplicate guard; recent trash/navigation/hidden rail; `resolveDetailId`). |
+| `bunx --no-install vitest run src/features/auth/components/auth-ui.test.tsx src/features/scrape/components/history/history-ui.test.tsx` | PASS | Re-run setelah fix mobile sheet: 2 files, 15 tests passed. |
+| `bun run build` | PASS | Exit 0; Vite client dan SSR server berhasil (`dist/client`, `dist/server`); build final dijalankan ulang setelah fix mobile sheet. |
+| `bunx --no-install biome check src --max-diagnostics=10` | FAIL (pre-existing) | 605 files, 1 error format CRLF pada `src/features/landing/hooks/use-typewriter.ts` (pre-existing, tidak disentuh). |
 | `git diff --check` | PASS | Tidak ada whitespace error (hanya warning line-ending CRLF Git). |
 | Full `bun run test` | NOT RUN | Baseline FIX-05 masih memiliki 1 failure pre-existing di `handler-failures.integration.test.ts`; tidak dijalankan ulang untuk menghindari klaim palsu. |
-| Browser visual/interactive QA | NOT VERIFIED | Tidak dilakukan sesuai larangan automated screenshot Browser QA dan tanpa izin/permintaan UI QA manual. |
+| Browser visual/interactive QA | SKIPPED / NOT VERIFIED | Di-skip atas instruksi user; tidak ada automated screenshot Browser QA. |
 
 ## 17. Remaining blockers
 
-- Verifikasi visual/manual di browser belum dilakukan: simetri padding expanded sidebar, center axis rail 56px, hover/focus/touch trash button, dialog deletion di browser (termasuk penutupan mobile sheet), transisi collapse/expand, reduced-motion, dan posisi loading di berbagai viewport.
-- Verifikasi interaktif collapse/expand, shortcut Cmd/Ctrl+B, tooltip, keyboard navigation, dan mobile drawer belum dijalankan otomatis/manual; kode Knowns tidak diubah.
+- Verifikasi visual/manual di browser di-skip atas instruksi user dan tetap NOT VERIFIED: simetri padding expanded sidebar, center axis rail 56px, hover/focus/touch trash button, dialog deletion di browser (termasuk penutupan mobile sheet), transisi collapse/expand, reduced-motion, dan posisi loading di berbagai viewport.
+- Verifikasi interaktif collapse/expand, shortcut Cmd/Ctrl+B, tooltip, keyboard navigation, dan mobile drawer belum dijalankan; kode Knowns tidak diubah dan test unit terarah lolos.
 - `bun run lint` repo-wide masih gagal karena isu pre-existing (`.agents/skills`, CRLF landing hook); tidak diperbaiki dalam phase ini karena di luar scope.
 - Full test suite memiliki satu failure pre-existing `handler-failures.integration.test.ts` (kontrak content-capture vs browser-init); tidak diubah/dilemahkan.
 - Live integration (OAuth interaktif, Browser Run/R2/AI/payment) tidak diverifikasi dalam phase UI-26 dan bukan bagian perubahan ini.
