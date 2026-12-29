@@ -77,19 +77,28 @@ export function findUnsupportedClaims(
 ): string[] {
   const issues: string[] = [];
   for (const sentence of text.split(/(?<=[.!?;])\s+/)) {
+    // implementationGuidance is explicitly a recommendations field. An
+    // imperative can reuse observed evidence while recommending new states.
+    // A factual clause asserting what the source does still needs proof.
     const targetAdaptation =
       recommendation &&
-      /^(?:For (?:the|a|your) (?:target|new) (?:application|project|product),?\s+)?(?:add|adapt|design|choose|provide|use|include|ensure|support|consider|allow)\b/i.test(
+      /^(?:For (?:the|a|your) (?:target|new) (?:application|project|product),?\s+)?(?:add|adapt|build|choose|consider|create|define|design|ensure|give|implement|include|introduce|keep|maintain|make|offer|plan|provide|reserve|respect|specify|support|treat|use|allow)\b/i.test(
         sentence,
-      ) &&
-      !/\b(?:source|reference site|was measured|were measured|observed|captured)\b/i.test(sentence);
+      );
+    const assertsSourceState =
+      /\b(?:source|reference|captured page|observed site|website)\b[^.;]{0,60}\b(?:has|have|uses|shows|exhibits|includes|contains|supports|provides|implements|features|demonstrates)\b/i.test(
+        sentence,
+      ) ||
+      /\b(?:states?|behaviou?r|styles?)\s+(?:is|are|was|were)\s+(?:measured|captured|observed|verified|recorded)\b/i.test(
+        sentence,
+      );
 
     for (const match of sentence.matchAll(UNMEASURED_SCOPE))
-      if (!targetAdaptation && !denied(sentence, match.index))
+      if ((!targetAdaptation || assertsSourceState) && !denied(sentence, match.index))
         issues.push(`Claim "${match[0]}" generalises beyond the measured states and viewports.`);
     for (const match of sentence.matchAll(APPEARANCE_CLAIM))
       if (
-        !targetAdaptation &&
+        (!targetAdaptation || assertsSourceState) &&
         (match[1] ?? "").toLowerCase() !== model.theme &&
         !denied(sentence, match.index)
       )

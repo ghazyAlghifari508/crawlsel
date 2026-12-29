@@ -238,6 +238,24 @@ describe("evidence-constrained synthesis validation", () => {
     );
   });
 
+  it("distinguishes new interaction recommendations from source claims in the same field", () => {
+    expect(
+      issuesFor({
+        implementationGuidance: [
+          "Define hover, focus, disabled and loading states using the observed palette.",
+          "Build pressed states for the new product with the captured color values.",
+        ],
+      }),
+    ).toEqual([]);
+    expect(
+      issuesFor({
+        implementationGuidance: [
+          "Provide focus treatment because the reference has disabled states.",
+        ],
+      }),
+    ).toEqual(expect.arrayContaining([expect.objectContaining({ code: "unsupported-claim" })]));
+  });
+
   it("accepts statements that deny an unmeasured state", () => {
     expect(
       issuesFor({
