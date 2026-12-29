@@ -199,9 +199,19 @@ export const copy = {
       `${count} ${count === 1 ? "asset was" : "assets were"} omitted from this preview.`,
     sourceUnavailable: "The extracted HTML source could not be loaded.",
     sourceEmpty: "This extraction does not include an HTML source artifact.",
-    truncationNotice:
-      "Showing a bounded preview. Copy and download always use the complete artifact.",
     sourceLanguage: "HTML",
+    sourceFormatLabel: "Source format",
+    sourceFormatted: "Formatted",
+    sourceOriginal: "Original",
+    sourceFormatting: "Formatting…",
+    sourceFormatSkipped:
+      "Original source shown (automatic formatting skipped for files over 3 MB).",
+    sourceFormatTimeout: "Original source shown (formatting timed out).",
+    sourceFormatFailed: "Original source shown (formatting could not finish).",
+    sourcePartialLabel: "Partial source preview",
+    sourcePartialBody:
+      "Showing the maximum safe display range for this viewer. Copy and download always use the complete original artifact.",
+    sourceOriginalSize: (size: string) => `Original artifact: ${size}`,
   },
   designResult: {
     sectionLabel: "DESIGN.md result",

@@ -58,6 +58,7 @@ export function HtmlResultView({
   const htmlArtifactId = htmlArtifact?.id ?? null;
 
   const [activeTab, setActiveTab] = useState<HtmlViewTab>("preview");
+  const [sourceOpened, setSourceOpened] = useState(false);
   const [infoOpen, setInfoOpen] = useState(false);
   const preview = useHtmlPreview(detail.id, previewArtifact?.id ?? null, onUnauthenticated);
   const [sourceState, setSourceState] = useState<PreviewLoadState>("idle");
@@ -113,8 +114,11 @@ export function HtmlResultView({
   function selectTab(tab: HtmlViewTab) {
     setActiveTab(tab);
     if (tab !== "preview") setInfoOpen(false);
-    if (tab === "source" && htmlArtifactId && sourceState === "idle") {
-      void loadSource();
+    if (tab === "source") {
+      setSourceOpened(true);
+      if (htmlArtifactId && sourceState === "idle") {
+        void loadSource();
+      }
     }
   }
 
@@ -413,6 +417,7 @@ export function HtmlResultView({
         >
           <HtmlSourcePanel
             hasSourceArtifact={htmlArtifact !== null}
+            active={sourceOpened}
             sourceState={sourceState}
             sourceHtml={sourceHtml}
             sourceError={sourceError}

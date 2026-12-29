@@ -337,7 +337,7 @@ describe("HtmlResultView", () => {
     expect(previewCalls).toBe(4);
   });
 
-  it("copies the complete source while rendering a bounded preview", async () => {
+  it("virtualizes large sources without truncating Copy HTML and formats minified HTML with Original toggle", async () => {
     const source = Array.from({ length: 3005 }, (_, index) => `<p>line ${index}</p>`).join("\n");
     respond = (url) =>
       url === "/api/scrape/s1/artifact/a-html"
@@ -349,8 +349,42 @@ describe("HtmlResultView", () => {
     fireEvent.click(screen.getByRole("button", { name: "Copy HTML" }));
     await waitFor(() => expect(writeText).toHaveBeenCalledWith(source));
     expect(await screen.findByRole("button", { name: "HTML copied" })).toBeDefined();
-    expect(screen.getAllByTestId("html-source-row")).toHaveLength(3000);
-    expect(screen.getByText(/Showing 3000 of 3005 lines/)).toBeDefined();
+    fireEvent.click(screen.getByRole("tab", { name: "HTML" }));
+    expect((await screen.findByTestId("html-source-body")).getAttribute("data-virtualized")).toBe(
+      "true",
+    );
+    expect(screen.getAllByTestId("html-source-row").length).toBeLessThan(3005);
+    expect(screen.getByTestId("html-source-line-count").textContent).toBe("3,005 lines");
+    expect(screen.queryByText(/Showing a bounded preview/)).toBeNull();
+
+    cleanup();
+    const minified =
+      "<!DOCTYPE html><html><head><title>Min</title><style>body{margin:0}</style></head><body><main><h1>Hello</h1><p>World</p></main></body></html>";
+    respond = (url) =>
+      url === "/api/scrape/s1/artifact/a-html"
+        ? htmlResponse(minified)
+        : htmlResponse("missing", 404);
+    render(<HtmlResultView detail={detail([HTML_ARTIFACT])} />);
+    fireEvent.click(screen.getByRole("tab", { name: "HTML" }));
+
+    const formattedBtn = await screen.findByRole("button", { name: "Formatted" });
+    const originalBtn = screen.getByRole("button", { name: "Original" });
+    await waitFor(() => expect(formattedBtn.getAttribute("aria-pressed")).toBe("true"));
+    const formattedLineCount = Number(
+      (screen.getByTestId("html-source-line-count").textContent ?? "").replace(/[^\d]/g, ""),
+    );
+    expect(formattedLineCount).toBeGreaterThan(10);
+    expect(screen.getByText("margin")).toBeDefined();
+
+    fireEvent.click(originalBtn);
+    expect(originalBtn.getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByTestId("html-source-line-count").textContent).toBe("1 line");
+    expect(screen.queryByText(/Showing a bounded preview/)).toBeNull();
+
+    // Copy HTML still copies the exact untouched original minified artifact.
+    fireEvent.click(screen.getByRole("button", { name: "Copy HTML" }));
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith(minified));
+    expect(fetchMock.mock.calls.every((call) => (call[1]?.method ?? "GET") === "GET")).toBe(true);
   });
 
   it("links HTML and screenshot downloads to real authorized artifact endpoints", () => {
