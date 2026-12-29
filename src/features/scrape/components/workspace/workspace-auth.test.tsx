@@ -81,7 +81,7 @@ describe("Workspace, detail, and history authentication integration", () => {
       html: "2 credits",
       design: "5 credits",
       images: "3 credits",
-      crawl: "Reserves 10 credits for up to 10 pages",
+      crawl: "Up to 10 credits",
     } as const;
 
     for (const mode of modes) {
@@ -126,6 +126,23 @@ describe("Workspace, detail, and history authentication integration", () => {
     expect((screen.getByRole("combobox", { name: /Viewports/ }) as HTMLSelectElement).value).toBe(
       "mobile",
     );
+    cleanup();
+
+    renderWithRouter(
+      <WorkspaceForm
+        mode="crawl"
+        groups={ADVANCED_PARAMETER_GROUPS.crawl}
+        available={true}
+        maxDesignViews={4}
+      />,
+    );
+    const crawlAdvancedBtn = await screen.findByRole("button", {
+      name: copy.workspace.form.advanced,
+    });
+    fireEvent.click(crawlAdvancedBtn);
+    const maxPagesInput = screen.getByRole("spinbutton", { name: /Maximum pages/i });
+    fireEvent.change(maxPagesInput, { target: { value: "20" } });
+    expect(screen.getByText("Up to 20 credits")).toBeDefined();
   });
 
   it("handles expired session cleanly during workspace submission", async () => {
@@ -230,6 +247,12 @@ describe("Workspace, detail, and history authentication integration", () => {
     const dialog = screen.getByRole("dialog");
     expect(dialog.textContent).toContain("Delete extraction for docs.example.test?");
     expect(document.activeElement?.textContent).toBe(copy.history.cancel);
+    expect(screen.getByRole("button", { name: copy.history.cancel }).className).toContain(
+      "button-secondary",
+    );
+    expect(screen.getByRole("button", { name: copy.history.confirmDelete }).className).toContain(
+      "button-destructive",
+    );
     fireEvent.keyDown(dialog, { key: "Escape" });
     expect(onCancel).toHaveBeenCalledTimes(1);
 
