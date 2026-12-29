@@ -3,6 +3,7 @@
 
   .detail {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--spacing-24);
     padding-block: 0 var(--spacing-40);
   }
