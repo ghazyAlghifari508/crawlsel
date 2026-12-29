@@ -1,6 +1,6 @@
 # UI-27 — Extraction Composer Simplification & Visual Refinement
 
-Status implementasi: **COMPLETE (non-browser)** — perubahan layout composer workspace, relokasi Options, credit estimate kompak, responsive alignment, cleanup CSS, dan test terkait sudah diterapkan serta lolos typecheck, targeted lint, targeted test, dan production build. Verifikasi visual/interaktif manual di browser tidak dilakukan dan tetap ditandai **NOT VERIFIED**. FIX-06 tidak dimulai.
+Status implementasi: **COMPLETE (non-browser)** — perubahan layout composer workspace, relokasi Options, credit estimate kompak, responsive alignment, cleanup CSS, dan test terkait sudah diterapkan serta lolos typecheck, targeted lint, targeted test, dan production build. Audit lanjutan menemukan dan memperbaiki satu risiko nyata: pada mode Crawl Website di desktop, credit estimate panjang sempat berpotensi mendorong tombol submit ke baris baru karena flex-basis max-content; `workspace-composer__actions` dan `.workspace-cost-line` kini memakai `flex: 1 1 0` sehingga teks credit yang wrap tetap berbagi baris dengan Options dan submit. Verifikasi visual/interaktif manual di browser tidak dilakukan dan tetap ditandai **NOT VERIFIED**. FIX-06 tidak dimulai.
 
 ## 1. Initial repository state
 
@@ -80,7 +80,7 @@ form.composer__body.workspace-composer
 
 ## 8. Responsive behavior
 
-- Desktop: URL input memenuhi baris pertama; footer menempatkan Options di kiri dan grup credit + submit di kanan; tidak ada baris ketiga permanen.
+- Desktop: URL input memenuhi baris pertama; footer menempatkan Options di kiri dan grup credit + submit di kanan; tidak ada baris ketiga permanen. `.workspace-composer__actions` memakai `flex: 1 1 0` dan `.workspace-cost-line` memakai `flex: 1 1 0`, sehingga teks Crawl yang panjang menyusut dan wrap di dalam ruang tersisa tanpa memindahkan tombol submit ke baris baru.
 - Workspace sempit / sidebar expanded: footer dan `.workspace-composer__actions` memakai `flex-wrap`, `min-width: 0`, `max-width: 100%`; teks crawl dapat wrap (`overflow-wrap: anywhere`); tombol memakai `min-width: min(140px, 100%)` dan `max-width: 100%` sehingga label mode panjang tetap terkandung.
 - Mobile `max-width: 599px`: padding URL `16px 16px 0`, padding footer `12px 16px 16px`, body settings margin inline 16px, `.workspace-composer__actions` menjadi baris penuh `flex: 1 1 100%` dengan credit di kiri dan submit di kanan; wrap alami tetap aktif untuk layar sangat sempit.
 - Credit estimate selalu dirender dan tidak disembunyikan pada breakpoint.
@@ -99,7 +99,8 @@ form.composer__body.workspace-composer
 - `src/features/scrape/components/workspace/workspace-form.tsx` — memindahkan trigger Options ke bottom row, merender body settings secara kondisional di antara URL dan footer, menambahkan wrapper `.workspace-composer__actions`.
 - `src/features/scrape/components/workspace/advanced-panel.tsx` — memecah `AdvancedPanel` menjadi `AdvancedPanelTrigger` dan `AdvancedPanelBody`; menghapus wrapper `.advanced-panel`.
 - `src/features/billing/components/workspace-credit-bar.tsx` — label credit fixed kompak dan teks crawl dinamis dari catalog.
-- `src/styles/workspace-composer.css` — menghapus separator, merapikan padding/gap, menambah layout footer/actions responsif, cleanup reduced-motion chevron.
+- `src/styles/workspace-composer.css` — menghapus separator, merapikan padding/gap, menambah layout footer/actions responsif, `flex: 1 1 0` untuk actions/cost line agar crawl desktop tetap satu baris, cleanup reduced-motion chevron.
+- `src/features/scrape/components/workspace/workspace-auth.test.tsx` — menambah test terarah untuk empat mode (label submit, credit estimate, Options expand/collapse, dan nilai opsi tetap tersimpan saat disclosure ditutup-buka).
 - `src/features/billing/components/pricing-workspace.test.tsx` — menyesuaikan assertion label credit kompak.
 - `docs/UI-27-extraction-composer-simplification.md` — laporan ini.
 
@@ -135,7 +136,7 @@ Keterangan: **PASS** = terimplementasi dan didukung bukti kode/CSS/test/check st
 
 | Kriteria | Status | Bukti |
 | --- | --- | --- |
-| All four extraction modes remain available | PASS | `COMPOSER_MODE_ORDER` (`html`, `design`, `images`, `crawl`) dan `ComposerTabs` tidak diubah; route meneruskan `ADVANCED_PARAMETER_GROUPS[mode]`. |
+| All four extraction modes remain available | PASS | `COMPOSER_MODE_ORDER` (`html`, `design`, `images`, `crawl`) dan `ComposerTabs` tidak diubah; route meneruskan `ADVANCED_PARAMETER_GROUPS[mode]`; test `keeps mode-specific labels, credit estimates, and option values across all four modes` merender keempat mode dan PASS. |
 | Existing mode switching behavior is preserved | PASS | `ComposerTabs`/`useTabIndicator` tidak diubah; logika reset disclosure di `WorkspaceForm` dipertahankan. |
 | Existing extraction options remain functional | PASS | `AdvancedPanelBody` merender `ParameterGroup` dan URL filter yang sama; `workspace-auth.test.tsx` membuka Options dan memeriksa `aria-expanded="true"`. |
 | Expanded settings are integrated into the composer | PASS | `AdvancedPanelBody` dirender di dalam `fieldset` antara URL dan footer dengan margin 12px 22px 0. |
@@ -149,7 +150,7 @@ Keterangan: **PASS** = terimplementasi dan didukung bukti kode/CSS/test/check st
 
 | Kriteria | Status | Bukti |
 | --- | --- | --- |
-| Composer adapts to expanded and collapsed sidebar widths | PASS | Tidak ada lebar fixed; footer/actions memakai `flex-wrap`, `min-width: 0`, `max-width: 100%`, `margin-left: auto`; pengukuran visual dengan sidebar NOT VERIFIED. |
+| Composer adapts to expanded and collapsed sidebar widths | PASS | Tidak ada lebar fixed; footer/actions memakai `flex-wrap`, `flex: 1 1 0`, `min-width: 0`, `max-width: 100%`, `margin-left: auto`; teks Crawl dapat wrap tanpa memindahkan submit ke baris baru; pengukuran visual dengan sidebar NOT VERIFIED. |
 | Composer does not introduce horizontal overflow | NOT VERIFIED | Mitigasi statis: `min-width: 0`, `max-width: 100%`, `flex-wrap: wrap`, `overflow-wrap: anywhere`, `min-width: min(140px, 100%)`; pengukuran `scrollWidth` browser belum dilakukan. |
 | Mobile controls remain usable | PASS | Media query 599px menata ulang actions menjadi baris penuh dengan wrap alami; credit dan tombol tetap dirender; interaksi mobile manual NOT VERIFIED. |
 | Accessible keyboard focus remains available | PASS | `useComposerFocusContour` tetap; input mempertahankan fokus keyboard contour; trigger tetap button dengan `aria-expanded`/`aria-controls`; tombol mempertahankan focus-visible existing. |
@@ -165,9 +166,9 @@ Keterangan: **PASS** = terimplementasi dan didukung bukti kode/CSS/test/check st
 | --- | --- | --- |
 | `bun run typecheck` | PASS | Exit 0, `tsc --noEmit`. |
 | `bunx --no-install biome check src/features/scrape/components/workspace/workspace-form.tsx src/features/scrape/components/workspace/advanced-panel.tsx src/features/billing/components/workspace-credit-bar.tsx src/features/billing/components/pricing-workspace.test.tsx src/styles/workspace-composer.css` | PASS | Checked 5 files, no fixes/errors/warnings. |
-| `bunx --no-install vitest run src/features/scrape/components/workspace/workspace-auth.test.tsx src/features/billing/components/pricing-workspace.test.tsx` | PASS | 2 files, 9 tests passed (workspace form options/submit/session-expired, pricing/credit 402 path). |
+| `bunx --no-install vitest run src/features/scrape/components/workspace/workspace-auth.test.tsx src/features/billing/components/pricing-workspace.test.tsx` | PASS | 2 files, 10 tests passed (workspace form options/submit/session-expired, empat mode labels/credit/option value preservation, pricing/credit 402 path). |
 | `bunx --no-install vitest run src/features/billing/catalog.test.ts` | PASS | 1 file, 4 tests passed (fixed/per-page credit estimates). |
-| `bun run build` | PASS | Exit 0; Vite client dan SSR server berhasil (`dist/client`, `dist/server`). Warning chunk >500kB dan unresolved image path pre-existing muncul, bukan error build. |
+| `bun run build` | PASS | Exit 0 setelah fix CSS follow-up; Vite client dan SSR server berhasil (`dist/client`, `dist/server`). Warning chunk >500kB dan unresolved image path pre-existing muncul, bukan error build. |
 | `bun run lint` | FAIL (pre-existing) | Exit 1; 662 files, 122 errors, 263 warnings, 56 infos. Diagnostik berasal dari `.agents/skills` dan file pre-existing lain; file UI-27 yang diperiksa terarah bersih. |
 | `git diff --check` | PASS | Exit 0; hanya warning line-ending CRLF Git, tidak ada whitespace error. |
 | Browser visual/interactive QA | SKIPPED / NOT VERIFIED | Di-skip sesuai instruksi UI-27; tidak ada screenshot otomatis atau live extraction. |
@@ -183,6 +184,7 @@ Keterangan: **PASS** = terimplementasi dan didukung bukti kode/CSS/test/check st
 ## 14. Commit hashes
 
 - `c58d980` — `feat(composer): simplify workspace extraction composer layout` (implementasi composer, CSS, dan penyesuaian test terkait).
+- `586deaa` — `fix(composer): keep desktop action row on one line and verify all modes` (fix flex desktop Crawl Website dan test terarah empat mode).
 - Commit laporan ini dibuat terpisah sebagai commit `docs(ui-27)` pada branch `main` yang sama. Tidak ada push otomatis sesuai instruksi UI-27.
 
 ## 15. Readiness for FIX-06
