@@ -189,7 +189,7 @@
 
   .workspace-composer__actions {
     display: flex;
-    flex: 0 1 auto;
+    flex: 1 1 0;
     flex-wrap: wrap;
     align-items: center;
     justify-content: flex-end;
@@ -200,14 +200,14 @@
   }
 
   .workspace-composer__actions .workspace-cost-line {
-    flex: 0 1 auto;
+    flex: 1 1 0;
     justify-content: flex-end;
     min-width: 0;
     max-width: 100%;
     text-align: right;
   }
 
-  .workspace-composer__actions .workspace-cost-line > span {
+  .workspace-composer__actions .workspace-cost-line > * {
     min-width: 0;
     overflow-wrap: anywhere;
   }

@@ -75,6 +75,59 @@ describe("Workspace, detail, and history authentication integration", () => {
     expect(advancedBtn.getAttribute("aria-expanded")).toBe("true");
   });
 
+  it("keeps mode-specific labels, credit estimates, and option values across all four modes", async () => {
+    const modes = ["html", "design", "images", "crawl"] as const;
+    const creditLabels = {
+      html: "2 credits",
+      design: "5 credits",
+      images: "3 credits",
+      crawl: "Reserves 10 credits for up to 10 pages",
+    } as const;
+
+    for (const mode of modes) {
+      renderWithRouter(
+        <WorkspaceForm
+          mode={mode}
+          groups={ADVANCED_PARAMETER_GROUPS[mode]}
+          available={true}
+          maxDesignViews={4}
+        />,
+      );
+
+      await screen.findByLabelText(copy.workspace.form.urlLabel);
+      expect(screen.getByRole("button", { name: COMPOSER_ACTION_LABELS[mode] })).toBeDefined();
+      expect(screen.getByText(creditLabels[mode], { exact: false })).toBeDefined();
+
+      const advancedBtn = screen.getByRole("button", { name: copy.workspace.form.advanced });
+      fireEvent.click(advancedBtn);
+      expect(advancedBtn.getAttribute("aria-expanded")).toBe("true");
+      fireEvent.click(advancedBtn);
+      expect(advancedBtn.getAttribute("aria-expanded")).toBe("false");
+      cleanup();
+    }
+
+    renderWithRouter(
+      <WorkspaceForm
+        mode="design"
+        groups={ADVANCED_PARAMETER_GROUPS.design}
+        available={true}
+        maxDesignViews={4}
+      />,
+    );
+
+    const advancedBtn = await screen.findByRole("button", { name: copy.workspace.form.advanced });
+    fireEvent.click(advancedBtn);
+    const viewport = screen.getByRole("combobox", { name: /Viewports/ }) as HTMLSelectElement;
+    fireEvent.change(viewport, { target: { value: "mobile" } });
+    expect(viewport.value).toBe("mobile");
+    fireEvent.click(advancedBtn);
+    expect(screen.queryByRole("combobox", { name: /Viewports/ })).toBeNull();
+    fireEvent.click(advancedBtn);
+    expect((screen.getByRole("combobox", { name: /Viewports/ }) as HTMLSelectElement).value).toBe(
+      "mobile",
+    );
+  });
+
   it("handles expired session cleanly during workspace submission", async () => {
     const originalFetch = globalThis.fetch;
     const onUnauthenticated = vi.fn();
