@@ -10,13 +10,13 @@ export const Route = createFileRoute("/api/scrape/$id/preview")({
   server: {
     handlers: {
       // Owner-scoped sanitized preview document for one completed HTML scrape.
-      GET: async ({ params }) => {
+      GET: async ({ params, request }) => {
         const store = createArtifactStore(resolveArtifactStoreConfig(getServerEnv()));
-        return handlePreviewRequest(params, {
-          requireUser: requireRequestUser,
-          db: getDb(),
-          store,
-        });
+        return handlePreviewRequest(
+          params,
+          { requireUser: requireRequestUser, db: getDb(), store },
+          request.signal,
+        );
       },
       ANY: () => methodNotAllowedResponse("GET, HEAD"),
     },

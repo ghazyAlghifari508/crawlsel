@@ -236,6 +236,7 @@ export interface ReadArtifactInput {
   artifactId: string;
   userId: string;
   scrapeId?: string;
+  signal?: AbortSignal;
 }
 
 export async function readArtifact(
@@ -243,6 +244,7 @@ export async function readArtifact(
   store: ArtifactStore,
   input: ReadArtifactInput,
 ): Promise<{ row: ScrapeArtifactRow; body: Uint8Array }> {
+  input.signal?.throwIfAborted();
   const [row] = await db
     .select()
     .from(scrapeArtifacts)
@@ -265,7 +267,8 @@ export async function readArtifact(
       { failureReason: "artifact-invalid" },
     );
   }
-  const stored = await store.get(row.storageKey);
+  const stored = await store.get(row.storageKey, input.signal);
+  input.signal?.throwIfAborted();
   if (!stored) {
     throw new ExtractionError("STORAGE_FAILED", "Artifact content is missing from storage.", {
       failureReason: "artifact-invalid",

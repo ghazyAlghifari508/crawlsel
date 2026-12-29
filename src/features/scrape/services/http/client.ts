@@ -57,9 +57,10 @@ export async function submitScrape(body: SubmitScrapeBody, idempotencyKey: strin
   return readJson(response);
 }
 
-export async function fetchScrapeStatus(scrapeId: string): Promise<unknown> {
+export async function fetchScrapeStatus(scrapeId: string, signal?: AbortSignal): Promise<unknown> {
   const response = await fetch(`/api/scrape/${encodeURIComponent(scrapeId)}`, {
     headers: { Accept: "application/json" },
+    ...(signal ? { signal } : {}),
   });
   return readJson(response);
 }

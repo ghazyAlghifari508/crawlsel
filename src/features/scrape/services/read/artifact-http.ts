@@ -28,7 +28,7 @@ export interface ArtifactHttpDependencies {
   readOwned?: (
     db: Database,
     store: ArtifactStore,
-    input: { artifactId: string; scrapeId: string; userId: string },
+    input: { artifactId: string; scrapeId: string; userId: string; signal?: AbortSignal },
   ) => Promise<ArtifactDownload>;
 }
 
@@ -112,11 +112,13 @@ export async function handleArtifactRequest(
       artifactId: params.artifactId,
       scrapeId: params.id,
       userId: user.id,
+      signal: request.signal,
     });
     const url = new URL(request.url);
     const downloadRequested = url.searchParams.get("download") === "1";
     return buildArtifactResponse(download, { download: downloadRequested });
   } catch (error) {
+    if (request.signal.aborted && error === request.signal.reason) throw error;
     if (error instanceof AuthenticationError) {
       return Response.json(
         { error: "Sign in to continue.", code: "UNAUTHENTICATED" },

@@ -38,13 +38,14 @@ const SUFFIX_BY_KIND: Partial<Record<ArtifactKind, string>> = {
 export async function readOwnedArtifact(
   db: Database,
   store: ArtifactStore,
-  input: { artifactId: string; scrapeId: string; userId: string },
+  input: { artifactId: string; scrapeId: string; userId: string; signal?: AbortSignal },
 ): Promise<ArtifactDownload> {
   const scrape = await readScrapeDetail(db, { scrapeId: input.scrapeId, userId: input.userId });
   const { row, body } = await readArtifact(db, store, {
     artifactId: input.artifactId,
     userId: input.userId,
     scrapeId: scrape.id,
+    ...(input.signal ? { signal: input.signal } : {}),
   });
   const normalized = (row.contentType.split(";")[0] ?? "").trim().toLowerCase();
   const extension = EXTENSION_BY_CONTENT_TYPE[normalized] ?? "bin";

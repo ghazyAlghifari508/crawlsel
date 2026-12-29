@@ -25,14 +25,18 @@ export function useScrapeStatus(scrapeId: string, options: UseScrapeStatusOption
   const [unauthenticated, setUnauthenticated] = useState(false);
   const [notFound, setNotFound] = useState(false);
   const sequence = useRef(0);
+  const request = useRef<AbortController | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const stopPollingRef = useRef(false);
 
   const refresh = useCallback(async () => {
     const requestId = ++sequence.current;
+    request.current?.abort();
+    const controller = new AbortController();
+    request.current = controller;
     try {
-      const raw = await fetchScrapeStatus(scrapeId);
-      if (requestId !== sequence.current) return null;
+      const raw = await fetchScrapeStatus(scrapeId, controller.signal);
+      if (controller.signal.aborted || requestId !== sequence.current) return null;
       const parsed = parseScrapeStatusResponse(raw);
       if (!parsed) {
         setError("The server returned an unexpected status payload.");
@@ -45,7 +49,7 @@ export function useScrapeStatus(scrapeId: string, options: UseScrapeStatusOption
       setError(null);
       return parsed;
     } catch (cause) {
-      if (requestId !== sequence.current) return null;
+      if (controller.signal.aborted || requestId !== sequence.current) return null;
       if (cause instanceof ScrapeApiError) {
         if (cause.code === "UNAUTHENTICATED" || cause.status === 401) {
           stopPollingRef.current = true;
@@ -64,6 +68,8 @@ export function useScrapeStatus(scrapeId: string, options: UseScrapeStatusOption
       }
       setError("The network request failed.");
       return null;
+    } finally {
+      if (request.current === controller) request.current = null;
     }
   }, [scrapeId]);
 
@@ -94,6 +100,8 @@ export function useScrapeStatus(scrapeId: string, options: UseScrapeStatusOption
 
     return () => {
       active = false;
+      sequence.current += 1;
+      request.current?.abort();
       if (timer.current) {
         clearTimeout(timer.current);
         timer.current = null;

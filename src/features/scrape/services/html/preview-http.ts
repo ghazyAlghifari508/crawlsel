@@ -23,6 +23,7 @@ function errorResponse(status: number, error: string, code: string): Response {
 export async function handlePreviewRequest(
   params: { id: string },
   deps: PreviewHttpDependencies,
+  signal?: AbortSignal,
 ): Promise<Response> {
   try {
     const user = await deps.requireUser();
@@ -39,6 +40,7 @@ export async function handlePreviewRequest(
       artifactId: preview.id,
       userId: user.id,
       scrapeId: params.id,
+      ...(signal ? { signal } : {}),
     });
     const contentType = (row.contentType.split(";")[0] ?? "").trim().toLowerCase();
     if (contentType !== "text/html" || body.byteLength === 0) {
@@ -56,6 +58,7 @@ export async function handlePreviewRequest(
     });
     return new Response(new Uint8Array(body), { status: 200, headers });
   } catch (error) {
+    if (signal?.aborted && error === signal.reason) throw error;
     if (error instanceof AuthenticationError) {
       return errorResponse(401, "Sign in to continue.", "UNAUTHENTICATED");
     }

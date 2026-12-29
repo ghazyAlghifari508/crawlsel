@@ -77,15 +77,20 @@ export class FileSystemArtifactStore implements ArtifactStore {
     });
   }
 
-  async get(key: string): Promise<ArtifactGetResult | null> {
+  async get(key: string, signal?: AbortSignal): Promise<ArtifactGetResult | null> {
+    signal?.throwIfAborted();
     const target = await this.resolveInside(key);
+    const readOptions = signal ? { signal } : {};
     try {
       const [body, contentType] = await Promise.all([
-        readFile(target, { flag: constants.O_RDONLY }),
-        readFile(`${target}${CONTENT_TYPE_META_SUFFIX}`, "utf8"),
+        readFile(target, { flag: constants.O_RDONLY, ...readOptions }),
+        readFile(`${target}${CONTENT_TYPE_META_SUFFIX}`, { encoding: "utf8", ...readOptions }),
       ]);
       return { body: new Uint8Array(body), contentType: contentType.trim() };
     } catch (error) {
+      if (signal?.aborted && error instanceof Error && error.cause === signal.reason) {
+        throw signal.reason;
+      }
       if ((error as NodeJS.ErrnoException).code === "ENOENT") {
         return null;
       }

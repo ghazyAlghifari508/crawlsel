@@ -17,7 +17,7 @@ export interface ArtifactGetResult {
 export interface ArtifactStore {
   readonly name: "fs" | "r2";
   put(input: ArtifactPutInput): Promise<void>;
-  get(key: string): Promise<ArtifactGetResult | null>;
+  get(key: string, signal?: AbortSignal): Promise<ArtifactGetResult | null>;
   delete(key: string): Promise<void>;
   /** Lists stored keys under a prefix, used by the bounded orphan sweeper. */
   list(prefix: string, limit: number): Promise<string[]>;

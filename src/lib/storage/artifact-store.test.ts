@@ -100,6 +100,21 @@ describe("R2 artifact store (SigV4 over S3 API)", () => {
     region: "auto",
   };
 
+  it("propagates a cancelled artifact read through the signed request", async () => {
+    const controller = new AbortController();
+    const reason = new Error("fixture disconnected");
+    const fetchImpl: typeof fetch = async (input) => {
+      if (!(input instanceof Request)) throw new Error("Expected a signed Request");
+      expect(input.signal.aborted).toBe(false);
+      controller.abort(reason);
+      input.signal.throwIfAborted();
+      throw new Error("Expected the signed request to be aborted");
+    };
+    const store = new R2ArtifactStore({ ...options, fetchImpl });
+    const key = artifactKey("user-1", "scrape-1", "html", "artifact-1", "html");
+    await expect(store.get(key, controller.signal)).rejects.toBe(reason);
+  });
+
   it("signs put/get/delete requests and encodes key segments", async () => {
     const { fetchImpl, calls } = fakeFetch((url, method) => {
       if (url.includes("missing")) return new Response(null, { status: 404 });

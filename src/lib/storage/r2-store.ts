@@ -77,8 +77,15 @@ export class R2ArtifactStore implements ArtifactStore {
     }
   }
 
-  async get(key: string): Promise<ArtifactGetResult | null> {
-    const response = await this.send(this.objectUrl(key), { method: "GET" });
+  async get(key: string, signal?: AbortSignal): Promise<ArtifactGetResult | null> {
+    signal?.throwIfAborted();
+    const response = await this.send(this.objectUrl(key), {
+      method: "GET",
+      ...(signal ? { signal } : {}),
+    });
+    if (!response.ok) {
+      await response.body?.cancel().catch(() => undefined);
+    }
     if (response.status === 404) {
       return null;
     }
