@@ -255,7 +255,42 @@ describe("HtmlResultView", () => {
     const frame = await screen.findByTestId("html-result-preview-frame");
     expect(frame.style.width).toBe("1280px");
     expect(frame.style.height).toBe("720px");
-    expect(screen.getByText(/3 assets exceeded the preview limits/)).toBeDefined();
+    expect(screen.queryByText(/Scripts, forms, and network requests/)).toBeNull();
+    expect(screen.queryByText(/exceeded the preview limits/)).toBeNull();
+
+    const infoTrigger = screen.getByRole("button", {
+      name: "Preview information: 3 assets omitted",
+    });
+    expect(infoTrigger.textContent).toContain("3 assets omitted");
+    fireEvent.click(infoTrigger);
+    const popover = await screen.findByRole("dialog", { name: "Preview information" });
+    expect(popover.textContent).toContain(
+      "This preview is isolated for security. Interactive features are disabled.",
+    );
+    expect(popover.textContent).toContain("3 assets were omitted from this preview.");
+
+    fireEvent.keyDown(document, { key: "Escape" });
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog", { name: "Preview information" })).toBeNull(),
+    );
+  });
+
+  it("opens preview information cleanly without an omitted-assets message when none were omitted", async () => {
+    respond = (url) =>
+      url === "/api/scrape/s1/preview"
+        ? htmlResponse("<html><body><h1>Clean</h1></body></html>")
+        : htmlResponse("missing", 404);
+    render(<HtmlResultView detail={detail([HTML_ARTIFACT, PREVIEW_ARTIFACT])} />);
+    await screen.findByTestId("html-result-preview-frame");
+    expect(screen.queryByText(/Scripts, forms, and network requests/)).toBeNull();
+    const infoTrigger = screen.getByRole("button", { name: "Preview information" });
+    expect(infoTrigger.textContent).toBe("");
+    fireEvent.click(infoTrigger);
+    const popover = await screen.findByRole("dialog", { name: "Preview information" });
+    expect(popover.textContent).toContain(
+      "This preview is isolated for security. Interactive features are disabled.",
+    );
+    expect(popover.textContent).not.toContain("omitted");
   });
 
   it("preserves the loaded preview on refresh failure and shows an error on initial failure with retry", async () => {

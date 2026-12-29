@@ -189,12 +189,14 @@ export const copy = {
     previewUnavailableBody:
       "A safe preview is not available. The extracted HTML source remains available in the HTML tab.",
     previewFailureBody: "The safe preview could not be loaded. Retry or inspect the HTML tab.",
-    previewNote: "Scripts, forms, and network requests are disabled in preview.",
+    previewInfoTitle: "Preview information",
+    previewInfoBody: "This preview is isolated for security. Interactive features are disabled.",
     fallbackNote:
       "This preview was rebuilt from the HTML source, so some styles and assets may be missing.",
     missingStylesNote: "Some stylesheets could not be captured, so parts may look unstyled.",
+    omittedCompact: (count: number) => `${count} ${count === 1 ? "asset" : "assets"} omitted`,
     omittedNote: (count: number) =>
-      `${count} ${count === 1 ? "asset" : "assets"} exceeded the preview limits and ${count === 1 ? "was" : "were"} left out.`,
+      `${count} ${count === 1 ? "asset was" : "assets were"} omitted from this preview.`,
     sourceUnavailable: "The extracted HTML source could not be loaded.",
     sourceEmpty: "This extraction does not include an HTML source artifact.",
     truncationNotice:
@@ -247,8 +249,6 @@ export const copy = {
     elementsCount: (count: number) => `${count} ${count === 1 ? "element" : "elements"}`,
     capturesCount: (count: number) => `${count} ${count === 1 ? "capture" : "captures"}`,
     samplesCount: (count: number) => `${count} ${count === 1 ? "sample" : "samples"}`,
-    provenanceSummary: (elements: number, colors: number, typeStyles: number) =>
-      `Measured across ${elements} visible elements (${colors} distinct colors, ${typeStyles} type styles).`,
     confidenceLabel: {
       observed: "Measured",
       inferred: "Inferred",

@@ -98,16 +98,6 @@ export function DesignTokensView({ model }: { model: DesignTokenModel | null }) 
       <BordersSurfacesSection borders={scoped.borders} surfaces={scoped.surfaces} />
       <ElevationSection elevation={scoped.elevation} />
       <ComponentsSection components={scoped.components} />
-
-      <footer className="token-footer">
-        <p className="token-footer__summary">
-          {labels.provenanceSummary(
-            scoped.provenance.elements,
-            scoped.provenance.distinctColorValues,
-            scoped.provenance.typeStyles,
-          )}
-        </p>
-      </footer>
     </div>
   );
 }

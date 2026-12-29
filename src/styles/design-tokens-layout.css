@@ -193,21 +193,6 @@
     font-size: var(--text-caption);
   }
 
-  /* --------------------------------------------------------------- Footer */
-
-  .token-footer {
-    display: grid;
-    gap: var(--spacing-8);
-    padding-top: var(--spacing-20);
-    border-top: 1px solid var(--color-border-subtle);
-    color: var(--color-fg-tertiary);
-    font-size: var(--text-caption);
-  }
-
-  .token-footer__summary {
-    margin: 0;
-  }
-
   @media (prefers-reduced-motion: reduce) {
     .token-context__option,
     .token-copy-btn {

@@ -6,9 +6,11 @@ import {
   DownloadSimpleIcon,
   EyeIcon,
   ImageIcon,
+  InfoIcon,
 } from "@phosphor-icons/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { EmptyState, EmptyStateDescription, EmptyStateMedia } from "~/components/ui/empty-state";
+import { Popover } from "~/components/ui/knowns/popover";
 import { Tooltip, TooltipGroup } from "~/components/ui/knowns/tooltip";
 import { nextTabTarget } from "~/components/ui/tab-navigation";
 import { copy } from "~/config/copy";
@@ -56,6 +58,7 @@ export function HtmlResultView({
   const htmlArtifactId = htmlArtifact?.id ?? null;
 
   const [activeTab, setActiveTab] = useState<HtmlViewTab>("preview");
+  const [infoOpen, setInfoOpen] = useState(false);
   const preview = useHtmlPreview(detail.id, previewArtifact?.id ?? null, onUnauthenticated);
   const [sourceState, setSourceState] = useState<PreviewLoadState>("idle");
   const [sourceHtml, setSourceHtml] = useState<string | null>(null);
@@ -109,6 +112,7 @@ export function HtmlResultView({
 
   function selectTab(tab: HtmlViewTab) {
     setActiveTab(tab);
+    if (tab !== "preview") setInfoOpen(false);
     if (tab === "source" && htmlArtifactId && sourceState === "idle") {
       void loadSource();
     }
@@ -191,6 +195,19 @@ export function HtmlResultView({
   const downloadScreenshotLabel = screenshotFilename
     ? `${copy.htmlResult.downloadScreenshot} ${screenshotFilename}`
     : copy.htmlResult.downloadScreenshotUnavailable;
+  const previewReport = detail.metadata.preview;
+  const omittedCount = previewReport?.omittedResources ?? 0;
+  const fallbackNote =
+    previewReport?.source === "source-fallback"
+      ? copy.htmlResult.fallbackNote
+      : previewReport?.missingStylesheets
+        ? copy.htmlResult.missingStylesNote
+        : null;
+  const showPreviewInfo = activeTab === "preview" && previewArtifact !== null;
+  const infoTriggerLabel =
+    omittedCount > 0
+      ? `${copy.htmlResult.previewInfoTitle}: ${copy.htmlResult.omittedCompact(omittedCount)}`
+      : copy.htmlResult.previewInfoTitle;
 
   return (
     <section className="result html-result" aria-label={copy.htmlResult.sectionLabel}>
@@ -235,88 +252,136 @@ export function HtmlResultView({
                 {copy.htmlResult.sourceTab}
               </button>
             </div>
-            <div className="html-result__actions">
-              <Tooltip content={refreshTooltip} side="bottom">
-                <button
-                  type="button"
-                  className="result-icon-button"
-                  onClick={() => {
-                    if (!refreshDisabled) preview.refresh();
-                  }}
-                  aria-disabled={refreshDisabled || undefined}
-                  aria-label={refreshTooltip}
-                >
-                  <ArrowClockwiseIcon
-                    size={16}
-                    weight="regular"
-                    aria-hidden="true"
-                    className={preview.refreshing ? "spin" : undefined}
-                  />
-                </button>
-              </Tooltip>
-              {screenshotArtifact && screenshotFilename ? (
-                <Tooltip content={downloadScreenshotLabel} side="bottom">
-                  <a
-                    className="result-icon-button"
-                    href={artifactUrl(detail.id, screenshotArtifact.id, { download: true })}
-                    download={screenshotFilename}
-                    aria-label={downloadScreenshotLabel}
+            <div className="html-result__toolbar-end">
+              {showPreviewInfo ? (
+                <>
+                  <Tooltip
+                    content={copy.htmlResult.previewInfoTitle}
+                    side="bottom"
+                    disabled={infoOpen}
                   >
-                    <ImageIcon size={16} weight="regular" aria-hidden="true" />
-                  </a>
-                </Tooltip>
-              ) : (
-                <Tooltip content={downloadScreenshotLabel} side="bottom">
+                    <Popover
+                      open={infoOpen}
+                      onOpenChange={setInfoOpen}
+                      side="bottom"
+                      align="end"
+                      aria-label={copy.htmlResult.previewInfoTitle}
+                      className="html-preview-info__popover"
+                      trigger={
+                        <button
+                          type="button"
+                          className={omittedCount > 0 ? "result-info-button" : "result-icon-button"}
+                          aria-label={infoTriggerLabel}
+                        >
+                          <InfoIcon size={16} weight="regular" aria-hidden="true" />
+                          {omittedCount > 0 ? (
+                            <span>{copy.htmlResult.omittedCompact(omittedCount)}</span>
+                          ) : null}
+                        </button>
+                      }
+                    >
+                      <div className="html-preview-info">
+                        <p className="html-preview-info__title">
+                          {copy.htmlResult.previewInfoTitle}
+                        </p>
+                        <p className="html-preview-info__body">{copy.htmlResult.previewInfoBody}</p>
+                        {omittedCount > 0 ? (
+                          <p className="html-preview-info__note">
+                            {copy.htmlResult.omittedNote(omittedCount)}
+                          </p>
+                        ) : null}
+                        {fallbackNote ? (
+                          <p className="html-preview-info__note">{fallbackNote}</p>
+                        ) : null}
+                      </div>
+                    </Popover>
+                  </Tooltip>
+                  <span className="html-result__divider" aria-hidden="true" />
+                </>
+              ) : null}
+              <div className="html-result__actions">
+                <Tooltip content={refreshTooltip} side="bottom">
                   <button
                     type="button"
                     className="result-icon-button"
-                    aria-disabled="true"
-                    aria-label={downloadScreenshotLabel}
+                    onClick={() => {
+                      if (!refreshDisabled) preview.refresh();
+                    }}
+                    aria-disabled={refreshDisabled || undefined}
+                    aria-label={refreshTooltip}
                   >
-                    <ImageIcon size={16} weight="regular" aria-hidden="true" />
+                    <ArrowClockwiseIcon
+                      size={16}
+                      weight="regular"
+                      aria-hidden="true"
+                      className={preview.refreshing ? "spin" : undefined}
+                    />
                   </button>
                 </Tooltip>
-              )}
-              <Tooltip content={copyLabel} side="bottom">
-                <button
-                  type="button"
-                  className="result-icon-button"
-                  onClick={() => {
-                    if (!copyDisabled) void handleCopy();
-                  }}
-                  aria-disabled={copyDisabled || undefined}
-                  aria-label={copyLabel}
-                >
-                  {copied ? (
-                    <CheckIcon size={16} weight="bold" aria-hidden="true" />
-                  ) : (
-                    <CopyIcon size={16} weight="regular" aria-hidden="true" />
-                  )}
-                </button>
-              </Tooltip>
-              {htmlArtifact ? (
-                <Tooltip content={downloadHtmlLabel} side="bottom">
-                  <a
-                    className="result-icon-button"
-                    href={artifactUrl(detail.id, htmlArtifact.id, { download: true })}
-                    download={htmlFilename}
-                    aria-label={downloadHtmlLabel}
-                  >
-                    <DownloadSimpleIcon size={16} weight="regular" aria-hidden="true" />
-                  </a>
-                </Tooltip>
-              ) : (
-                <Tooltip content={downloadHtmlLabel} side="bottom">
+                {screenshotArtifact && screenshotFilename ? (
+                  <Tooltip content={downloadScreenshotLabel} side="bottom">
+                    <a
+                      className="result-icon-button"
+                      href={artifactUrl(detail.id, screenshotArtifact.id, { download: true })}
+                      download={screenshotFilename}
+                      aria-label={downloadScreenshotLabel}
+                    >
+                      <ImageIcon size={16} weight="regular" aria-hidden="true" />
+                    </a>
+                  </Tooltip>
+                ) : (
+                  <Tooltip content={downloadScreenshotLabel} side="bottom">
+                    <button
+                      type="button"
+                      className="result-icon-button"
+                      aria-disabled="true"
+                      aria-label={downloadScreenshotLabel}
+                    >
+                      <ImageIcon size={16} weight="regular" aria-hidden="true" />
+                    </button>
+                  </Tooltip>
+                )}
+                <Tooltip content={copyLabel} side="bottom">
                   <button
                     type="button"
                     className="result-icon-button"
-                    aria-disabled="true"
-                    aria-label={downloadHtmlLabel}
+                    onClick={() => {
+                      if (!copyDisabled) void handleCopy();
+                    }}
+                    aria-disabled={copyDisabled || undefined}
+                    aria-label={copyLabel}
                   >
-                    <DownloadSimpleIcon size={16} weight="regular" aria-hidden="true" />
+                    {copied ? (
+                      <CheckIcon size={16} weight="bold" aria-hidden="true" />
+                    ) : (
+                      <CopyIcon size={16} weight="regular" aria-hidden="true" />
+                    )}
                   </button>
                 </Tooltip>
-              )}
+                {htmlArtifact ? (
+                  <Tooltip content={downloadHtmlLabel} side="bottom">
+                    <a
+                      className="result-icon-button"
+                      href={artifactUrl(detail.id, htmlArtifact.id, { download: true })}
+                      download={htmlFilename}
+                      aria-label={downloadHtmlLabel}
+                    >
+                      <DownloadSimpleIcon size={16} weight="regular" aria-hidden="true" />
+                    </a>
+                  </Tooltip>
+                ) : (
+                  <Tooltip content={downloadHtmlLabel} side="bottom">
+                    <button
+                      type="button"
+                      className="result-icon-button"
+                      aria-disabled="true"
+                      aria-label={downloadHtmlLabel}
+                    >
+                      <DownloadSimpleIcon size={16} weight="regular" aria-hidden="true" />
+                    </button>
+                  </Tooltip>
+                )}
+              </div>
             </div>
           </div>
         </TooltipGroup>
@@ -337,7 +402,6 @@ export function HtmlResultView({
             hasPreviewArtifact={previewArtifact !== null}
             preview={preview}
             viewport={detail.metadata.viewport}
-            {...(detail.metadata.preview ? { report: detail.metadata.preview } : {})}
           />
         </div>
         <div

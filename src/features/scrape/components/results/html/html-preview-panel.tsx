@@ -1,7 +1,6 @@
 import { ArrowClockwiseIcon, CircleNotchIcon } from "@phosphor-icons/react";
 import { copy } from "~/config/copy";
 import type { HtmlPreview } from "~/features/scrape/hooks/use-html-preview";
-import type { PreviewReport } from "~/features/scrape/types/results";
 import { Notice } from "../../shared/notice";
 import { HtmlPreviewFrame, type PreviewViewport } from "./html-preview-frame";
 
@@ -10,16 +9,6 @@ export interface HtmlPreviewPanelProps {
   hasPreviewArtifact: boolean;
   preview: HtmlPreview;
   viewport?: PreviewViewport | null;
-  /** Reconstruction outcome; absent for extractions made before it existed. */
-  report?: PreviewReport;
-}
-
-/** States what the stored preview could not reconstruct, when known. */
-function fidelityNote(report: PreviewReport | undefined): string | null {
-  if (!report) return null;
-  if (report.source === "source-fallback") return copy.htmlResult.fallbackNote;
-  if (report.omittedResources) return copy.htmlResult.omittedNote(report.omittedResources);
-  return report.missingStylesheets ? copy.htmlResult.missingStylesNote : null;
 }
 
 /**
@@ -31,11 +20,9 @@ export function HtmlPreviewPanel({
   hasPreviewArtifact,
   preview,
   viewport,
-  report,
 }: HtmlPreviewPanelProps) {
   const { state: previewState, html: previewHtml, error: previewError, refreshing } = preview;
   const ready = hasPreviewArtifact && previewState === "ready" && previewHtml !== null;
-  const note = fidelityNote(report);
 
   if (hasPreviewArtifact && (previewState === "idle" || previewState === "loading")) {
     return (
@@ -94,10 +81,6 @@ export function HtmlPreviewPanel({
           html={previewHtml}
           viewport={viewport}
         />
-        <div className="html-preview__notes">
-          <p className="html-preview__note">{copy.htmlResult.previewNote}</p>
-          {note ? <p className="html-preview__note">{note}</p> : null}
-        </div>
       </div>
     );
   }

@@ -67,6 +67,8 @@ describe("DesignTokensView", () => {
     expect(screen.getAllByText(/Load status unverified/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/Displayed at 48px; measured 64px/).length).toBeGreaterThan(0);
     expect(screen.queryByText(/measurement notes/i)).toBeNull();
+    expect(screen.queryByText(/measured across/i)).toBeNull();
+    expect(model.measurementProvenance.elements).toBeGreaterThan(0);
     expect(screen.getByText("Outside sRGB gamut", { exact: false })).toBeDefined();
     expect(screen.getAllByText("Fully rounded").length).toBeGreaterThan(0);
     expect(screen.getAllByText("3.35544e+07px").length).toBeGreaterThan(0);
@@ -80,6 +82,7 @@ describe("DesignTokensView", () => {
 
     // Static component specimens never render interactive fake buttons/inputs/forms.
     const container = screen.getByTestId("design-tokens-view");
+    expect(container.querySelector(".token-footer")).toBeNull();
     expect(container.querySelector("form")).toBeNull();
     expect(container.querySelector("input[type='text']")).toBeNull();
     expect(container.querySelector(".token-component__stage button")).toBeNull();
