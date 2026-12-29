@@ -45,27 +45,6 @@
     background-color: color-mix(in srgb, var(--color-fg) 4%, transparent);
   }
 
-  .progress__summary-icon {
-    display: grid;
-    width: 20px;
-    height: 20px;
-    flex: none;
-    place-items: center;
-    color: var(--color-fg-secondary);
-  }
-
-  .progress__summary-icon[data-tone="running"] {
-    color: var(--color-accent);
-  }
-
-  .progress__summary-icon[data-tone="done"] {
-    color: var(--progress-complete);
-  }
-
-  .progress__summary-icon[data-tone="failed"] {
-    color: var(--color-danger);
-  }
-
   .progress__summary-label {
     min-width: 0;
     flex: 1 1 160px;
@@ -183,6 +162,15 @@
     flex: none;
     place-items: center;
     color: color-mix(in srgb, var(--color-fg) 42%, transparent);
+  }
+
+  .progress-step__spinner {
+    animation: crawlsel-spin 900ms linear infinite;
+    transform-origin: center;
+  }
+
+  .progress-step__static-active {
+    display: none;
   }
 
   .progress-step[data-state="done"] .progress-step__icon {
@@ -306,6 +294,15 @@
     .progress__chevron,
     .progress__details {
       transition: none;
+    }
+
+    .progress-step__spinner {
+      display: none;
+      animation: none;
+    }
+
+    .progress-step__static-active {
+      display: block;
     }
   }
 }

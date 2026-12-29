@@ -1,22 +1,9 @@
-import {
-  CaretDownIcon,
-  CheckCircleIcon,
-  CircleNotchIcon,
-  ClockIcon,
-  WarningCircleIcon,
-} from "@phosphor-icons/react";
+import { CaretDownIcon } from "@phosphor-icons/react";
 import { useId, useState } from "react";
 import { copy } from "~/config/copy";
 import type { ScrapeStatusSnapshot } from "~/features/scrape/types/detail";
-import { buildProgressView, type ProgressSummaryTone } from "~/features/scrape/types/progress";
+import { buildProgressView } from "~/features/scrape/types/progress";
 import { StageList } from "./stage-list";
-
-function SummaryIcon({ tone }: { tone: ProgressSummaryTone }) {
-  if (tone === "queued") return <ClockIcon size={17} weight="regular" aria-hidden="true" />;
-  if (tone === "running") return <CircleNotchIcon size={17} weight="bold" aria-hidden="true" />;
-  if (tone === "done") return <CheckCircleIcon size={17} weight="regular" aria-hidden="true" />;
-  return <WarningCircleIcon size={17} weight="regular" aria-hidden="true" />;
-}
 
 /**
  * Compact progress presentation for one extraction. Polling is owned by the
@@ -40,13 +27,6 @@ export function ProgressView({ current }: { current: ScrapeStatusSnapshot }) {
         aria-controls={panelId}
         onClick={() => setExpanded((value) => !value)}
       >
-        <span
-          className="progress__summary-icon"
-          data-tone={progress.summaryTone}
-          aria-hidden="true"
-        >
-          <SummaryIcon tone={progress.summaryTone} />
-        </span>
         <span className="progress__summary-label">{progress.summaryLabel}</span>
         <span className="progress__summary-tail">
           <span className="progress__segments" aria-hidden="true">

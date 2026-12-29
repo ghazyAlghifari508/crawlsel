@@ -42,6 +42,19 @@ describe("ProgressView", () => {
 
     const summary = screen.getByRole("button", { name: /Waiting for worker/ });
     expect(summary.getAttribute("aria-expanded")).toBe("true");
+    expect(container.querySelector(".progress__summary-icon")).toBeNull();
+    expect(summary.querySelectorAll("svg")).toHaveLength(1);
+    expect(summary.querySelector(".progress__summary-label")?.textContent).toBe(
+      copy.progress.stages.waiting,
+    );
+    const segments = [...container.querySelectorAll(".progress__segment")];
+    expect(segments).toHaveLength(4);
+    expect(segments.map((segment) => segment.getAttribute("data-state"))).toEqual([
+      "active",
+      "pending",
+      "pending",
+      "pending",
+    ]);
     const panel = document.getElementById(summary.getAttribute("aria-controls") ?? "");
     expect(panel?.getAttribute("aria-hidden")).toBeNull();
     expect(screen.getByText(copy.progress.descriptions.waiting)).toBeDefined();
@@ -49,6 +62,15 @@ describe("ProgressView", () => {
     expect(container.querySelector('[aria-current="step"]')?.textContent).toContain(
       copy.progress.stages.waiting,
     );
+    expect(container.querySelector('[aria-current="step"] .progress-step__spinner')).not.toBeNull();
+    expect(
+      container.querySelector('[aria-current="step"] .progress-step__static-active'),
+    ).not.toBeNull();
+    expect(
+      container.querySelectorAll(
+        '.progress-step[data-state="pending"] .progress-step__spinner, .progress-step[data-state="pending"] .progress-step__static-active',
+      ),
+    ).toHaveLength(0);
   });
 
   it("preserves user-collapsed details across polling updates", () => {

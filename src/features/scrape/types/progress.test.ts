@@ -38,7 +38,6 @@ describe("extraction progress presentation mapping", () => {
     for (const mode of ["html", "design", "images", "crawl"] as const) {
       const progress = buildProgressView(snapshot(mode, "queued"));
       expect(progress.summaryLabel).toBe(copy.progress.stages.waiting);
-      expect(progress.summaryTone).toBe("queued");
       expect(
         progress.stages.filter((entry) => entry.state === "active").map((entry) => entry.key),
       ).toEqual(["queued"]);
@@ -68,7 +67,6 @@ describe("extraction progress presentation mapping", () => {
   it("maps running stages and shows supporting copy only for the active stage", () => {
     const html = buildProgressView(snapshot("html", "extracting"));
     expect(html.summaryLabel).toBe(copy.progress.stages.extractingHtml);
-    expect(html.summaryTone).toBe("running");
     expect(stage(html.stages, "capturing")?.state).toBe("done");
     expect(stage(html.stages, "extracting")?.state).toBe("active");
     expect(stage(html.stages, "extracting")?.description).toBe(
@@ -167,7 +165,6 @@ describe("extraction progress presentation mapping", () => {
 
   it("marks the failed stage without completing later stages", () => {
     const failed = buildProgressView(snapshot("html", "failed", { failedAtStage: "extracting" }));
-    expect(failed.summaryTone).toBe("failed");
     expect(failed.summaryLabel).toBe(copy.progress.stages.extractingHtml);
     expect(failed.stages.map((entry) => [entry.key, entry.state])).toEqual([
       ["queued", "done"],

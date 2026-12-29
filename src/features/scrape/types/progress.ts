@@ -4,7 +4,6 @@ import type { ScrapeStatusSnapshot } from "./detail";
 import type { ScrapeMode, ScrapeStatus } from "./status";
 
 export type ProgressStageState = "done" | "active" | "pending" | "failed" | "unavailable";
-export type ProgressSummaryTone = "queued" | "running" | "done" | "failed";
 
 interface ProgressFact {
   readonly label: string;
@@ -24,7 +23,6 @@ export interface StageView {
 export interface ProgressPresentation {
   readonly stages: StageView[];
   readonly summaryLabel: string;
-  readonly summaryTone: ProgressSummaryTone;
   readonly announcement: string;
 }
 
@@ -251,16 +249,12 @@ export function buildProgressView(current: ScrapeStatusSnapshot): ProgressPresen
   const activeStageIndex = states.indexOf("active");
   const failedStageIndex = states.indexOf("failed");
   let summaryLabel: string;
-  let summaryTone: ProgressSummaryTone;
   if (status === "completed") {
     summaryLabel = definitions[definitions.length - 1]?.label ?? "";
-    summaryTone = "done";
   } else if (status === "failed") {
     summaryLabel = definitions[failedStageIndex]?.label ?? definitions[0]?.label ?? "";
-    summaryTone = "failed";
   } else {
     summaryLabel = definitions[activeStageIndex]?.label ?? definitions[0]?.label ?? "";
-    summaryTone = status === "queued" ? "queued" : "running";
   }
 
   const stages: StageView[] = definitions.map((definition, index) => {
@@ -291,5 +285,5 @@ export function buildProgressView(current: ScrapeStatusSnapshot): ProgressPresen
     ? `${summaryLabel}. ${copy.progress.descriptions.designAiUnavailable}`
     : summaryLabel;
 
-  return { stages, summaryLabel, summaryTone, announcement };
+  return { stages, summaryLabel, announcement };
 }

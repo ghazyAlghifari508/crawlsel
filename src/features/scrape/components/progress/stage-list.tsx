@@ -1,5 +1,6 @@
 import {
   CheckCircleIcon,
+  CircleHalfIcon,
   CircleIcon,
   CircleNotchIcon,
   MinusCircleIcon,
@@ -13,7 +14,22 @@ function StageIcon({ state }: { state: ProgressStageState }) {
     return <CheckCircleIcon size={16} weight="regular" aria-hidden="true" />;
   }
   if (state === "active") {
-    return <CircleNotchIcon size={16} weight="bold" aria-hidden="true" className="spin" />;
+    return (
+      <>
+        <CircleNotchIcon
+          size={16}
+          weight="bold"
+          aria-hidden="true"
+          className="progress-step__spinner"
+        />
+        <CircleHalfIcon
+          size={16}
+          weight="bold"
+          aria-hidden="true"
+          className="progress-step__static-active"
+        />
+      </>
+    );
   }
   if (state === "failed") {
     return <WarningCircleIcon size={16} weight="regular" aria-hidden="true" />;
