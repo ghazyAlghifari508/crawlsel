@@ -1,4 +1,5 @@
 import { createFileRoute, Link, redirect, useRouter } from "@tanstack/react-router";
+import { BrandLoading } from "~/components/brand/brand-loading";
 import { copy } from "~/config/copy";
 import { AccountView } from "~/features/auth/components/account-view";
 import { DEFAULT_SIGN_IN_PATH, resolveAuthGuard } from "~/features/auth/guards";
@@ -48,11 +49,7 @@ function AccountPage() {
 }
 
 function AccountPending() {
-  return (
-    <div className="route-state" role="status" aria-live="polite">
-      <Notice>{copy.auth.account.loading}</Notice>
-    </div>
-  );
+  return <BrandLoading label={copy.auth.account.loading} />;
 }
 
 function AccountError({ onRetry }: { onRetry: () => void }) {

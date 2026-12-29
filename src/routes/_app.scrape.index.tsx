@@ -1,4 +1,5 @@
 import { createFileRoute, getRouteApi, useRouter } from "@tanstack/react-router";
+import { BrandLoading } from "~/components/brand/brand-loading";
 import { useAppShellResetVersion } from "~/components/shell/app-shell-context";
 import { copy } from "~/config/copy";
 import { WorkspaceView } from "~/features/scrape/components/workspace/workspace-view";
@@ -28,8 +29,13 @@ export const Route = createFileRoute("/_app/scrape/")({
     ],
   }),
   loader: async () => ({ modes: await loadWorkspaceModes() }),
+  pendingComponent: WorkspacePending,
   component: WorkspacePage,
 });
+
+function WorkspacePending() {
+  return <BrandLoading label={copy.shell.loading} />;
+}
 
 /** Only settings the selected mode actually accepts are carried from search. */
 function initialSettingsFor(

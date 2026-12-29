@@ -2,10 +2,8 @@ import { type ReactNode, useEffect, useRef } from "react";
 import { copy } from "~/config/copy";
 import type { HistorySelectionController } from "~/features/scrape/hooks/use-history-selection";
 import type { ScrapeHistoryItem } from "~/features/scrape/services/read/history";
-import type { DeleteRequest } from "./delete-dialog";
+import type { DeleteRequest } from "~/features/scrape/types/history";
 import { HistoryRow } from "./history-row";
-
-const SKELETON_ROW_IDS = ["skeleton-1", "skeleton-2", "skeleton-3", "skeleton-4", "skeleton-5"];
 
 function HistoryTableHead({
   selectable,
@@ -104,53 +102,6 @@ export function HistoryTable({
         ) : null}
       </table>
       {empty ? <div className="history-table-empty">{empty}</div> : null}
-    </div>
-  );
-}
-
-export function HistoryTableSkeleton({ rows = 5 }: { rows?: number }) {
-  return (
-    <div className="history-table-surface" aria-hidden="true">
-      <table className="history-table history-table--skeleton">
-        <HistoryTableHead
-          selectable={false}
-          allSelected={false}
-          someSelected={false}
-          onToggleAll={() => undefined}
-        />
-        <tbody>
-          {SKELETON_ROW_IDS.slice(0, rows).map((rowId) => (
-            <tr key={rowId} className="history-table__row">
-              <td className="history-table__check-cell">
-                <span className="history-skeleton history-skeleton--check" />
-              </td>
-              <td className="history-table__website">
-                <div className="history-table__website-main">
-                  <span className="history-skeleton history-skeleton--icon" />
-                  <span className="history-table__website-copy">
-                    <span className="history-skeleton history-skeleton--title" />
-                    <span className="history-skeleton history-skeleton--domain" />
-                  </span>
-                </div>
-              </td>
-              <td className="history-table__mode">
-                <span className="history-skeleton history-skeleton--text" />
-              </td>
-              <td className="history-table__status">
-                <span className="history-skeleton history-skeleton--text history-skeleton--short" />
-              </td>
-              <td className="history-table__date">
-                <span className="history-skeleton history-skeleton--text" />
-              </td>
-              <td className="history-table__actions">
-                <div className="history-table__actions-wrap">
-                  <span className="history-skeleton history-skeleton--action" />
-                </div>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
     </div>
   );
 }

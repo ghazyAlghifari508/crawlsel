@@ -1,4 +1,5 @@
 import { createFileRoute, Link, redirect, useRouter } from "@tanstack/react-router";
+import { BrandLoading } from "~/components/brand/brand-loading";
 import { copy } from "~/config/copy";
 import { DEFAULT_SIGN_IN_PATH, resolveAuthGuard } from "~/features/auth/guards";
 import { DetailView } from "~/features/scrape/components/detail/detail-view";
@@ -51,11 +52,7 @@ function DetailPage() {
 }
 
 function DetailPending() {
-  return (
-    <div className="route-state" role="status" aria-live="polite">
-      <Notice>{copy.detail.loading}</Notice>
-    </div>
-  );
+  return <BrandLoading label={copy.detail.loading} />;
 }
 
 function DetailError({ onRetry }: { onRetry: () => void }) {

@@ -227,16 +227,7 @@
     color: var(--color-danger);
   }
 
-  .history-table--skeleton .history-table__row {
-    cursor: default;
-  }
-
-  .history-table--skeleton .history-table__row:hover {
-    background-color: transparent;
-  }
-
-  .history-table--empty .history-table__col-check input,
-  .history-table--skeleton .history-table__col-check input {
+  .history-table--empty .history-table__col-check input {
     visibility: hidden;
   }
 

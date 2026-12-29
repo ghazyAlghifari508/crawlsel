@@ -1,6 +1,6 @@
 import { useLocation, useNavigate, useRouter } from "@tanstack/react-router";
-import { LoaderCircle } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
+import { BrandLoading } from "~/components/brand/brand-loading";
 import {
   SidebarInset,
   SidebarProvider,
@@ -86,12 +86,11 @@ function AppShellFrame({ session, billing, recent, children }: AppShellProps) {
   );
 }
 
-/** Initial layout load: one honest status label, no fabricated shell rows. */
+/** Initial layout load: neutral branded status, no fabricated shell or private data. */
 export function AppShellPending() {
   return (
-    <main id="main-content" tabIndex={-1} className="app-pending" role="status" aria-live="polite">
-      <LoaderCircle size={18} strokeWidth={2} aria-hidden="true" className="spin" />
-      <p>{copy.shell.loading}</p>
+    <main id="main-content" tabIndex={-1} className="app-pending">
+      <BrandLoading label={copy.shell.loading} />
     </main>
   );
 }

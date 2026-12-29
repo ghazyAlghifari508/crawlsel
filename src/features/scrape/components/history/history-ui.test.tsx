@@ -270,12 +270,11 @@ describe("History page states", () => {
 });
 
 describe("History loading and failure states", () => {
-  it("renders aligned skeleton rows without treating loading as empty history", () => {
+  it("renders the branded loading state without treating loading as empty history", () => {
     render(<HistoryPending />);
     expect(screen.getByRole("status").textContent).toContain(copy.history.loading);
-    expect(screen.getByText(copy.history.heading)).toBeDefined();
-    expect(document.querySelectorAll(".history-skeleton--search")).toHaveLength(1);
-    expect(document.querySelectorAll(".history-table--skeleton tbody tr")).toHaveLength(5);
+    expect(document.querySelector(".workspace-loading__logo")).not.toBeNull();
+    expect(screen.queryByRole("heading", { name: copy.history.heading })).toBeNull();
     expect(screen.queryByText(copy.history.empty)).toBeNull();
   });
 
