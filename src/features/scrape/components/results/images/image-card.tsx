@@ -5,14 +5,16 @@ import {
   CopyIcon,
   DownloadSimpleIcon,
 } from "@phosphor-icons/react";
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { copy } from "~/config/copy";
 import type { ScrapeImageDetail } from "~/features/scrape/types/detail";
 import {
   formatByteSize,
+  imageFilenameFromUrl,
+  isVectorImageFormat,
   previewFailureMessage,
   readArtifactFailure,
-  shortUrl,
+  supportsTransparency,
 } from "./image-result-asset";
 
 function PreviewFailure({
@@ -42,8 +44,17 @@ function ImagePreview({ image, src }: { image: ScrapeImageDetail; src: string })
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState<"loading" | "loaded" | "failed">("loading");
   const [failure, setFailure] = useState<{ code: string; message: string } | null>(null);
+  const imageRef = useRef<HTMLImageElement>(null);
+  const vector = isVectorImageFormat(image.format);
+  const previewClassName = [
+    "image-card__preview",
+    vector ? "image-card__preview--vector" : "",
+    supportsTransparency(image.format) ? "image-card__preview--transparent" : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
 
-  async function diagnose() {
+  const diagnose = useCallback(async () => {
     setState("failed");
     try {
       const response = await fetch(src);
@@ -56,7 +67,7 @@ function ImagePreview({ image, src }: { image: ScrapeImageDetail; src: string })
     } catch {
       setFailure({ code: "NETWORK", message: previewFailureMessage("NETWORK") });
     }
-  }
+  }, [src]);
 
   function retry() {
     setState("loading");
@@ -64,17 +75,28 @@ function ImagePreview({ image, src }: { image: ScrapeImageDetail; src: string })
     setAttempt((value) => value + 1);
   }
 
+  // Hydrated images can finish loading before React attaches onLoad.
+  useEffect(() => {
+    const node = imageRef.current;
+    if (state !== "loading" || !node?.complete) return;
+    if (node.naturalWidth > 0) setState("loaded");
+    else void diagnose();
+  }, [diagnose, state]);
+
   return (
-    <div className="image-card__preview">
+    <div className={previewClassName} aria-busy={state === "loading" ? true : undefined}>
       {state === "loading" ? (
         <output className="image-card__loading">{copy.imagesResult.loadingImage}</output>
       ) : null}
       {state !== "failed" ? (
         <img
           key={attempt}
-          className="image-card__image"
+          ref={imageRef}
+          className={vector ? "image-card__image image-card__image--vector" : "image-card__image"}
           src={src}
           alt={image.evidence.alt ?? ""}
+          width={!vector && image.width ? image.width : undefined}
+          height={!vector && image.height ? image.height : undefined}
           loading="lazy"
           decoding="async"
           referrerPolicy="no-referrer"
@@ -90,11 +112,9 @@ function ImagePreview({ image, src }: { image: ScrapeImageDetail; src: string })
   );
 }
 
-function imageMetadataParts(image: ScrapeImageDetail, byteLength: number | null): string[] {
+function imageDetailParts(image: ScrapeImageDetail, byteLength: number | null): string[] {
   const parts: string[] = [];
-  if (image.format) parts.push(image.format);
   if (image.width && image.height) parts.push(`${image.width} × ${image.height}`);
-  if (image.classification) parts.push(image.classification);
   if (byteLength !== null) parts.push(formatByteSize(byteLength));
   return parts;
 }
@@ -123,59 +143,73 @@ export function ImageCard({
   onCopy,
   onDownload,
 }: ImageCardProps) {
-  const metadata = imageMetadataParts(image, byteLength);
+  const details = imageDetailParts(image, byteLength);
+  const filename = imageFilenameFromUrl(image.url) ?? copy.imagesResult.untitledImage;
+  const formatLabel = image.format ? image.format.toUpperCase() : null;
   const canOpenOriginal = isHttpUrl(image.url);
   return (
     <article className="image-card">
       <ImagePreview image={image} src={src} />
       <div className="image-card__body">
-        <p className="image-card__meta">
-          {metadata.length > 0 ? metadata.join(" · ") : copy.imagesResult.metadataUnavailable}
+        <p className="image-card__filename" title={filename}>
+          {filename}
         </p>
-        <details className="image-card__source">
-          <summary title={image.url}>{shortUrl(image.url)}</summary>
-          <p className="image-card__url">{image.url}</p>
-        </details>
-        <div className="image-card__actions">
-          <button
-            type="button"
-            className="image-card__action"
-            onClick={onDownload}
-            disabled={downloading}
-            aria-label={copy.imagesResult.download}
-            title={copy.imagesResult.download}
-          >
-            {downloading ? (
-              <CircleNotchIcon size={16} weight="bold" aria-hidden="true" className="spin" />
-            ) : (
-              <DownloadSimpleIcon size={16} aria-hidden="true" />
-            )}
-          </button>
-          {canOpenOriginal ? (
-            <a
-              className="image-card__action"
-              href={image.url}
-              target="_blank"
-              rel="noreferrer"
-              aria-label={copy.imagesResult.openOriginal}
-              title={copy.imagesResult.openOriginal}
-            >
-              <ArrowSquareOutIcon size={16} aria-hidden="true" />
-            </a>
+        <p className="image-card__meta">
+          {details.length > 0 ? details.join(" · ") : copy.imagesResult.metadataUnavailable}
+        </p>
+        <div className="image-card__footer">
+          {formatLabel || image.classification ? (
+            <span className="image-card__format">
+              {formatLabel}
+              {formatLabel && image.classification ? " · " : null}
+              {image.classification ? (
+                <span className="image-card__type">{image.classification}</span>
+              ) : null}
+            </span>
           ) : null}
-          <button
-            type="button"
-            className="image-card__action"
-            onClick={onCopy}
-            aria-label={copied ? copy.imagesResult.copiedUrl : copy.imagesResult.copyUrl}
-            title={copied ? copy.imagesResult.copiedUrl : copy.imagesResult.copyUrl}
-          >
-            {copied ? (
-              <CheckIcon size={16} weight="bold" aria-hidden="true" />
-            ) : (
-              <CopyIcon size={16} aria-hidden="true" />
-            )}
-          </button>
+          <div className="image-card__actions">
+            <button
+              type="button"
+              className="image-card__action"
+              onClick={onDownload}
+              disabled={downloading}
+              aria-label={copy.imagesResult.download}
+              title={copy.imagesResult.download}
+            >
+              {downloading ? (
+                <CircleNotchIcon size={16} weight="bold" aria-hidden="true" className="spin" />
+              ) : (
+                <DownloadSimpleIcon size={16} aria-hidden="true" />
+              )}
+            </button>
+            {canOpenOriginal ? (
+              <a
+                className="image-card__action"
+                href={image.url}
+                target="_blank"
+                rel="noreferrer"
+                aria-label={copy.imagesResult.openOriginal}
+                title={`${copy.imagesResult.openOriginal} — ${image.url}`}
+              >
+                <ArrowSquareOutIcon size={16} aria-hidden="true" />
+              </a>
+            ) : null}
+            <button
+              type="button"
+              className="image-card__action"
+              onClick={onCopy}
+              aria-label={copied ? copy.imagesResult.copiedUrl : copy.imagesResult.copyUrl}
+              title={
+                copied ? copy.imagesResult.copiedUrl : `${copy.imagesResult.copyUrl} — ${image.url}`
+              }
+            >
+              {copied ? (
+                <CheckIcon size={16} weight="bold" aria-hidden="true" />
+              ) : (
+                <CopyIcon size={16} aria-hidden="true" />
+              )}
+            </button>
+          </div>
         </div>
       </div>
     </article>

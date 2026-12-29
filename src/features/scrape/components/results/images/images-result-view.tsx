@@ -154,65 +154,69 @@ export function ImagesResultView({ detail }: { detail: ScrapeDetail }) {
     <section className="result images-result" aria-label={copy.imagesResult.sectionLabel}>
       {saved > 0 ? (
         <div className="images-result__toolbar">
-          <p className="images-result__summary">
-            {hasFilter
-              ? copy.imagesResult.summaryFiltered(visible.length, saved)
-              : copy.imagesResult.summaryAvailable(saved)}
-          </p>
-          {formats.length > 0 || types.length > 0 ? (
-            <div className="images-result__filters">
+          <div className="images-result__toolbar-row">
+            <p className="images-result__summary">
+              {hasFilter
+                ? copy.imagesResult.summaryFiltered(visible.length, saved)
+                : copy.imagesResult.summaryAvailable(saved)}
+            </p>
+            <div className="images-result__controls">
               {formats.length > 0 ? (
-                <label className="images-result__filter">
-                  <span>{copy.imagesResult.formatFilter}</span>
-                  <select
-                    aria-label={copy.imagesResult.formatFilter}
-                    value={formatFilter}
-                    onChange={(event) => changeFormat(event.target.value)}
-                  >
-                    <option value="">{copy.imagesResult.allOption}</option>
-                    {formats.map((format) => (
-                      <option key={format} value={format}>
-                        {format}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                <select
+                  className="images-result__select"
+                  aria-label={copy.imagesResult.formatFilter}
+                  value={formatFilter}
+                  onChange={(event) => changeFormat(event.target.value)}
+                >
+                  <option value="">{copy.imagesResult.allFormats}</option>
+                  {formats.map((format) => (
+                    <option key={format} value={format}>
+                      {format.toUpperCase()}
+                    </option>
+                  ))}
+                </select>
               ) : null}
               {types.length > 0 ? (
-                <label className="images-result__filter">
-                  <span>{copy.imagesResult.typeFilter}</span>
-                  <select
-                    aria-label={copy.imagesResult.typeFilter}
-                    value={typeFilter}
-                    onChange={(event) => changeType(event.target.value)}
-                  >
-                    <option value="">{copy.imagesResult.allOption}</option>
-                    {types.map((type) => (
-                      <option key={type} value={type}>
-                        {type}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                <select
+                  className="images-result__select"
+                  aria-label={copy.imagesResult.typeFilter}
+                  value={typeFilter}
+                  onChange={(event) => changeType(event.target.value)}
+                >
+                  <option value="">{copy.imagesResult.allTypes}</option>
+                  {types.map((type) => (
+                    <option key={type} value={type}>
+                      {type}
+                    </option>
+                  ))}
+                </select>
               ) : null}
               {hasFilter ? (
                 <button
                   type="button"
-                  className="button-ghost images-result__reset"
+                  className="button-ghost button--small images-result__reset"
                   onClick={resetFilters}
                 >
                   {copy.imagesResult.resetFilters}
                 </button>
               ) : null}
             </div>
+          </div>
+          {failed > 0 ? (
+            <ImagesFailureSummary
+              failedImages={failedImages}
+              variant="notice"
+              discoveredCount={discoveredCount}
+              savedCount={saved}
+            />
           ) : null}
         </div>
       ) : null}
 
-      {failed > 0 ? (
+      {failed > 0 && saved === 0 ? (
         <ImagesFailureSummary
           failedImages={failedImages}
-          variant={saved > 0 ? "notice" : "empty"}
+          variant="empty"
           discoveredCount={discoveredCount}
           savedCount={saved}
         />

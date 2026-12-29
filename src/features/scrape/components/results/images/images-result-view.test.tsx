@@ -97,8 +97,12 @@ describe("ImagesResultView", () => {
     expect(images[0]?.getAttribute("src")).toBe("/api/scrape/scrape-1/artifact/artifact-1");
     expect(images[0]?.getAttribute("loading")).toBe("lazy");
     expect(images[0]?.getAttribute("alt")).toBe("Example image 1");
-    expect(container.textContent).toContain("jpg · 321 × 201 · logo · 1.0 KB");
+    expect(container.textContent).toContain("1.jpg");
+    expect(container.textContent).toContain("321 × 201 · 1.0 KB");
+    expect(container.textContent).toContain("JPG · logo");
     expect(container.textContent).not.toContain("322 × 202");
+    expect(images[0]?.getAttribute("width")).toBe("321");
+    expect(images[0]?.getAttribute("height")).toBe("201");
     expect(
       screen
         .getAllByRole("link", { name: copy.imagesResult.openOriginal })[0]
@@ -144,6 +148,7 @@ describe("ImagesResultView", () => {
       target: { value: "png" },
     });
     expect(container.querySelectorAll("img")).toHaveLength(1);
+    expect(container.textContent).toContain(copy.imagesResult.summaryFiltered(1, 3));
     expect(container.querySelector("img")?.getAttribute("alt")).toBe("Example image 2");
     fireEvent.change(screen.getByLabelText(copy.imagesResult.typeFilter), {
       target: { value: "logo" },
@@ -257,6 +262,36 @@ describe("ImagesResultView", () => {
     expect((await screen.findByRole("alert")).textContent).toBe(
       copy.imagesResult.downloadUnauthenticated,
     );
+  });
+
+  it("keeps layout stable through thumbnail loading, decode errors, and retry", async () => {
+    const { container } = render(<ImagesResultView detail={detail([image(1)])} />);
+    const img = container.querySelector("img");
+    const preview = container.querySelector(".image-card__preview");
+    if (!img) throw new Error("Expected the stored image element to render.");
+    expect(preview?.getAttribute("aria-busy")).toBe("true");
+    expect(container.textContent).toContain(copy.imagesResult.loadingImage);
+    fireEvent.load(img);
+    expect(preview?.getAttribute("aria-busy")).toBeNull();
+    expect(container.textContent).not.toContain(copy.imagesResult.loadingImage);
+    fireEvent.error(img);
+    expect(await screen.findByText(copy.imagesResult.previewDecodeFailed)).toBeDefined();
+    expect(screen.getByRole("button", { name: copy.imagesResult.download })).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: copy.imagesResult.retryPreview }));
+    expect(container.querySelector(".image-card__preview")?.getAttribute("aria-busy")).toBe("true");
+  });
+
+  it("treats vector assets as scalable and marks transparency-capable formats", () => {
+    const { container } = render(
+      <ImagesResultView
+        detail={detail([
+          image(1, { format: "svg", classification: "logo" }),
+          image(2, { format: "png", classification: "icon" }),
+        ])}
+      />,
+    );
+    expect(container.querySelector(".image-card__image--vector")).not.toBeNull();
+    expect(container.querySelectorAll(".image-card__preview--transparent")).toHaveLength(2);
   });
 
   it("does not eagerly fetch artifact bytes when cards render", () => {

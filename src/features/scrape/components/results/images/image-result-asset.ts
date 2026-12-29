@@ -68,6 +68,41 @@ export function shortUrl(value: string, max = 48): string {
   return `${value.slice(0, max - 1)}...`;
 }
 
+/**
+ * Display filename derived from the original asset URL path. No filename is
+ * persisted on the image manifest, so this only reflects the recorded URL.
+ */
+export function imageFilenameFromUrl(url: string): string | null {
+  if (!/^https?:\/\//i.test(url)) return null;
+  try {
+    const parsed = new URL(url);
+    const segments = parsed.pathname.split("/").filter(Boolean);
+    const last = segments.at(-1);
+    if (!last) return parsed.hostname || null;
+    let decoded = last;
+    try {
+      decoded = decodeURIComponent(last);
+    } catch {
+      decoded = last;
+    }
+    const trimmed = decoded.trim();
+    return trimmed.length > 0 ? trimmed : parsed.hostname || null;
+  } catch {
+    return null;
+  }
+}
+
+export function isVectorImageFormat(format: string | null): boolean {
+  return format?.toLowerCase() === "svg";
+}
+
+export function supportsTransparency(format: string | null): boolean {
+  const normalized = format?.toLowerCase();
+  return (
+    normalized === "png" || normalized === "webp" || normalized === "svg" || normalized === "gif"
+  );
+}
+
 export interface DownloadStoredImageInput {
   url: string;
   filename: string;

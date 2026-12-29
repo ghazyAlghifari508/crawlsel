@@ -67,7 +67,9 @@ describe("ResultBoundary image outcomes", () => {
     expect(container.querySelector("img")?.getAttribute("src")).toBe(
       "/api/scrape/scrape-1/artifact/artifact-1",
     );
-    expect(container.textContent).toContain("1 × 1 · logo");
+    expect(container.textContent).toContain("pixel.png");
+    expect(container.textContent).toContain("1 × 1 · 68 B");
+    expect(container.textContent).toContain("PNG · logo");
   });
 
   it("keeps failed image evidence visible without showing a broken thumbnail", () => {

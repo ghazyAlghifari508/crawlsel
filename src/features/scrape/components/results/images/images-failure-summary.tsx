@@ -56,56 +56,64 @@ export function ImagesFailureSummary({
     }
   }
 
+  const toggle = (
+    <button
+      type="button"
+      className="button-ghost images-failures__toggle"
+      onClick={() => setIsOpen((value) => !value)}
+      aria-expanded={isOpen}
+      aria-controls={detailId}
+    >
+      <span>
+        {isOpen ? copy.imagesResult.failureDetailsHide : copy.imagesResult.failureDetailsShow}
+      </span>
+      {isOpen ? (
+        <CaretUpIcon size={14} aria-hidden="true" />
+      ) : (
+        <CaretDownIcon size={14} aria-hidden="true" />
+      )}
+    </button>
+  );
+
   return (
     <div className={`images-failures images-failures--${variant}`}>
       {variant === "empty" ? (
-        <div className="images-failures__panel">
-          <p className="images-failures__title">{copy.imagesResult.allFailedTitle}</p>
-          <dl className="images-failures__counts">
+        <>
+          <div className="images-failures__panel">
+            <p className="images-failures__title">{copy.imagesResult.allFailedTitle}</p>
+            <dl className="images-failures__counts">
+              <div>
+                <dt>{copy.imagesResult.discoveredLabel}</dt>
+                <dd>{discoveredCount}</dd>
+              </div>
+              <div>
+                <dt>{copy.imagesResult.storedLabel}</dt>
+                <dd>{savedCount}</dd>
+              </div>
+            </dl>
+            <p className="images-failures__body">{copy.imagesResult.allFailedBody}</p>
             <div>
-              <dt>{copy.imagesResult.discoveredLabel}</dt>
-              <dd>{discoveredCount}</dd>
+              <p className="images-failures__causes-title">{copy.imagesResult.causesLabel}</p>
+              <ul className="images-failures__causes">
+                {groups.map((group) => (
+                  <li key={group.categoryKey}>
+                    <span>{copy.imagesResult.failureCategories[group.categoryKey].label}</span>
+                    <span className="images-failures__cause-count">{group.count}</span>
+                  </li>
+                ))}
+              </ul>
             </div>
-            <div>
-              <dt>{copy.imagesResult.storedLabel}</dt>
-              <dd>{savedCount}</dd>
-            </div>
-          </dl>
-          <p className="images-failures__body">{copy.imagesResult.allFailedBody}</p>
-          <div>
-            <p className="images-failures__causes-title">{copy.imagesResult.causesLabel}</p>
-            <ul className="images-failures__causes">
-              {groups.map((group) => (
-                <li key={group.categoryKey}>
-                  <span>{copy.imagesResult.failureCategories[group.categoryKey].label}</span>
-                  <span className="images-failures__cause-count">{group.count}</span>
-                </li>
-              ))}
-            </ul>
           </div>
-        </div>
+          {toggle}
+        </>
       ) : (
-        <p className="images-failures__notice">
-          {copy.imagesResult.partialNotice(failedImages.length)}
-        </p>
+        <div className="images-failures__notice-row">
+          <p className="images-failures__notice">
+            {copy.imagesResult.partialNotice(failedImages.length)}
+          </p>
+          {toggle}
+        </div>
       )}
-
-      <button
-        type="button"
-        className="button-ghost images-failures__toggle"
-        onClick={() => setIsOpen((value) => !value)}
-        aria-expanded={isOpen}
-        aria-controls={detailId}
-      >
-        <span>
-          {isOpen ? copy.imagesResult.failureDetailsHide : copy.imagesResult.failureDetailsShow}
-        </span>
-        {isOpen ? (
-          <CaretUpIcon size={14} aria-hidden="true" />
-        ) : (
-          <CaretDownIcon size={14} aria-hidden="true" />
-        )}
-      </button>
 
       {isOpen ? (
         <div id={detailId} className="images-failures__details">
