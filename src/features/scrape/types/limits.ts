@@ -58,6 +58,21 @@ export const SCRAPE_SOURCE_PREVIEW_MAX_LINES = 3_000;
 export const SCRAPE_SOURCE_PREVIEW_MAX_CHARS = 250_000;
 export const SCRAPE_SOURCE_PREVIEW_MAX_HEIGHT = 560;
 
+/**
+ * Client-side HTML source formatting and virtualized viewer bounds.
+ * `js-beautify` scales linearly at ~1.37s/MB on real minified HTML, so auto-
+ * formatting runs inside a Web Worker up to 3 MB with a 10s termination guard.
+ * Above these bounds, the untouched original source remains scrollable.
+ */
+export const SCRAPE_HTML_FORMAT_MAX_BYTES = 3_000_000;
+export const SCRAPE_HTML_FORMAT_TIMEOUT_MS = 10_000;
+export const SCRAPE_HTML_HIGHLIGHT_MAX_LINE_CHARS = 4_000;
+export const SCRAPE_HTML_VIRTUALIZE_LINE_THRESHOLD = 1_500;
+export const SCRAPE_HTML_VIRTUALIZE_CHAR_THRESHOLD = 150_000;
+export const SCRAPE_HTML_SOURCE_ROW_HEIGHT = 21;
+/** Browser fixed-precision layout ceiling (matches CodeMirror `VP.MaxDOMHeight`). */
+export const SCRAPE_HTML_SOURCE_MAX_DOM_HEIGHT = 7_000_000;
+
 export const SCRAPE_ARTIFACT_LIMITS = {
   html: 10_000_000,
   preview_html: 10_000_000,
