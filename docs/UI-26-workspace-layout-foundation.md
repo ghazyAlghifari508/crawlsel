@@ -226,7 +226,7 @@ Keterangan: **PASS** = terimplementasi dan didukung bukti kode/test/check statis
 | `bun run build` | PASS | Exit 0; Vite client dan SSR server berhasil (`dist/client`, `dist/server`); build final dijalankan ulang setelah fix mobile sheet. |
 | `bunx --no-install biome check src --max-diagnostics=10` | FAIL (pre-existing) | 605 files, 1 error format CRLF pada `src/features/landing/hooks/use-typewriter.ts` (pre-existing, tidak disentuh). |
 | `git diff --check` | PASS | Tidak ada whitespace error (hanya warning line-ending CRLF Git). |
-| Full `bun run test` | NOT RUN | Baseline FIX-05 masih memiliki 1 failure pre-existing di `handler-failures.integration.test.ts`; tidak dijalankan ulang untuk menghindari klaim palsu. |
+| Full `bun run test` | PARTIAL (pre-existing baseline) | 119 files: 118 passed, 1 failed; 648 tests: 647 passed, 1 failed (448.11s). Satu-satunya failure adalah baseline FIX-05 di `src/features/scrape/services/html/handler-failures.integration.test.ts:131` (`failureReason` diharapkan `content-capture`, aktual `browser-init`); tidak ada regresi dari UI-26. |
 | Browser visual/interactive QA | SKIPPED / NOT VERIFIED | Di-skip atas instruksi user; tidak ada automated screenshot Browser QA. |
 
 ## 17. Remaining blockers
@@ -234,7 +234,7 @@ Keterangan: **PASS** = terimplementasi dan didukung bukti kode/test/check statis
 - Verifikasi visual/manual di browser di-skip atas instruksi user dan tetap NOT VERIFIED: simetri padding expanded sidebar, center axis rail 56px, hover/focus/touch trash button, dialog deletion di browser (termasuk penutupan mobile sheet), transisi collapse/expand, reduced-motion, dan posisi loading di berbagai viewport.
 - Verifikasi interaktif collapse/expand, shortcut Cmd/Ctrl+B, tooltip, keyboard navigation, dan mobile drawer belum dijalankan; kode Knowns tidak diubah dan test unit terarah lolos.
 - `bun run lint` repo-wide masih gagal karena isu pre-existing (`.agents/skills`, CRLF landing hook); tidak diperbaiki dalam phase ini karena di luar scope.
-- Full test suite memiliki satu failure pre-existing `handler-failures.integration.test.ts` (kontrak content-capture vs browser-init); tidak diubah/dilemahkan.
+- Full test suite sudah dijalankan ulang: 118/119 file dan 647/648 test PASS; satu failure pre-existing `handler-failures.integration.test.ts` (kontrak content-capture vs browser-init) tetap ada dan tidak diubah/dilemahkan karena di luar scope UI-26.
 - Live integration (OAuth interaktif, Browser Run/R2/AI/payment) tidak diverifikasi dalam phase UI-26 dan bukan bagian perubahan ini.
 
 ## 18. Handoff instructions for UI-27
