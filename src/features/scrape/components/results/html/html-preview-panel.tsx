@@ -1,22 +1,17 @@
-import { ArrowClockwiseIcon, CircleNotchIcon, WarningCircleIcon } from "@phosphor-icons/react";
+import { ArrowClockwiseIcon, CircleNotchIcon } from "@phosphor-icons/react";
 import { copy } from "~/config/copy";
 import type { HtmlPreview } from "~/features/scrape/hooks/use-html-preview";
 import type { PreviewReport } from "~/features/scrape/types/results";
 import { Notice } from "../../shared/notice";
-import { HtmlPreviewFrame } from "./html-preview-frame";
-
-export type HtmlVisualMode = "dom" | "screenshot";
+import { HtmlPreviewFrame, type PreviewViewport } from "./html-preview-frame";
 
 export interface HtmlPreviewPanelProps {
   domain: string;
   hasPreviewArtifact: boolean;
   preview: HtmlPreview;
-  viewport: { width: number; height: number };
+  viewport?: PreviewViewport | null;
   /** Reconstruction outcome; absent for extractions made before it existed. */
   report?: PreviewReport;
-  screenshotUrl: string | null;
-  visualMode: HtmlVisualMode;
-  onVisualMode: (mode: HtmlVisualMode) => void;
 }
 
 /** States what the stored preview could not reconstruct, when known. */
@@ -27,24 +22,9 @@ function fidelityNote(report: PreviewReport | undefined): string | null {
   return report.missingStylesheets ? copy.htmlResult.missingStylesNote : null;
 }
 
-function Screenshot({ url, domain }: { url: string; domain: string }) {
-  return (
-    <div className="html-preview__screenshot-scroll" data-testid="html-visual-screenshot-view">
-      <img
-        src={url}
-        alt={`Screenshot of ${domain}`}
-        className="html-preview__screenshot"
-        data-testid="html-result-screenshot"
-      />
-    </div>
-  );
-}
-
 /**
- * Visual tab content with honest availability:
- * - only renders a DOM preview when the safe preview document loaded;
- * - only renders a screenshot when its artifact exists;
- * - offers DOM/screenshot selection only when both are genuinely available.
+ * Isolated HTML preview content. Renders only the authorized, sanitized
+ * `preview_html` artifact inside a sandboxed iframe scaled to the workspace.
  */
 export function HtmlPreviewPanel({
   domain,
@@ -52,14 +32,9 @@ export function HtmlPreviewPanel({
   preview,
   viewport,
   report,
-  screenshotUrl,
-  visualMode,
-  onVisualMode,
 }: HtmlPreviewPanelProps) {
-  const { state: previewState, html: previewHtml, error: previewError } = preview;
-  const hasScreenshot = screenshotUrl !== null;
-  const domReady = hasPreviewArtifact && previewState === "ready" && previewHtml !== null;
-  const showSelector = domReady && hasScreenshot;
+  const { state: previewState, html: previewHtml, error: previewError, refreshing } = preview;
+  const ready = hasPreviewArtifact && previewState === "ready" && previewHtml !== null;
   const note = fidelityNote(report);
 
   if (hasPreviewArtifact && (previewState === "idle" || previewState === "loading")) {
@@ -74,91 +49,67 @@ export function HtmlPreviewPanel({
   if (hasPreviewArtifact && previewState === "error") {
     const message = previewError ?? copy.htmlResult.previewFailureBody;
     return (
-      <div className="html-preview" data-testid="html-preview-fallback">
+      <div className="html-preview html-preview--padded" data-testid="html-preview-error">
         <Notice tone="error">
-          <span className="html-preview__notice-title">
-            {hasScreenshot ? copy.htmlResult.previewFailedWithScreenshot : message}
-          </span>
-          {hasScreenshot ? <span className="html-preview__notice-detail">{message}</span> : null}
+          <span className="html-preview__notice-title">{message}</span>
         </Notice>
         <div className="html-preview__actions">
-          <button type="button" className="button-secondary" onClick={preview.refresh}>
-            <ArrowClockwiseIcon size={15} weight="bold" aria-hidden="true" />
+          <button
+            type="button"
+            className="button-secondary button--small"
+            onClick={preview.refresh}
+            disabled={refreshing}
+          >
+            <ArrowClockwiseIcon size={14} weight="bold" aria-hidden="true" />
             {copy.htmlResult.retry}
           </button>
         </div>
-        {hasScreenshot && screenshotUrl ? (
-          <Screenshot url={screenshotUrl} domain={domain} />
-        ) : (
-          <p className="html-preview__note">{copy.htmlResult.previewUnavailableBody}</p>
-        )}
       </div>
     );
   }
 
-  if (domReady && previewHtml !== null) {
-    const showDom = visualMode === "dom" || !hasScreenshot;
+  if (ready && previewHtml !== null) {
     return (
       <div className="html-preview">
-        {showSelector && screenshotUrl ? (
-          <fieldset className="html-preview__modes">
-            <legend className="visually-hidden">{copy.htmlResult.visualModeLabel}</legend>
+        {previewError ? (
+          <div className="html-preview__feedback">
+            <Notice tone="error">
+              <span className="html-preview__notice-title">{copy.htmlResult.refreshFailed}</span>
+              <span className="html-preview__notice-detail">{previewError}</span>
+            </Notice>
             <button
               type="button"
-              className="html-preview__mode"
-              aria-pressed={visualMode === "dom"}
-              onClick={() => onVisualMode("dom")}
+              className="button-secondary button--small"
+              onClick={preview.refresh}
+              disabled={refreshing}
             >
-              {copy.htmlResult.domMode}
+              <ArrowClockwiseIcon size={14} weight="bold" aria-hidden="true" />
+              {copy.htmlResult.retry}
             </button>
-            <button
-              type="button"
-              className="html-preview__mode"
-              aria-pressed={visualMode === "screenshot"}
-              onClick={() => onVisualMode("screenshot")}
-            >
-              {copy.htmlResult.screenshotMode}
-            </button>
-          </fieldset>
+          </div>
         ) : null}
-        <div hidden={!showDom}>
-          <HtmlPreviewFrame
-            key={preview.revision}
-            title={`Preview of ${domain}`}
-            html={previewHtml}
-            viewport={viewport}
-          />
+        <HtmlPreviewFrame
+          key={preview.revision}
+          title={`Preview of ${domain}`}
+          html={previewHtml}
+          viewport={viewport}
+        />
+        <div className="html-preview__notes">
+          <p className="html-preview__note">{copy.htmlResult.previewNote}</p>
+          {note ? <p className="html-preview__note">{note}</p> : null}
         </div>
-        {showDom || !screenshotUrl ? null : <Screenshot url={screenshotUrl} domain={domain} />}
-        <p className="html-preview__note">{copy.htmlResult.previewNote}</p>
-        {note ? <p className="html-preview__note">{note}</p> : null}
-      </div>
-    );
-  }
-
-  if (hasScreenshot && screenshotUrl) {
-    return (
-      <div className="html-preview">
-        <Screenshot url={screenshotUrl} domain={domain} />
-        <p className="html-preview__note">{copy.htmlResult.screenshotOnlyNote}</p>
       </div>
     );
   }
 
   return (
-    <div className="html-preview">
+    <div className="html-preview html-preview--padded">
       <Notice tone="info">
         <span className="html-preview__notice-title">{copy.htmlResult.previewUnavailable}</span>
         <span className="html-preview__notice-detail">
           {copy.htmlResult.previewUnavailableBody}
         </span>
       </Notice>
-      {previewError ? (
-        <p className="html-preview__error">
-          <WarningCircleIcon size={14} weight="bold" aria-hidden="true" />
-          {previewError}
-        </p>
-      ) : null}
     </div>
   );
 }

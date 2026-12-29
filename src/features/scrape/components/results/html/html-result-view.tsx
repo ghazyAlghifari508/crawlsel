@@ -1,4 +1,5 @@
 import {
+  ArrowClockwiseIcon,
   CheckIcon,
   CodeIcon,
   CopyIcon,
@@ -8,6 +9,8 @@ import {
 } from "@phosphor-icons/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { EmptyState, EmptyStateDescription, EmptyStateMedia } from "~/components/ui/empty-state";
+import { Tooltip, TooltipGroup } from "~/components/ui/knowns/tooltip";
+import { nextTabTarget } from "~/components/ui/tab-navigation";
 import { copy } from "~/config/copy";
 import {
   artifactLoadError,
@@ -16,16 +19,14 @@ import {
 } from "~/features/scrape/hooks/use-html-preview";
 import { fetchSourceDocument } from "~/features/scrape/services/html/result-client";
 import type { ScrapeDetail } from "~/features/scrape/services/read/detail";
-import { SCRAPE_DESKTOP_HEIGHT, SCRAPE_DESKTOP_WIDTH } from "~/features/scrape/types/limits";
 import { artifactUrl } from "~/features/scrape/utils/artifact-url";
 import { safeScrapeFilename } from "~/features/scrape/utils/filename";
 import { Notice } from "../../shared/notice";
-import { HtmlPreviewPanel, type HtmlVisualMode } from "./html-preview-panel";
+import { HtmlPreviewPanel } from "./html-preview-panel";
 import { HtmlSourcePanel } from "./html-source-panel";
 
-const DEFAULT_VIEWPORT = { width: SCRAPE_DESKTOP_WIDTH, height: SCRAPE_DESKTOP_HEIGHT };
-
-type HtmlViewTab = "visual" | "source";
+type HtmlViewTab = "preview" | "source";
+const HTML_VIEW_TABS: readonly HtmlViewTab[] = ["preview", "source"];
 
 function extensionFor(contentType: string, fallback: string): string {
   const normalized = contentType.split(";")[0]?.trim().toLowerCase() ?? "";
@@ -36,8 +37,8 @@ function extensionFor(contentType: string, fallback: string): string {
 }
 
 /**
- * Verified Scrape HTML result interface: Visual (safe DOM preview and/or real
- * screenshot) and HTML Source tabs over the owner-scoped stored artifacts.
+ * Scrape HTML result interface: Preview (isolated stored preview artifact) and
+ * HTML (bounded source viewer) tabs over the owner-scoped stored artifacts.
  */
 export function HtmlResultView({ detail }: { detail: ScrapeDetail }) {
   const htmlArtifact = detail.artifacts.find((artifact) => artifact.kind === "html") ?? null;
@@ -47,8 +48,7 @@ export function HtmlResultView({ detail }: { detail: ScrapeDetail }) {
     detail.artifacts.find((artifact) => artifact.kind === "screenshot") ?? null;
   const htmlArtifactId = htmlArtifact?.id ?? null;
 
-  const [activeTab, setActiveTab] = useState<HtmlViewTab>("visual");
-  const [visualMode, setVisualMode] = useState<HtmlVisualMode>("dom");
+  const [activeTab, setActiveTab] = useState<HtmlViewTab>("preview");
   const preview = useHtmlPreview(detail.id, previewArtifact?.id ?? null);
   const [sourceState, setSourceState] = useState<PreviewLoadState>("idle");
   const [sourceHtml, setSourceHtml] = useState<string | null>(null);
@@ -59,7 +59,7 @@ export function HtmlResultView({ detail }: { detail: ScrapeDetail }) {
   const sourceController = useRef<AbortController | null>(null);
   const sourceHtmlRef = useRef<string | null>(null);
   const sourceLoadedFor = useRef<string | null>(null);
-  const copyTimer = useRef<number | null>(null);
+  const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(
     () => () => {
@@ -102,19 +102,12 @@ export function HtmlResultView({ detail }: { detail: ScrapeDetail }) {
     }
   }
 
-  function onTabKeyDown(event: React.KeyboardEvent<HTMLButtonElement>, current: HtmlViewTab) {
-    let next: HtmlViewTab | null = null;
-    if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
-      next = current === "visual" ? "source" : "visual";
-    } else if (event.key === "Home") {
-      next = "visual";
-    } else if (event.key === "End") {
-      next = "source";
-    }
+  function onTabKeyDown(event: React.KeyboardEvent<HTMLButtonElement>) {
+    const next = nextTabTarget(event.key, HTML_VIEW_TABS, activeTab);
     if (!next) return;
     event.preventDefault();
     selectTab(next);
-    document.getElementById(next === "visual" ? "html-visual-tab" : "html-source-tab")?.focus();
+    document.getElementById(next === "preview" ? "html-preview-tab" : "html-source-tab")?.focus();
   }
 
   async function handleCopy() {
@@ -134,7 +127,7 @@ export function HtmlResultView({ detail }: { detail: ScrapeDetail }) {
       await navigator.clipboard.writeText(content);
       setCopied(true);
       clearTimeout(copyTimer.current ?? undefined);
-      copyTimer.current = window.setTimeout(() => setCopied(false), 2000);
+      copyTimer.current = setTimeout(() => setCopied(false), 2000);
     } catch {
       setCopyNotice(copy.htmlResult.copyFailed);
     } finally {
@@ -166,8 +159,20 @@ export function HtmlResultView({ detail }: { detail: ScrapeDetail }) {
         "screenshot",
       )
     : null;
-  const screenshotUrl = screenshotArtifact ? artifactUrl(detail.id, screenshotArtifact.id) : null;
   const finalUrl = detail.metadata.finalUrl;
+  const refreshDisabled = activeTab !== "preview" || !previewArtifact || preview.refreshing;
+  const refreshTooltip = !previewArtifact
+    ? copy.htmlResult.refreshUnavailable
+    : activeTab !== "preview"
+      ? copy.htmlResult.refreshSwitchToPreview
+      : preview.refreshing
+        ? copy.htmlResult.refreshingPreview
+        : copy.htmlResult.refreshPreview;
+  const copyLabel = copied ? copy.htmlResult.copied : copy.htmlResult.copy;
+  const downloadHtmlLabel = `${copy.htmlResult.downloadHtml} ${htmlFilename}`;
+  const downloadScreenshotLabel = screenshotFilename
+    ? `${copy.htmlResult.downloadScreenshot} ${screenshotFilename}`
+    : null;
 
   return (
     <section className="result html-result" aria-label={copy.htmlResult.sectionLabel}>
@@ -176,104 +181,138 @@ export function HtmlResultView({ detail }: { detail: ScrapeDetail }) {
           Final URL: <span>{finalUrl}</span>
         </p>
       ) : null}
-      <div className="html-result__toolbar">
-        <div role="tablist" aria-label={copy.htmlResult.tabListLabel} className="html-result__tabs">
-          <button
-            id="html-visual-tab"
-            type="button"
-            role="tab"
-            aria-selected={activeTab === "visual"}
-            aria-controls="html-visual-panel"
-            tabIndex={activeTab === "visual" ? 0 : -1}
-            className="html-result__tab"
-            onClick={() => selectTab("visual")}
-            onKeyDown={(event) => onTabKeyDown(event, "visual")}
+      <div className="html-result__shell">
+        <TooltipGroup delay={250}>
+          <div
+            className="html-result__toolbar"
+            role="toolbar"
+            aria-label={copy.htmlResult.toolbarLabel}
           >
-            <EyeIcon size={16} weight="regular" aria-hidden="true" />
-            {copy.htmlResult.visualTab}
-          </button>
-          <button
-            id="html-source-tab"
-            type="button"
-            role="tab"
-            aria-selected={activeTab === "source"}
-            aria-controls="html-source-panel"
-            tabIndex={activeTab === "source" ? 0 : -1}
-            className="html-result__tab"
-            onClick={() => selectTab("source")}
-            onKeyDown={(event) => onTabKeyDown(event, "source")}
-          >
-            <CodeIcon size={16} weight="regular" aria-hidden="true" />
-            {copy.htmlResult.sourceTab}
-          </button>
-        </div>
-        <div className="html-result__actions">
-          {screenshotArtifact && screenshotFilename ? (
-            <a
-              className="result-icon-button"
-              href={artifactUrl(detail.id, screenshotArtifact.id, { download: true })}
-              download={screenshotFilename}
-              aria-label={`${copy.htmlResult.downloadScreenshot} ${screenshotFilename}`}
-              title={`${copy.htmlResult.downloadScreenshot} ${screenshotFilename}`}
+            <div
+              role="tablist"
+              aria-label={copy.htmlResult.tabListLabel}
+              className="html-result__tabs"
             >
-              <ImageIcon size={17} weight="regular" aria-hidden="true" />
-            </a>
-          ) : null}
-          <button
-            type="button"
-            className="result-icon-button"
-            onClick={() => void handleCopy()}
-            disabled={copyBusy}
-            aria-label={copied ? copy.htmlResult.copied : copy.htmlResult.copy}
-            title={copied ? copy.htmlResult.copied : copy.htmlResult.copy}
-          >
-            {copied ? (
-              <CheckIcon size={17} weight="bold" aria-hidden="true" />
-            ) : (
-              <CopyIcon size={17} weight="regular" aria-hidden="true" />
-            )}
-          </button>
-          <a
-            className="result-icon-button"
-            href={artifactUrl(detail.id, htmlArtifact.id, { download: true })}
-            download={htmlFilename}
-            aria-label={`${copy.htmlResult.downloadHtml} ${htmlFilename}`}
-            title={`${copy.htmlResult.downloadHtml} ${htmlFilename}`}
-          >
-            <DownloadSimpleIcon size={17} weight="regular" aria-hidden="true" />
-          </a>
+              <button
+                id="html-preview-tab"
+                type="button"
+                role="tab"
+                aria-selected={activeTab === "preview"}
+                aria-controls="html-preview-panel"
+                tabIndex={activeTab === "preview" ? 0 : -1}
+                className="html-result__tab"
+                onClick={() => selectTab("preview")}
+                onKeyDown={onTabKeyDown}
+              >
+                <EyeIcon size={16} weight="regular" aria-hidden="true" />
+                {copy.htmlResult.previewTab}
+              </button>
+              <button
+                id="html-source-tab"
+                type="button"
+                role="tab"
+                aria-selected={activeTab === "source"}
+                aria-controls="html-source-panel"
+                tabIndex={activeTab === "source" ? 0 : -1}
+                className="html-result__tab"
+                onClick={() => selectTab("source")}
+                onKeyDown={onTabKeyDown}
+              >
+                <CodeIcon size={16} weight="regular" aria-hidden="true" />
+                {copy.htmlResult.sourceTab}
+              </button>
+            </div>
+            <div className="html-result__actions">
+              <Tooltip content={refreshTooltip} side="bottom">
+                <button
+                  type="button"
+                  className="result-icon-button"
+                  onClick={preview.refresh}
+                  disabled={refreshDisabled}
+                  aria-label={refreshTooltip}
+                >
+                  <ArrowClockwiseIcon
+                    size={16}
+                    weight="regular"
+                    aria-hidden="true"
+                    className={preview.refreshing ? "spin" : undefined}
+                  />
+                </button>
+              </Tooltip>
+              {screenshotArtifact && screenshotFilename && downloadScreenshotLabel ? (
+                <Tooltip content={downloadScreenshotLabel} side="bottom">
+                  <a
+                    className="result-icon-button"
+                    href={artifactUrl(detail.id, screenshotArtifact.id, { download: true })}
+                    download={screenshotFilename}
+                    aria-label={downloadScreenshotLabel}
+                  >
+                    <ImageIcon size={16} weight="regular" aria-hidden="true" />
+                  </a>
+                </Tooltip>
+              ) : null}
+              <Tooltip content={copyLabel} side="bottom">
+                <button
+                  type="button"
+                  className="result-icon-button"
+                  onClick={() => void handleCopy()}
+                  disabled={copyBusy}
+                  aria-label={copyLabel}
+                >
+                  {copied ? (
+                    <CheckIcon size={16} weight="bold" aria-hidden="true" />
+                  ) : (
+                    <CopyIcon size={16} weight="regular" aria-hidden="true" />
+                  )}
+                </button>
+              </Tooltip>
+              <Tooltip content={downloadHtmlLabel} side="bottom">
+                <a
+                  className="result-icon-button"
+                  href={artifactUrl(detail.id, htmlArtifact.id, { download: true })}
+                  download={htmlFilename}
+                  aria-label={downloadHtmlLabel}
+                >
+                  <DownloadSimpleIcon size={16} weight="regular" aria-hidden="true" />
+                </a>
+              </Tooltip>
+            </div>
+          </div>
+        </TooltipGroup>
+        {copyNotice ? (
+          <div className="html-result__notice">
+            <Notice tone="error">{copyNotice}</Notice>
+          </div>
+        ) : null}
+        <div
+          id="html-preview-panel"
+          role="tabpanel"
+          aria-labelledby="html-preview-tab"
+          hidden={activeTab !== "preview"}
+          className="html-result__panel"
+        >
+          <HtmlPreviewPanel
+            domain={detail.domain}
+            hasPreviewArtifact={previewArtifact !== null}
+            preview={preview}
+            viewport={detail.metadata.viewport}
+            {...(detail.metadata.preview ? { report: detail.metadata.preview } : {})}
+          />
         </div>
-      </div>
-      {copyNotice ? <Notice tone="error">{copyNotice}</Notice> : null}
-      <div
-        id="html-visual-panel"
-        role="tabpanel"
-        aria-labelledby="html-visual-tab"
-        hidden={activeTab !== "visual"}
-      >
-        <HtmlPreviewPanel
-          domain={detail.domain}
-          hasPreviewArtifact={previewArtifact !== null}
-          preview={preview}
-          viewport={detail.metadata.viewport ?? DEFAULT_VIEWPORT}
-          {...(detail.metadata.preview ? { report: detail.metadata.preview } : {})}
-          screenshotUrl={screenshotUrl}
-          visualMode={visualMode}
-          onVisualMode={setVisualMode}
-        />
-      </div>
-      <div
-        id="html-source-panel"
-        role="tabpanel"
-        aria-labelledby="html-source-tab"
-        hidden={activeTab !== "source"}
-      >
-        <HtmlSourcePanel
-          sourceState={sourceState}
-          sourceHtml={sourceHtml}
-          sourceError={sourceError}
-          onRetry={() => void loadSource()}
-        />
+        <div
+          id="html-source-panel"
+          role="tabpanel"
+          aria-labelledby="html-source-tab"
+          hidden={activeTab !== "source"}
+          className="html-result__panel"
+        >
+          <HtmlSourcePanel
+            sourceState={sourceState}
+            sourceHtml={sourceHtml}
+            sourceError={sourceError}
+            onRetry={() => void loadSource()}
+          />
+        </div>
       </div>
     </section>
   );

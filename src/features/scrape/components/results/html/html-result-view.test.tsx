@@ -1,17 +1,7 @@
 // @vitest-environment jsdom
-import {
-  act,
-  cleanup,
-  fireEvent,
-  render,
-  renderHook,
-  screen,
-  waitFor,
-  within,
-} from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { HtmlResultView } from "~/features/scrape/components/results/html/html-result-view";
-import { useHtmlPreview } from "~/features/scrape/hooks/use-html-preview";
 import type { ScrapeDetail } from "~/features/scrape/services/read/detail";
 import type { ArtifactKind } from "~/features/scrape/types/results";
 
@@ -83,25 +73,37 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("useHtmlPreview", () => {
-  it("refreshes by re-reading the stored artifact only, reinitializing the document", async () => {
-    let reads = 0;
-    respond = () => htmlResponse(`<html><body>read ${++reads}</body></html>`);
-    const { result } = renderHook(() => useHtmlPreview("s1", "a-preview"));
-    await waitFor(() => expect(result.current.state).toBe("ready"));
-    const first = result.current.revision;
+describe("HtmlResultView", () => {
+  it("renders exactly Preview and HTML tabs and four ordered actions without DOM or Screenshot tabs", async () => {
+    respond = (url) =>
+      url === "/api/scrape/s1/preview"
+        ? htmlResponse("<html><body><h1>Safe preview</h1></body></html>")
+        : htmlResponse("missing", 404);
+    render(
+      <HtmlResultView detail={detail([HTML_ARTIFACT, PREVIEW_ARTIFACT, SCREENSHOT_ARTIFACT])} />,
+    );
+    await screen.findByTestId("html-result-preview-frame");
 
-    act(() => result.current.refresh());
-    await waitFor(() => expect(result.current.html).toContain("read 2"));
-    expect(result.current.revision).toBeGreaterThan(first);
-    expect(fetchMock.mock.calls.map((call) => [call[0], call[1]?.method ?? "GET"])).toEqual([
-      ["/api/scrape/s1/preview", "GET"],
-      ["/api/scrape/s1/preview", "GET"],
+    const tabs = screen.getAllByRole("tab");
+    expect(tabs.map((tab) => tab.textContent)).toEqual(["Preview", "HTML"]);
+    expect(tabs[0]?.getAttribute("aria-selected")).toBe("true");
+    expect(tabs[1]?.getAttribute("aria-selected")).toBe("false");
+    expect(screen.queryByRole("button", { name: "DOM" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Screenshot" })).toBeNull();
+    expect(screen.queryByTestId("html-result-screenshot")).toBeNull();
+
+    const toolbar = screen.getByRole("toolbar", { name: "HTML result actions" });
+    const actionsContainer = toolbar.querySelector(".html-result__actions");
+    expect(actionsContainer).not.toBeNull();
+    const controls = Array.from(actionsContainer?.querySelectorAll("button, a") ?? []);
+    expect(controls.map((el) => el.getAttribute("aria-label"))).toEqual([
+      "Refresh preview",
+      "Download screenshot example.com-page-screenshot.jpg",
+      "Copy HTML",
+      "Download HTML example.com-page.html",
     ]);
   });
-});
 
-describe("HtmlResultView", () => {
   it("loads the safe preview into a sandboxed iframe and lazily loads source on demand", async () => {
     const pending = Promise.withResolvers<Response>();
     respond = (url) => {
@@ -127,10 +129,16 @@ describe("HtmlResultView", () => {
     expect(frame.getAttribute("srcdoc")).toContain("Safe preview");
     expect(fetchMock).toHaveBeenCalledTimes(1);
 
-    const sourceTab = screen.getByRole("tab", { name: /HTML Source/ });
+    const sourceTab = screen.getByRole("tab", { name: "HTML" });
     fireEvent.click(sourceTab);
     expect(sourceTab.getAttribute("aria-selected")).toBe("true");
-    expect(screen.getByRole("tab", { name: /Visual/ }).getAttribute("aria-selected")).toBe("false");
+    expect(screen.getByRole("tab", { name: "Preview" }).getAttribute("aria-selected")).toBe(
+      "false",
+    );
+    expect(
+      (screen.getByRole("button", { name: "Switch to Preview to refresh" }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(true);
     await waitFor(() =>
       expect(screen.getAllByTestId("html-source-row").length).toBeGreaterThanOrEqual(1),
     );
@@ -141,56 +149,56 @@ describe("HtmlResultView", () => {
     expect(sourceCall).toBeDefined();
 
     fireEvent.keyDown(sourceTab, { key: "Home" });
-    expect(screen.getByRole("tab", { name: /Visual/ }).getAttribute("aria-selected")).toBe("true");
+    expect(screen.getByRole("tab", { name: "Preview" }).getAttribute("aria-selected")).toBe("true");
   });
 
-  it("shows only a real screenshot when no safe preview exists, and renders no fake options", async () => {
+  it("reinitializes the stored preview from the toolbar Refresh action without new jobs", async () => {
+    let previewReads = 0;
+    respond = (url) => {
+      if (url === "/api/scrape/s1/preview") {
+        previewReads += 1;
+        return htmlResponse(`<html><body><h1>Stored ${previewReads}</h1></body></html>`);
+      }
+      return htmlResponse("missing", 404);
+    };
+    render(<HtmlResultView detail={detail([HTML_ARTIFACT, PREVIEW_ARTIFACT])} />);
+    const initialFrame = await screen.findByTestId("html-result-preview-frame");
+    expect(initialFrame.getAttribute("srcdoc")).toContain("Stored 1");
+
+    fireEvent.click(screen.getByRole("button", { name: "Refresh preview" }));
+    await waitFor(() =>
+      expect(screen.getByTestId("html-result-preview-frame").getAttribute("srcdoc")).toContain(
+        "Stored 2",
+      ),
+    );
+    const refreshedFrame = screen.getByTestId("html-result-preview-frame");
+    expect(refreshedFrame).not.toBe(initialFrame);
+    expect(fetchMock.mock.calls.map((call) => [call[0], call[1]?.method ?? "GET"])).toEqual([
+      ["/api/scrape/s1/preview", "GET"],
+      ["/api/scrape/s1/preview", "GET"],
+    ]);
+  });
+
+  it("shows an honest unavailable state for historical results without preview_html and never revives the Screenshot tab", () => {
     const { rerender } = render(
       <HtmlResultView detail={detail([HTML_ARTIFACT, SCREENSHOT_ARTIFACT])} />,
     );
     expect(fetchMock).not.toHaveBeenCalled();
-    const image = await screen.findByTestId("html-result-screenshot");
-    expect(image.getAttribute("src")).toBe("/api/scrape/s1/artifact/a-shot");
-    expect(image.getAttribute("alt")).toBe("Screenshot of example.com");
+    expect(screen.queryByTestId("html-result-screenshot")).toBeNull();
     expect(screen.queryByTestId("html-result-preview-frame")).toBeNull();
     expect(screen.queryByRole("button", { name: "DOM" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Screenshot" })).toBeNull();
+    expect(screen.getByText(/No preview is available for this extraction/)).toBeDefined();
+    expect(
+      (screen.getByRole("button", { name: "No stored preview available" }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(true);
     expect(
       screen.getByRole("link", { name: /Download screenshot example\.com-page-screenshot\.jpg/ }),
     ).toBeDefined();
 
     rerender(<HtmlResultView detail={detail([HTML_ARTIFACT])} />);
-    expect(screen.queryByTestId("html-result-screenshot")).toBeNull();
-    expect(screen.getByText(/No visual preview is available for this extraction/)).toBeDefined();
     expect(screen.queryByRole("link", { name: /Download screenshot/ })).toBeNull();
-  });
-
-  it("offers DOM and screenshot selection only when both representations exist", async () => {
-    respond = (url) =>
-      url === "/api/scrape/s1/preview"
-        ? htmlResponse("<html><body><h1>Preview DOM</h1></body></html>")
-        : htmlResponse("missing", 404);
-    render(
-      <HtmlResultView detail={detail([HTML_ARTIFACT, PREVIEW_ARTIFACT, SCREENSHOT_ARTIFACT])} />,
-    );
-    await screen.findByTestId("html-result-preview-frame");
-    const domButton = screen.getByRole("button", { name: "DOM" });
-    const screenshotButton = screen.getByRole("button", { name: "Screenshot" });
-    expect(domButton.getAttribute("aria-pressed")).toBe("true");
-    expect(screenshotButton.getAttribute("aria-pressed")).toBe("false");
-
-    const frame = screen.getByTestId("html-result-preview-frame");
-    fireEvent.click(screenshotButton);
-    expect(screenshotButton.getAttribute("aria-pressed")).toBe("true");
-    expect(domButton.getAttribute("aria-pressed")).toBe("false");
-    expect(screen.getByTestId("html-result-screenshot").getAttribute("src")).toBe(
-      "/api/scrape/s1/artifact/a-shot",
-    );
-    expect(frame.closest("[hidden]")).not.toBeNull();
-
-    fireEvent.click(domButton);
-    // Switching views keeps the parsed document instead of remounting it.
-    expect(screen.getByTestId("html-result-preview-frame")).toBe(frame);
-    expect(frame.closest("[hidden]")).toBeNull();
   });
 
   it("frames the preview at the capture viewport and reports unbuildable assets", async () => {
@@ -211,31 +219,48 @@ describe("HtmlResultView", () => {
     expect(screen.getByText(/3 assets exceeded the preview limits/)).toBeDefined();
   });
 
-  it("falls back to the screenshot when preview loading fails and retries on demand", async () => {
+  it("preserves the loaded preview on refresh failure and shows an error on initial failure with retry", async () => {
     let previewCalls = 0;
     respond = (url) => {
       if (url === "/api/scrape/s1/preview") {
         previewCalls += 1;
         return previewCalls === 1
           ? htmlResponse('{"error":"Preview could not be prepared."}', 500)
-          : htmlResponse("<html><body><h1>Recovered preview</h1></body></html>");
+          : previewCalls === 2
+            ? htmlResponse("<html><body><h1>Loaded preview</h1></body></html>")
+            : previewCalls === 3
+              ? htmlResponse('{"error":"Refresh failed."}', 500)
+              : htmlResponse("<html><body><h1>Recovered preview</h1></body></html>");
       }
       return htmlResponse("missing", 404);
     };
     render(
       <HtmlResultView detail={detail([HTML_ARTIFACT, PREVIEW_ARTIFACT, SCREENSHOT_ARTIFACT])} />,
     );
-    await screen.findByTestId("html-result-screenshot");
-    expect(screen.getByText(/Interactive preview could not be loaded/)).toBeDefined();
-    expect(screen.getByText("Preview could not be prepared.")).toBeDefined();
-    expect(screen.queryByRole("button", { name: "DOM" })).toBeNull();
+    expect(await screen.findByText("Preview could not be prepared.")).toBeDefined();
+    expect(screen.queryByTestId("html-result-screenshot")).toBeNull();
     expect(screen.queryByTestId("html-result-preview-frame")).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
     const frame = await screen.findByTestId("html-result-preview-frame");
-    expect(frame.getAttribute("srcdoc")).toContain("Recovered preview");
-    expect(previewCalls).toBe(2);
-    expect(screen.getByRole("button", { name: "DOM" })).toBeDefined();
+    expect(frame.getAttribute("srcdoc")).toContain("Loaded preview");
+
+    fireEvent.click(screen.getByRole("button", { name: "Refresh preview" }));
+    expect(
+      await screen.findByText("Preview could not be refreshed. Showing the previous preview."),
+    ).toBeDefined();
+    expect(screen.getByText("Refresh failed.")).toBeDefined();
+    expect(screen.getByTestId("html-result-preview-frame").getAttribute("srcdoc")).toContain(
+      "Loaded preview",
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    await waitFor(() =>
+      expect(screen.getByTestId("html-result-preview-frame").getAttribute("srcdoc")).toContain(
+        "Recovered preview",
+      ),
+    );
+    expect(previewCalls).toBe(4);
   });
 
   it("copies the complete source while rendering a bounded preview", async () => {
@@ -300,8 +325,8 @@ describe("HtmlResultView", () => {
     fetchMock.mockClear();
     cleanup();
     render(<HtmlResultView detail={detail([HTML_ARTIFACT])} />);
-    fireEvent.click(screen.getByRole("tab", { name: /HTML Source/ }));
-    const panel = await screen.findByRole("tabpanel", { name: /HTML Source/ });
+    fireEvent.click(screen.getByRole("tab", { name: "HTML" }));
+    const panel = await screen.findByRole("tabpanel", { name: "HTML" });
     expect(await within(panel).findByText("Source unavailable.")).toBeDefined();
     fireEvent.click(within(panel).getByRole("button", { name: "Retry" }));
     expect(await within(panel).findByText(/Recovered source/)).toBeDefined();

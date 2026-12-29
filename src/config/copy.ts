@@ -158,8 +158,14 @@ export const copy = {
   htmlResult: {
     sectionLabel: "HTML result",
     tabListLabel: "HTML result view",
-    visualTab: "Visual",
-    sourceTab: "HTML Source",
+    toolbarLabel: "HTML result actions",
+    previewTab: "Preview",
+    sourceTab: "HTML",
+    refreshPreview: "Refresh preview",
+    refreshingPreview: "Refreshing preview…",
+    refreshUnavailable: "No stored preview available",
+    refreshSwitchToPreview: "Switch to Preview to refresh",
+    refreshFailed: "Preview could not be refreshed. Showing the previous preview.",
     copy: "Copy HTML",
     copied: "HTML copied",
     copyFailed: "Copy failed. Clipboard access may be blocked.",
@@ -168,23 +174,16 @@ export const copy = {
     retry: "Retry",
     preparingPreview: "Preparing preview…",
     loadingSource: "Loading HTML source…",
-    previewUnavailable: "No visual preview is available for this extraction.",
+    previewUnavailable: "No preview is available for this extraction.",
     previewUnavailableBody:
-      "A safe preview could not be prepared. The extracted HTML source is still available in the HTML Source tab.",
-    previewFailedWithScreenshot:
-      "Interactive preview could not be loaded. Showing the static screenshot instead.",
-    previewFailureBody: "The safe preview could not be loaded. Retry or inspect the HTML source.",
-    previewNote:
-      "Preview disables scripts, forms and network requests. Use the screenshot for an exact visual reference.",
+      "A safe preview is not available. The extracted HTML source remains available in the HTML tab.",
+    previewFailureBody: "The safe preview could not be loaded. Retry or inspect the HTML tab.",
+    previewNote: "Scripts, forms, and network requests are disabled in preview.",
     fallbackNote:
       "This preview was rebuilt from the HTML source, so some styles and assets may be missing.",
     missingStylesNote: "Some stylesheets could not be captured, so parts may look unstyled.",
     omittedNote: (count: number) =>
       `${count} ${count === 1 ? "asset" : "assets"} exceeded the preview limits and ${count === 1 ? "was" : "were"} left out.`,
-    screenshotOnlyNote: "Static screenshot of the captured page.",
-    visualModeLabel: "Visual mode",
-    domMode: "DOM",
-    screenshotMode: "Screenshot",
     sourceUnavailable: "The extracted HTML source could not be loaded.",
     sourceEmpty: "This extraction does not include an HTML source artifact.",
     truncationNotice:

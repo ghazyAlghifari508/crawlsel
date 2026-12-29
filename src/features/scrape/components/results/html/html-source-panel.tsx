@@ -65,24 +65,28 @@ export function HtmlSourcePanel({
 
   if (sourceState === "error") {
     return (
-      <div className="html-source-panel">
+      <div className="html-source-panel html-source-panel--padded">
         <Notice tone="error">
           <span className="html-preview__notice-title">{copy.htmlResult.sourceUnavailable}</span>
           {sourceError ? <span className="html-preview__notice-detail">{sourceError}</span> : null}
         </Notice>
-        <button type="button" className="button-secondary" onClick={onRetry}>
-          <ArrowClockwiseIcon size={15} weight="bold" aria-hidden="true" />
-          {copy.htmlResult.retry}
-        </button>
+        <div className="html-preview__actions">
+          <button type="button" className="button-secondary button--small" onClick={onRetry}>
+            <ArrowClockwiseIcon size={14} weight="bold" aria-hidden="true" />
+            {copy.htmlResult.retry}
+          </button>
+        </div>
       </div>
     );
   }
 
   if (!view) {
     return (
-      <EmptyState variant="compact">
-        <EmptyStateDescription>{copy.htmlResult.sourceEmpty}</EmptyStateDescription>
-      </EmptyState>
+      <div className="html-source-panel html-source-panel--padded">
+        <EmptyState variant="compact">
+          <EmptyStateDescription>{copy.htmlResult.sourceEmpty}</EmptyStateDescription>
+        </EmptyState>
+      </div>
     );
   }
 
@@ -97,12 +101,14 @@ export function HtmlSourcePanel({
         </span>
       </div>
       {clipped ? (
-        <Notice tone="info">
-          <span>{copy.htmlResult.truncationNotice}</span>{" "}
-          <span>
-            Showing {view.shownLines} of {view.totalLines} lines.
-          </span>
-        </Notice>
+        <div className="html-source-panel__notice">
+          <Notice tone="info">
+            <span>{copy.htmlResult.truncationNotice}</span>{" "}
+            <span>
+              Showing {view.shownLines} of {view.totalLines} lines.
+            </span>
+          </Notice>
+        </div>
       ) : null}
       <div
         className="html-source-panel__body"
