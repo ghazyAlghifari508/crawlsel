@@ -1,0 +1,101 @@
+@layer components {
+  /* ----------------------------------------- Read-only Markdown source */
+
+  .md-source {
+    min-width: 0;
+    max-width: 100%;
+    background-color: var(--color-bg);
+  }
+
+  .md-source__scroll {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    tab-size: 2;
+  }
+
+  .md-source__scroll:focus-visible {
+    outline: 1.5px solid var(--ring);
+    outline-offset: -2px;
+  }
+
+  .md-source__rows {
+    display: flex;
+    width: max-content;
+    min-width: 100%;
+    flex-direction: column;
+    padding-block: var(--spacing-12);
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    line-height: 21px;
+  }
+
+  .md-source__line {
+    display: flex;
+    height: 21px;
+    align-items: stretch;
+    line-height: 21px;
+  }
+
+  .md-source__number {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    flex: none;
+    box-sizing: border-box;
+    padding: 0 var(--spacing-12) 0 var(--spacing-8);
+    border-right: 1px solid var(--color-border-subtle);
+    background-color: var(--color-bg-elevated);
+    color: var(--color-fg-tertiary);
+    text-align: right;
+    user-select: none;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .md-source__text {
+    flex: 1 0 auto;
+    min-width: 0;
+    padding: 0 var(--spacing-24) 0 var(--spacing-16);
+    color: var(--color-fg-body);
+    white-space: pre;
+  }
+
+  .md-source__token--heading {
+    color: var(--color-fg);
+    font-weight: var(--font-weight-semibold);
+  }
+
+  .md-source__token--marker,
+  .md-source__token--table,
+  .md-source__token--rule {
+    color: var(--color-fg-tertiary);
+  }
+
+  .md-source__token--code {
+    color: #9be2b8;
+  }
+
+  .md-source__token--fence {
+    color: #c9a6ee;
+  }
+
+  .md-source__token--strong {
+    color: var(--color-fg);
+    font-weight: var(--font-weight-medium);
+  }
+
+  .md-source__token--link {
+    color: #e3b4f4;
+  }
+
+  .md-source__token--url {
+    color: var(--color-fg-secondary);
+  }
+
+  .md-source__token--quote {
+    color: var(--color-fg-tertiary);
+    font-style: italic;
+  }
+}

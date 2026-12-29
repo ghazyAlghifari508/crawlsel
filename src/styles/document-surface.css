@@ -1,0 +1,145 @@
+@layer components {
+  /* -------------------------------------------- Document result surface */
+
+  .document-surface {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-cards);
+    background-color: var(--color-bg-elevated);
+    overflow: hidden;
+  }
+
+  .document-surface__toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--spacing-12);
+    min-height: 48px;
+    padding: var(--spacing-8) var(--spacing-12);
+    border-bottom: 1px solid var(--color-border-subtle);
+    background-color: var(--color-bg-elevated);
+  }
+
+  .document-surface__segmented {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 2px;
+    padding: 3px;
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-buttons);
+    background-color: var(--color-surface);
+  }
+
+  .document-surface__segment {
+    display: inline-flex;
+    width: 32px;
+    height: 28px;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    border-radius: var(--radius-md);
+    background: transparent;
+    color: var(--color-fg-tertiary);
+    cursor: pointer;
+    transition:
+      color var(--duration-fast) var(--ease-standard),
+      background-color var(--duration-fast) var(--ease-standard);
+  }
+
+  .document-surface__segment:hover {
+    color: var(--color-fg);
+  }
+
+  .document-surface__segment[aria-selected="true"] {
+    background-color: var(--color-bg-elevated);
+    color: var(--color-fg);
+    box-shadow: var(--shadow-inset-line);
+  }
+
+  .document-surface__actions {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-4);
+    min-width: 0;
+  }
+
+  .document-surface__extra {
+    margin-left: var(--spacing-4);
+    font-size: var(--text-caption);
+    padding-inline: 10px;
+  }
+
+  .document-surface__segment:focus-visible,
+  .document-surface__toolbar .result-icon-button:focus-visible,
+  .document-surface__extra:focus-visible {
+    outline: 1.5px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  .document-surface__error {
+    margin: 0;
+    padding: var(--spacing-8) var(--spacing-16);
+    border-bottom: 1px solid var(--color-danger-border);
+    background-color: var(--color-danger-subtle);
+    color: var(--color-fg);
+    font-size: var(--text-caption);
+  }
+
+  .document-surface__rendered {
+    min-width: 0;
+  }
+
+  .document-surface__column {
+    width: 100%;
+    min-width: 0;
+    padding: var(--spacing-20) var(--spacing-16);
+  }
+
+  .document-surface__source {
+    min-width: 0;
+  }
+
+  .document-surface__state {
+    padding: var(--spacing-20) var(--spacing-16);
+  }
+
+  @media (max-width: 639px) {
+    .document-surface__toolbar {
+      flex-wrap: wrap;
+      padding: var(--spacing-8);
+    }
+
+    .document-surface__segment {
+      width: 36px;
+      height: 32px;
+    }
+
+    .document-surface__toolbar .result-icon-button {
+      width: 34px;
+      height: 34px;
+    }
+  }
+
+  @media (min-width: 640px) {
+    .document-surface__column,
+    .document-surface__state {
+      padding: var(--spacing-24);
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .document-surface__column,
+    .document-surface__state {
+      padding: var(--spacing-32);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .document-surface__segment {
+      transition: none;
+    }
+  }
+}

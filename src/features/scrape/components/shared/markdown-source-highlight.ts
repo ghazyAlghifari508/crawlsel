@@ -1,8 +1,3 @@
-import {
-  SCRAPE_SOURCE_PREVIEW_MAX_CHARS,
-  SCRAPE_SOURCE_PREVIEW_MAX_LINES,
-} from "~/features/scrape/types/limits";
-
 export type MarkdownSourceTokenKind =
   | "text"
   | "heading"
@@ -29,10 +24,6 @@ interface MarkdownSourceRow {
 export interface MarkdownSourceView {
   rows: MarkdownSourceRow[];
   totalLines: number;
-  shownLines: number;
-  totalBytes: number;
-  truncatedLines: boolean;
-  truncatedChars: boolean;
 }
 
 export const MARKDOWN_SOURCE_TOKEN_CLASS: Record<MarkdownSourceTokenKind, string | null> = {
@@ -144,56 +135,40 @@ function tokenizeLine(
   return { tokens: tokenizeInline(line), nextFence: false };
 }
 
-export interface BuildMarkdownSourceViewOptions {
-  maxLines?: number;
-  maxChars?: number;
+function splitSourceLines(content: string): string[] {
+  return content.split(/\r?\n/);
 }
 
 /**
- * Lightweight, zero-dependency Markdown source tokenizer for the read-only
- * source tab. Bounds DOM rows on unusually large artifacts while Copy and
- * Download always operate on the complete stored document.
+ * Complete, read-only Markdown source tokenizer. Every line of the stored
+ * artifact is returned (including blank lines and trailing newlines) so the
+ * viewer never silently drops the end of a large document. Copy and Download
+ * still operate on the untouched original string.
  */
-export function buildMarkdownSourceView(
-  content: string,
-  options: BuildMarkdownSourceViewOptions = {},
-): MarkdownSourceView {
-  const maxLines = options.maxLines ?? SCRAPE_SOURCE_PREVIEW_MAX_LINES;
-  const maxChars = options.maxChars ?? SCRAPE_SOURCE_PREVIEW_MAX_CHARS;
-  const rawLines = content.split(/\r?\n/);
-  const totalLines = rawLines.length;
-  const truncatedLines = totalLines > maxLines;
-  let visibleLines = rawLines.slice(0, maxLines);
-  let truncatedChars = false;
-  let charCount = 0;
-  const bounded: string[] = [];
-  for (const line of visibleLines) {
-    const cost = bounded.length === 0 ? line.length : line.length + 1;
-    if (charCount + cost > maxChars) {
-      const remaining = Math.max(0, maxChars - charCount - (bounded.length === 0 ? 0 : 1));
-      if (remaining > 0) bounded.push(line.slice(0, remaining));
-      truncatedChars = true;
-      break;
-    }
-    bounded.push(line);
-    charCount += cost;
-  }
-  visibleLines = bounded;
-
+export function buildMarkdownSourceView(content: string): MarkdownSourceView {
+  const rawLines = splitSourceLines(content);
   const rows: MarkdownSourceRow[] = [];
   let inFence = false;
-  for (let index = 0; index < visibleLines.length; index += 1) {
-    const line = visibleLines[index] ?? "";
+  for (let index = 0; index < rawLines.length; index += 1) {
+    const line = rawLines[index] ?? "";
     const result = tokenizeLine(line, inFence);
     inFence = result.nextFence;
     rows.push({ lineNumber: index + 1, tokens: result.tokens });
   }
+  return { rows, totalLines: rows.length };
+}
+
+/**
+ * Plain-text fallback used only when tokenization fails. It still renders the
+ * complete source with correct line numbers and whitespace.
+ */
+export function buildPlainMarkdownSourceView(content: string): MarkdownSourceView {
+  const rawLines = splitSourceLines(content);
   return {
-    rows,
-    totalLines,
-    shownLines: rows.length,
-    totalBytes: new TextEncoder().encode(content).byteLength,
-    truncatedLines,
-    truncatedChars,
+    rows: rawLines.map((line, index) => ({
+      lineNumber: index + 1,
+      tokens: line.length > 0 ? [{ text: line, kind: "text" }] : [],
+    })),
+    totalLines: rawLines.length,
   };
 }

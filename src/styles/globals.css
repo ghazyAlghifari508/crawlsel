@@ -27,6 +27,8 @@
 @import "./html-result.css";
 @import "./design-result.css";
 @import "./markdown-document.css";
+@import "./document-surface.css";
+@import "./markdown-source.css";
 @import "./design-agent-dialog.css";
 @import "./result-tabs.css";
 @import "./design-tokens-layout.css";

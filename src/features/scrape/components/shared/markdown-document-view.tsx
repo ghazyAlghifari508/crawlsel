@@ -1,17 +1,14 @@
 import { CheckIcon, CopyIcon } from "@phosphor-icons/react";
-import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { type CSSProperties, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { copy } from "~/config/copy";
 import { copyText } from "~/features/scrape/utils/design/file-actions";
 import { safeHttpUrl } from "~/lib/safe-url";
-
-type MarkdownBlock =
-  | { kind: "heading"; level: number; text: string }
-  | { kind: "paragraph"; text: string }
-  | { kind: "blockquote"; text: string }
-  | { kind: "code"; language: string; lines: string[] }
-  | { kind: "list"; ordered: boolean; items: string[] }
-  | { kind: "table"; headers: string[]; rows: string[][] }
-  | { kind: "rule" };
+import {
+  isAtomicTableCell,
+  type MarkdownListBlock,
+  parseMarkdownBlocks,
+  type TableAlignment,
+} from "./markdown-document-parse";
 
 const ENTITIES: Record<string, string> = {
   amp: "&",
@@ -119,54 +116,6 @@ function renderInline(text: string, keyPrefix: string): ReactNode[] {
   return nodes;
 }
 
-function splitTableRow(line: string): string[] {
-  const trimmed = line.trim();
-  const inner = trimmed.startsWith("|") ? trimmed.slice(1) : trimmed;
-  const body = inner.endsWith("|") ? inner.slice(0, -1) : inner;
-  const cells: string[] = [];
-  let current = "";
-  for (let index = 0; index < body.length; index += 1) {
-    const char = body[index];
-    if (char === "\\" && body[index + 1] === "|") {
-      current += "|";
-      index += 1;
-      continue;
-    }
-    if (char === "|") {
-      cells.push(current.trim());
-      current = "";
-      continue;
-    }
-    current += char;
-  }
-  cells.push(current.trim());
-  return cells;
-}
-
-function isAlignmentRow(line: string): boolean {
-  if (!line.includes("|")) return false;
-  const cells = splitTableRow(line);
-  return cells.length > 0 && cells.every((cell) => /^:?-{3,}:?$/.test(cell));
-}
-
-function isTableStart(lines: string[], index: number): boolean {
-  const current = lines[index]?.trim() ?? "";
-  const next = lines[index + 1]?.trim() ?? "";
-  return current.startsWith("|") && next.startsWith("|") && isAlignmentRow(next);
-}
-
-function isBlockStart(lines: string[], index: number): boolean {
-  const line = lines[index] ?? "";
-  const trimmed = line.trim();
-  if (!trimmed) return true;
-  if (/^#{1,6}\s+/.test(trimmed)) return true;
-  if (/^```/.test(trimmed)) return true;
-  if (/^>\s?/.test(trimmed)) return true;
-  if (/^\s*(?:[-*+]|\d+[.)])\s+/.test(line)) return true;
-  if (/^(-{3,}|\*{3,})$/.test(trimmed)) return true;
-  return isTableStart(lines, index);
-}
-
 function keyedValues(values: string[], prefix: string): { key: string; value: string }[] {
   const seen = new Map<string, number>();
   return values.map((value) => {
@@ -176,87 +125,41 @@ function keyedValues(values: string[], prefix: string): { key: string; value: st
   });
 }
 
-function parseBlocks(markdown: string): MarkdownBlock[] {
-  const lines = markdown.replace(/\r\n?/g, "\n").split("\n");
-  const blocks: MarkdownBlock[] = [];
-  let index = 0;
-  while (index < lines.length) {
-    const line = lines[index] ?? "";
-    const trimmed = line.trim();
-    if (!trimmed) {
-      index += 1;
-      continue;
-    }
-    const fence = trimmed.match(/^```([\w-]*)\s*$/);
-    if (fence) {
-      const language = fence[1] ?? "";
-      const codeLines: string[] = [];
-      index += 1;
-      while (index < lines.length && !(lines[index] ?? "").trim().startsWith("```")) {
-        codeLines.push(lines[index] ?? "");
-        index += 1;
-      }
-      if (index < lines.length) index += 1;
-      blocks.push({ kind: "code", language, lines: codeLines });
-      continue;
-    }
-    const heading = trimmed.match(/^(#{1,6})\s+(.*)$/);
-    if (heading) {
-      blocks.push({ kind: "heading", level: heading[1]?.length ?? 1, text: heading[2] ?? "" });
-      index += 1;
-      continue;
-    }
-    if (isTableStart(lines, index)) {
-      const headers = splitTableRow(lines[index] ?? "");
-      index += 2;
-      const rows: string[][] = [];
-      while (index < lines.length && (lines[index] ?? "").trim().startsWith("|")) {
-        if (!isAlignmentRow(lines[index] ?? "")) {
-          rows.push(splitTableRow(lines[index] ?? ""));
-        }
-        index += 1;
-      }
-      blocks.push({ kind: "table", headers, rows });
-      continue;
-    }
-    if (/^>\s?/.test(trimmed)) {
-      const parts: string[] = [];
-      while (index < lines.length) {
-        const current = (lines[index] ?? "").trim();
-        if (!current.startsWith(">")) break;
-        parts.push(current.replace(/^>\s?/, ""));
-        index += 1;
-      }
-      blocks.push({ kind: "blockquote", text: parts.join(" ").trim() });
-      continue;
-    }
-    const listMatch = line.match(/^\s*([-*+]|\d+[.)])\s+(.*)$/);
-    if (listMatch) {
-      const ordered = /^\d/.test(listMatch[1] ?? "");
-      const items: string[] = [];
-      while (index < lines.length) {
-        const item = (lines[index] ?? "").match(/^\s*([-*+]|\d+[.)])\s+(.*)$/);
-        if (!item || /^\d/.test(item[1] ?? "") !== ordered) break;
-        items.push(item[2] ?? "");
-        index += 1;
-      }
-      blocks.push({ kind: "list", ordered, items });
-      continue;
-    }
-    if (/^(-{3,}|\*{3,})$/.test(trimmed)) {
-      blocks.push({ kind: "rule" });
-      index += 1;
-      continue;
-    }
-    const paragraph: string[] = [trimmed];
-    index += 1;
-    while (index < lines.length && !isBlockStart(lines, index)) {
-      paragraph.push((lines[index] ?? "").trim());
-      index += 1;
-    }
-    blocks.push({ kind: "paragraph", text: paragraph.join(" ") });
-  }
-  return blocks;
+function alignmentStyle(alignment: TableAlignment | null | undefined): CSSProperties | undefined {
+  return alignment ? { textAlign: alignment } : undefined;
+}
+
+function MarkdownList({ list, keyPrefix }: { list: MarkdownListBlock; keyPrefix: string }) {
+  const seen = new Map<string, number>();
+  const items = list.items.map((item) => {
+    const occurrence = (seen.get(item.text) ?? 0) + 1;
+    seen.set(item.text, occurrence);
+    const itemKey = `${keyPrefix}-${occurrence}-${item.text.slice(0, 24)}`;
+    return (
+      <li key={itemKey} className={item.task ? "markdown-document__task-item" : undefined}>
+        {item.task ? (
+          <input
+            type="checkbox"
+            className="markdown-document__task-box"
+            checked={item.task === "checked"}
+            disabled
+            readOnly
+            aria-label={
+              item.task === "checked"
+                ? copy.documentViewer.taskCompleted
+                : copy.documentViewer.taskNotCompleted
+            }
+          />
+        ) : null}
+        {renderInline(item.text, itemKey)}
+        {item.children.map((child) => {
+          const childKey = `${itemKey}-${child.ordered ? "ol" : "ul"}-${child.items.length}-${child.items[0]?.text.slice(0, 16) ?? ""}`;
+          return <MarkdownList key={childKey} list={child} keyPrefix={childKey} />;
+        })}
+      </li>
+    );
+  });
+  return list.ordered ? <ol>{items}</ol> : <ul>{items}</ul>;
 }
 
 function MarkdownCodeBlock({ language, code }: { language: string; code: string }) {
@@ -295,10 +198,59 @@ function MarkdownCodeBlock({ language, code }: { language: string; code: string 
   );
 }
 
+function MarkdownTable({
+  headers,
+  alignments,
+  rows,
+}: {
+  headers: string[];
+  alignments: (TableAlignment | null)[];
+  rows: string[][];
+}) {
+  const keyedHeaders = keyedValues(headers, "header");
+  const keyedRows = rows.map((row, rowIndex) => ({
+    key: `row-${rowIndex}`,
+    cells: keyedValues(row, `row-${rowIndex}-cell`),
+  }));
+  return (
+    <div className="markdown-document__table-wrap">
+      <table>
+        <thead>
+          <tr>
+            {keyedHeaders.map((header, columnIndex) => (
+              <th key={header.key} style={alignmentStyle(alignments[columnIndex])}>
+                {renderInline(header.value, header.key)}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {keyedRows.map((row) => (
+            <tr key={row.key}>
+              {row.cells.map((cell, columnIndex) => (
+                <td
+                  key={cell.key}
+                  style={alignmentStyle(alignments[columnIndex])}
+                  className={
+                    isAtomicTableCell(cell.value) ? "markdown-document__cell--nowrap" : undefined
+                  }
+                >
+                  {renderInline(cell.value, cell.key)}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 /**
  * Safe Markdown renderer for stored documents such as DESIGN.md and the crawl
- * website blueprint. It supports headings, tables, lists, blockquotes and code
- * fences and never injects raw HTML or executes content from scraped/AI text.
+ * website blueprint. It supports headings, tables, nested and task lists,
+ * blockquotes and code fences and never injects raw HTML or executes content
+ * from scraped/AI text.
  */
 export function MarkdownDocumentView({
   markdown,
@@ -307,7 +259,7 @@ export function MarkdownDocumentView({
   markdown: string;
   className?: string;
 }) {
-  const blocks = useMemo(() => parseBlocks(markdown), [markdown]);
+  const blocks = useMemo(() => parseMarkdownBlocks(markdown), [markdown]);
   return (
     <div
       className={className ? `markdown-document ${className}` : "markdown-document"}
@@ -316,12 +268,12 @@ export function MarkdownDocumentView({
       {blocks.map((block, blockIndex) => {
         const key = `block-${blockIndex}`;
         if (block.kind === "heading") {
-          const level = Math.min(block.level + 1, 6);
           const content = renderInline(block.text, key);
-          if (level === 2) return <h2 key={key}>{content}</h2>;
-          if (level === 3) return <h3 key={key}>{content}</h3>;
-          if (level === 4) return <h4 key={key}>{content}</h4>;
-          if (level === 5) return <h5 key={key}>{content}</h5>;
+          if (block.level <= 1) return <h1 key={key}>{content}</h1>;
+          if (block.level === 2) return <h2 key={key}>{content}</h2>;
+          if (block.level === 3) return <h3 key={key}>{content}</h3>;
+          if (block.level === 4) return <h4 key={key}>{content}</h4>;
+          if (block.level === 5) return <h5 key={key}>{content}</h5>;
           return <h6 key={key}>{content}</h6>;
         }
         if (block.kind === "paragraph") {
@@ -336,42 +288,16 @@ export function MarkdownDocumentView({
           );
         }
         if (block.kind === "list") {
-          const items = keyedValues(block.items, `${key}-item`).map((entry) => (
-            <li key={entry.key}>{renderInline(entry.value, entry.key)}</li>
-          ));
-          return block.ordered ? <ol key={key}>{items}</ol> : <ul key={key}>{items}</ul>;
+          return <MarkdownList key={key} list={block} keyPrefix={key} />;
         }
         if (block.kind === "table") {
-          const headers = keyedValues(block.headers, `${key}-header`);
-          const rows = keyedValues(
-            block.rows.map((row) => row.join("|")),
-            `${key}-row`,
-          );
-          const renderedRows = block.rows.map((row, rowPosition) => {
-            const rowKey = rows[rowPosition]?.key ?? `${key}-row`;
-            return { rowKey, cells: keyedValues(row, rowKey) };
-          });
           return (
-            <div key={key} className="markdown-document__table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    {headers.map((header) => (
-                      <th key={header.key}>{renderInline(header.value, header.key)}</th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {renderedRows.map((row) => (
-                    <tr key={row.rowKey}>
-                      {row.cells.map((cell) => (
-                        <td key={cell.key}>{renderInline(cell.value, cell.key)}</td>
-                      ))}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <MarkdownTable
+              key={key}
+              headers={block.headers}
+              alignments={block.alignments}
+              rows={block.rows}
+            />
           );
         }
         return <hr key={key} />;

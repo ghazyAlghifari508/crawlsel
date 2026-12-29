@@ -17,6 +17,15 @@ export const copy = {
     description: "This page may have moved or no longer exists.",
     home: "Back to home",
   },
+  documentViewer: {
+    viewModeLabel: "Document display mode",
+    sourceRegionLabel: "Document source",
+    empty: "This document is empty.",
+    renderFailed: "The document preview could not be rendered. The source remains available.",
+    sourceRenderFailed: "The document source could not be rendered.",
+    taskCompleted: "Completed",
+    taskNotCompleted: "Not completed",
+  },
   workspace: {
     metaTitle: `Workspace — ${publicConfig.appName}`,
     metaDescription: "Run a website extraction in the Crawlsel workspace.",
@@ -198,7 +207,6 @@ export const copy = {
     designTab: "DESIGN.md",
     tokensTab: "Design tokens",
     toolbarLabel: "Document actions",
-    viewModeLabel: "Document display mode",
     renderedMode: "Rendered document",
     sourceMode: "Markdown source",
     copy: "Copy DESIGN.md",
@@ -220,9 +228,6 @@ export const copy = {
     enrichmentRetryFailed: "The AI analysis retry could not be completed.",
     documentMissing: "This extraction does not include a DESIGN.md document.",
     documentMissingNote: "Structured measurements remain available in Design tokens.",
-    sourceTruncationNotice:
-      "Showing a bounded preview for readability. Copy and download always use the complete DESIGN.md.",
-    sourceLanguage: "Markdown",
     tokensUnavailableTitle: "Structured design tokens are unavailable",
     tokensUnavailableBody:
       "This extraction does not include verified measurement data for visual tokens. The generated DESIGN.md document remains available in the DESIGN.md tab.",

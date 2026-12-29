@@ -2,8 +2,10 @@ import { useMemo } from "react";
 import { copy } from "~/config/copy";
 import {
   buildMarkdownSourceView,
+  buildPlainMarkdownSourceView,
   MARKDOWN_SOURCE_TOKEN_CLASS,
   type MarkdownSourceToken,
+  type MarkdownSourceView as MarkdownSourceViewModel,
 } from "./markdown-source-highlight";
 
 function renderRowTokens(tokens: readonly MarkdownSourceToken[]) {
@@ -20,40 +22,40 @@ function renderRowTokens(tokens: readonly MarkdownSourceToken[]) {
   });
 }
 
+function resolveView(markdown: string): MarkdownSourceViewModel {
+  try {
+    return buildMarkdownSourceView(markdown);
+  } catch {
+    return buildPlainMarkdownSourceView(markdown);
+  }
+}
+
 /**
- * Read-only, line-numbered Markdown source view mirroring HtmlSourcePanel's
- * syntax presentation without adding a heavyweight editor dependency or a
- * nested vertical scrollbar.
+ * Read-only, line-numbered Markdown source view. Each line is one row that
+ * contains its own gutter number and code text, so numbers can never render as
+ * a separate vertical block before the source. Long lines scroll horizontally
+ * inside the viewer; the complete stored artifact is always shown.
  */
 export function MarkdownSourceView({ markdown }: { markdown: string }) {
-  const view = useMemo(() => buildMarkdownSourceView(markdown), [markdown]);
-  const clipped = view.truncatedLines || view.truncatedChars;
+  const view = useMemo(() => resolveView(markdown), [markdown]);
+  const gutterWidth = `${Math.max(3, String(view.totalLines).length) + 2}ch`;
 
   return (
     <div className="md-source" data-testid="markdown-source-view">
-      {clipped ? (
-        <p className="md-source__notice" role="status">
-          {copy.designResult.sourceTruncationNotice} ({view.shownLines} / {view.totalLines} lines)
-        </p>
-      ) : null}
-      <div className="md-source__scroll">
+      <section className="md-source__scroll" aria-label={copy.documentViewer.sourceRegionLabel}>
         <div className="md-source__rows">
-          <div className="md-source__numbers" aria-hidden="true">
-            {view.rows.map((row) => (
-              <div key={row.lineNumber} className="md-source__line">
+          {view.rows.map((row) => (
+            <div key={row.lineNumber} className="md-source__line" data-line={row.lineNumber}>
+              <span className="md-source__number" style={{ width: gutterWidth }} aria-hidden="true">
                 {row.lineNumber}
-              </div>
-            ))}
-          </div>
-          <div className="md-source__code">
-            {view.rows.map((row) => (
-              <div key={row.lineNumber} className="md-source__line">
+              </span>
+              <span className="md-source__text">
                 {row.tokens.length === 0 ? "\u00a0" : renderRowTokens(row.tokens)}
-              </div>
-            ))}
-          </div>
+              </span>
+            </div>
+          ))}
         </div>
-      </div>
+      </section>
     </div>
   );
 }

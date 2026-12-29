@@ -1,11 +1,13 @@
 import { CheckIcon, CodeIcon, CopyIcon, DownloadSimpleIcon, EyeIcon } from "@phosphor-icons/react";
-import { type ReactNode, useEffect, useId, useRef, useState } from "react";
+import { Component, type ReactNode, useEffect, useId, useRef, useState } from "react";
+import { EmptyState, EmptyStateDescription } from "~/components/ui/empty-state";
 import { Tooltip, TooltipGroup } from "~/components/ui/knowns/tooltip";
 import { nextTabTarget } from "~/components/ui/tab-navigation";
 import { copy } from "~/config/copy";
 import { copyText, downloadTextFile } from "~/features/scrape/utils/design/file-actions";
 import { MarkdownDocumentView } from "./markdown-document-view";
 import { MarkdownSourceView } from "./markdown-source-view";
+import { Notice } from "./notice";
 
 export interface DocumentSurfaceProps {
   /** The complete stored document. Copy and Download always use this value. */
@@ -30,11 +32,26 @@ export interface DocumentSurfaceProps {
 type DocumentMode = "rendered" | "source";
 const DOCUMENT_MODES: readonly DocumentMode[] = ["rendered", "source"];
 
+class DocumentRenderBoundary extends Component<
+  { children: ReactNode; fallback: ReactNode },
+  { failed: boolean }
+> {
+  override state = { failed: false };
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  override render() {
+    return this.state.failed ? this.props.fallback : this.props.children;
+  }
+}
+
 /**
  * One stored document surface shared by DESIGN.md and the crawl website
  * blueprint: an icon-only Rendered/Source toggle on the left of a single
- * toolbar, Copy and Download on the right, and a safe rendered view that never
- * executes raw HTML.
+ * toolbar, Copy and Download on the right, a safe rendered view that never
+ * executes raw HTML, and a read-only source view of the complete artifact.
  */
 export function DocumentSurface({
   markdown,
@@ -52,6 +69,7 @@ export function DocumentSurface({
   className,
 }: DocumentSurfaceProps) {
   const [mode, setMode] = useState<DocumentMode>("rendered");
+  const [sourceMounted, setSourceMounted] = useState(false);
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
   const [statusAnnouncement, setStatusAnnouncement] = useState<string | null>(null);
@@ -62,11 +80,13 @@ export function DocumentSurface({
   const sourcePanelId = `${instanceId}-source-panel`;
   const renderedTabId = `${instanceId}-rendered-tab`;
   const sourceTabId = `${instanceId}-source-tab`;
+  const isEmpty = markdown.trim().length === 0;
 
   useEffect(() => () => clearTimeout(copiedTimer.current ?? undefined), []);
 
   function selectMode(next: DocumentMode, moveFocus = false) {
     setMode(next);
+    if (next === "source") setSourceMounted(true);
     if (!moveFocus) return;
     document.getElementById(next === "rendered" ? renderedTabId : sourceTabId)?.focus();
   }
@@ -79,7 +99,7 @@ export function DocumentSurface({
   }
 
   async function handleCopy() {
-    if (busy) return;
+    if (busy || isEmpty) return;
     setBusy(true);
     setErrorNotice(null);
     setStatusAnnouncement(null);
@@ -97,7 +117,7 @@ export function DocumentSurface({
   }
 
   function handleDownload() {
-    if (busy) return;
+    if (busy || isEmpty) return;
     setBusy(true);
     setErrorNotice(null);
     setStatusAnnouncement(null);
@@ -111,6 +131,12 @@ export function DocumentSurface({
     }
   }
 
+  const emptyState = (
+    <EmptyState variant="compact">
+      <EmptyStateDescription>{copy.documentViewer.empty}</EmptyStateDescription>
+    </EmptyState>
+  );
+
   return (
     <div
       className={className ? `document-surface ${className}` : "document-surface"}
@@ -120,7 +146,7 @@ export function DocumentSurface({
         <div className="document-surface__toolbar" role="toolbar" aria-label={toolbarLabel}>
           <div
             role="tablist"
-            aria-label={copy.designResult.viewModeLabel}
+            aria-label={copy.documentViewer.viewModeLabel}
             className="document-surface__segmented"
           >
             <Tooltip content={renderedLabel} side="bottom">
@@ -162,7 +188,7 @@ export function DocumentSurface({
                 type="button"
                 className="result-icon-button"
                 onClick={() => void handleCopy()}
-                disabled={busy}
+                disabled={busy || isEmpty}
                 aria-label={copied ? copiedLabel : copyLabel}
               >
                 {copied ? (
@@ -177,7 +203,7 @@ export function DocumentSurface({
                 type="button"
                 className="result-icon-button"
                 onClick={handleDownload}
-                disabled={busy}
+                disabled={busy || isEmpty}
                 aria-label={downloadLabel}
               >
                 <DownloadSimpleIcon size={16} weight="regular" aria-hidden="true" />
@@ -203,7 +229,18 @@ export function DocumentSurface({
         className="document-surface__rendered"
       >
         <div className="document-surface__column">
-          <MarkdownDocumentView markdown={markdown} />
+          {isEmpty ? (
+            mode === "rendered" ? (
+              emptyState
+            ) : null
+          ) : (
+            <DocumentRenderBoundary
+              key={`rendered:${markdown}`}
+              fallback={<Notice tone="error">{copy.documentViewer.renderFailed}</Notice>}
+            >
+              <MarkdownDocumentView markdown={markdown} />
+            </DocumentRenderBoundary>
+          )}
         </div>
       </div>
       <div
@@ -213,7 +250,22 @@ export function DocumentSurface({
         hidden={mode !== "source"}
         className="document-surface__source"
       >
-        <MarkdownSourceView markdown={markdown} />
+        {isEmpty ? (
+          mode === "source" ? (
+            <div className="document-surface__state">{emptyState}</div>
+          ) : null
+        ) : sourceMounted ? (
+          <DocumentRenderBoundary
+            key={`source:${markdown}`}
+            fallback={
+              <div className="document-surface__state">
+                <Notice tone="error">{copy.documentViewer.sourceRenderFailed}</Notice>
+              </div>
+            }
+          >
+            <MarkdownSourceView markdown={markdown} />
+          </DocumentRenderBoundary>
+        ) : null}
       </div>
     </div>
   );

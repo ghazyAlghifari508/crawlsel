@@ -3,6 +3,7 @@
 
   .result.crawl-result {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     min-width: 0;
     gap: var(--spacing-20);
   }
@@ -254,6 +255,7 @@
 
   .crawl-blueprint {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     min-width: 0;
     gap: var(--spacing-12);
   }

@@ -383,8 +383,15 @@ describe("CrawlResultView blueprint", () => {
       fireEvent.click(screen.getByRole("tab", { name: copy.crawlResult.tabs.blueprint }));
       expect(await screen.findByText(copy.crawlResult.blueprint.note)).toBeDefined();
       expect(loadExportPages).toHaveBeenCalledTimes(1);
-
       const labels = copy.crawlResult.blueprint;
+      expect(screen.getByTestId("markdown-document-view")).toBeDefined();
+      fireEvent.click(screen.getByRole("tab", { name: labels.sourceMode }));
+      expect(screen.getByTestId("markdown-source-view").textContent).toContain(
+        "# Website Blueprint",
+      );
+      fireEvent.click(screen.getByRole("tab", { name: labels.renderedMode }));
+      expect(screen.getByTestId("markdown-document-view")).toBeDefined();
+
       fireEvent.click(screen.getByRole("button", { name: labels.copy }));
       await waitFor(() =>
         expect(writeText).toHaveBeenCalledWith(expect.stringContaining("# Website Blueprint")),

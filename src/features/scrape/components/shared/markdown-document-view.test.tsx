@@ -35,8 +35,9 @@ describe("MarkdownDocumentView", () => {
       "```",
     ].join("\n");
     const { container } = render(<MarkdownDocumentView markdown={markdown} />);
-    expect(container.querySelector("h2")?.textContent).toBe("Acme - Style Reference");
-    expect(container.querySelector("h3")?.textContent).toBe("Foundations / Shared Tokens");
+    expect(container.querySelector("h1")?.textContent).toBe("Acme - Style Reference");
+    expect(container.querySelector("h2")?.textContent).toBe("Foundations / Shared Tokens");
+    expect(container.querySelector("h3")?.textContent).toBe("Colors & Semantic Roles");
     expect(container.querySelector("blockquote")?.textContent).toContain("crisp ledger");
     expect(container.querySelector("table")).not.toBeNull();
     expect(container.querySelectorAll("tbody tr")).toHaveLength(1);
@@ -110,10 +111,49 @@ describe("MarkdownDocumentView", () => {
       configurable: true,
       value: { writeText },
     });
-    const markdown = "##### Deep heading\n\n```css\n:root { color: #fff; }\n```";
+    const markdown = "###### Deep heading\n\n```css\n:root { color: #fff; }\n```";
     const { container } = render(<MarkdownDocumentView markdown={markdown} />);
     expect(container.querySelector("h6")?.textContent).toBe("Deep heading");
     fireEvent.click(screen.getByRole("button", { name: "Copy code block" }));
     await waitFor(() => expect(writeText).toHaveBeenCalledWith(":root { color: #fff; }"));
+  });
+
+  it("renders nested lists and task list checkboxes", () => {
+    const markdown = [
+      "- Parent item",
+      "  - Child item",
+      "    1. Grandchild item",
+      "- [x] Done task",
+      "- [ ] Open task",
+    ].join("\n");
+    const { container } = render(<MarkdownDocumentView markdown={markdown} />);
+    expect(container.querySelector("ul > li ul > li")?.textContent).toContain("Child item");
+    expect(container.querySelector("ul > li ul > li ol > li")?.textContent).toContain(
+      "Grandchild item",
+    );
+    const boxes = container.querySelectorAll<HTMLInputElement>("input[type=checkbox]");
+    expect(boxes).toHaveLength(2);
+    expect(boxes[0]?.checked).toBe(true);
+    expect(boxes[1]?.checked).toBe(false);
+    expect(boxes[0]?.disabled).toBe(true);
+  });
+
+  it("preserves table alignment and keeps short atomic values on one line", () => {
+    const markdown = [
+      "| Status | Count | Notes |",
+      "| :--- | ---: | :---: |",
+      "| completed | 42 | A descriptive sentence that can wrap normally |",
+      "| skipped | 3 | https://example.com/a/very/long/path/that/should/wrap/or/scroll |",
+    ].join("\n");
+    const { container } = render(<MarkdownDocumentView markdown={markdown} />);
+    const headers = Array.from(container.querySelectorAll("th"));
+    expect(headers[0]?.style.textAlign).toBe("left");
+    expect(headers[1]?.style.textAlign).toBe("right");
+    expect(headers[2]?.style.textAlign).toBe("center");
+    const firstRow = Array.from(container.querySelectorAll("tbody tr:first-child td"));
+    expect(firstRow[0]?.className).toContain("markdown-document__cell--nowrap");
+    expect(firstRow[1]?.className).toContain("markdown-document__cell--nowrap");
+    expect(firstRow[2]?.className).not.toContain("markdown-document__cell--nowrap");
+    expect(container.querySelector(".markdown-document__table-wrap")).not.toBeNull();
   });
 });
