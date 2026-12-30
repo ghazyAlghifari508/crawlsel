@@ -142,7 +142,6 @@ export function useCanvasZoom({
       panRafRef.current = null;
     }
     lastAppliedRef.current = { x: event.clientX, y: event.clientY };
-    event.currentTarget.setPointerCapture?.(event.pointerId);
     return true;
   }, []);
 

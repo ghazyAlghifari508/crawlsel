@@ -1,44 +1,33 @@
 import {
   ArrowsInSimpleIcon,
   ArrowsOutSimpleIcon,
-  ArrowUUpLeftIcon,
+  FrameCornersIcon,
   MinusIcon,
   PlusIcon,
 } from "@phosphor-icons/react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { Tooltip, TooltipGroup } from "~/components/ui/knowns/tooltip";
 import { copy } from "~/config/copy";
-import { useCanvasZoom } from "~/features/scrape/hooks/use-canvas-zoom";
 import type { CrawlPageSummary } from "~/features/scrape/types/crawl";
 import { layoutCrawlGraph } from "~/features/scrape/utils/crawl/graph";
-import { fitCrawlViewport, initialCrawlViewport } from "~/features/scrape/utils/crawl/viewport";
 import { CrawlSitemapEdges } from "./crawl-sitemap-edges";
 import { CrawlSitemapNodes } from "./crawl-sitemap-nodes";
-
-const CANVAS_FIT_PADDING = 32;
-const DRAG_THRESHOLD_PX = 2;
-/** Fit must be able to show a wide graph whole; the initial view stays readable. */
-const CRAWL_MIN_ZOOM = 0.15;
-const CRAWL_MAX_ZOOM = 1.8;
-
-interface CanvasSize {
-  width: number;
-  height: number;
-}
+import { useCrawlSitemapViewport } from "./use-crawl-sitemap-viewport";
 
 /**
  * Sitemap canvas built only from persisted crawl rows. Discovery edges decide
  * the layout; links observed in page HTML stay hidden until the reader reveals
- * the selected page's observed links. The initial viewport is chosen from the
- * measured canvas and graph size, and the reader's zoom and pan are preserved
- * across selection and unrelated updates.
+ * the selected page's observed links. Newly opened sitemaps initialize at 100%
+ * zoom centered on the crawl root; Fit View remains an explicit user action.
  */
 export function CrawlSitemapGraph({
+  scrapeId,
   pages,
   selectedId,
   onSelect,
   onOpenDetails,
 }: {
+  scrapeId?: string;
   pages: ReadonlyArray<CrawlPageSummary>;
   selectedId: string;
   onSelect: (id: string) => void;
@@ -46,30 +35,30 @@ export function CrawlSitemapGraph({
 }) {
   const [revealedFor, setRevealedFor] = useState<string | null>(null);
   const [revealedSelection, setRevealedSelection] = useState("");
-  const [canvas, setCanvas] = useState<CanvasSize>({ width: 0, height: 0 });
   const [expanded, setExpanded] = useState(false);
-  const canvasRef = useRef<HTMLDivElement>(null);
-  const userAdjustedRef = useRef(false);
-  const dragOriginRef = useRef<{ x: number; y: number } | null>(null);
   const layout = useMemo(() => layoutCrawlGraph(pages), [pages]);
+  const rootNode = useMemo(() => layout.nodes.find((node) => node.isRoot) ?? null, [layout.nodes]);
+  const fallbackFocus = layout.nodes[0] ?? null;
   const {
+    canvasRef,
     zoom,
     pan,
-    setZoom,
-    setPan,
-    zoomIn,
-    zoomOut,
-    startPan,
-    updatePan,
-    endPan,
-    nudgePan,
-    onWheel,
     minZoom,
     maxZoom,
-  } = useCanvasZoom({
-    containerRef: canvasRef,
-    minZoom: CRAWL_MIN_ZOOM,
-    maxZoom: CRAWL_MAX_ZOOM,
+    handleZoomIn,
+    handleZoomOut,
+    handleFit,
+    handlePointerDown,
+    handlePointerMove,
+    handlePointerEnd,
+    handleKeyDown,
+    consumeNodeClickSuppression,
+  } = useCrawlSitemapViewport({
+    scrapeId,
+    width: layout.width,
+    height: layout.height,
+    rootNode,
+    fallbackFocus,
   });
 
   const byId = useMemo(() => {
@@ -88,141 +77,6 @@ export function CrawlSitemapGraph({
     setRevealedFor(null);
   }
   const showObserved = Boolean(selectedUrl) && revealedFor === selectedUrl;
-
-  // Measure the canvas before choosing the initial viewport. A sidebar collapse
-  // only changes the measured width, which re-fits while the reader has not
-  // taken manual control of zoom or pan.
-  useEffect(() => {
-    const element = canvasRef.current;
-    if (!element) return;
-    const measure = () => {
-      const rect = element.getBoundingClientRect();
-      setCanvas((current) =>
-        Math.abs(current.width - rect.width) < 0.5 && Math.abs(current.height - rect.height) < 0.5
-          ? current
-          : { width: rect.width, height: rect.height },
-      );
-    };
-    measure();
-    if (typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(measure);
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, []);
-
-  const viewportInput = useMemo(
-    () => ({
-      width: layout.width,
-      height: layout.height,
-      viewportWidth: canvas.width,
-      viewportHeight: canvas.height,
-      padding: CANVAS_FIT_PADDING,
-      minZoom,
-      maxZoom,
-    }),
-    [layout.width, layout.height, canvas.width, canvas.height, minZoom, maxZoom],
-  );
-
-  const fitToView = useCallback(() => {
-    const fitted = fitCrawlViewport(viewportInput);
-    if (!fitted) return;
-    setZoom(fitted.zoom);
-    setPan({ x: fitted.x, y: fitted.y });
-  }, [viewportInput, setZoom, setPan]);
-
-  const rootNode = useMemo(() => layout.nodes.find((node) => node.isRoot) ?? null, [layout.nodes]);
-  const initializedRef = useRef(false);
-  const appliedSizeRef = useRef<CanvasSize>({ width: 0, height: 0 });
-
-  useEffect(() => {
-    if (canvas.width <= 0 || canvas.height <= 0) return;
-    if (layout.width <= 0 || layout.height <= 0) return;
-    if (initializedRef.current) {
-      // A resized canvas re-fits only while the reader has not adjusted the view.
-      const previous = appliedSizeRef.current;
-      if (
-        userAdjustedRef.current ||
-        (previous.width === canvas.width && previous.height === canvas.height)
-      ) {
-        return;
-      }
-      fitToView();
-      appliedSizeRef.current = canvas;
-      return;
-    }
-    const initial = initialCrawlViewport({ ...viewportInput, root: rootNode });
-    if (!initial) return;
-    initializedRef.current = true;
-    appliedSizeRef.current = canvas;
-    setZoom(initial.zoom);
-    setPan({ x: initial.x, y: initial.y });
-  }, [canvas, layout.width, layout.height, viewportInput, rootNode, fitToView, setZoom, setPan]);
-
-  const handlePointerDown = useCallback(
-    (event: React.PointerEvent) => {
-      dragOriginRef.current = { x: event.clientX, y: event.clientY };
-      startPan(event);
-    },
-    [startPan],
-  );
-  const handlePointerMove = useCallback(
-    (event: React.PointerEvent) => {
-      const origin = dragOriginRef.current;
-      if (
-        origin &&
-        (Math.abs(event.clientX - origin.x) > DRAG_THRESHOLD_PX ||
-          Math.abs(event.clientY - origin.y) > DRAG_THRESHOLD_PX)
-      ) {
-        userAdjustedRef.current = true;
-      }
-      updatePan(event);
-    },
-    [updatePan],
-  );
-  const handlePointerEnd = useCallback(() => {
-    dragOriginRef.current = null;
-    endPan();
-  }, [endPan]);
-  const handleZoomIn = useCallback(() => {
-    userAdjustedRef.current = true;
-    zoomIn();
-  }, [zoomIn]);
-  const handleZoomOut = useCallback(() => {
-    userAdjustedRef.current = true;
-    zoomOut();
-  }, [zoomOut]);
-
-  // React registers wheel listeners as passive, so the canvas owns a native
-  // non-passive listener: zooming the graph never scrolls the document.
-  useEffect(() => {
-    const canvasElement = canvasRef.current;
-    if (!canvasElement) return;
-    const handleWheel = (event: WheelEvent) => {
-      event.preventDefault();
-      userAdjustedRef.current = true;
-      onWheel(event);
-    };
-    canvasElement.addEventListener("wheel", handleWheel, { passive: false });
-    return () => canvasElement.removeEventListener("wheel", handleWheel);
-  }, [onWheel]);
-  const handleFit = useCallback(() => {
-    userAdjustedRef.current = false;
-    fitToView();
-  }, [fitToView]);
-  const handleKeyDown = useCallback(
-    (event: React.KeyboardEvent) => {
-      if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(event.key)) {
-        event.preventDefault();
-        userAdjustedRef.current = true;
-        nudgePan(event.key, 40);
-      }
-      if (event.key.toLowerCase() === "f") {
-        event.preventDefault();
-        handleFit();
-      }
-    },
-    [nudgePan, handleFit],
-  );
 
   const displayEdges = useMemo(() => {
     if (!showObserved || !selectedUrl) return layout.primaryEdges;
@@ -250,6 +104,7 @@ export function CrawlSitemapGraph({
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerEnd}
         onPointerLeave={handlePointerEnd}
+        onPointerCancel={handlePointerEnd}
         onKeyDown={handleKeyDown}
       >
         <div className="crawl-sitemap__controls" onPointerDown={(event) => event.stopPropagation()}>
@@ -288,7 +143,7 @@ export function CrawlSitemapGraph({
                   onClick={handleFit}
                   aria-label={labels.fit}
                 >
-                  <ArrowUUpLeftIcon size={15} weight="bold" aria-hidden="true" />
+                  <FrameCornersIcon size={15} weight="bold" aria-hidden="true" />
                 </button>
               </Tooltip>
               <Tooltip content={expanded ? labels.exitFullscreen : labels.fullscreen} side="bottom">
@@ -328,8 +183,11 @@ export function CrawlSitemapGraph({
               pages={pages}
               nodes={layout.nodes}
               selectedId={selectedId}
-              onSelect={onSelect}
-              onOpenDetails={onOpenDetails}
+              onSelect={(id) => {
+                if (consumeNodeClickSuppression()) return;
+                onSelect(id);
+                onOpenDetails?.(id);
+              }}
             />
           </div>
         </div>

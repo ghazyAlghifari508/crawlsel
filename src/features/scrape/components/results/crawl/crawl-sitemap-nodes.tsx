@@ -14,13 +14,11 @@ export function CrawlSitemapNodes({
   nodes,
   selectedId,
   onSelect,
-  onOpenDetails,
 }: {
   pages: ReadonlyArray<CrawlPageSummary>;
   nodes: ReadonlyArray<CrawlGraphNode>;
   selectedId: string;
   onSelect: (id: string) => void;
-  onOpenDetails?: (id: string) => void;
 }) {
   const byUrl = useMemo(() => {
     const map = new Map<string, CrawlPageSummary>();
@@ -53,10 +51,7 @@ export function CrawlSitemapNodes({
             <button
               type="button"
               className="crawl-sitemap-node__main"
-              onClick={() => {
-                onSelect(row.id);
-                onOpenDetails?.(row.id);
-              }}
+              onClick={() => onSelect(row.id)}
               aria-pressed={selected}
               aria-label={labels.nodeLabel(node.label, statusText, node.isRoot)}
               title={labels.nodeTooltip(

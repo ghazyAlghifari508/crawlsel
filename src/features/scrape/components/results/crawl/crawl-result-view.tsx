@@ -158,6 +158,7 @@ export function CrawlResultView({
       >
         {visited.has("sitemap") ? (
           <CrawlSitemapGraph
+            scrapeId={detail.id}
             pages={pages}
             selectedId={selectedId}
             onSelect={setSelectedId}
