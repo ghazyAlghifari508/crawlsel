@@ -14,7 +14,7 @@
 - **UI-25 (`docs/UI-25-crawl-result-and-sitemap-redesign.md`)**: Rebuilt Crawl Website results into `Sitemap`, `Pages`, and `Blueprint` tabs with a shared `CrawlPageDrawer`. Replaced the previous curve paths with orthogonal `buildSmoothStepPath`, introduced `initialCrawlViewport` with `CRAWL_READABLE_ZOOM = 0.62`, and added `ResizeObserver`-driven re-fitting when `!userAdjustedRef.current`.
 - **UI-26 (`docs/UI-26-workspace-layout-foundation.md`)**: Unified the authenticated workspace shell (`.app-main` → `.app-content` → `.workspace-page`) and removed crawl-specific width overrides.
 - **UI-29 (`docs/UI-29-interface-polish-and-information-hierarchy.md`)**: Replaced `.crawl-sitemap__footer` with the compact viewport-independent bottom-left `.crawl-sitemap__legend` overlay carrying the `Page links (N)` toggle.
-- **FIX-09 & FIX-10**: Touched HTML source formatting and Image Asset Intelligence only; sitemap canvas code was unchanged since UI-29.
+- **FIX-09 (`docs/FIX-09-html-source-formatting-and-rendering.md`) & FIX-10 (`docs/FIX-10-image-asset-intelligence-and-retrieval-reliability.md`)**: Directly inspected; scoped to HTML source formatting and Image Asset Intelligence respectively, with zero changes to sitemap canvas rendering or crawl graph contracts.
 
 ## 3. Existing graph library and architecture
 
@@ -22,7 +22,7 @@
 - **Canvas renderer**: Custom HTML/CSS-transform viewport (`crawl-sitemap__viewport` → `crawl-sitemap__canvas` → `crawl-sitemap__world` with `transform: translate(x, y) scale(zoom)`).
 - **Edges**: Inline SVG `<svg class="crawl-sitemap__edges">` inside `.crawl-sitemap__world` (`overflow: visible`), rendered by `CrawlSitemapEdges`.
 - **Nodes**: Accessible `<button>` elements positioned absolutely at Dagre coordinates, rendered by `CrawlSitemapNodes`.
-- **Pan & zoom**: `useCanvasZoom` (`src/features/scrape/hooks/use-canvas-zoom.ts`) providing bounded scale (`0.15`–`1.8`), frame-coalesced pointer panning, pointer-anchored native non-passive wheel zoom, and keyboard arrow pan.
+- **Pan & zoom**: `useCanvasZoom` (`src/features/scrape/hooks/use-canvas-zoom.ts`) providing bounded scale (`0.08`–`1.8`), frame-coalesced pointer panning, pointer-anchored native non-passive wheel zoom, and keyboard arrow pan.
 
 ## 4. Confirmed root cause of initial zoom-out
 
@@ -96,8 +96,8 @@ Repositories were shallow sparse-cloned into `%TEMP%\crawlsel-ui30-research`, in
 ## 10. Selected initial viewport strategy
 
 - Replaced `CRAWL_READABLE_ZOOM = 0.62` with `CRAWL_DEFAULT_ZOOM = 1` (100% scale) in `src/features/scrape/utils/crawl/viewport.ts`.
-- `initialCrawlViewport` always returns `zoom = clamp(CRAWL_DEFAULT_ZOOM, minZoom, maxZoom)` (`1.0` under the configured `0.15`–`1.8` bounds) regardless of node count, graph width, graph height, sibling count, or fit feasibility (including 50-page Max-plan crawls).
-- `fitCrawlViewport` remains a strictly separate function invoked only by explicit user action (Fit button or `F` key).
+- `initialCrawlViewport` always returns `zoom = clamp(CRAWL_DEFAULT_ZOOM, minZoom, maxZoom)` (`1.0` under the configured `0.08`–`1.8` bounds) regardless of node count, graph width, graph height, sibling count, or fit feasibility (including 50-page Max-plan crawls).
+- `fitCrawlViewport` remains a strictly separate function invoked only by explicit user action (Fit button or `F` key). `CRAWL_MIN_ZOOM` was lowered from `0.15` to `0.08` after benchmarking 50-page graphs so explicit Fit View can fit even a worst-case 50-page flat star (`12572×268` needing `~9%` at `1216px` width) and a 50-page branching tree (`8476×694` needing `~14%`).
 
 ## 11. Homepage positioning behavior
 
@@ -117,7 +117,7 @@ Repositories were shallow sparse-cloned into `%TEMP%\crawlsel-ui30-research`, in
 - **Resize stability**: Removed the `fitToView()` call on resize. Container resizes (sidebar expand/collapse, window resize, fullscreen toggle) call `shiftViewportForResize` to shift `pan` by `(deltaW / 2, deltaH / 2)` while keeping `zoom` unchanged. A `visibilitychange` guard ignores spurious deltas after background tabs.
 - **Tab switching stability**: `ResizeObserver` ignores `rect.width <= 0 || rect.height <= 0` so hiding the Sitemap tab (`display: none`) never discards measured size or resets zoom/pan.
 - **Per-result persistence**: Added Zod-validated `readSavedCrawlViewport` and `writeSavedCrawlViewport` using `sessionStorage` keyed by `crawlsel:sitemap-viewport:${scrapeId}` (no new database table). Only manual interactions (pan, zoom, wheel, arrow pan, explicit Fit View) mark `dirtyScopeRef` and write storage. Changing `scrapeId` clears `dirtyScopeRef` before initializing so one website's coordinates can never leak into another. Invalid JSON or restricted storage fails closed to the 100% homepage-focused default.
-- **Node click vs drag safety**: Removed immediate `setPointerCapture` from `useCanvasZoom.startPan`; `useCrawlSitemapViewport` captures the pointer only after movement exceeds `DRAG_THRESHOLD_PX (2px)` and suppresses accidental node activation after movement exceeds `CLICK_DRAG_SUPPRESS_PX (4px)`.
+- **Node click vs drag safety**: Removed immediate `setPointerCapture` from `useCanvasZoom.startPan`; `useCrawlSitemapViewport` captures the pointer safely (`try/catch` for `setPointerCapture` / `releasePointerCapture`) only after movement exceeds `DRAG_THRESHOLD_PX (4px)`. When a drag occurs, click suppression is armed during `handlePointerEnd` and cleared on the next macrotask (`setTimeout(..., 0)`, cleaned up on unmount) so trailing post-drag pointer clicks are ignored without ever swallowing a subsequent keyboard `Enter`/`Space` activation on a node.
 
 ## 13. Bézier edge implementation
 
@@ -134,7 +134,7 @@ Repositories were shallow sparse-cloned into `%TEMP%\crawlsel-ui30-research`, in
   - Default observed link: `var(--color-fg-tertiary)`, `1.3px`, opacity `0.55`, `stroke-dasharray: "5 4"`.
   - Selected-node direct edges (noting homepage is auto-selected on mount): restrained `var(--color-fg-secondary)` at `1.6px`/opacity `0.62` (outgoing) and `1.55px`/opacity `0.56` (incoming) — avoiding both bright white cables and flooding all 9 homepage edges with purple. Unrelated edges soften to `0.32` (discovery) / `0.25` (observed).
   - Hover emphasis: pure CSS `.crawl-sitemap-edge:hover .crawl-sitemap-edge__line` over an invisible `10px` `pointer-events: stroke` hit path (zero JS state, zero React re-renders, zero a11y lint warnings).
-  - Arrowheads: switched to `markerUnits="userSpaceOnUse"`, `viewBox="0 0 8 8"`, `refX="7.5"`, `refY="4"`, `orient="auto"` so arrowheads remain a crisp constant `8px` and terminate flush on the node border. Discovery edges use a compact filled triangle; observed hyperlinks use a lighter open chevron so upward/cross-rank direction remains legible without clutter.
+  - Arrowheads: switched to `markerUnits="userSpaceOnUse"`, `viewBox="0 0 8 8"`, `refX="7.5"`, `refY="4"`, `orient="auto"` so arrowheads remain a crisp constant `8px` and terminate flush on the node border. Discovery edges use a compact filled triangle; observed hyperlinks use a lighter open chevron (`strokeOpacity="0.65"`) so upward/cross-rank direction remains legible without visually overpowering dashed lines.
 
 ## 14. Discovery and observed-link semantics
 
@@ -166,6 +166,9 @@ Repositories were shallow sparse-cloned into `%TEMP%\crawlsel-ui30-research`, in
 - Layout computation (`layoutCrawlGraph`) remains memoized solely on `[pages]` and never re-runs on pan, zoom, resize, or selection changes.
 - Edge hover emphasis uses pure CSS `:hover` with zero React state updates or SVG re-renders.
 - No WebGL renderer, animation particles, or new runtime libraries were introduced; supports Crawlsel's `maxPages = 50` limit with minimal DOM/SVG nodes.
+- **50-page layout benchmark (`layoutCrawlGraph` via `tsx`)**:
+  - Worst-case 50-page flat star (1 root + 49 depth-1 siblings): `92.69ms`, `12572×268`, **0 node overlaps** (`initialCrawlViewport`: `zoom: 1`; `fitCrawlViewport` with `minZoom: 0.08`: fits width cleanly at `~9%`).
+  - Realistic 50-page multi-level tree (branching factor 3, depth 0–4, 49 primary edges + 97 cross-links with cycle): `41.30ms`, `8476×694`, **0 node overlaps** (`initialCrawlViewport`: `zoom: 1`; `fitCrawlViewport` with `minZoom: 0.08`: fits width cleanly at `~14%`).
 
 ## 19. Preserved crawl and billing behavior
 
@@ -175,7 +178,8 @@ Repositories were shallow sparse-cloned into `%TEMP%\crawlsel-ui30-research`, in
 ## 20. Modified and removed files
 
 **Created**
-- `src/features/scrape/components/results/crawl/use-crawl-sitemap-viewport.ts` (316 lines)
+- `src/features/scrape/components/results/crawl/use-crawl-sitemap-viewport.ts` (352 lines)
+- `src/features/scrape/components/results/crawl/crawl-sitemap-viewport.test.tsx` (214 lines)
 - `docs/UI-30-sitemap-canvas-and-edge-refinement.md`
 
 **Modified**
@@ -184,10 +188,10 @@ Repositories were shallow sparse-cloned into `%TEMP%\crawlsel-ui30-research`, in
 - `src/features/scrape/utils/crawl/viewport.ts` (177 lines) — replaced `CRAWL_READABLE_ZOOM` / `placeAxis` with `CRAWL_DEFAULT_ZOOM = 1`, `CRAWL_INITIAL_ROOT_Y_RATIO = 0.22`, `shiftViewportForResize`, and Zod-validated `readSavedCrawlViewport` / `writeSavedCrawlViewport`.
 - `src/features/scrape/utils/crawl/viewport.test.ts` (157 lines) — updated for 100% homepage-focused initialization, 50-page-wide test, fallback focus, resize shift, and scoped persistence.
 - `src/features/scrape/hooks/use-canvas-zoom.ts` (226 lines) — removed eager `setPointerCapture` from `startPan`.
-- `src/features/scrape/components/results/crawl/crawl-sitemap-edges.tsx` (129 lines) — neutral gray stroke hierarchy, `userSpaceOnUse` markers, pure CSS hover hit path.
+- `src/features/scrape/components/results/crawl/crawl-sitemap-edges.tsx` (130 lines) — neutral gray stroke hierarchy, `userSpaceOnUse` markers (`strokeOpacity="0.65"` on observed chevron), pure CSS hover hit path.
 - `src/features/scrape/components/results/crawl/crawl-sitemap-nodes.tsx` (73 lines) — removed obsolete `onOpenDetails` prop.
 - `src/features/scrape/components/results/crawl/crawl-sitemap-graph.tsx` (253 lines) — decomposed viewport lifecycle into hook, passed `scrapeId`, guarded `pointercancel`, swapped Fit icon to `FrameCornersIcon`.
-- `src/features/scrape/components/results/crawl/crawl-sitemap-graph.test.tsx` (351 lines) — added ResizeObserver/0×0-hide/resize-stability/`Ctrl+F`/scoped-persistence test.
+- `src/features/scrape/components/results/crawl/crawl-sitemap-graph.test.tsx` (239 lines) — retained core graph interaction tests (viewport lifecycle & 50-page tests split into `crawl-sitemap-viewport.test.tsx` to stay well under the 400-line ceiling).
 - `src/features/scrape/components/results/crawl/crawl-result-view.tsx` (206 lines) — passes `scrapeId={detail.id}`.
 - `src/styles/crawl-sitemap.css` (321 lines) — edge hover CSS, `13px`/`11px` node typography, `9px 12px` padding, reduced-motion rule.
 
@@ -203,7 +207,9 @@ Repositories were shallow sparse-cloned into `%TEMP%\crawlsel-ui30-research`, in
 | `bunx --no-install biome check src --max-diagnostics=5` | **FAIL (pre-existing, unrelated)** | Only 1 pre-existing CRLF formatting finding in untouched `src/features/landing/hooks/use-typewriter.ts`; 0 findings in UI-30 files. |
 | `bunx --no-install vitest run viewport.test.ts graph.test.ts use-canvas-zoom.test.ts crawl-sitemap-graph.test.tsx crawl-result-view.test.tsx` | **PASS** (5 files, 47 tests) | All viewport, Bézier geometry, zoom math, sitemap graph, and crawl result view tests passed. |
 | `bunx --no-install vitest run relations.test.ts result-boundary.test.tsx` | **PASS** (2 files, 13 tests) | Relations and result boundary regression tests passed. Total targeted runs: **7/7 files, 60/60 tests PASS**. |
-| `bun run build` | **PASS** (exit 0) | Client (`4.93s`) and SSR (`3.08s`) production bundles built; pre-existing `/images/agents/provider-bottom-glow.svg` warning unchanged. |
+| `50-page` graph benchmark (`tsx`) | **PASS** | Star: `92.69ms`, `12572×268`, 0 overlaps; Tree: `41.30ms`, `8476×694`, 0 overlaps; both start at `zoom: 1` and fit under `CRAWL_MIN_ZOOM = 0.08`. |
+| `bunx --no-install vitest run crawl-sitemap-graph.test.tsx crawl-sitemap-viewport.test.tsx` | **PASS** (2 files, 11 tests) | Core graph, drag-click suppression/reset, resize stability, `Ctrl+F`, scoped persistence, and 50-page Fit View (`~9%`). Combined targeted UI-30 suite: **8/8 files, 61/61 tests PASS**. |
+| `bun run build` | **PASS** (exit 0) | Client and SSR (`2.15s`) production bundles rebuilt after audit fixes; pre-existing `/images/agents/provider-bottom-glow.svg` warning unchanged. |
 | `rg -o ... dist/client/assets/globals-BRgfqwRA.css` | **PASS** (exit 0) | Confirmed `crawl-sitemap-edge__line`, `crawl-sitemap-edge__hit`, `crawl-sitemap-node__label` (`13px`), and `crawl-sitemap-node__path` (`11px`) emitted. |
 | `rg -n "CRAWL_READABLE_ZOOM\|buildSmoothStepPath\|CRAWL_GRAPH_EDGE_RADIUS\|placeAxis" src/` | **PASS** (exit 1, 0 matches) | Zero obsolete symbols remain. |
 | `bun run knip` (filtered to touched sitemap/crawl/zoom files) | **PASS** (0 matches) | Zero unused exports/files introduced by UI-30. |
@@ -259,7 +265,9 @@ Because automated screenshot Browser QA was prohibited in this phase, the follow
 - `573b3fa` — `feat(sitemap): replace orthogonal edges with cubic bezier curves`
 - `9cad500` — `fix(sitemap): initialize viewport at 100% centered on homepage`
 - `e2c6304` — `style(sitemap): improve node readability at default zoom`
-- Completion report commit: committed as `docs(ui-30): record sitemap canvas and edge refinement report` on `main` (see `git log -1`).
+- `71331fb` — `docs(ui-30): record sitemap canvas and edge refinement report`
+- Post-audit refinement commit (`fix(sitemap): harden drag suppression, 50-page fit floor, and chevron contrast`) + report update committed on `main` (see `git log -2`).
+- Note: `resetZoom` remains part of `useCanvasZoom`'s reusable hook return object (unused by `CrawlSitemapGraph`, left intact as part of the hook API). `.crawl-sitemap__viewport` has no `tabIndex={0}` (pre-existing); keyboard users can Tab to zoom controls and node buttons, from which arrow-key pan and `F` fit bubble cleanly.
 - No push performed (`git push` omitted per Section 23 instructions). Pre-existing uncommitted user changes in `docs/prompts/p1.md`, `p2.md`, `p3.md`, and `p4.md` remain untouched.
 
 ## 26. Final implementation status
