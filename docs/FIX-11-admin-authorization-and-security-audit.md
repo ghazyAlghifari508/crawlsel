@@ -1,6 +1,6 @@
 # FIX-11 — Admin Authorization & Security Audit
 
-Audit dilakukan 2026-12-30 pada repository lokal, database PostgreSQL lokal dan fixture terisolasi. Tidak ada pengujian terhadap layanan pihak ketiga atau production, tidak ada pembayaran nyata, tidak ada push atau deploy.
+Audit dilakukan 2026-12-30 pada repository lokal, database PostgreSQL lokal dan fixture terisolasi. Tidak ada pengujian terhadap layanan pihak ketiga atau production, tidak ada pembayaran nyata, tidak ada deploy. Commit di-push ke `main` setelah audit selesai atas permintaan pemilik.
 
 **Ringkasan:** Admin Console **belum** terlindungi dengan benar sebelum audit. Dua temuan MEDIUM, enam LOW dan dua INFORMATIONAL terkonfirmasi lewat eksekusi, lalu diperbaiki. Tidak ada temuan CRITICAL atau HIGH.
 
@@ -369,4 +369,4 @@ Laporan ini di-commit terpisah setelahnya (`docs(fix-11): …`).
 
 ## 28. Status akhir
 
-**COMPLETE** — implementasi dan verifikasi teknis selesai; acceptance manual di bagian 25 masih tertunda. Tidak di-push dan tidak di-deploy sesuai instruksi FIX-11.
+**COMPLETE** — implementasi dan verifikasi teknis selesai; acceptance manual di bagian 25 masih tertunda. Sesuai instruksi FIX-11 tidak di-deploy; push ke `main` dilakukan kemudian atas permintaan pemilik.
