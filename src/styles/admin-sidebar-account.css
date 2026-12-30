@@ -35,31 +35,6 @@
     min-width: 0;
   }
 
-  .admin-account__trigger {
-    display: flex;
-    width: 100%;
-    min-width: 0;
-    min-height: 44px;
-    align-items: center;
-    gap: 10px;
-    padding: 6px var(--app-sidebar-item-padding);
-    border: 0;
-    border-radius: var(--app-sidebar-item-radius);
-    background-color: transparent;
-    color: var(--color-fg-secondary);
-    text-align: left;
-    cursor: pointer;
-    transition:
-      background-color var(--duration-fast) var(--ease-standard),
-      color var(--duration-fast) var(--ease-standard);
-  }
-
-  .admin-account__trigger:hover,
-  .admin-account__trigger[aria-expanded="true"] {
-    background-color: var(--color-surface-hover);
-    color: var(--color-fg);
-  }
-
   .admin-account__copy {
     display: grid;
     min-width: 0;
@@ -84,24 +59,6 @@
     line-height: 16px;
     text-overflow: ellipsis;
     white-space: nowrap;
-  }
-
-  .admin-account__caret {
-    flex: none;
-    color: var(--color-fg-tertiary);
-    transition: transform var(--duration-fast) var(--ease-standard);
-  }
-
-  .admin-account__trigger[aria-expanded="true"] .admin-account__caret {
-    transform: rotate(180deg);
-  }
-
-  .admin-account[data-rail="true"] .admin-account__trigger {
-    width: 100%;
-    height: var(--app-sidebar-item-height);
-    min-height: var(--app-sidebar-item-height);
-    justify-content: center;
-    padding: 0;
   }
 
   .admin-account[data-rail="true"] .admin-account__copy,
@@ -140,9 +97,7 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .admin-sidebar__back,
-    .admin-account__trigger,
-    .admin-account__caret {
+    .admin-sidebar__back {
       transition: none;
     }
   }

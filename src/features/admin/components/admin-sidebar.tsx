@@ -226,7 +226,7 @@ function AdminAccountFooter({
   const trigger = (
     <button
       type="button"
-      className="admin-account__trigger"
+      className="admin-account__trigger sidebar-account-trigger"
       aria-label={`Administrator account menu: ${admin.email}`}
     >
       <AdminAvatar name={admin.name} email={admin.email} image={admin.image} size="sm" />
@@ -234,7 +234,12 @@ function AdminAccountFooter({
         <span className="admin-account__name">{displayName}</span>
         <span className="admin-account__email">{admin.email}</span>
       </span>
-      <ChevronDown className="admin-account__caret" size={14} strokeWidth={2} aria-hidden="true" />
+      <ChevronDown
+        className="admin-account__caret sidebar-account-trigger__caret"
+        size={14}
+        strokeWidth={2}
+        aria-hidden="true"
+      />
     </button>
   );
 

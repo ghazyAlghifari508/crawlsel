@@ -110,14 +110,19 @@ export function AccountMenu({
   const trigger = (
     <button
       type="button"
-      className="account-menu__trigger"
+      className="account-menu__trigger sidebar-account-trigger"
       aria-label={`${copy.navigation.accountMenuLabel}: ${session.email}`}
     >
       <span className="account-menu__avatar" aria-hidden="true">
         {initials}
       </span>
       <span className="account-menu__email">{session.email}</span>
-      <ChevronDown className="account-menu__caret" size={14} strokeWidth={2} aria-hidden="true" />
+      <ChevronDown
+        className="account-menu__caret sidebar-account-trigger__caret"
+        size={14}
+        strokeWidth={2}
+        aria-hidden="true"
+      />
     </button>
   );
 

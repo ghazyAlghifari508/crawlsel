@@ -47,6 +47,58 @@
   border-top-color: var(--color-border-subtle);
 }
 
+/* Shared account trigger geometry for both workspace and admin sidebars. */
+.sidebar-account-trigger {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  align-items: center;
+  gap: 10px;
+  padding: 6px var(--app-sidebar-item-padding);
+  border: 0;
+  border-radius: var(--app-sidebar-item-radius);
+  background-color: transparent;
+  color: var(--color-fg-secondary);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-standard),
+    color var(--duration-fast) var(--ease-standard);
+}
+
+.sidebar-account-trigger:hover,
+.sidebar-account-trigger[aria-expanded="true"] {
+  background-color: var(--color-surface-hover);
+  color: var(--color-fg);
+}
+
+.sidebar-account-trigger__caret {
+  flex: none;
+  color: var(--color-fg-tertiary);
+  transition: transform var(--duration-fast) var(--ease-standard);
+}
+
+.sidebar-account-trigger[aria-expanded="true"] .sidebar-account-trigger__caret {
+  transform: rotate(180deg);
+}
+
+:is(.account-menu, .admin-account)[data-rail="true"] .sidebar-account-trigger {
+  width: 100%;
+  height: var(--app-sidebar-item-height);
+  min-height: var(--app-sidebar-item-height);
+  margin-inline: 0;
+  justify-content: center;
+  padding: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar-account-trigger,
+  .sidebar-account-trigger__caret {
+    transition: none;
+  }
+}
+
 /* Pre-hydration rail width so neither sidebar flashes at Knowns' 56px default. */
 [data-kn-sidebar-boot~="app-sidebar"] [data-kn-sidebar-aside][data-key="app-sidebar"],
 [data-kn-sidebar-boot~="admin-sidebar"] [data-kn-sidebar-aside][data-key="admin-sidebar"] {
