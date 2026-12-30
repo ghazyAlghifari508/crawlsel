@@ -43,28 +43,9 @@
     }
   }
 
-  .pricing-plan--featured {
-    position: relative;
-  }
-
-  .pricing-plan--featured::before {
-    content: "";
-    position: absolute;
-    inset: 0 0 auto;
-    height: 2px;
-    background: linear-gradient(
-      90deg,
-      transparent 0%,
-      color-mix(in srgb, var(--color-accent) 55%, transparent) 18%,
-      var(--color-accent) 50%,
-      color-mix(in srgb, var(--color-accent) 55%, transparent) 82%,
-      transparent 100%
-    );
-  }
-
   .pricing-plan__head {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr);
     align-items: start;
     column-gap: var(--spacing-12);
     row-gap: var(--spacing-4);
@@ -88,17 +69,6 @@
     color: var(--color-fg-secondary);
     font-size: 15px;
     line-height: 1.45;
-  }
-
-  .pricing-plan__current {
-    grid-column: 2;
-    flex: none;
-    padding-top: 4px;
-    color: var(--color-fg-tertiary);
-    font-size: 12px;
-    line-height: 1.4;
-    font-weight: var(--font-weight-medium);
-    white-space: nowrap;
   }
 
   .pricing-plan__price {
@@ -169,7 +139,7 @@
   }
 
   .pricing-plan__savings {
-    color: var(--color-success);
+    color: var(--color-fg-secondary);
   }
 
   .pricing-panel[data-price-motion="true"] .pricing-plan[data-paid="true"] .pricing-plan__amount,
@@ -237,8 +207,6 @@
     font-size: 12px;
     line-height: 1.4;
     font-weight: var(--font-weight-medium);
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
   }
 
   .pricing-plan__features ul {

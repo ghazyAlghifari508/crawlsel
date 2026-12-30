@@ -96,8 +96,8 @@ describe("PricingSection and workspace billing experience", () => {
 
     expect(screen.getByText("Rp39,200")).toBeDefined();
     expect(screen.getByText("Rp103,200")).toBeDefined();
-    expect(screen.getByText("Rp470,400 billed yearly")).toBeDefined();
-    expect(screen.getByText("Rp1,238,400 billed yearly")).toBeDefined();
+    expect(screen.getByText("Rp470,400 yearly estimate")).toBeDefined();
+    expect(screen.getByText("Rp1,238,400 yearly estimate")).toBeDefined();
     expect(screen.getByText("Save Rp117,600 per year")).toBeDefined();
     expect(screen.getByText("Save Rp309,600 per year")).toBeDefined();
     expect(screen.getByText("Rp0")).toBeDefined();

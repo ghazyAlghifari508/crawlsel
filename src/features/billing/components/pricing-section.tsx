@@ -124,6 +124,12 @@ export function PricingSection({ data }: PricingSectionProps) {
           {ANNUAL_PRICING_PREVIEW.enabled ? (
             <BillingIntervalSelector value={billingInterval} onChange={handleIntervalChange} />
           ) : null}
+          {effectiveInterval === "yearly" ? (
+            <p className="pricing-hero__lead">
+              Yearly pricing preview. Checkout is available monthly; annual credit allocation is not
+              yet supported.
+            </p>
+          ) : null}
         </header>
 
         {hasNotices ? (

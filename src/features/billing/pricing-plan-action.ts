@@ -24,7 +24,14 @@ export function resolvePricingPlanAction(
     interval === "yearly" && ANNUAL_PRICING_PREVIEW.enabled && plan.id !== "free";
 
   if (yearlyPreviewSelected) {
-    return { label: "Yearly coming soon", kind: "unavailable", disabled: true };
+    return {
+      label:
+        data.billing?.currentPlan === plan.id
+          ? "Current monthly plan · Yearly coming soon"
+          : "Yearly coming soon",
+      kind: "unavailable",
+      disabled: true,
+    };
   }
 
   if (!data.billing) {
@@ -48,7 +55,11 @@ export function resolvePricingPlanAction(
   }
 
   if (!data.payments.configured) {
-    return { label: "Checkout unavailable", kind: "unavailable", disabled: true };
+    return {
+      label: data.billing.currentPlan === plan.id ? "Current plan" : "Checkout unavailable",
+      kind: "unavailable",
+      disabled: true,
+    };
   }
 
   const eligibility = data.billing.eligibility[plan.id];
@@ -59,7 +70,11 @@ export function resolvePricingPlanAction(
         : eligibility.reasonCode === "pending_checkout_exists"
           ? "Pending payment exists"
           : "Plan change locked";
-    return { label, kind: "unavailable", disabled: true };
+    return {
+      label: data.billing.currentPlan === plan.id ? `Current plan · ${label}` : label,
+      kind: "unavailable",
+      disabled: true,
+    };
   }
 
   if (eligibility.purchaseKind === "upgrade") {

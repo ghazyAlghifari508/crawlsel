@@ -56,7 +56,6 @@ export interface PricingPlanColumnProps {
   plan: PlanCatalogEntry;
   interval: BillingInterval;
   data: Pick<PricingPageData, "billing" | "payments">;
-  isCurrent: boolean;
   busyPlan: PaidPlanId | "sync" | null;
   onCheckout: (plan: PaidPlanId) => void;
 }
@@ -65,7 +64,6 @@ export function PricingPlanColumn({
   plan,
   interval,
   data,
-  isCurrent,
   busyPlan,
   onCheckout,
 }: PricingPlanColumnProps) {
@@ -76,7 +74,7 @@ export function PricingPlanColumn({
   const priceState = annualPreview ? "yearly" : "monthly";
   const priceKey = `${plan.id}-${priceState}`;
   const billingText = annualPreview
-    ? `${formatIdr(annualPreview.annualTotalIdr)} billed yearly`
+    ? `${formatIdr(annualPreview.annualTotalIdr)} yearly estimate`
     : plan.paymentRequired
       ? "Billed monthly"
       : "Free forever";
@@ -84,12 +82,12 @@ export function PricingPlanColumn({
   const paidPlanId: PaidPlanId | null = plan.id === "free" ? null : plan.id;
   const featured = plan.id === "pro";
   const busy = busyPlan === plan.id;
-  const ctaClass = `${featured ? "button-primary" : "button-secondary"} pricing-plan__cta`;
+  const ctaClass = `${featured && action.kind !== "unavailable" ? "button-primary" : "button-secondary"} pricing-plan__cta`;
   const features = planFeatures(plan);
 
   return (
     <li
-      className={`pricing-plan${featured ? " pricing-plan--featured" : ""}`}
+      className="pricing-plan"
       aria-labelledby={`pricing-plan-${plan.id}`}
       data-paid={plan.paymentRequired ? "true" : "false"}
     >
@@ -97,7 +95,6 @@ export function PricingPlanColumn({
         <h2 id={`pricing-plan-${plan.id}`} className="pricing-plan__name">
           {plan.name}
         </h2>
-        {isCurrent ? <span className="pricing-plan__current">Current plan</span> : null}
         <p className="pricing-plan__description">{plan.tagline}</p>
       </div>
 

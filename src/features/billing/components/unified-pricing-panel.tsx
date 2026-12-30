@@ -38,7 +38,6 @@ export function UnifiedPricingPanel({
           plan={plan}
           interval={interval}
           data={data}
-          isCurrent={data.billing?.currentPlan === plan.id}
           busyPlan={busyPlan}
           onCheckout={onCheckout}
         />
