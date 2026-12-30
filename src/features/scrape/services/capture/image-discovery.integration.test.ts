@@ -70,6 +70,7 @@ beforeAll(async () => {
         <video poster="/poster.png"></video>
         <input type="image" src="/input-btn.png" alt="Go">
         <img src="${tinyPng}" alt="Data PNG">
+        <img src="/pixel-counter.png?event=page_view" width="1" height="1" alt="">
         <img src="blob:https://example.com/1234" alt="Blob">
         <img src="javascript:alert(1)" alt="JS">
         <img src="data:text/html,<script>1</script>" alt="Bad data">
@@ -211,6 +212,9 @@ describe("rendered image discovery", () => {
       expect(result.images?.some((image) => image.url.startsWith("data:image/png;base64,"))).toBe(
         true,
       );
+      expect(
+        result.images?.filter((image) => image.declaredPixel).map((image) => image.url),
+      ).toEqual([`${origin}/pixel-counter.png?event=page_view`]);
       expect(result.imageDiscoverySkipped).toMatchObject({
         "blob-url": 1,
         "unsupported-scheme": 2,
@@ -235,6 +239,7 @@ describe("rendered image discovery", () => {
         guard,
       });
       expect(capped.images).toHaveLength(SCRAPE_LIMITS.imageCandidates);
+      expect(capped.imageDiscoverySkipped).toMatchObject({ "candidate-limit": 2 });
 
       const duplicates = await capturePage(lease.browser, {
         url: `${origin}/duplicates`,

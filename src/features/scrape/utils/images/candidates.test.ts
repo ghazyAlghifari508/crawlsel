@@ -4,6 +4,7 @@ import {
   imageExtensionForFormat,
   imageFormatForMime,
   imageResultCounts,
+  limitedImageCount,
   mergeImageSkipCounts,
   normalizeImageCandidates,
   normalizeImageCandidateUrl,
@@ -102,6 +103,23 @@ describe("image result outcomes and metadata labels", () => {
     expect(classifyImageOutcome(3, 0)).toBe("all-failed");
     expect(classifyImageOutcome(3, 1)).toBe("partial");
     expect(classifyImageOutcome(3, 3)).toBe("complete");
+    expect(classifyImageOutcome(3, 3, 2)).toBe("partial");
+    expect(classifyImageOutcome(0, 0, 2)).toBe("empty");
+  });
+
+  it("counts only limit omissions as limited and identical bytes as duplicate assets", () => {
+    expect(
+      limitedImageCount({ "candidate-limit": 2, deadline: 3, "blob-url": 4, "invalid-url": 5 }),
+    ).toBe(5);
+    expect(
+      imageResultCounts(
+        [
+          { url: "https://example.com/a.png", artifactId: "same", status: "completed" },
+          { url: "https://cdn.example.com/a.png", artifactId: "same", status: "completed" },
+        ],
+        [],
+      ),
+    ).toMatchObject({ savedImages: 2, duplicateAssets: 1, failedResources: 0 });
   });
 
   it("counts raw provenance separately from unique retrieval candidates", () => {
@@ -144,6 +162,7 @@ describe("image result outcomes and metadata labels", () => {
       failedResources: 1,
       pendingImages: 1,
       duplicateCandidates: 0,
+      duplicateAssets: 0,
     });
   });
 
@@ -171,6 +190,7 @@ describe("image result outcomes and metadata labels", () => {
       failedResources: 1,
       pendingImages: 1,
       duplicateCandidates: 0,
+      duplicateAssets: 0,
     });
   });
 

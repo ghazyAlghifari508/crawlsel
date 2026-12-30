@@ -11,13 +11,14 @@ import { parseScrapeRequest, type ScrapeRequest } from "~/features/scrape/types/
 import {
   classifyImageOutcome,
   imageResultCounts,
+  limitedImageCount,
   totalSkippedCount,
 } from "~/features/scrape/utils/images/candidates";
 import { classifyImageFailures } from "~/features/scrape/utils/images/failures";
 import { ExtractionError, isRetryableExtractionErrorCode } from "~/lib/errors";
 import { fetchAsset as defaultFetchAsset } from "~/lib/fetch-html";
 import { loadImageResultRows } from "./persistence";
-import { prepareImageCandidates } from "./prepare-candidates";
+import { countExclusions, prepareImageCandidates } from "./prepare-candidates";
 import { processImageQueue } from "./process-queue";
 import type { ImageAssetFetcher } from "./retrieval";
 import { createSitePolicy } from "./site-policy";
@@ -160,6 +161,14 @@ export function createImagesExtractionHandler(
       initialSkipped: captured.imageDiscoverySkipped,
       imageResources: captured.imageResources,
     });
+    const exclusionReasons = countExclusions(prepared.excluded);
+    if (prepared.excluded.length > 0) {
+      log("image candidates excluded", {
+        jobId: scrape.id,
+        ...exclusionReasons,
+        hosts: [...new Set(prepared.excluded.map(({ host }) => host))],
+      });
+    }
     const initialRows = await loadImageResultRows(db, {
       userId: scrape.userId,
       scrapeId: scrape.id,
@@ -185,6 +194,8 @@ export function createImagesExtractionHandler(
         assetFetchFailures: captured.stats.assetFailures,
         skippedCandidates: initialSkippedTotal,
         ...(initialSkippedTotal > 0 ? { imageSkipReasons: prepared.skipped } : {}),
+        excludedCandidates: prepared.excluded.length,
+        ...(prepared.excluded.length > 0 ? { imageExclusionReasons: exclusionReasons } : {}),
         ...initialCounts,
         activity:
           prepared.images.length > 0
@@ -217,15 +228,18 @@ export function createImagesExtractionHandler(
 
     const finalRows = [...results.values()];
     const finalCounts = imageResultCounts(finalRows, prepared.baseCandidates);
+    const limitedImages = limitedImageCount(queueOutcome.skipCounts);
     const imageOutcome = classifyImageOutcome(
       finalCounts.discoveredImages,
       finalCounts.savedImages,
+      limitedImages,
     );
     const skippedTotal = totalSkippedCount(queueOutcome.skipCounts);
     const finalMetadata: Partial<ScrapeMetadata> = {
       mode: "images",
       imageOutcome,
       ...finalCounts,
+      limitedImages,
       skippedCandidates: skippedTotal,
       ...(skippedTotal > 0 ? { imageSkipReasons: queueOutcome.skipCounts } : {}),
       ...(queueOutcome.retryAfterSeconds === undefined

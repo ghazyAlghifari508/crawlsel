@@ -42,10 +42,6 @@ export {
 } from "./payments";
 export {
   type ActiveScrapeStatus,
-  type CrawlHeading,
-  type CrawlPageContent,
-  type CrawlSection,
-  type ImageEvidence,
   type InsertScrapeArtifactRow,
   type InsertScrapeDocumentRow,
   type InsertScrapeImageRow,
@@ -55,10 +51,7 @@ export {
   type ScrapeArtifactDeletionRow,
   type ScrapeArtifactRow,
   type ScrapeDocumentRow,
-  type ScrapeImageDiscovery,
-  type ScrapeImageOutcome,
   type ScrapeImageRow,
-  type ScrapeMetadata,
   type ScrapeMode,
   type ScrapePageRow,
   type ScrapeRow,
@@ -70,3 +63,12 @@ export {
   scrapePages,
   scrapes,
 } from "./scrape";
+export type {
+  CrawlHeading,
+  CrawlPageContent,
+  CrawlSection,
+  ImageEvidence,
+  ScrapeImageDiscovery,
+  ScrapeImageOutcome,
+  ScrapeMetadata,
+} from "./scrape-records";

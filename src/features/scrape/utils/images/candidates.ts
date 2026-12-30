@@ -11,6 +11,8 @@ export interface RenderedImage {
   width: number | null;
   height: number | null;
   source: string;
+  /** The markup sizes the element to at most one pixel. */
+  declaredPixel?: boolean;
 }
 
 type DiscoveredImageClassification = "icon" | "logo" | null;
@@ -31,10 +33,27 @@ export type ScrapeImageSkipReason =
   | "invalid-url"
   | "disallowed-url"
   | "data-url-invalid"
+  | "data-url-too-large"
   | "candidate-limit"
   | "deadline";
 
 export type ImageSkipCounts = Partial<Record<ScrapeImageSkipReason, number>>;
+
+/** Why a candidate is not an image asset of the page, and so never a failure. */
+export type ImageExclusionReason = "tracking-resource" | "non-image-response";
+
+export type ImageExclusionCounts = Partial<Record<ImageExclusionReason, number>>;
+
+const LIMIT_SKIP_REASONS: readonly ScrapeImageSkipReason[] = [
+  "candidate-limit",
+  "data-url-too-large",
+  "deadline",
+];
+
+/** Relevant images left out only because an extraction limit was reached. */
+export function limitedImageCount(counts: ImageSkipCounts): number {
+  return LIMIT_SKIP_REASONS.reduce((total, reason) => total + (counts[reason] ?? 0), 0);
+}
 
 export function mergeImageSkipCounts(
   base: ImageSkipCounts | undefined,
@@ -80,6 +99,8 @@ export interface ImageResultCounts {
   failedResources: number;
   pendingImages: number;
   duplicateCandidates: number;
+  /** Saved URLs whose bytes were already stored under another URL. */
+  duplicateAssets: number;
 }
 
 function parseDescriptor(descriptor: string): { width?: number; density?: number } {
@@ -225,41 +246,39 @@ export function normalizeImageCandidates(
 
 /**
  * A page with no images is a truthful empty result; candidates that all fail
- * verification are not. The two outcomes remain distinguishable.
+ * verification are not. Images omitted by a limit keep a result partial.
  */
-export function classifyImageOutcome(discovered: number, verified: number): ScrapeImageOutcome {
+export function classifyImageOutcome(
+  discovered: number,
+  verified: number,
+  limited = 0,
+): ScrapeImageOutcome {
   if (discovered === 0) return "empty";
   if (verified === 0) return "all-failed";
-  if (verified < discovered) return "partial";
+  if (verified < discovered || limited > 0) return "partial";
   return "complete";
 }
 
-/** Counts durable image rows against the discovered candidate set. */
+/** Counts durable image rows against the relevant candidate set. */
 export function imageResultCounts(
   rows: readonly ImageResultCountInput[],
   candidates: readonly { url: string }[],
 ): ImageResultCounts {
   const discoveredImages = new Set([...rows, ...candidates].map((image) => image.url)).size;
   const uniqueCandidates = new Set(candidates.map((image) => image.url)).size;
+  const savedArtifactIds = rows.flatMap((image) =>
+    image.status === "completed" && image.artifactId !== null ? [image.artifactId] : [],
+  );
+  const failedResources = rows.filter((image) => image.status === "failed").length;
+  const processedImages = savedArtifactIds.length + failedResources;
   return {
     discoveredImages,
-    processedImages: rows.filter(
-      (image) =>
-        (image.status === "completed" && image.artifactId !== null) || image.status === "failed",
-    ).length,
-    savedImages: rows.filter((image) => image.status === "completed" && image.artifactId !== null)
-      .length,
-    failedResources: rows.filter((image) => image.status === "failed").length,
-    pendingImages: Math.max(
-      0,
-      discoveredImages -
-        rows.filter(
-          (image) =>
-            (image.status === "completed" && image.artifactId !== null) ||
-            image.status === "failed",
-        ).length,
-    ),
+    processedImages,
+    savedImages: savedArtifactIds.length,
+    failedResources,
+    pendingImages: Math.max(0, discoveredImages - processedImages),
     duplicateCandidates: candidates.length - uniqueCandidates,
+    duplicateAssets: savedArtifactIds.length - new Set(savedArtifactIds).size,
   };
 }
 
