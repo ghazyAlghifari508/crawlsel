@@ -39,9 +39,9 @@ function renderAdminRouter(ui: ReactNode, initialEntry = "/admin") {
     path: "/admin/payments",
     component: () => <>{ui}</>,
   });
-  const accountRoute = createRoute({
+  const settingsRoute = createRoute({
     getParentRoute: () => rootRoute,
-    path: "/account",
+    path: "/settings",
     component: () => <>{ui}</>,
   });
   const scrapeRoute = createRoute({
@@ -55,7 +55,7 @@ function renderAdminRouter(ui: ReactNode, initialEntry = "/admin") {
       usersRoute,
       userDetailRoute,
       paymentsRoute,
-      accountRoute,
+      settingsRoute,
       scrapeRoute,
     ]),
     history: createMemoryHistory({ initialEntries: [initialEntry] }),
@@ -67,8 +67,8 @@ describe("Admin UI components", () => {
   it("renders clear 403 restriction for non-admin sessions without exposing admin data", async () => {
     renderAdminRouter(<AdminForbiddenView />);
     expect(await screen.findByText(/403 — Administrator access required/i)).toBeDefined();
-    expect(screen.getByRole("link", { name: "Back to Account" }).getAttribute("href")).toBe(
-      "/account",
+    expect(screen.getByRole("link", { name: "Back to Settings" }).getAttribute("href")).toBe(
+      "/settings",
     );
   });
 
