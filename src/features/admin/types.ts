@@ -69,7 +69,6 @@ export interface AdminUserDetailData {
     email: string;
     name: string;
     emailVerified: boolean;
-    isAdmin: boolean;
     createdAt: string;
   };
   activePeriod: BillingPeriodSummary;

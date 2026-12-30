@@ -41,16 +41,6 @@ export function createAuthOptions(env: ServerEnv, db: Database): BetterAuthOptio
         },
       },
     },
-    user: {
-      additionalFields: {
-        isAdmin: {
-          type: "boolean",
-          required: false,
-          input: false,
-          defaultValue: false,
-        },
-      },
-    },
     emailAndPassword: {
       enabled: false,
     },

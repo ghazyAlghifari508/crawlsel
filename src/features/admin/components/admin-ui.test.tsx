@@ -79,7 +79,6 @@ describe("Admin UI components", () => {
         email: "target@example.test",
         name: "Target Member",
         emailVerified: true,
-        isAdmin: false,
         createdAt: "2026-04-01T00:00:00.000Z",
       },
       activePeriod: {

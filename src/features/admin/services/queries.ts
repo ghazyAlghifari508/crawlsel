@@ -1,6 +1,8 @@
 import { and, count, desc, eq, gte, ilike, inArray, isNull, or, type SQL } from "drizzle-orm";
+import type { ServerEnv } from "~/config/env.server";
 import type { Database } from "~/db/index.server";
 import { adminAuditLogs, billingPeriods, paymentOrders, scrapes, users } from "~/db/schema";
+import { adminAllowlistMatcher } from "~/features/admin/auth.server";
 import type {
   AdminAuditLogItem,
   AdminOverviewData,
@@ -98,6 +100,7 @@ export async function readAdminOverview(
 
 export async function listAdminUsers(
   db: Database,
+  env: Pick<ServerEnv, "ADMIN_EMAILS">,
   options: { search?: string; plan?: PlanId; limit?: number; offset?: number } = {},
 ): Promise<{ items: AdminUserListItem[]; total: number }> {
   const limit = Math.min(Math.max(1, options.limit ?? 30), 100);
@@ -119,7 +122,6 @@ export async function listAdminUsers(
       email: users.email,
       name: users.name,
       emailVerified: users.emailVerified,
-      isAdmin: users.isAdmin,
       createdAt: users.createdAt,
       plan: billingPeriods.plan,
       allocatedCredits: billingPeriods.allocatedCredits,
@@ -138,13 +140,15 @@ export async function listAdminUsers(
     .limit(limit)
     .offset(offset);
 
+  const isAllowlisted = adminAllowlistMatcher(env);
+
   return {
     items: rows.map((row) => ({
       id: row.id,
       email: row.email,
       name: row.name,
       emailVerified: row.emailVerified,
-      isAdmin: row.isAdmin,
+      isAdmin: isAllowlisted(row),
       createdAt: row.createdAt.toISOString(),
       activePlan: row.plan ?? null,
       availableCredits:
@@ -179,7 +183,6 @@ export async function readAdminUserDetail(
       email: users.email,
       name: users.name,
       emailVerified: users.emailVerified,
-      isAdmin: users.isAdmin,
       createdAt: users.createdAt,
     })
     .from(users)

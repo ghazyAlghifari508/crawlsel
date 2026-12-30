@@ -114,7 +114,7 @@ Executed after the final code edit on 2026-12-21:
 
 1. Obtain Sandbox Server Key (`SB-Mid-server-...`) and Client Key (`SB-Mid-client-...`) from the Midtrans Dashboard and set `MIDTRANS_ENVIRONMENT=sandbox`, `MIDTRANS_SERVER_KEY`, and `MIDTRANS_CLIENT_KEY` in `.env` (switching to `production` with `Mid-server-...` / `Mid-client-...` keys when going live).
 2. Configure the Midtrans Payment Notification URL to point to `https://<your-domain>/api/payments/midtrans/webhook`.
-3. Configure `ADMIN_EMAILS` with verified administrator email addresses (or set `is_admin = true` on verified admin rows in PostgreSQL).
+3. Configure `ADMIN_EMAILS` with verified administrator email addresses. (Superseded by FIX-11: `users.is_admin` no longer grants access.)
 4. Start both processes (`bun run dev:all` locally or web + `bun run worker` in production) and perform an end-to-end Midtrans Sandbox checkout test.
 
 ## O. Commit Sequence & Remote Push

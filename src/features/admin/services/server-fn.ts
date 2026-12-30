@@ -76,7 +76,7 @@ export const loadAdminUsers = createServerFn({ method: "GET" })
   .validator((raw: unknown) => usersFilterSchema.parse(raw))
   .handler(async ({ data }): Promise<{ items: AdminUserListItem[]; total: number }> => {
     await requireRequestAdmin();
-    return listAdminUsers(getDb(), { search: data.search, plan: data.plan });
+    return listAdminUsers(getDb(), getServerEnv(), { search: data.search, plan: data.plan });
   });
 
 export const loadAdminUserDetail = createServerFn({ method: "GET" })

@@ -9,7 +9,6 @@ import {
   creditLedgerEntries,
   paymentOrders,
   scrapes,
-  users,
 } from "~/db/schema";
 import { isAdminIdentity, requireAdminUser } from "~/features/admin/auth.server";
 import {
@@ -22,6 +21,7 @@ import {
   readAdminOverview,
   readAdminUserDetail,
 } from "~/features/admin/services/queries";
+import { removeSeededUsers, seedUser } from "~/features/admin/test-fixtures";
 import { applyAdminCreditAdjustment } from "~/features/billing/services/admin-adjustments";
 import { reserveScrapeCreditsInTx } from "~/features/billing/services/ledger";
 import {
@@ -31,39 +31,7 @@ import {
 import { resolveMidtransConfig } from "~/features/payments/config";
 import { createMidtransClient } from "~/features/payments/services/midtrans-api";
 
-const createdUserIds: string[] = [];
-
-async function seedUser(opts: { emailPrefix: string; isAdmin?: boolean; emailVerified?: boolean }) {
-  const conn = createDatabase(getTestDatabaseUrl());
-  const id = randomUUID();
-  createdUserIds.push(id);
-  const [user] = await conn.db
-    .insert(users)
-    .values({
-      id,
-      name: "Admin Suite User",
-      email: `${opts.emailPrefix}-${id.slice(0, 8)}@example.test`,
-      emailVerified: opts.emailVerified ?? true,
-      isAdmin: opts.isAdmin ?? false,
-    })
-    .returning();
-  await conn.pool.end();
-  if (!user) throw new Error("Failed to insert test user");
-  return user;
-}
-
-afterEach(async () => {
-  if (createdUserIds.length === 0) return;
-  const conn = createDatabase(getTestDatabaseUrl());
-  try {
-    while (createdUserIds.length > 0) {
-      const id = createdUserIds.pop();
-      if (id) await conn.db.delete(users).where(eq(users.id, id));
-    }
-  } finally {
-    await conn.pool.end();
-  }
-});
+afterEach(removeSeededUsers);
 
 afterAll(async () => {
   await closeDb();
@@ -100,17 +68,18 @@ describe("admin authorization, credit adjustments, audit logs, and reconciliatio
 
       await expect(isAdminIdentity(conn.db, unverifiedAllowlisted.id, env)).resolves.toBe(false);
       await expect(isAdminIdentity(conn.db, verifiedAllowlisted.id, env)).resolves.toBe(true);
-      await expect(isAdminIdentity(conn.db, dbAdmin.id, { ADMIN_EMAILS: "" })).resolves.toBe(true);
+      await expect(isAdminIdentity(conn.db, dbAdmin.id, env)).resolves.toBe(false);
+      await expect(isAdminIdentity(conn.db, dbAdmin.id, { ADMIN_EMAILS: "" })).resolves.toBe(false);
     } finally {
       await conn.pool.end();
     }
   });
 
   it("enforces bounded credit adjustments, negative-balance/reservation protection, idempotency, and audit logging", async () => {
-    const admin = await seedUser({ emailPrefix: "ops-admin", isAdmin: true });
-    const member = await seedUser({ emailPrefix: "member", isAdmin: false });
+    const admin = await seedUser({ emailPrefix: "ops-admin" });
+    const member = await seedUser({ emailPrefix: "member" });
     const conn = createDatabase(getTestDatabaseUrl());
-    const env = { ADMIN_EMAILS: "" };
+    const env = { ADMIN_EMAILS: admin.email };
 
     try {
       const period = await ensureUserBillingInitialized(conn.db, member.id);
@@ -220,8 +189,8 @@ describe("admin authorization, credit adjustments, audit logs, and reconciliatio
   });
 
   it("reads overview/users/jobs safely without leaking content and logs payment reconciliation actions", async () => {
-    const admin = await seedUser({ emailPrefix: "recon-admin", isAdmin: true });
-    const member = await seedUser({ emailPrefix: "recon-member", isAdmin: false });
+    const admin = await seedUser({ emailPrefix: "recon-admin" });
+    const member = await seedUser({ emailPrefix: "recon-member" });
     const conn = createDatabase(getTestDatabaseUrl());
 
     try {
@@ -272,7 +241,7 @@ describe("admin authorization, credit adjustments, audit logs, and reconciliatio
 
       const [overview, usersList, detail, payments, jobs] = await Promise.all([
         readAdminOverview(conn.db),
-        listAdminUsers(conn.db, { search: member.email }),
+        listAdminUsers(conn.db, { ADMIN_EMAILS: admin.email }, { search: member.email }),
         readAdminUserDetail(conn.db, member.id),
         listAdminPayments(conn.db, { search: orderId }),
         listAdminJobs(conn.db, { search: member.email }),
