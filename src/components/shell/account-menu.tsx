@@ -1,19 +1,12 @@
 import { useNavigate } from "@tanstack/react-router";
-import {
-  ChevronDown,
-  CreditCard,
-  History as HistoryIcon,
-  LoaderCircle,
-  LogOut,
-  Settings,
-  ShieldCheck,
-} from "lucide-react";
+import { ChevronDown, CreditCard, LoaderCircle, LogOut, Settings, ShieldCheck } from "lucide-react";
 import { useRef, useState } from "react";
 import { Menu, type MenuItem, type MenuSection } from "~/components/ui/knowns/menu";
 import { Tooltip } from "~/components/ui/knowns/tooltip";
 import { copy } from "~/config/copy";
 import type { AuthActionResult } from "~/features/auth/client";
 import type { SessionIdentity } from "~/features/auth/types";
+import { SIDEBAR_WIDTH } from "./sidebar-layout";
 
 export interface AccountMenuProps {
   session: SessionIdentity;
@@ -82,12 +75,6 @@ export function AccountMenu({
       icon: <CreditCard size={16} strokeWidth={1.8} aria-hidden="true" />,
       href: "/billing",
     },
-    {
-      id: "history",
-      label: copy.navigation.history,
-      icon: <HistoryIcon size={16} strokeWidth={1.8} aria-hidden="true" />,
-      href: "/scrape/history",
-    },
   ];
   const sections: MenuSection[] = [{ id: "account-links", items }];
   if (isAdmin)
@@ -115,7 +102,6 @@ export function AccountMenu({
         ),
         disabled: signingOut,
         keepOpen: true,
-        danger: true,
         textValue: copy.navigation.signOut,
       },
     ],
@@ -126,7 +112,6 @@ export function AccountMenu({
       type="button"
       className="account-menu__trigger"
       aria-label={`${copy.navigation.accountMenuLabel}: ${session.email}`}
-      title={rail ? session.email : undefined}
     >
       <span className="account-menu__avatar" aria-hidden="true">
         {initials}
@@ -150,7 +135,7 @@ export function AccountMenu({
           items={sections}
           side="top"
           align="start"
-          width={240}
+          width={SIDEBAR_WIDTH}
           open={open}
           onOpenChange={(next) => {
             setOpen(next);
@@ -159,7 +144,9 @@ export function AccountMenu({
           header={
             <div className="account-menu__identity">
               <p className="account-menu__caption">{copy.navigation.signedInAs}</p>
-              <p className="account-menu__identity-email">{session.email}</p>
+              <p className="account-menu__identity-email" title={session.email}>
+                {session.email}
+              </p>
             </div>
           }
           footer={
@@ -169,7 +156,7 @@ export function AccountMenu({
               </p>
             ) : undefined
           }
-          className="account-menu__panel"
+          className="account-menu__panel sidebar-account-menu__panel"
           onSelect={(item, event) => {
             if (item.id === "account") {
               event.preventDefault();
@@ -185,13 +172,6 @@ export function AccountMenu({
               void navigate({ to: "/billing" });
               return;
             }
-            if (item.id === "history") {
-              event.preventDefault();
-              setOpen(false);
-              onNavigate?.();
-              void navigate({ to: "/scrape/history" });
-              return;
-            }
             if (item.id === "admin") {
               event.preventDefault();
               setOpen(false);
@@ -199,8 +179,10 @@ export function AccountMenu({
               void navigate({ to: "/admin" });
               return;
             }
-            event.preventDefault();
-            void handleSignOut();
+            if (item.id === "signout") {
+              event.preventDefault();
+              void handleSignOut();
+            }
           }}
         />
       </Tooltip>
