@@ -179,7 +179,7 @@ Repositories were shallow sparse-cloned into `%TEMP%\crawlsel-ui30-research`, in
 
 **Created**
 - `src/features/scrape/components/results/crawl/use-crawl-sitemap-viewport.ts` (352 lines)
-- `src/features/scrape/components/results/crawl/crawl-sitemap-viewport.test.tsx` (214 lines)
+- `src/features/scrape/components/results/crawl/crawl-sitemap-viewport.test.tsx` (255 lines)
 - `docs/UI-30-sitemap-canvas-and-edge-refinement.md`
 
 **Modified**
@@ -208,7 +208,8 @@ Repositories were shallow sparse-cloned into `%TEMP%\crawlsel-ui30-research`, in
 | `bunx --no-install vitest run viewport.test.ts graph.test.ts use-canvas-zoom.test.ts crawl-sitemap-graph.test.tsx crawl-result-view.test.tsx` | **PASS** (5 files, 47 tests) | All viewport, Bézier geometry, zoom math, sitemap graph, and crawl result view tests passed. |
 | `bunx --no-install vitest run relations.test.ts result-boundary.test.tsx` | **PASS** (2 files, 13 tests) | Relations and result boundary regression tests passed. Total targeted runs: **7/7 files, 60/60 tests PASS**. |
 | `50-page` graph benchmark (`tsx`) | **PASS** | Star: `92.69ms`, `12572×268`, 0 overlaps; Tree: `41.30ms`, `8476×694`, 0 overlaps; both start at `zoom: 1` and fit under `CRAWL_MIN_ZOOM = 0.08`. |
-| `bunx --no-install vitest run crawl-sitemap-graph.test.tsx crawl-sitemap-viewport.test.tsx` | **PASS** (2 files, 11 tests) | Core graph, drag-click suppression/reset, resize stability, `Ctrl+F`, scoped persistence, and 50-page Fit View (`~9%`). Combined targeted UI-30 suite: **8/8 files, 61/61 tests PASS**. |
+| `bunx --no-install vitest run crawl-sitemap-graph.test.tsx crawl-sitemap-viewport.test.tsx` | **PASS** (2 files, 11 tests) | Core graph, drag-click suppression/reset, resize stability, `Ctrl+F`, scoped persistence, and 50-page Fit View (`~9%`). |
+| `bunx --no-install vitest run crawl-sitemap-viewport.test.tsx blueprint.test.ts blueprint-analysis.test.ts` | **PASS** (3 files, 20 tests) | Verified `Sitemap` → `Pages` → `Blueprint` → `Sitemap` tab-switch zoom/pan preservation plus all Blueprint unit suites. Combined crawl/sitemap suite: **10/10 files, 79/79 tests PASS**. |
 | `bun run build` | **PASS** (exit 0) | Client and SSR (`2.15s`) production bundles rebuilt after audit fixes; pre-existing `/images/agents/provider-bottom-glow.svg` warning unchanged. |
 | `rg -o ... dist/client/assets/globals-BRgfqwRA.css` | **PASS** (exit 0) | Confirmed `crawl-sitemap-edge__line`, `crawl-sitemap-edge__hit`, `crawl-sitemap-node__label` (`13px`), and `crawl-sitemap-node__path` (`11px`) emitted. |
 | `rg -n "CRAWL_READABLE_ZOOM\|buildSmoothStepPath\|CRAWL_GRAPH_EDGE_RADIUS\|placeAxis" src/` | **PASS** (exit 1, 0 matches) | Zero obsolete symbols remain. |
@@ -257,8 +258,10 @@ Because automated screenshot Browser QA was prohibited in this phase, the follow
 - Visual polish, font anti-aliasing, curve aesthetics, and trackpad/touch gesture feel were verified mathematically and via jsdom/CSS inspection rather than a live browser.
 - When `CrawlResultView` auto-selects the homepage (`pages[0]`), its direct outgoing discovery edges use restrained `--color-fg-secondary` (`0.62` opacity) rather than pure neutral `--color-fg-tertiary` (`0.75` opacity); verify visually in dark mode that contrast feels balanced.
 - Same-rank non-adjacent observed cross-links arc below the row using bounded sag (`44`–`110px`); with `overflow: visible` they remain visible without altering `layout.height`, so when many cross-links are toggled on simultaneously at a very dense node, multiple arcs may overlap below the row.
+- `kieler/elkjs` was not re-cloned during UI-30 because `dagre@0.8.5` was already the active layout engine; UI-25 previously inspected `elkjs` (`ac0e4e26958683be9b4cfd99a7c3f8f7c7a29300`, EPL-2.0 OR GPL-3.0-or-later) and rejected it.
+- Adding `tabIndex={0}` to `<div class="crawl-sitemap__viewport" role="application">` was attempted and reverted because Biome's `lint/a11y/noNoninteractiveTabindex` rule forbids `tabIndex` on `<div>`; keyboard users still reach arrow-key pan and `F` fit through every focusable toolbar and node button.
 - Pre-existing unrelated Biome CRLF formatting error in `src/features/landing/hooks/use-typewriter.ts` was left untouched.
-- Full repository-wide `knip` and full repository-wide `vitest` suite were not executed during this scoped phase (targeted 7-file / 60-test verification and touched-file `knip` check were run instead).
+- Full repository-wide `knip` and full repository-wide `vitest` suite were not executed during this scoped phase (targeted 10-file / 79-test crawl verification and touched-file `knip` check were run instead).
 
 ## 25. Commit hashes
 
@@ -266,8 +269,11 @@ Because automated screenshot Browser QA was prohibited in this phase, the follow
 - `9cad500` — `fix(sitemap): initialize viewport at 100% centered on homepage`
 - `e2c6304` — `style(sitemap): improve node readability at default zoom`
 - `71331fb` — `docs(ui-30): record sitemap canvas and edge refinement report`
-- Post-audit refinement commit (`fix(sitemap): harden drag suppression, 50-page fit floor, and chevron contrast`) + report update committed on `main` (see `git log -2`).
-- Note: `resetZoom` remains part of `useCanvasZoom`'s reusable hook return object (unused by `CrawlSitemapGraph`, left intact as part of the hook API). `.crawl-sitemap__viewport` has no `tabIndex={0}` (pre-existing); keyboard users can Tab to zoom controls and node buttons, from which arrow-key pan and `F` fit bubble cleanly.
+- `e922761` — `fix(sitemap): harden drag suppression, 50-page fit floor, and chevron contrast`
+- `a87ade8` — `docs(ui-30): record post-audit fixes and 50-page benchmark`
+- Final test & report commit (`test(sitemap): verify zoom preservation across result tabs`) committed on `main` (see `git log -1`).
+- Note: `resetZoom` remains part of `useCanvasZoom`'s reusable hook return object (unused by `CrawlSitemapGraph`, left intact as part of the hook API).
+- Note: hovered unselected edges highlight their stroke via pure CSS (`--color-fg-secondary`, `1.75px`) while keeping the existing arrowhead marker fill (`--color-fg-tertiary`) to avoid React re-renders or inline `<style>` hacks.
 - No push performed (`git push` omitted per Section 23 instructions). Pre-existing uncommitted user changes in `docs/prompts/p1.md`, `p2.md`, `p3.md`, and `p4.md` remain untouched.
 
 ## 26. Final implementation status

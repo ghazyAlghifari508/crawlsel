@@ -2,7 +2,9 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { copy } from "~/config/copy";
+import type { ScrapeDetail } from "~/features/scrape/services/read/detail";
 import type { CrawlPageSummary } from "~/features/scrape/types/crawl";
+import { CrawlResultView } from "./crawl-result-view";
 import { CrawlSitemapGraph } from "./crawl-sitemap-graph";
 
 afterEach(() => {
@@ -210,5 +212,43 @@ describe("CrawlSitemapGraph viewport lifecycle", () => {
       HTMLElement.prototype.getBoundingClientRect = originalRect;
       vi.useRealTimers();
     }
+  });
+
+  it("preserves zoom and pan across Sitemap, Pages, and Blueprint tab switches", async () => {
+    const pages: CrawlPageSummary[] = [
+      page("root", "https://example.test/", null, 0, "Home"),
+      page("about", "https://example.test/about", "https://example.test/", 1, "About"),
+    ];
+    const detail: ScrapeDetail = {
+      id: "scrape-tabs",
+      sourceUrl: "https://example.test/",
+      domain: "example.test",
+      title: null,
+      mode: "crawl",
+      status: "completed",
+      metadata: { mode: "crawl", stage: "completed", progress: 100 },
+      createdAt: "2026-12-21T00:00:00.000Z",
+      updatedAt: "2026-12-21T00:00:05.000Z",
+      artifacts: [],
+      images: [],
+      pages,
+      crawlScope: { maxPages: 10, maxDepth: 2, followSubdomains: false, urlRegex: "" },
+      document: null,
+    };
+    const { container } = render(
+      <CrawlResultView detail={detail} deps={{ loadExportPages: async () => [] }} />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: copy.crawlResult.sitemap.zoomIn }));
+    const zoomedLabel = screen.getByText(/%$/).textContent;
+    const world = container.querySelector(".crawl-sitemap__world");
+    const zoomedStyle = world?.getAttribute("style");
+
+    fireEvent.click(screen.getByRole("tab", { name: copy.crawlResult.tabs.pages }));
+    fireEvent.click(screen.getByRole("tab", { name: copy.crawlResult.tabs.blueprint }));
+    await screen.findByText(copy.crawlResult.blueprint.note);
+    fireEvent.click(screen.getByRole("tab", { name: copy.crawlResult.tabs.sitemap }));
+
+    expect(screen.getByText(/%$/).textContent).toBe(zoomedLabel);
+    expect(world?.getAttribute("style")).toBe(zoomedStyle);
   });
 });
