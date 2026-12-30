@@ -578,7 +578,7 @@ function Collapse({ id, open, children }: { id?: string; open: boolean; children
   );
 }
 
-type LinkComponent = ComponentType<{ href: string; className?: string; children?: ReactNode; "aria-current"?: "page"; tabIndex?: number; onClick?: () => void; "data-kn-sidebar-row"?: string; onKeyDown?: (e: ReactKeyboardEvent) => void; onFocus?: () => void }>;
+type LinkComponent = ComponentType<{ href: string; className?: string; children?: ReactNode; "aria-current"?: "page"; "aria-label"?: string; tabIndex?: number; onClick?: () => void; "data-kn-sidebar-row"?: string; onKeyDown?: (e: ReactKeyboardEvent) => void; onFocus?: () => void }>;
 
 const ROW = cn(
   "relative flex h-8 w-full min-w-0 items-center gap-2.5 rounded-[9px] px-3 text-left text-[13px] text-muted-foreground outline-none transition-colors duration-(--kn-dur-fast) ease-(--kn-ease-out) motion-reduce:transition-none",
@@ -641,7 +641,7 @@ function ItemRow({
   );
   const row =
     href && !disabled ? (
-      <LinkAs href={href} aria-current={active ? "page" : undefined} onClick={onClick} className={cn(ROW, className)} {...rowProps}>
+      <LinkAs href={href} aria-current={active ? "page" : undefined} aria-label={rail ? label : undefined} onClick={onClick} className={cn(ROW, className)} {...rowProps}>
         {inner}
       </LinkAs>
     ) : (
