@@ -57,7 +57,13 @@ export interface AdminScrapeJobItem {
   updatedAt: string;
 }
 
-export interface AdminPaymentOrderItem extends PaymentOrderSummary {
+/** A payment order without the fields that would let the reader open its checkout. */
+export type AdminPaymentOrder = Omit<
+  PaymentOrderSummary,
+  "canReopen" | "redirectUrl" | "snapToken"
+>;
+
+export interface AdminPaymentOrderItem extends AdminPaymentOrder {
   userId: string;
   ownerEmail: string;
   reconciliationNote: string | null;
@@ -74,7 +80,7 @@ export interface AdminUserDetailData {
   activePeriod: BillingPeriodSummary;
   scheduledPeriod: BillingPeriodSummary | null;
   recentPeriods: BillingPeriodSummary[];
-  orders: PaymentOrderSummary[];
+  orders: AdminPaymentOrder[];
   ledger: CreditLedgerItem[];
   jobs: AdminScrapeJobItem[];
   auditLogs: AdminAuditLogItem[];

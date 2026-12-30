@@ -3,6 +3,7 @@ import type { ServerEnv } from "~/config/env.server";
 import type { Database } from "~/db/index.server";
 import { adminAuditLogs, billingPeriods, paymentOrders, scrapes, users } from "~/db/schema";
 import { adminAllowlistMatcher } from "~/features/admin/auth.server";
+import { redactSourceUrl, toAdminPaymentOrder } from "~/features/admin/services/redaction";
 import type {
   AdminAuditLogItem,
   AdminOverviewData,
@@ -244,13 +245,13 @@ export async function readAdminUserDetail(
     activePeriod: toBillingPeriodSummary(activePeriod),
     scheduledPeriod: scheduledPeriod ? toBillingPeriodSummary(scheduledPeriod) : null,
     recentPeriods: recentPeriods.map(toBillingPeriodSummary),
-    orders,
+    orders: orders.map(toAdminPaymentOrder),
     ledger: ledgerPage.items,
     jobs: jobsRows.map((row) => ({
       id: row.id,
       userId: row.userId,
       ownerEmail: user.email,
-      sourceUrl: row.sourceUrl,
+      sourceUrl: redactSourceUrl(row.sourceUrl),
       domain: row.domain,
       mode: row.mode,
       status: row.status,

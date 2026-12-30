@@ -1,4 +1,4 @@
-import { and, desc, eq, ilike, isNull, or, type SQL } from "drizzle-orm";
+import { and, desc, eq, ilike, isNull, or, type SQL, sql } from "drizzle-orm";
 import type { Database } from "~/db/index.server";
 import {
   adminAuditLogs,
@@ -7,6 +7,7 @@ import {
   scrapes,
   users,
 } from "~/db/schema";
+import { redactSourceUrl, toAdminPaymentOrder } from "~/features/admin/services/redaction";
 import type {
   AdminJobsFilter,
   AdminPaymentOrderItem,
@@ -52,7 +53,7 @@ export async function listAdminPayments(
     .offset(offset);
 
   return rows.map((row) => ({
-    ...toPaymentOrderSummary(row.order, now),
+    ...toAdminPaymentOrder(toPaymentOrderSummary(row.order, now)),
     userId: row.order.userId,
     ownerEmail: row.ownerEmail,
     reconciliationNote: row.order.reconciliationNote,
@@ -72,9 +73,11 @@ export async function listAdminJobs(
   const q = filter.search?.trim();
   if (q) {
     const pattern = `%${q}%`;
+    // Search only what is shown, so a hidden query value cannot be probed.
+    const visibleUrl = sql`split_part(split_part(${scrapes.sourceUrl}, '#', 1), '?', 1)`;
     const matched = or(
       ilike(scrapes.domain, pattern),
-      ilike(scrapes.sourceUrl, pattern),
+      ilike(visibleUrl, pattern),
       ilike(users.email, pattern),
     );
     if (matched) conditions.push(matched);
@@ -104,7 +107,7 @@ export async function listAdminJobs(
     id: row.id,
     userId: row.userId,
     ownerEmail: row.ownerEmail,
-    sourceUrl: row.sourceUrl,
+    sourceUrl: redactSourceUrl(row.sourceUrl),
     domain: row.domain,
     mode: row.mode,
     status: row.status,
@@ -148,7 +151,7 @@ export async function adminReconcilePaymentOrder(input: {
       reason: input.reason,
       metadata: { orderId: input.orderId, resultStatus: order.status },
     } satisfies InsertAdminAuditLogRow);
-    return order;
+    return toAdminPaymentOrder(order);
   }
 
   return input.db.transaction(async (tx) => {
@@ -183,6 +186,6 @@ export async function adminReconcilePaymentOrder(input: {
       },
     } satisfies InsertAdminAuditLogRow);
 
-    return toPaymentOrderSummary(updated ?? orderRow, now);
+    return toAdminPaymentOrder(toPaymentOrderSummary(updated ?? orderRow, now));
   });
 }
