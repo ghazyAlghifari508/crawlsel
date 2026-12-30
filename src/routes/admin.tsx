@@ -2,7 +2,7 @@ import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 import { SiteHeader } from "~/components/shell/site-header";
 import { publicConfig } from "~/config/public";
 import { AdminForbiddenView, AdminShell } from "~/features/admin/components/admin-shell";
-import { loadAdminAccess } from "~/features/admin/services/server-fn";
+import { loadAdminGate } from "~/features/admin/services/server-fn";
 import { DEFAULT_SIGN_IN_PATH, resolveAuthGuard } from "~/features/auth/guards";
 
 export const Route = createFileRoute("/admin")({
@@ -17,7 +17,7 @@ export const Route = createFileRoute("/admin")({
     if (guard.status === "redirect") {
       throw redirect({ href: guard.to });
     }
-    const adminAccess = await loadAdminAccess();
+    const adminAccess = await loadAdminGate();
     if (adminAccess.status === "unauthenticated") {
       const retryGuard = resolveAuthGuard(null, {
         nextPath: `${location.pathname}${location.searchStr}`,

@@ -1,8 +1,10 @@
 import { createServerFn } from "@tanstack/react-start";
+import { setResponseStatus } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { getServerEnv } from "~/config/env.server";
 import { getDb } from "~/db/index.server";
-import { isAdminIdentity, requireRequestAdmin } from "~/features/admin/auth.server";
+import { isAdminIdentity } from "~/features/admin/auth.server";
+import { adminOnly } from "~/features/admin/services/admin-guard";
 import { listAdminJobs, listAdminPayments } from "~/features/admin/services/operations";
 import {
   listAdminUsers,
@@ -56,41 +58,50 @@ const userIdSchema = z.string().min(1).max(128);
 export type AdminAccessCheck =
   { status: "unauthenticated" } | { status: "forbidden" } | { status: "allowed"; email: string };
 
+async function checkAdminAccess(): Promise<AdminAccessCheck> {
+  const session = await getRequestSession();
+  if (!session) return { status: "unauthenticated" };
+  const allowed = await isAdminIdentity(getDb(), session.id, getServerEnv());
+  return allowed ? { status: "allowed", email: session.email } : { status: "forbidden" };
+}
+
+/** Capability check for the account menu; a regular user is not an error there. */
 export const loadAdminAccess = createServerFn({ method: "GET" }).handler(
+  async (): Promise<AdminAccessCheck> => checkAdminAccess(),
+);
+
+/** The same check for the /admin pages, where a denied request answers 403. */
+export const loadAdminGate = createServerFn({ method: "GET" }).handler(
   async (): Promise<AdminAccessCheck> => {
-    const session = await getRequestSession();
-    if (!session) return { status: "unauthenticated" };
-    const allowed = await isAdminIdentity(getDb(), session.id, getServerEnv());
-    return allowed ? { status: "allowed", email: session.email } : { status: "forbidden" };
+    const access = await checkAdminAccess();
+    if (access.status === "forbidden") setResponseStatus(403);
+    return access;
   },
 );
 
-export const loadAdminOverview = createServerFn({ method: "GET" }).handler(
-  async (): Promise<AdminOverviewData> => {
-    await requireRequestAdmin();
-    return readAdminOverview(getDb());
-  },
-);
+export const loadAdminOverview = createServerFn({ method: "GET" })
+  .middleware([adminOnly])
+  .handler(async (): Promise<AdminOverviewData> => readAdminOverview(getDb()));
 
 export const loadAdminUsers = createServerFn({ method: "GET" })
+  .middleware([adminOnly])
   .validator((raw: unknown) => usersFilterSchema.parse(raw))
   .handler(async ({ data }): Promise<{ items: AdminUserListItem[]; total: number }> => {
-    await requireRequestAdmin();
     return listAdminUsers(getDb(), getServerEnv(), { search: data.search, plan: data.plan });
   });
 
 export const loadAdminUserDetail = createServerFn({ method: "GET" })
+  .middleware([adminOnly])
   .validator((raw: unknown) => userIdSchema.parse(raw))
   .handler(async ({ data }): Promise<AdminUserDetailData | null> => {
-    await requireRequestAdmin();
     return readAdminUserDetail(getDb(), data);
   });
 
 export const loadAdminPayments = createServerFn({ method: "GET" })
+  .middleware([adminOnly])
   .validator((raw: unknown) => paymentsFilterSchema.parse(raw))
   .handler(
     async ({ data }): Promise<{ items: AdminPaymentOrderItem[]; midtransConfigured: boolean }> => {
-      await requireRequestAdmin();
       const midtransConfigured = resolveMidtransConfig(getServerEnv()).configured;
       const items = await listAdminPayments(getDb(), data as AdminPaymentsFilter);
       return { items, midtransConfigured };
@@ -98,8 +109,8 @@ export const loadAdminPayments = createServerFn({ method: "GET" })
   );
 
 export const loadAdminJobs = createServerFn({ method: "GET" })
+  .middleware([adminOnly])
   .validator((raw: unknown) => jobsFilterSchema.parse(raw))
   .handler(async ({ data }): Promise<AdminScrapeJobItem[]> => {
-    await requireRequestAdmin();
     return listAdminJobs(getDb(), data as AdminJobsFilter);
   });
