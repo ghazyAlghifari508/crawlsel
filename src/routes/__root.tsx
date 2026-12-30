@@ -9,6 +9,7 @@ import { NotFoundView } from "~/components/shell/not-found-view";
 import { sidebarBootScript } from "~/components/ui/knowns/blocks/sidebar/sidebar";
 import { SkipLink } from "~/components/ui/skip-link";
 import { publicConfig } from "~/config/public";
+import { ADMIN_SIDEBAR_STORAGE_KEY } from "~/features/admin/components/admin-shell-context";
 import { getAuthSession } from "~/features/auth/session-fn";
 import type { SessionIdentity } from "~/features/auth/types";
 import appCss from "~/styles/globals.css?url";
@@ -46,7 +47,9 @@ function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
       <head>
-        <script>{sidebarBootScript([WORKSPACE_SIDEBAR_STORAGE_KEY])}</script>
+        <script>
+          {sidebarBootScript([WORKSPACE_SIDEBAR_STORAGE_KEY, ADMIN_SIDEBAR_STORAGE_KEY])}
+        </script>
         <HeadContent />
       </head>
       <body>

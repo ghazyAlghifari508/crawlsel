@@ -218,6 +218,8 @@ export interface SidebarProps {
   collapsible?: boolean | "offcanvas";
   /** Expanded width in px. Default 256 (the rail is 56). */
   width?: number;
+  /** Collapsed icon-rail width in px. Default 56. */
+  collapsedWidth?: number;
   /** Stick to the viewport and fill its height. Default true; false fills the parent (e.g. in a frame). */
   sticky?: boolean;
   /** Sticky offset in px, e.g. 64 under a 64px header (the height shrinks to match). Default 0. */
@@ -239,13 +241,13 @@ export interface SidebarProps {
 }
 
 /** The sidebar itself: a 256px aside on desktop (56px as the rail, or hidden off-canvas), a modal sheet on mobile. */
-export function Sidebar({ children, label = "Sidebar", collapsible = true, width = 256, sticky = true, top = 0, landmark = true, className, sheetClassName, sheetHeader }: SidebarProps) {
+export function Sidebar({ children, label = "Sidebar", collapsible = true, width = 256, collapsedWidth = 56, sticky = true, top = 0, landmark = true, className, sheetClassName, sheetHeader }: SidebarProps) {
   const s = useSidebar();
   const offcanvas = collapsible === "offcanvas";
   const rail = collapsible === true && s.collapsed;
   const off = offcanvas && s.collapsed;
   const Aside = landmark ? "aside" : "div";
-  const style = { width: rail ? 56 : off ? 0 : width, "--kn-sb-collapsed": offcanvas ? "0px" : "56px", ...(sticky ? { top, height: `calc(100dvh - ${top}px)` } : null) } as CSSProperties;
+  const style = { width: rail ? collapsedWidth : off ? 0 : width, "--kn-sb-collapsed": offcanvas ? "0px" : `${collapsedWidth}px`, ...(sticky ? { top, height: `calc(100dvh - ${top}px)` } : null) } as CSSProperties;
   return (
     <>
       {!s.isMobile && (
