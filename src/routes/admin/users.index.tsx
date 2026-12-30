@@ -8,7 +8,7 @@ interface AdminUsersSearch {
   plan?: PlanId;
 }
 
-export const Route = createFileRoute("/admin/users")({
+export const Route = createFileRoute("/admin/users/")({
   preload: false,
   gcTime: 0,
   staleTime: 0,

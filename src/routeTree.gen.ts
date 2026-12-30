@@ -21,13 +21,13 @@ import { Route as PublicPricingRouteImport } from './routes/_public.pricing'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
 import { Route as AdminJobsRouteImport } from './routes/admin/jobs'
 import { Route as AdminPaymentsRouteImport } from './routes/admin/payments'
-import { Route as AdminUsersRouteImport } from './routes/admin/users'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
 import { Route as AppScrapeIndexRouteImport } from './routes/_app.scrape.index'
 import { Route as AppScrapeIdRouteImport } from './routes/_app.scrape.$id'
 import { Route as AppScrapeHistoryRouteImport } from './routes/_app.scrape.history'
 import { Route as PublicInspirationIndexRouteImport } from './routes/_public.inspiration.index'
 import { Route as PublicInspirationSlugRouteImport } from './routes/_public.inspiration.$slug'
+import { Route as AdminUsersIndexRouteImport } from './routes/admin/users.index'
 import { Route as AdminUsersUserIdRouteImport } from './routes/admin/users.$userId'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiPaymentsCheckoutRouteImport } from './routes/api/payments/checkout'
@@ -102,11 +102,6 @@ const AdminPaymentsRoute = AdminPaymentsRouteImport.update({
   path: '/payments',
   getParentRoute: () => AdminRoute,
 } as any)
-const AdminUsersRoute = AdminUsersRouteImport.update({
-  id: '/users',
-  path: '/users',
-  getParentRoute: () => AdminRoute,
-} as any)
 const ApiHealthRoute = ApiHealthRouteImport.update({
   id: '/api/health',
   path: '/api/health',
@@ -137,10 +132,15 @@ const PublicInspirationSlugRoute = PublicInspirationSlugRouteImport.update({
   path: '/inspiration/$slug',
   getParentRoute: () => PublicRoute,
 } as any)
+const AdminUsersIndexRoute = AdminUsersIndexRouteImport.update({
+  id: '/users/',
+  path: '/users/',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminUsersUserIdRoute = AdminUsersUserIdRouteImport.update({
-  id: '/$userId',
-  path: '/$userId',
-  getParentRoute: () => AdminUsersRoute,
+  id: '/users/$userId',
+  path: '/users/$userId',
+  getParentRoute: () => AdminRoute,
 } as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/api/auth/$',
@@ -228,7 +228,6 @@ export interface FileRoutesByFullPath {
   '/pricing': typeof PublicPricingRoute
   '/admin/jobs': typeof AdminJobsRoute
   '/admin/payments': typeof AdminPaymentsRoute
-  '/admin/users': typeof AdminUsersRouteWithChildren
   '/api/health': typeof ApiHealthRoute
   '/admin/': typeof AdminIndexRoute
   '/scrape/$id': typeof AppScrapeIdRoute
@@ -240,6 +239,7 @@ export interface FileRoutesByFullPath {
   '/api/scrape/$id': typeof ApiScrapeIdRouteWithChildren
   '/scrape/': typeof AppScrapeIndexRoute
   '/inspiration/': typeof PublicInspirationIndexRoute
+  '/admin/users/': typeof AdminUsersIndexRoute
   '/api/scrape/': typeof ApiScrapeIndexRoute
   '/api/payments/midtrans/webhook': typeof ApiPaymentsMidtransWebhookRoute
   '/api/scrape/$id/enrich': typeof ApiScrapeIdEnrichRoute
@@ -261,7 +261,6 @@ export interface FileRoutesByTo {
   '/pricing': typeof PublicPricingRoute
   '/admin/jobs': typeof AdminJobsRoute
   '/admin/payments': typeof AdminPaymentsRoute
-  '/admin/users': typeof AdminUsersRouteWithChildren
   '/api/health': typeof ApiHealthRoute
   '/admin': typeof AdminIndexRoute
   '/scrape/$id': typeof AppScrapeIdRoute
@@ -273,6 +272,7 @@ export interface FileRoutesByTo {
   '/api/scrape/$id': typeof ApiScrapeIdRouteWithChildren
   '/scrape': typeof AppScrapeIndexRoute
   '/inspiration': typeof PublicInspirationIndexRoute
+  '/admin/users': typeof AdminUsersIndexRoute
   '/api/scrape': typeof ApiScrapeIndexRoute
   '/api/payments/midtrans/webhook': typeof ApiPaymentsMidtransWebhookRoute
   '/api/scrape/$id/enrich': typeof ApiScrapeIdEnrichRoute
@@ -297,7 +297,6 @@ export interface FileRoutesById {
   '/_public/pricing': typeof PublicPricingRoute
   '/admin/jobs': typeof AdminJobsRoute
   '/admin/payments': typeof AdminPaymentsRoute
-  '/admin/users': typeof AdminUsersRouteWithChildren
   '/api/health': typeof ApiHealthRoute
   '/_public/': typeof PublicIndexRoute
   '/admin/': typeof AdminIndexRoute
@@ -310,6 +309,7 @@ export interface FileRoutesById {
   '/api/scrape/$id': typeof ApiScrapeIdRouteWithChildren
   '/_app/scrape/': typeof AppScrapeIndexRoute
   '/_public/inspiration/': typeof PublicInspirationIndexRoute
+  '/admin/users/': typeof AdminUsersIndexRoute
   '/api/scrape/': typeof ApiScrapeIndexRoute
   '/api/payments/midtrans/webhook': typeof ApiPaymentsMidtransWebhookRoute
   '/api/scrape/$id/enrich': typeof ApiScrapeIdEnrichRoute
@@ -334,7 +334,6 @@ export interface FileRouteTypes {
     | '/pricing'
     | '/admin/jobs'
     | '/admin/payments'
-    | '/admin/users'
     | '/api/health'
     | '/admin/'
     | '/scrape/$id'
@@ -346,6 +345,7 @@ export interface FileRouteTypes {
     | '/api/scrape/$id'
     | '/scrape/'
     | '/inspiration/'
+    | '/admin/users/'
     | '/api/scrape/'
     | '/api/payments/midtrans/webhook'
     | '/api/scrape/$id/enrich'
@@ -367,7 +367,6 @@ export interface FileRouteTypes {
     | '/pricing'
     | '/admin/jobs'
     | '/admin/payments'
-    | '/admin/users'
     | '/api/health'
     | '/admin'
     | '/scrape/$id'
@@ -379,6 +378,7 @@ export interface FileRouteTypes {
     | '/api/scrape/$id'
     | '/scrape'
     | '/inspiration'
+    | '/admin/users'
     | '/api/scrape'
     | '/api/payments/midtrans/webhook'
     | '/api/scrape/$id/enrich'
@@ -402,7 +402,6 @@ export interface FileRouteTypes {
     | '/_public/pricing'
     | '/admin/jobs'
     | '/admin/payments'
-    | '/admin/users'
     | '/api/health'
     | '/_public/'
     | '/admin/'
@@ -415,6 +414,7 @@ export interface FileRouteTypes {
     | '/api/scrape/$id'
     | '/_app/scrape/'
     | '/_public/inspiration/'
+    | '/admin/users/'
     | '/api/scrape/'
     | '/api/payments/midtrans/webhook'
     | '/api/scrape/$id/enrich'
@@ -530,13 +530,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminPaymentsRouteImport
       parentRoute: typeof AdminRoute
     }
-    '/admin/users': {
-      id: '/admin/users'
-      path: '/users'
-      fullPath: '/admin/users'
-      preLoaderRoute: typeof AdminUsersRouteImport
-      parentRoute: typeof AdminRoute
-    }
     '/api/health': {
       id: '/api/health'
       path: '/api/health'
@@ -579,12 +572,19 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PublicInspirationSlugRouteImport
       parentRoute: typeof PublicRoute
     }
+    '/admin/users/': {
+      id: '/admin/users/'
+      path: '/users'
+      fullPath: '/admin/users/'
+      preLoaderRoute: typeof AdminUsersIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/users/$userId': {
       id: '/admin/users/$userId'
-      path: '/$userId'
+      path: '/users/$userId'
       fullPath: '/admin/users/$userId'
       preLoaderRoute: typeof AdminUsersUserIdRouteImport
-      parentRoute: typeof AdminUsersRoute
+      parentRoute: typeof AdminRoute
     }
     '/api/auth/$': {
       id: '/api/auth/$'
@@ -724,30 +724,20 @@ const PublicRouteChildren: PublicRouteChildren = {
 const PublicRouteWithChildren =
   PublicRoute._addFileChildren(PublicRouteChildren)
 
-interface AdminUsersRouteChildren {
-  AdminUsersUserIdRoute: typeof AdminUsersUserIdRoute
-}
-
-const AdminUsersRouteChildren: AdminUsersRouteChildren = {
-  AdminUsersUserIdRoute: AdminUsersUserIdRoute,
-}
-
-const AdminUsersRouteWithChildren = AdminUsersRoute._addFileChildren(
-  AdminUsersRouteChildren,
-)
-
 interface AdminRouteChildren {
   AdminJobsRoute: typeof AdminJobsRoute
   AdminPaymentsRoute: typeof AdminPaymentsRoute
-  AdminUsersRoute: typeof AdminUsersRouteWithChildren
   AdminIndexRoute: typeof AdminIndexRoute
+  AdminUsersUserIdRoute: typeof AdminUsersUserIdRoute
+  AdminUsersIndexRoute: typeof AdminUsersIndexRoute
 }
 
 const AdminRouteChildren: AdminRouteChildren = {
   AdminJobsRoute: AdminJobsRoute,
   AdminPaymentsRoute: AdminPaymentsRoute,
-  AdminUsersRoute: AdminUsersRouteWithChildren,
   AdminIndexRoute: AdminIndexRoute,
+  AdminUsersUserIdRoute: AdminUsersUserIdRoute,
+  AdminUsersIndexRoute: AdminUsersIndexRoute,
 }
 
 const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
