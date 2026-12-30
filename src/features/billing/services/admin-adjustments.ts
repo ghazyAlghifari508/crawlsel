@@ -8,6 +8,7 @@ import {
   creditLedgerEntries,
   type InsertAdminAuditLogRow,
   type InsertCreditLedgerEntryRow,
+  users,
 } from "~/db/schema";
 import { isAdminIdentity } from "~/features/admin/auth.server";
 import {
@@ -77,8 +78,24 @@ export async function applyAdminCreditAdjustment(
   const operationKey = `admin_adj:${input.adminUserId}:${idempotencyKey}`;
 
   return input.db.transaction(async (tx) => {
+    // Lock the account first: repeated requests then run one after another and
+    // each sees the audit row the previous one committed.
+    const [target] = await tx
+      .select({ id: users.id })
+      .from(users)
+      .where(eq(users.id, input.targetUserId))
+      .for("update")
+      .limit(1);
+    if (!target) {
+      throw new ExtractionError("INVALID_REQUEST", "User account was not found.");
+    }
+
     const [existingAudit] = await tx
-      .select({ id: adminAuditLogs.id })
+      .select({
+        id: adminAuditLogs.id,
+        targetUserId: adminAuditLogs.targetUserId,
+        creditDelta: adminAuditLogs.creditDelta,
+      })
       .from(adminAuditLogs)
       .where(
         and(
@@ -88,6 +105,15 @@ export async function applyAdminCreditAdjustment(
         ),
       )
       .limit(1);
+    if (
+      existingAudit &&
+      (existingAudit.targetUserId !== input.targetUserId || existingAudit.creditDelta !== delta)
+    ) {
+      throw new ExtractionError(
+        "INVALID_REQUEST",
+        "This idempotency key was already used for a different adjustment.",
+      );
+    }
 
     const { activePeriod } = await reconcileUserBillingPeriodsInTx(tx, input.targetUserId, now);
 
