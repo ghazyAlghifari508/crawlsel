@@ -16,6 +16,7 @@ import type {
 } from "~/features/admin/types";
 import type { MidtransConfig } from "~/features/payments/config";
 import { toPaymentOrderSummary } from "~/features/payments/services/checkout";
+import type { PaymentOutcomeRecorder } from "~/features/payments/services/events";
 import type { MidtransClient } from "~/features/payments/services/midtrans-api";
 import { syncPaymentOrderStatus } from "~/features/payments/services/reconcile";
 import { ExtractionError } from "~/lib/errors";
@@ -129,7 +130,28 @@ export async function adminReconcilePaymentOrder(input: {
   now?: Date;
 }) {
   const now = input.now ?? new Date();
+  const actor = {
+    actorUserId: input.adminUserId,
+    actorEmail: input.adminEmail,
+    reason: input.reason,
+  };
+
   if (input.action === "sync_provider") {
+    // Written by the payment engine inside the transaction that changes the order.
+    const record: PaymentOutcomeRecorder = async (executor, { before, after }) => {
+      await executor.insert(adminAuditLogs).values({
+        ...actor,
+        targetUserId: before.userId,
+        action: "payment_reconcile",
+        metadata: {
+          orderId: before.orderId,
+          previousStatus: before.status,
+          previousReconciliationStatus: before.reconciliationStatus,
+          resultStatus: after.status,
+          resultReconciliationStatus: after.reconciliationStatus,
+        },
+      } satisfies InsertAdminAuditLogRow);
+    };
     const order = await syncPaymentOrderStatus({
       db: input.db,
       orderId: input.orderId,
@@ -137,20 +159,8 @@ export async function adminReconcilePaymentOrder(input: {
       midtransConfig: input.midtransConfig,
       midtransClient: input.midtransClient,
       now,
+      record,
     });
-    const [orderRow] = await input.db
-      .select({ id: paymentOrders.id, userId: paymentOrders.userId })
-      .from(paymentOrders)
-      .where(eq(paymentOrders.orderId, input.orderId))
-      .limit(1);
-    await input.db.insert(adminAuditLogs).values({
-      actorUserId: input.adminUserId,
-      actorEmail: input.adminEmail,
-      targetUserId: orderRow?.userId ?? null,
-      action: "payment_reconcile",
-      reason: input.reason,
-      metadata: { orderId: input.orderId, resultStatus: order.status },
-    } satisfies InsertAdminAuditLogRow);
     return toAdminPaymentOrder(order);
   }
 
@@ -164,6 +174,9 @@ export async function adminReconcilePaymentOrder(input: {
     if (!orderRow) {
       throw new ExtractionError("INVALID_REQUEST", "Payment order not found.");
     }
+    if (orderRow.reconciliationStatus !== "pending_review") {
+      throw new ExtractionError("INVALID_REQUEST", "This payment order is not awaiting review.");
+    }
     const [updated] = await tx
       .update(paymentOrders)
       .set({
@@ -175,14 +188,13 @@ export async function adminReconcilePaymentOrder(input: {
       .returning();
 
     await tx.insert(adminAuditLogs).values({
-      actorUserId: input.adminUserId,
-      actorEmail: input.adminEmail,
+      ...actor,
       targetUserId: orderRow.userId,
       action: "reconciliation_resolve",
-      reason: input.reason,
       metadata: {
         orderId: orderRow.orderId,
         previousReconciliationStatus: orderRow.reconciliationStatus,
+        previousReconciliationNote: orderRow.reconciliationNote,
       },
     } satisfies InsertAdminAuditLogRow);
 

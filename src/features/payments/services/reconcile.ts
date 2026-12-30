@@ -7,6 +7,7 @@ import { toPaymentOrderSummary } from "~/features/payments/services/checkout";
 import {
   applyProviderPaymentEvent,
   type PaymentEventSource,
+  type PaymentOutcomeRecorder,
 } from "~/features/payments/services/events";
 import type { MidtransClient } from "~/features/payments/services/midtrans-api";
 import { PaymentError } from "~/features/payments/types";
@@ -19,6 +20,8 @@ export interface SyncPaymentOrderInput {
   midtransConfig: MidtransConfig;
   midtransClient: MidtransClient;
   now?: Date;
+  /** Committed together with any status change this verification makes. */
+  record?: PaymentOutcomeRecorder;
 }
 
 /**
@@ -38,6 +41,12 @@ export async function syncPaymentOrderStatus(
     throw new PaymentError("ORDER_NOT_FOUND", 404, "Payment order was not found.");
   }
 
+  const recordUnchanged = async (): Promise<PaymentOrderSummary> => {
+    const summary = toPaymentOrderSummary(order, now);
+    await input.record?.(input.db, { before: order, after: summary });
+    return summary;
+  };
+
   if (
     order.status === "paid" ||
     order.status === "failed" ||
@@ -47,13 +56,13 @@ export async function syncPaymentOrderStatus(
     order.status === "chargeback"
   ) {
     if (order.status !== "paid" && order.status !== "expired") {
-      return toPaymentOrderSummary(order, now);
+      return recordUnchanged();
     }
     if (!input.midtransConfig.configured || order.status === "expired") {
-      return toPaymentOrderSummary(order, now);
+      return recordUnchanged();
     }
     if (input.source === "status_sync") {
-      return toPaymentOrderSummary(order, now);
+      return recordUnchanged();
     }
   }
 
@@ -64,24 +73,29 @@ export async function syncPaymentOrderStatus(
   const lookup = await input.midtransClient.getTransactionStatus(order.orderId);
   if (lookup.kind === "not_started") {
     if (order.expiresAt && order.expiresAt.getTime() <= now.getTime()) {
-      const [expired] = await input.db
-        .update(paymentOrders)
-        .set({ status: "expired", updatedAt: now })
-        .where(
-          and(
-            eq(paymentOrders.id, order.id),
-            inArray(paymentOrders.status, ["creating_payment", "pending"]),
-          ),
-        )
-        .returning();
-      return toPaymentOrderSummary(expired ?? order, now);
+      return input.db.transaction(async (tx) => {
+        const [expired] = await tx
+          .update(paymentOrders)
+          .set({ status: "expired", updatedAt: now })
+          .where(
+            and(
+              eq(paymentOrders.id, order.id),
+              inArray(paymentOrders.status, ["creating_payment", "pending"]),
+            ),
+          )
+          .returning();
+        const summary = toPaymentOrderSummary(expired ?? order, now);
+        await input.record?.(tx, { before: order, after: summary });
+        return summary;
+      });
     }
-    return toPaymentOrderSummary(order, now);
+    return recordUnchanged();
   }
 
   const applied = await applyProviderPaymentEvent(input.db, {
     midtransConfig: input.midtransConfig,
     now,
+    record: input.record,
     event: {
       source: input.source,
       orderId: lookup.status.order_id,
