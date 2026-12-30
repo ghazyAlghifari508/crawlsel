@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { paidPlanIdSchema } from "~/features/billing/catalog";
 
-export const checkoutRequestSchema = z.object({
+export const checkoutRequestSchema = z.strictObject({
   targetPlan: paidPlanIdSchema,
   idempotencyKey: z.string().trim().min(16).max(100).optional(),
 });

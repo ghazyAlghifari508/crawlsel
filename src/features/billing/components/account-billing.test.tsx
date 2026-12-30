@@ -7,15 +7,22 @@ import {
   Outlet,
   RouterProvider,
 } from "@tanstack/react-router";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { getPlanDefinition, getPublicPricingCatalog } from "~/features/billing/catalog";
 import { resolvePricingPlanAction } from "~/features/billing/pricing-plan-action";
+import { loadCreditActivityPage } from "~/features/billing/services/server-fn";
 import { resolvePlanEligibility } from "~/features/billing/services/subscriptions";
 import type { AccountBillingData } from "~/features/billing/types";
+import { checkoutRequestSchema } from "~/features/payments/types";
 import { describeCreditActivity } from "./billing-display";
 import { BillingView } from "./billing-view";
+
+vi.mock("~/features/billing/services/server-fn", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("~/features/billing/services/server-fn")>()),
+  loadCreditActivityPage: vi.fn(),
+}));
 
 afterEach(cleanup);
 
@@ -232,6 +239,16 @@ describe("Account billing and usage history", () => {
     ).toBe("Schedule Pro next period");
   });
 
+  it("rejects an unsupported yearly checkout or client-supplied price at the request boundary", () => {
+    expect(checkoutRequestSchema.safeParse({ targetPlan: "pro" }).success).toBe(true);
+    expect(
+      checkoutRequestSchema.safeParse({ targetPlan: "pro", billingInterval: "yearly" }).success,
+    ).toBe(false);
+    expect(checkoutRequestSchema.safeParse({ targetPlan: "pro", amountIdr: 1 }).success).toBe(
+      false,
+    );
+  });
+
   it("describes a reservation, settlement, and release without counting availability twice", () => {
     const data = makeBillingData();
     if (data.ledger.kind !== "ready") throw new Error("Expected ledger fixture");
@@ -265,6 +282,67 @@ describe("Account billing and usage history", () => {
         consumedDelta: 0,
       }).credits,
     ).toBe("+4 available");
+  });
+
+  it("keeps the current activity page visible during a bounded request and handles retry", async () => {
+    const data = makeBillingData();
+    if (data.ledger.kind !== "ready") throw new Error("Expected ledger fixture");
+    const row = data.ledger.data.items[0];
+    if (!row) throw new Error("Expected ledger entry");
+    const items = Array.from({ length: 10 }, (_, index) => ({
+      ...row,
+      id: `entry-${index}`,
+      reason: `First page entry ${index}`,
+    }));
+    const loadPage = vi.mocked(loadCreditActivityPage);
+    loadPage.mockReset();
+    let resolveRequest:
+      | ((value: Awaited<ReturnType<typeof loadCreditActivityPage>>) => void)
+      | undefined;
+    loadPage.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveRequest = resolve;
+        }),
+    );
+    loadPage.mockResolvedValueOnce({
+      kind: "ready",
+      data: {
+        items: [{ ...row, id: "last", reason: "Last page entry" }],
+        total: 11,
+        page: 2,
+        pageCount: 2,
+        pageSize: 10,
+      },
+    });
+    renderAccountRouter(
+      <BillingView
+        data={{
+          ...data,
+          ledger: {
+            kind: "ready",
+            data: { items, total: 11, page: 1, pageCount: 2, pageSize: 10 },
+          },
+        }}
+      />,
+    );
+    const first = await screen.findByText("First page entry 0");
+    const navigation = screen.getByRole("navigation", { name: "Credit activity pages" });
+    const next = within(navigation).getByRole("button", { name: "Next" });
+    fireEvent.click(next);
+    expect(loadPage).toHaveBeenCalledWith({ data: { page: 2, pageSize: 10 } });
+    expect(first.isConnected).toBe(true);
+    expect(next.hasAttribute("disabled")).toBe(true);
+    resolveRequest?.({ kind: "error" });
+    fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("Last page entry")).toBeDefined();
+    expect(loadPage).toHaveBeenCalledTimes(2);
+    expect(screen.queryByText("First page entry 0")).toBeNull();
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Page 2" }).getAttribute("aria-current")).toBe(
+        "page",
+      ),
+    );
   });
 
   it("supports status verification on pending orders in Billing", async () => {

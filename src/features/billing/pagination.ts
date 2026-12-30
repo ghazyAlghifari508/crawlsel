@@ -2,7 +2,7 @@ import { z } from "zod";
 
 export const BILLING_PAGE_SIZE = 10;
 export const billingPageRequestSchema = z.object({
-  page: z.number().int().min(1).max(100_000).default(1),
+  page: z.number().int().min(1).max(Number.MAX_SAFE_INTEGER).default(1),
   pageSize: z.number().int().min(1).max(50).default(BILLING_PAGE_SIZE),
 });
 
