@@ -8,8 +8,14 @@ import {
   adminReconcilePaymentOrder,
   listAdminJobs,
   listAdminPayments,
+  readAdminJobsPage,
+  readAdminPaymentsPage,
 } from "~/features/admin/services/operations";
-import { readAdminUserDetail } from "~/features/admin/services/queries";
+import {
+  readAdminUserDetail,
+  readAdminUserPaymentsPage,
+  readAdminUsersPage,
+} from "~/features/admin/services/queries";
 import { removeSeededUsers, seedUser } from "~/features/admin/test-fixtures";
 import { ensureUserBillingInitialized } from "~/features/billing/services/periods";
 import { resolveMidtransConfig } from "~/features/payments/config";
@@ -103,8 +109,8 @@ describe("admin data minimisation", () => {
     const reconciled = await reconcile("resolve_review");
 
     expect(listed).toHaveLength(1);
-    expect(detail?.orders).toHaveLength(1);
-    expect(JSON.stringify([listed, detail?.orders, reconciled])).not.toContain(secret);
+    expect(detail?.ordersPage.items).toHaveLength(1);
+    expect(JSON.stringify([listed, detail?.ordersPage.items, reconciled])).not.toContain(secret);
   });
 
   it("shows where a job pointed without its query string or fragment", async () => {
@@ -177,5 +183,106 @@ describe("admin payment reconciliation", () => {
       previousStatus: "pending",
       resultStatus: "paid",
     });
+  });
+});
+
+describe("admin server-side pagination", () => {
+  it("counts total matching rows accurately, clamps out-of-range pages, and distinguishes filtered empty", async () => {
+    const tag = randomUUID().slice(0, 8);
+    const createdUsers = [];
+    for (let i = 0; i < 3; i++) {
+      createdUsers.push(await seedUser({ emailPrefix: `pg-${tag}-${i}` }));
+    }
+    const owner = createdUsers[0];
+    if (!owner) throw new Error("Expected seeded owner");
+    await ensureUserBillingInitialized(conn.db, owner.id);
+
+    const orderStatuses = ["paid", "pending", "expired"] as const;
+    for (let i = 0; i < 3; i++) {
+      await conn.db.insert(paymentOrders).values({
+        orderId: `CSL-PG-${tag}-${i}`,
+        userId: owner.id,
+        targetPlan: i === 2 ? "max" : "pro",
+        purchaseKind: "activation",
+        amountIdr: i === 2 ? 129000 : 49000,
+        currency: "IDR",
+        creditsSnapshot: i === 2 ? 3000 : 1000,
+        concurrentJobsSnapshot: i === 2 ? 4 : 2,
+        maxPagesSnapshot: i === 2 ? 50 : 30,
+        status: orderStatuses[i] ?? "expired",
+        reconciliationStatus: i === 1 ? "pending_review" : "not_required",
+      });
+      await conn.db.insert(scrapes).values({
+        userId: owner.id,
+        sourceUrl: `https://page-${tag}-${i}.example.test/docs`,
+        domain: `page-${tag}-${i}.example.test`,
+        mode: i === 2 ? "crawl" : "html",
+        status: i === 0 ? "failed" : "completed",
+      });
+    }
+
+    const env = { ADMIN_EMAILS: "" };
+    const usersPage1 = await readAdminUsersPage(conn.db, env, {
+      search: `pg-${tag}-`,
+      page: 1,
+      pageSize: 2,
+    });
+    const usersPage9 = await readAdminUsersPage(conn.db, env, {
+      search: `pg-${tag}-`,
+      page: 9,
+      pageSize: 2,
+    });
+    expect(usersPage1.total).toBe(3);
+    expect(usersPage1.pageCount).toBe(2);
+    expect(usersPage1.items).toHaveLength(2);
+    expect(usersPage9.page).toBe(2);
+    expect(usersPage9.items).toHaveLength(1);
+    const userIds = new Set([...usersPage1.items, ...usersPage9.items].map((u) => u.id));
+    expect(userIds.size).toBe(3);
+
+    const noUserMatch = await readAdminUsersPage(conn.db, env, {
+      search: `nonexistent-${tag}`,
+      page: 1,
+      pageSize: 10,
+    });
+    expect(noUserMatch.total).toBe(0);
+    expect(noUserMatch.hasAny).toBe(true);
+
+    const ordersPage1 = await readAdminPaymentsPage(conn.db, {
+      search: `CSL-PG-${tag}`,
+      page: 1,
+      pageSize: 2,
+    });
+    const ordersReview = await readAdminPaymentsPage(conn.db, {
+      search: `CSL-PG-${tag}`,
+      reconciliation: "pending_review",
+      page: 1,
+      pageSize: 10,
+    });
+    const userOrdersPage = await readAdminUserPaymentsPage(conn.db, owner.id, {
+      page: 1,
+      pageSize: 2,
+    });
+    expect(ordersPage1.total).toBe(3);
+    expect(ordersPage1.items).toHaveLength(2);
+    expect(ordersReview.total).toBe(1);
+    expect(userOrdersPage.total).toBe(3);
+    expect(userOrdersPage.items).toHaveLength(2);
+
+    const jobsPage1 = await readAdminJobsPage(conn.db, {
+      search: `page-${tag}-`,
+      page: 1,
+      pageSize: 2,
+    });
+    const jobsFailed = await readAdminJobsPage(conn.db, {
+      search: `page-${tag}-`,
+      status: "failed",
+      page: 1,
+      pageSize: 10,
+    });
+    expect(jobsPage1.total).toBe(3);
+    expect(jobsPage1.items).toHaveLength(2);
+    expect(jobsFailed.total).toBe(1);
+    expect(jobsFailed.items[0]?.domain).toBe(`page-${tag}-0.example.test`);
   });
 });
