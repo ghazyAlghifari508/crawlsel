@@ -5,13 +5,17 @@ import { getDb } from "~/db/index.server";
 import { getRequestSession } from "~/features/auth/request.server";
 import { getPublicPricingCatalog } from "~/features/billing/catalog";
 import { effectiveCreditAllocation } from "~/features/billing/credit-balance";
-import { type BillingPageResult, billingPageRequestSchema } from "~/features/billing/pagination";
-import { readCreditActivityPage } from "~/features/billing/services/ledger-queries";
+import {
+  type BillingPageResult,
+  billingPageRequestSchema,
+  creditActivityPageRequestSchema,
+} from "~/features/billing/pagination";
+import { readCreditActivityProjectionPage } from "~/features/billing/services/activity-queries";
 import { readBillingAccountSummary } from "~/features/billing/services/subscriptions";
 import type {
   AccountBillingData,
   BillingPaymentOrder,
-  CreditLedgerItem,
+  CreditActivityItem,
   PricingPageData,
   WorkspaceBillingSnapshot,
 } from "~/features/billing/types";
@@ -70,11 +74,11 @@ async function pageResult<T>(
 }
 
 export const loadCreditActivityPage = createServerFn({ method: "GET" })
-  .validator((raw: unknown) => billingPageRequestSchema.parse(raw))
-  .handler(async ({ data }): Promise<BillingPageResult<CreditLedgerItem>> => {
+  .validator((raw: unknown) => creditActivityPageRequestSchema.parse(raw))
+  .handler(async ({ data }): Promise<BillingPageResult<CreditActivityItem>> => {
     const session = await getRequestSession();
     if (!session) return { kind: "unauthenticated" };
-    return pageResult(() => readCreditActivityPage(getDb(), session.id, data));
+    return pageResult(() => readCreditActivityProjectionPage(getDb(), session.id, data));
   });
 
 export const loadPaymentHistoryPage = createServerFn({ method: "GET" })
@@ -93,10 +97,11 @@ export const loadAccountBillingData = createServerFn({ method: "GET" })
     const db = getDb();
     const payments = toPublicPaymentClientConfig(resolveMidtransConfig(getServerEnv()));
     const billing = await readBillingAccountSummary(db, session.id);
-    const request = billingPageRequestSchema.parse({});
-    const [orders, ledger, highlightedOrder] = await Promise.all([
-      pageResult(() => readPaymentHistoryPage(db, session.id, request)),
-      pageResult(() => readCreditActivityPage(db, session.id, request)),
+    const orderRequest = billingPageRequestSchema.parse({});
+    const activityRequest = creditActivityPageRequestSchema.parse({});
+    const [orders, activity, highlightedOrder] = await Promise.all([
+      pageResult(() => readPaymentHistoryPage(db, session.id, orderRequest)),
+      pageResult(() => readCreditActivityProjectionPage(db, session.id, activityRequest)),
       data.order || billing.pendingCheckoutOrderId
         ? readOwnedPaymentOrder(
             db,
@@ -105,5 +110,5 @@ export const loadAccountBillingData = createServerFn({ method: "GET" })
           ).catch(() => null)
         : null,
     ]);
-    return { payments, billing, orders, ledger, highlightedOrder };
+    return { payments, billing, orders, activity, highlightedOrder };
   });

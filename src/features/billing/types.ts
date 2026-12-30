@@ -42,6 +42,7 @@ export interface BillingPeriodSummary {
   maxPagesPerCrawl: number;
   priceIdrSnapshot: number;
   allocationGrantedAt: string | null;
+  isPaymentBacked?: boolean;
 }
 
 export interface PlanActionEligibility {
@@ -111,6 +112,55 @@ export interface CreditLedgerItem {
   createdAt: string;
 }
 
+export type CreditActivityKind = "extraction" | "allocation" | "adjustment";
+
+export type CreditActivityState =
+  | "pending"
+  | "settled"
+  | "partially_returned"
+  | "returned"
+  | "allocated"
+  | "adjusted"
+  | "legacy_consumed"
+  | "legacy_released";
+
+export interface CreditActivityEntryDetail {
+  id: string;
+  entryType: CreditLedgerEntryType;
+  amount: number;
+  availableDelta: number;
+  reservedDelta: number;
+  consumedDelta: number;
+  reason: string;
+  createdAt: string;
+}
+
+export interface CreditActivityItem {
+  id: string;
+  correlated: boolean;
+  kind: CreditActivityKind;
+  state: CreditActivityState;
+  occurredAt: string;
+  billingPeriodId: string;
+  billingPeriodPlan: PlanId | null;
+  billingPeriodPaymentBacked: boolean;
+  scrapeMode: ScrapeMode | null;
+  scrapeDomain: string | null;
+  scrapeReference: string | null;
+  creditOperationId: string | null;
+  operationStatus: "reserved" | "settled" | "released" | null;
+  reservedCredits: number;
+  consumedCredits: number;
+  returnedCredits: number;
+  openReservedCredits: number;
+  netAvailableDelta: number;
+  finalCreditCost: number | null;
+  returnedToClosedPeriod: boolean;
+  primaryReason: string;
+  paymentOrderId: string | null;
+  entries: CreditActivityEntryDetail[];
+}
+
 export interface PublicPaymentClientConfig {
   configured: boolean;
   environment: "sandbox" | "production";
@@ -128,7 +178,7 @@ export interface AccountBillingData {
   payments: PublicPaymentClientConfig;
   billing: BillingAccountSummary;
   orders: BillingPageResult<BillingPaymentOrder>;
-  ledger: BillingPageResult<CreditLedgerItem>;
+  activity: BillingPageResult<CreditActivityItem>;
   highlightedOrder: BillingPaymentOrder | null;
 }
 

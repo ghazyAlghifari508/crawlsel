@@ -76,6 +76,7 @@ export function toBillingPeriodSummary(row: BillingPeriodRow): BillingPeriodSumm
     maxPagesPerCrawl: row.maxPagesPerCrawl,
     priceIdrSnapshot: row.priceIdrSnapshot,
     allocationGrantedAt: row.allocationGrantedAt ? row.allocationGrantedAt.toISOString() : null,
+    isPaymentBacked: row.paymentOrderId !== null,
   };
 }
 
