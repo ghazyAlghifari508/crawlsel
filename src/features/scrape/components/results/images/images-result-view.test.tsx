@@ -239,10 +239,75 @@ describe("ImagesResultView", () => {
         )}
       />,
     );
-    expect(container.textContent).toContain(copy.imagesResult.partialNotice(1));
+    expect(container.textContent).toContain(copy.imagesResult.summaryAvailable(1));
     expect(container.querySelectorAll("img")).toHaveLength(1);
-    fireEvent.click(screen.getByRole("button", { name: copy.imagesResult.failureDetailsShow }));
-    expect(container.textContent).toContain("https://images.example.com/2.png");
+    fireEvent.click(screen.getByRole("button", { name: copy.imagesResult.unavailableCount(1) }));
+    expect(
+      screen.getByRole("link", { name: `${copy.imagesResult.openOriginal}: 2.png` }),
+    ).toBeDefined();
+  });
+
+  it("explains unavailable images without exposing URL parameters or unsafe links", () => {
+    const failed = { artifactId: null, status: "failed" as const };
+    render(
+      <ImagesResultView
+        detail={{
+          ...detail(
+            [
+              image(1),
+              image(2, {
+                ...failed,
+                url: "https://cdn.example.com/hero.jpg?signature=secret-token",
+                failureCode: "WEBSITE_ACCESS_DENIED",
+              }),
+              image(3, {
+                ...failed,
+                url: "https://cdn.example.com/diagram.svg",
+                failureCode: "UNSAFE_SVG",
+              }),
+            ],
+            "partial",
+          ),
+          metadata: { mode: "images", imageOutcome: "partial", limitedImages: 4 },
+        }}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: copy.imagesResult.unavailableCount(6) }));
+    const text = document.body.textContent ?? "";
+    expect(text).toContain(copy.imagesResult.unavailableBody(2, true));
+    expect(text).toContain(copy.imagesResult.limitedNote(4));
+    expect(text).toContain(copy.imagesResult.unavailableReasons.access_restricted);
+    expect(text).toContain(copy.imagesResult.unavailableReasons.security_rejected);
+    expect(text).not.toContain("secret-token");
+    expect(document.querySelector('a[href="https://cdn.example.com/diagram.svg"]')).toBeNull();
+  });
+
+  it("shows no availability note for a complete result and one card per stored asset", () => {
+    const { container } = render(
+      <ImagesResultView
+        detail={detail([
+          image(1, { classification: null }),
+          image(2, { artifactId: "artifact-1", format: "jpg", classification: "icon" }),
+        ])}
+      />,
+    );
+    expect(container.querySelectorAll("img")).toHaveLength(1);
+    expect(screen.getByText(copy.imagesResult.summaryAvailable(1))).toBeDefined();
+    expect(container.textContent).toContain("JPG · icon");
+    expect(container.textContent).not.toContain("unavailable");
+  });
+
+  it("offers stored ICO files in the format filter", () => {
+    render(<ImagesResultView detail={detail([image(1), image(2, { format: "ico" })])} />);
+    fireEvent.change(screen.getByLabelText(copy.imagesResult.formatFilter), {
+      target: { value: "ico" },
+    });
+    expect(screen.getByText(copy.imagesResult.summaryFiltered(1, 2))).toBeDefined();
+  });
+
+  it("leaves a failed job without image evidence to the shared error card", () => {
+    const { container } = render(<ImagesResultView detail={{ ...detail([]), status: "failed" }} />);
+    expect(container.textContent).toBe("");
   });
 
   it("reports clipboard and artifact download failures honestly", async () => {

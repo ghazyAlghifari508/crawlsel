@@ -1,4 +1,8 @@
-/* One stored image tile: the image is the content, the chrome stays quiet. */
+/*
+ * One stored image tile: the image is the content, the chrome stays quiet. The
+ * fixed preview height keeps metadata aligned across a row and leaves a 40px
+ * avatar or icon about a third of the frame without upscaling it.
+ */
 .image-card {
   display: flex;
   min-width: 0;
@@ -11,7 +15,7 @@
   display: flex;
   width: 100%;
   min-width: 0;
-  aspect-ratio: 4 / 3;
+  height: 120px;
   align-items: center;
   justify-content: center;
   overflow: hidden;
@@ -177,11 +181,6 @@
 .image-card__action:disabled {
   cursor: not-allowed;
   opacity: 0.45;
-}
-
-.images-failures__item-actions .image-card__action {
-  width: 28px;
-  height: 28px;
 }
 
 @media (pointer: coarse) {

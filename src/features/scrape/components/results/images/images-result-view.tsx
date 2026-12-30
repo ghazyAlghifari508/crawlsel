@@ -1,5 +1,5 @@
 import { ArrowDownIcon } from "@phosphor-icons/react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { EmptyState, EmptyStateDescription, EmptyStateTitle } from "~/components/ui/empty-state";
 import { copy } from "~/config/copy";
 import type { ScrapeDetail } from "~/features/scrape/services/read/detail";
@@ -8,35 +8,19 @@ import { artifactUrl } from "~/features/scrape/utils/artifact-url";
 import { safeScrapeFilename } from "~/features/scrape/utils/filename";
 import { imageExtensionForFormat } from "~/features/scrape/utils/images/candidates";
 import { Notice } from "../../shared/notice";
+import { buildGalleryModel, type GalleryItem } from "./gallery-model";
 import { ImageCard } from "./image-card";
 import { ArtifactRequestError, downloadStoredImage } from "./image-result-asset";
-import { ImagesFailureSummary } from "./images-failure-summary";
+import { UnavailableImages } from "./unavailable-images";
 
 export const LOAD_MORE_BATCH_SIZE = 12;
-
-type DetailArtifact = ScrapeDetail["artifacts"][number];
-
-interface GalleryItem {
-  image: ScrapeImageDetail;
-  artifact: DetailArtifact;
-}
-
-function savedGalleryItems(
-  detail: ScrapeDetail,
-  artifactById: ReadonlyMap<string, DetailArtifact>,
-): GalleryItem[] {
-  return detail.images.flatMap((image) => {
-    if (image.status !== "completed" || !image.artifactId) return [];
-    const artifact = artifactById.get(image.artifactId);
-    return artifact ? [{ image, artifact }] : [];
-  });
-}
 
 /**
  * Verified Scrape Images gallery over owner-scoped stored artifacts: format
  * and classification filters, incremental loading (12 per batch), original
- * source inspection, copy and individual download, plus truthful empty,
- * partial and all-failed states.
+ * source inspection, copy and individual download. Images that could not be
+ * delivered are counted beside the total; a failed job keeps the shared error
+ * card as its message.
  */
 export function ImagesResultView({ detail }: { detail: ScrapeDetail }) {
   const [formatFilter, setFormatFilter] = useState("");
@@ -62,27 +46,13 @@ export function ImagesResultView({ detail }: { detail: ScrapeDetail }) {
     [],
   );
 
-  const artifactById = new Map(
-    detail.artifacts
-      .filter((artifact) => artifact.kind === "image")
-      .map((artifact) => [artifact.id, artifact]),
+  const { items, failedImages, limitedCount, formats, types } = useMemo(
+    () => buildGalleryModel(detail),
+    [detail],
   );
-  const savedItems = savedGalleryItems(detail, artifactById);
-  const failedImages = detail.images.filter((image) => image.status === "failed");
-  const saved = savedItems.length;
-  const failed = failedImages.length;
-  const imageOutcome = detail.metadata.imageOutcome ?? null;
-  const discoveredCount =
-    detail.metadata.discoveredImages ?? Math.max(detail.images.length, saved + failed);
-  const formats = [
-    ...new Set(savedItems.flatMap((item) => (item.image.format ? [item.image.format] : []))),
-  ].sort();
-  const types = [
-    ...new Set(
-      savedItems.flatMap((item) => (item.image.classification ? [item.image.classification] : [])),
-    ),
-  ].sort();
-  const visible = savedItems.filter(
+  const saved = items.length;
+  const unavailable = failedImages.length + limitedCount;
+  const visible = items.filter(
     (item) =>
       (!formatFilter || item.image.format === formatFilter) &&
       (!typeFilter || item.image.classification === typeFilter),
@@ -152,14 +122,24 @@ export function ImagesResultView({ detail }: { detail: ScrapeDetail }) {
 
   return (
     <section className="result images-result" aria-label={copy.imagesResult.sectionLabel}>
-      {saved > 0 ? (
+      {saved > 0 || unavailable > 0 ? (
         <div className="images-result__toolbar">
           <div className="images-result__toolbar-row">
-            <p className="images-result__summary">
-              {hasFilter
-                ? copy.imagesResult.summaryFiltered(visible.length, saved)
-                : copy.imagesResult.summaryAvailable(saved)}
-            </p>
+            <div className="images-result__summary">
+              {saved > 0 ? (
+                <p>
+                  {hasFilter
+                    ? copy.imagesResult.summaryFiltered(visible.length, saved)
+                    : copy.imagesResult.summaryAvailable(saved)}
+                </p>
+              ) : null}
+              {saved > 0 && unavailable > 0 ? <span aria-hidden="true">·</span> : null}
+              <UnavailableImages
+                failedImages={failedImages}
+                limitedCount={limitedCount}
+                hasSaved={saved > 0}
+              />
+            </div>
             <div className="images-result__controls">
               {formats.length > 0 ? (
                 <select
@@ -202,24 +182,7 @@ export function ImagesResultView({ detail }: { detail: ScrapeDetail }) {
               ) : null}
             </div>
           </div>
-          {failed > 0 ? (
-            <ImagesFailureSummary
-              failedImages={failedImages}
-              variant="notice"
-              discoveredCount={discoveredCount}
-              savedCount={saved}
-            />
-          ) : null}
         </div>
-      ) : null}
-
-      {failed > 0 && saved === 0 ? (
-        <ImagesFailureSummary
-          failedImages={failedImages}
-          variant="empty"
-          discoveredCount={discoveredCount}
-          savedCount={saved}
-        />
       ) : null}
 
       {notice ? <Notice tone="error">{notice}</Notice> : null}
@@ -271,9 +234,14 @@ export function ImagesResultView({ detail }: { detail: ScrapeDetail }) {
             </footer>
           ) : null}
         </>
-      ) : detail.images.length === 0 ? (
+      ) : saved > 0 ? (
         <EmptyState variant="compact">
-          {imageOutcome === "empty" ? (
+          <EmptyStateTitle as="h3">{copy.imagesResult.filterEmpty}</EmptyStateTitle>
+          <EmptyStateDescription>{copy.imagesResult.filterEmptyBody}</EmptyStateDescription>
+        </EmptyState>
+      ) : detail.status === "completed" && unavailable === 0 ? (
+        <EmptyState variant="compact">
+          {detail.metadata.imageOutcome === "empty" ? (
             <>
               <EmptyStateTitle as="h3">{copy.imagesResult.emptyTitle}</EmptyStateTitle>
               <EmptyStateDescription>{copy.imagesResult.emptyBody}</EmptyStateDescription>
@@ -281,11 +249,6 @@ export function ImagesResultView({ detail }: { detail: ScrapeDetail }) {
           ) : (
             <EmptyStateDescription>{copy.imagesResult.emptyGeneric}</EmptyStateDescription>
           )}
-        </EmptyState>
-      ) : saved > 0 ? (
-        <EmptyState variant="compact">
-          <EmptyStateTitle as="h3">{copy.imagesResult.filterEmpty}</EmptyStateTitle>
-          <EmptyStateDescription>{copy.imagesResult.filterEmptyBody}</EmptyStateDescription>
         </EmptyState>
       ) : null}
     </section>

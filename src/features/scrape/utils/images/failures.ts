@@ -4,28 +4,24 @@ export type ImageFailureCategoryKey =
   | "access_restricted"
   | "connection_failed"
   | "format_unsupported"
+  | "invalid_content"
+  | "too_large"
   | "security_rejected"
   | "storage_failed"
   | "unspecified";
-
-const CATEGORY_ORDER: readonly ImageFailureCategoryKey[] = [
-  "access_restricted",
-  "format_unsupported",
-  "connection_failed",
-  "security_rejected",
-  "storage_failed",
-  "unspecified",
-];
 
 const STORAGE_CODES: Record<string, true> = {
   STORAGE_FAILED: true,
   SCRAPE_STORAGE_QUOTA: true,
   OWNER_STORAGE_QUOTA: true,
-  IMAGE_TOO_LARGE: true,
-  ASSET_TOO_LARGE: true,
   STORED_BYTES_MISSING: true,
   STORED_BYTES_INVALID: true,
   ASSET_READ_FAILED: true,
+};
+
+const SIZE_CODES: Record<string, true> = {
+  IMAGE_TOO_LARGE: true,
+  ASSET_TOO_LARGE: true,
 };
 
 const SECURITY_CODES: Record<string, true> = {
@@ -38,7 +34,6 @@ const SECURITY_CODES: Record<string, true> = {
 const FORMAT_CODES: Record<string, true> = {
   UNSUPPORTED_FORMAT: true,
   UNSUPPORTED_MIME: true,
-  INVALID_IMAGE: true,
 };
 
 const ACCESS_CODES: Record<string, true> = {
@@ -79,8 +74,10 @@ export function classifyImageFailureCode(
 ): ImageFailureCategoryKey {
   const normalized = code?.trim().toUpperCase();
   if (normalized && Object.hasOwn(STORAGE_CODES, normalized)) return "storage_failed";
+  if (normalized && Object.hasOwn(SIZE_CODES, normalized)) return "too_large";
   if (normalized && Object.hasOwn(SECURITY_CODES, normalized)) return "security_rejected";
   if (normalized && Object.hasOwn(FORMAT_CODES, normalized)) return "format_unsupported";
+  if (normalized === "INVALID_IMAGE") return "invalid_content";
   if (typeof httpStatus === "number" && httpStatus > 0) {
     if (httpStatus === 429 || httpStatus === 401 || httpStatus === 403) {
       return "access_restricted";
@@ -93,41 +90,6 @@ export function classifyImageFailureCode(
   if (Object.hasOwn(ACCESS_CODES, normalized)) return "access_restricted";
   if (Object.hasOwn(CONNECTION_CODES, normalized)) return "connection_failed";
   return "unspecified";
-}
-
-export interface ImageFailureCandidate {
-  id: string;
-  url: string;
-  format: string | null;
-  failureCode: string | null;
-  httpStatus: number | null;
-  error?: string | null;
-}
-
-export interface ImageFailureGroup<T extends ImageFailureCandidate> {
-  categoryKey: ImageFailureCategoryKey;
-  count: number;
-  images: T[];
-}
-
-export function groupImageFailures<T extends ImageFailureCandidate>(
-  failedImages: readonly T[],
-): ImageFailureGroup<T>[] {
-  const buckets = new Map<ImageFailureCategoryKey, T[]>();
-  for (const image of failedImages) {
-    const key = classifyImageFailureCode(image.failureCode, image.httpStatus);
-    const existing = buckets.get(key);
-    if (existing) existing.push(image);
-    else buckets.set(key, [image]);
-  }
-  const groups: ImageFailureGroup<T>[] = [];
-  for (const key of CATEGORY_ORDER) {
-    const images = buckets.get(key);
-    if (images && images.length > 0) {
-      groups.push({ categoryKey: key, count: images.length, images });
-    }
-  }
-  return groups.sort((left, right) => right.count - left.count);
 }
 
 /** Hostname for display only; invalid URLs have no host to show. */

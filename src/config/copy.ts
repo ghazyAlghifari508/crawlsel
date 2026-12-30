@@ -1,6 +1,7 @@
 import { publicConfig } from "~/config/public";
 import { authCopy } from "./copy-auth";
 import { crawlCopy } from "./copy-crawl";
+import { imagesCopy } from "./copy-images";
 import { shellCopy } from "./copy-shell";
 
 export const copy = {
@@ -347,92 +348,5 @@ export const copy = {
       close: "Close",
     },
   },
-  imagesProgress: {
-    label: "Image extraction counters",
-    discovered: "Discovered",
-    processed: "Processed",
-    stored: "Stored",
-    failed: "Failed",
-    pending: "Pending",
-  },
-  imagesResult: {
-    sectionLabel: "Image gallery",
-    summaryAvailable: (count: number) => `${count} ${count === 1 ? "image" : "images"}`,
-    summaryFiltered: (visible: number, total: number) =>
-      `${visible} of ${total} ${total === 1 ? "image" : "images"}`,
-    formatFilter: "Filter by format",
-    typeFilter: "Filter by type",
-    allFormats: "All formats",
-    allTypes: "All types",
-    resetFilters: "Reset filters",
-    loadMore: (count: number) => `Load ${count} more ${count === 1 ? "image" : "images"}`,
-    progressLabel: "Image display progress",
-    loadingImage: "Loading image…",
-    sourceHostFallback: "source",
-    metadataUnavailable: "No verified metadata recorded.",
-    untitledImage: "Untitled image",
-    openOriginal: "Open original image",
-    copyUrl: "Copy image URL",
-    copiedUrl: "Image URL copied",
-    copyFailed: "The image URL could not be copied.",
-    download: "Download image",
-    downloadFailed: "The image could not be downloaded.",
-    downloadUnauthenticated: "Sign in again to download this image.",
-    downloadMissing: "This image is no longer available.",
-    downloadInvalid: "The stored image could not be verified.",
-    downloadStorageFailed: "The stored image could not be read. Try again.",
-    previewFailed: "The image preview could not be loaded.",
-    previewFailedCode: (code: string) => `The image preview could not be loaded (${code}).`,
-    previewDecodeFailed: "The browser could not decode this image.",
-    previewNetwork: "The connection to the image failed.",
-    previewAuthFailed: "Sign in again to view this image.",
-    retryPreview: "Retry",
-    emptyTitle: "No images were found",
-    emptyBody: "The page was checked successfully, but no images could be extracted.",
-    emptyGeneric: "No image resources could be extracted from this page.",
-    filterEmpty: "No images match these filters",
-    filterEmptyBody: "Try a different format or type filter.",
-    partialNotice: (count: number) =>
-      `${count} ${count === 1 ? "image" : "images"} couldn't be retrieved`,
-    failureDetailsShow: "View failure details",
-    failureDetailsHide: "Hide failure details",
-    allFailedTitle: "No images could be stored",
-    discoveredLabel: "Discovered",
-    storedLabel: "Stored",
-    allFailedBody: "Some images could not be retrieved or stored.",
-    causesLabel: "Causes",
-    failedItemCount: (count: number) => `${count} failed ${count === 1 ? "image" : "images"}`,
-    failureCategories: {
-      access_restricted: {
-        label: "Access unavailable",
-        description: "The destination website restricted or refused automated access.",
-        actionHint: "Use a URL that permits asset retrieval.",
-      },
-      connection_failed: {
-        label: "Temporary connection issue",
-        description: "The connection failed or the website took too long to respond.",
-        actionHint: "Try again shortly.",
-      },
-      format_unsupported: {
-        label: "Unsupported format",
-        description: "The file format could not be verified or is not stored.",
-        actionHint: "Open the original image link to view or download it directly.",
-      },
-      security_rejected: {
-        label: "Rejected by security validation",
-        description: "The address or file type did not pass the system security checks.",
-        actionHint: "Make sure the URL points to a safe public domain.",
-      },
-      storage_failed: {
-        label: "Storage failed",
-        description: "The image could not be stored within the extraction storage limits.",
-        actionHint: "Try the extraction again when storage is available.",
-      },
-      unspecified: {
-        label: "Cause could not be determined",
-        description: "The failure metadata does not identify a specific cause.",
-        actionHint: "Check the source access or try again.",
-      },
-    } satisfies Record<string, { label: string; description: string; actionHint: string }>,
-  },
+  ...imagesCopy,
 } as const;

@@ -63,11 +63,6 @@ export function formatByteSize(bytes: number): string {
   return `${(kilobytes / 1024).toFixed(2)} MB`;
 }
 
-export function shortUrl(value: string, max = 48): string {
-  if (value.length <= max) return value;
-  return `${value.slice(0, max - 1)}...`;
-}
-
 /**
  * Display filename derived from the original asset URL path. No filename is
  * persisted on the image manifest, so this only reflects the recorded URL.
@@ -99,7 +94,12 @@ export function isVectorImageFormat(format: string | null): boolean {
 export function supportsTransparency(format: string | null): boolean {
   const normalized = format?.toLowerCase();
   return (
-    normalized === "png" || normalized === "webp" || normalized === "svg" || normalized === "gif"
+    normalized === "png" ||
+    normalized === "webp" ||
+    normalized === "avif" ||
+    normalized === "svg" ||
+    normalized === "gif" ||
+    normalized === "ico"
   );
 }
 

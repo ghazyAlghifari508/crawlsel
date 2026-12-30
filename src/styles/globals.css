@@ -37,7 +37,7 @@
 @import "./design-tokens-shapes.css";
 @import "./images-result.css";
 @import "./image-card.css";
-@import "./images-failures.css";
+@import "./images-unavailable.css";
 @import "./crawl-result.css";
 @import "./crawl-explorer.css";
 @import "./crawl-sitemap.css";

@@ -22,12 +22,19 @@
 }
 
 .images-result__summary {
-  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 6px;
   color: var(--color-fg-secondary);
   font-family: var(--font-mono);
   font-size: 11px;
   font-weight: var(--font-weight-regular);
   font-variant-numeric: tabular-nums;
+}
+
+.images-result__summary p {
+  margin: 0;
 }
 
 .images-result__controls {
@@ -66,8 +73,8 @@
 
 .images-result__grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
-  gap: var(--spacing-20) var(--spacing-16);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 160px), 1fr));
+  gap: var(--spacing-20) var(--spacing-12);
   min-width: 0;
   max-width: 100%;
 }

@@ -76,11 +76,13 @@ describe("ResultBoundary image outcomes", () => {
     const { container } = render(<ResultBoundary detail={detail("failed", [image("failed")])} />);
     expect(container.querySelector("img")).toBeNull();
     expect(container.textContent).not.toContain(image("failed").url);
-    fireEvent.click(screen.getByRole("button", { name: copy.imagesResult.failureDetailsShow }));
-    expect(
-      container.querySelector('a[href="https://images.example.com/pixel.png"]'),
-    ).not.toBeNull();
-    expect(container.textContent).toContain("Unsupported format");
+    fireEvent.click(
+      screen.getByRole("button", { name: copy.imagesResult.unavailableOnlyCount(1) }),
+    );
+    expect(document.querySelector('a[href="https://images.example.com/pixel.png"]')).not.toBeNull();
+    expect(document.body.textContent).toContain(
+      copy.imagesResult.unavailableReasons.invalid_content,
+    );
   });
 
   it("does not render a failed run with no persisted image evidence", () => {
