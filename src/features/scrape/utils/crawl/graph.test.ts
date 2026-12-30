@@ -56,9 +56,15 @@ describe("layoutCrawlGraph", () => {
     expect(graph.secondaryEdges).toHaveLength(0);
     for (const edge of graph.primaryEdges) {
       expect(edge.kind).toBe("primary");
-      // Orthogonal smooth-step connector: leaves the parent bottom, turns between ranks.
-      expect(edge.path).toMatch(/^M \d+ \d+ V \d+/);
-      expect(edge.path).not.toMatch(/[C]/);
+      const source = graph.nodes.find((node) => node.url === edge.from);
+      const target = graph.nodes.find((node) => node.url === edge.to);
+      // Cubic Bézier curve from parent bottom-center to child top-center with no orthogonal bus.
+      expect(edge.path).toMatch(/^M -?\d+(?:\.\d+)?,-?\d+(?:\.\d+)? C /);
+      expect(edge.path).not.toMatch(/[HVQ]/);
+      expect(edge.x1).toBe(Math.round((source?.x ?? 0) + (source?.w ?? 0) / 2));
+      expect(edge.y1).toBe(Math.round((source?.y ?? 0) + (source?.h ?? 0)));
+      expect(edge.x2).toBe(Math.round((target?.x ?? 0) + (target?.w ?? 0) / 2));
+      expect(edge.y2).toBe(Math.round(target?.y ?? 0));
     }
   });
 
@@ -211,5 +217,52 @@ describe("layoutCrawlGraph", () => {
   it("truncates long labels for viewport readability", () => {
     const graph = layoutCrawlGraph([page(`https://example.test/${"a".repeat(200)}`, null, 0)]);
     expect(graph.nodes[0]?.label.length).toBeLessThanOrEqual(29);
+  });
+
+  it("fans wide sibling discovery edges with bounded cubic bezier curves and arcs cross-row links", () => {
+    const children = Array.from({ length: 5 }, (_, index) =>
+      page(`https://example.test/c-${index}`, "https://example.test/", 1, {
+        outgoing: index === 0 ? ["https://example.test/c-4"] : [],
+      }),
+    );
+    const graph = layoutCrawlGraph([page("https://example.test/", null, 0), ...children]);
+    expect(graph.primaryEdges).toHaveLength(5);
+    const bezierValues = graph.primaryEdges.map((edge) => {
+      const match = edge.path.match(
+        /^M (-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?) C (-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?) (-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?) (-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)$/,
+      );
+      expect(match).not.toBeNull();
+      return (match ?? []).slice(1).map(Number);
+    });
+    for (const [
+      x1 = 0,
+      y1 = 0,
+      cx1 = 0,
+      cy1 = 0,
+      cx2 = 0,
+      cy2 = 0,
+      x2 = 0,
+      y2 = 0,
+    ] of bezierValues) {
+      expect(cy1).toBeGreaterThanOrEqual(y1);
+      expect(cy1).toBeLessThanOrEqual(y2);
+      expect(cy2).toBeGreaterThanOrEqual(y1);
+      expect(cy2).toBeLessThanOrEqual(y2);
+      expect(cx1).toBeGreaterThanOrEqual(Math.min(x1, x2));
+      expect(cx1).toBeLessThanOrEqual(Math.max(x1, x2));
+      expect(cx2).toBeGreaterThanOrEqual(Math.min(x1, x2));
+      expect(cx2).toBeLessThanOrEqual(Math.max(x1, x2));
+    }
+    const crossEdge = graph.secondaryEdges.find(
+      (edge) => edge.from === "https://example.test/c-0" && edge.to === "https://example.test/c-4",
+    );
+    expect(crossEdge).toBeDefined();
+    expect(crossEdge?.path).toMatch(/^M -?\d+(?:\.\d+)?,-?\d+(?:\.\d+)? C /);
+    const crossNums = (crossEdge?.path.match(/-?\d+(?:\.\d+)?/g) ?? []).map(Number);
+    const [, startY = 0, , ctrlY1 = 0, , ctrlY2 = 0, , endY = 0] = crossNums;
+    expect(startY).toBe(endY);
+    expect(ctrlY1).toBeGreaterThan(startY);
+    expect(ctrlY2).toBeGreaterThan(endY);
+    expect(ctrlY1 - startY).toBeLessThanOrEqual(110);
   });
 });

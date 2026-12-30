@@ -56,14 +56,25 @@ export interface CrawlLayoutOptions {
   nodeHeight?: number;
 }
 
-const CRAWL_GRAPH_NODE_W = 208;
-const CRAWL_GRAPH_NODE_H = 58;
-/** Horizontal air between siblings and vertical air between ranks. */
+const CRAWL_GRAPH_NODE_W = 220;
+const CRAWL_GRAPH_NODE_H = 62;
+/** Horizontal air between siblings and vertical air between ranks for smooth curves. */
 const CRAWL_GRAPH_GAP_X = 36;
-const CRAWL_GRAPH_GAP_Y = 56;
+const CRAWL_GRAPH_GAP_Y = 80;
 const CRAWL_GRAPH_PAD = 32;
-/** Smooth-step corner radius for discovery edges, matching the node radius. */
-const CRAWL_GRAPH_EDGE_RADIUS = 10;
+/** Curvature constant matching XYFlow's cubic Bézier offset scaling for reverse spans. */
+const CRAWL_BEZIER_CURVATURE = 0.25;
+const CRAWL_SAME_RANK_ARC_MIN = 44;
+const CRAWL_SAME_RANK_ARC_MAX = 110;
+const CRAWL_SAME_RANK_ARC_RATIO = 0.08;
+
+type CrawlEdgeSide = "top" | "right" | "bottom" | "left";
+
+interface EdgeAnchor {
+  x: number;
+  y: number;
+  side: CrawlEdgeSide;
+}
 
 function crawlNodePath(url: string): string {
   try {
@@ -76,44 +87,109 @@ function crawlNodePath(url: string): string {
 }
 
 /**
- * Orthogonal top-down connector: leaves the parent's bottom edge, runs a
- * straight vertical trunk into the child's top edge when both share a column,
- * and otherwise turns at the midpoint between the ranks. The trunk never
- * crosses the source or target body.
+ * Control-point offset modeled after XYFlow's MIT cubic Bézier formulation:
+ * positive forward separation uses half the distance (keeping curves strictly
+ * monotonic with zero overshoot); negative spans scale gently with sqrt.
  */
-function buildSmoothStepPath(
+function calculateControlOffset(distance: number, curvature = CRAWL_BEZIER_CURVATURE): number {
+  if (distance >= 0) return 0.5 * distance;
+  return curvature * 25 * Math.sqrt(-distance);
+}
+
+function controlPointForSide(
+  side: CrawlEdgeSide,
   x1: number,
   y1: number,
   x2: number,
   y2: number,
-  rankdir: "TB" | "LR",
-): string {
-  if (rankdir === "LR") {
-    if (x1 === x2) return `M ${x1} ${y1} L ${x2} ${y2}`;
-    const midX = (x1 + x2) / 2;
-    const direction = y2 >= y1 ? 1 : -1;
-    const r = Math.min(CRAWL_GRAPH_EDGE_RADIUS, Math.abs(x2 - x1) / 2, Math.abs(y2 - y1) / 2);
-    return [
-      `M ${x1} ${y1}`,
-      `H ${midX - r}`,
-      `Q ${midX} ${y1} ${midX} ${y1 + direction * r}`,
-      `V ${y2 - direction * r}`,
-      `Q ${midX} ${y2} ${midX + r} ${y2}`,
-      `H ${x2}`,
-    ].join(" ");
+): [number, number] {
+  switch (side) {
+    case "left":
+      return [x1 - calculateControlOffset(x1 - x2), y1];
+    case "right":
+      return [x1 + calculateControlOffset(x2 - x1), y1];
+    case "top":
+      return [x1, y1 - calculateControlOffset(y1 - y2)];
+    case "bottom":
+      return [x1, y1 + calculateControlOffset(y2 - y1)];
   }
-  if (x1 === x2) return `M ${x1} ${y1} L ${x2} ${y2}`;
-  const midY = (y1 + y2) / 2;
-  const direction = x2 >= x1 ? 1 : -1;
-  const r = Math.min(CRAWL_GRAPH_EDGE_RADIUS, Math.abs(y2 - y1) / 2, Math.abs(x2 - x1) / 2);
-  return [
-    `M ${x1} ${y1}`,
-    `V ${midY - r}`,
-    `Q ${x1} ${midY} ${x1 + direction * r} ${midY}`,
-    `H ${x2 - direction * r}`,
-    `Q ${x2} ${midY} ${x2} ${midY + r}`,
-    `V ${y2}`,
-  ].join(" ");
+}
+
+function roundCoord(value: number): number {
+  return Math.round(value * 10) / 10;
+}
+
+/**
+ * Smooth cubic Bézier connector between two anchors. For same-rank bottom-to-
+ * bottom observed links spanning across intermediate siblings, curves gently
+ * downward beneath the row instead of slicing through node labels.
+ */
+function buildBezierEdgePath(source: EdgeAnchor, target: EdgeAnchor): string {
+  if (source.side === "bottom" && target.side === "bottom" && source.y === target.y) {
+    const dx = Math.abs(target.x - source.x);
+    const sag = Math.min(
+      CRAWL_SAME_RANK_ARC_MAX,
+      Math.max(CRAWL_SAME_RANK_ARC_MIN, dx * CRAWL_SAME_RANK_ARC_RATIO),
+    );
+    const ctrlY = roundCoord(source.y + sag);
+    const inset = roundCoord(dx * 0.25);
+    const ctrlX1 = roundCoord(source.x + (target.x >= source.x ? inset : -inset));
+    const ctrlX2 = roundCoord(target.x + (target.x >= source.x ? -inset : inset));
+    return `M ${source.x},${source.y} C ${ctrlX1},${ctrlY} ${ctrlX2},${ctrlY} ${target.x},${target.y}`;
+  }
+  const [c1x, c1y] = controlPointForSide(source.side, source.x, source.y, target.x, target.y);
+  const [c2x, c2y] = controlPointForSide(target.side, target.x, target.y, source.x, source.y);
+  return `M ${source.x},${source.y} C ${roundCoord(c1x)},${roundCoord(c1y)} ${roundCoord(c2x)},${roundCoord(c2y)} ${target.x},${target.y}`;
+}
+
+function anchorPoint(node: CrawlGraphNode, side: CrawlEdgeSide): EdgeAnchor {
+  switch (side) {
+    case "top":
+      return { x: Math.round(node.x + node.w / 2), y: Math.round(node.y), side };
+    case "bottom":
+      return { x: Math.round(node.x + node.w / 2), y: Math.round(node.y + node.h), side };
+    case "left":
+      return { x: Math.round(node.x), y: Math.round(node.y + node.h / 2), side };
+    case "right":
+      return { x: Math.round(node.x + node.w), y: Math.round(node.y + node.h / 2), side };
+  }
+}
+
+function resolveEdgeAnchors(
+  source: CrawlGraphNode,
+  target: CrawlGraphNode,
+  rankdir: "TB" | "LR",
+  allowRowArc: boolean,
+): { source: EdgeAnchor; target: EdgeAnchor } {
+  if (rankdir === "LR") {
+    if (source.x < target.x) {
+      return { source: anchorPoint(source, "right"), target: anchorPoint(target, "left") };
+    }
+    if (source.x > target.x) {
+      return { source: anchorPoint(source, "left"), target: anchorPoint(target, "right") };
+    }
+    const sourceAbove = source.y < target.y;
+    return {
+      source: anchorPoint(source, sourceAbove ? "bottom" : "top"),
+      target: anchorPoint(target, sourceAbove ? "top" : "bottom"),
+    };
+  }
+  if (source.y < target.y) {
+    return { source: anchorPoint(source, "bottom"), target: anchorPoint(target, "top") };
+  }
+  if (source.y > target.y) {
+    return { source: anchorPoint(source, "top"), target: anchorPoint(target, "bottom") };
+  }
+  const sourceCenterX = source.x + source.w / 2;
+  const targetCenterX = target.x + target.w / 2;
+  if (allowRowArc && Math.abs(targetCenterX - sourceCenterX) > source.w + CRAWL_GRAPH_GAP_X + 24) {
+    return { source: anchorPoint(source, "bottom"), target: anchorPoint(target, "bottom") };
+  }
+  const sourceIsLeft = source.x < target.x;
+  return {
+    source: anchorPoint(source, sourceIsLeft ? "right" : "left"),
+    target: anchorPoint(target, sourceIsLeft ? "left" : "right"),
+  };
 }
 
 /** Places crawled pages using discovery edges only, so observed links never move nodes. */
@@ -194,20 +270,17 @@ export function layoutCrawlGraph(
     const source = nodeMap.get(edge.from);
     const target = nodeMap.get(edge.to);
     if (!source || !target) return [];
-    const x1 = Math.round(source.x + source.w / 2);
-    const y1 = Math.round(source.y + source.h);
-    const x2 = Math.round(target.x + target.w / 2);
-    const y2 = Math.round(target.y);
+    const { source: start, target: end } = resolveEdgeAnchors(source, target, rankdir, false);
     return [
       {
         from: edge.from,
         to: edge.to,
         kind: "primary" as const,
-        x1,
-        y1,
-        x2,
-        y2,
-        path: buildSmoothStepPath(x1, y1, x2, y2, rankdir),
+        x1: start.x,
+        y1: start.y,
+        x2: end.x,
+        y2: end.y,
+        path: buildBezierEdgePath(start, end),
       },
     ];
   });
@@ -235,43 +308,16 @@ function buildSecondaryEdges(
     const source = nodeMap.get(edge.from);
     const target = nodeMap.get(edge.to);
     if (!source || !target) continue;
-    let x1: number;
-    let y1: number;
-    let x2: number;
-    let y2: number;
-    if (rankdir === "TB") {
-      if (source.y < target.y) {
-        x1 = Math.round(source.x + source.w / 2);
-        y1 = Math.round(source.y + source.h);
-        x2 = Math.round(target.x + target.w / 2);
-        y2 = Math.round(target.y);
-      } else if (source.y > target.y) {
-        x1 = Math.round(source.x + source.w / 2);
-        y1 = Math.round(source.y);
-        x2 = Math.round(target.x + target.w / 2);
-        y2 = Math.round(target.y + target.h);
-      } else {
-        const sourceIsLeft = source.x < target.x;
-        x1 = Math.round(sourceIsLeft ? source.x + source.w : source.x);
-        y1 = Math.round(source.y + source.h / 2);
-        x2 = Math.round(sourceIsLeft ? target.x : target.x + target.w);
-        y2 = Math.round(target.y + target.h / 2);
-      }
-    } else {
-      x1 = Math.round(source.x + source.w);
-      y1 = Math.round(source.y + source.h / 2);
-      x2 = Math.round(target.x);
-      y2 = Math.round(target.y + target.h / 2);
-    }
+    const { source: start, target: end } = resolveEdgeAnchors(source, target, rankdir, true);
     result.push({
       from: edge.from,
       to: edge.to,
       kind: edge.kind,
-      x1,
-      y1,
-      x2,
-      y2,
-      path: buildSmoothStepPath(x1, y1, x2, y2, rankdir),
+      x1: start.x,
+      y1: start.y,
+      x2: end.x,
+      y2: end.y,
+      path: buildBezierEdgePath(start, end),
     });
   }
   return result;

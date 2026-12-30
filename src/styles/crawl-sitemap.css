@@ -133,6 +133,26 @@
     pointer-events: none;
   }
 
+  .crawl-sitemap-edge__line {
+    transition:
+      stroke var(--duration-fast) var(--ease-standard),
+      stroke-opacity var(--duration-fast) var(--ease-standard),
+      stroke-width var(--duration-fast) var(--ease-standard);
+  }
+
+  .crawl-sitemap-edge__hit {
+    fill: none;
+    stroke: transparent;
+    stroke-width: 10px;
+    pointer-events: stroke;
+  }
+
+  .crawl-sitemap-edge:hover .crawl-sitemap-edge__line {
+    stroke: var(--color-fg-secondary);
+    stroke-opacity: 0.9;
+    stroke-width: 1.75px;
+  }
+
   /* ------------------------------------------------------------- Nodes */
 
   .crawl-sitemap-node {
@@ -291,6 +311,7 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
+    .crawl-sitemap-edge__line,
     .crawl-sitemap-node,
     .crawl-sitemap__icon-button,
     .crawl-sitemap__legend-toggle {
