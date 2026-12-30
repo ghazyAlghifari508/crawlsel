@@ -1,3 +1,5 @@
+import { readIcoRepresentations } from "./ico";
+
 export interface ImageDimensions {
   width: number;
   height: number;
@@ -82,23 +84,17 @@ function readWebpDimensions(body: Buffer): ImageDimensions | null {
   return null;
 }
 
+/** An icon holds several sizes; its largest usable representation stands for it. */
 function readIcoDimensions(body: Buffer): ImageDimensions | null {
-  if (body.length < 22) return null;
-  const count = body.readUInt16LE(4);
-  let best: ImageDimensions | null = null;
-  let bestArea = 0;
-  for (let i = 0; i < count; i += 1) {
-    const entryOffset = 6 + i * 16;
-    if (entryOffset + 16 > body.length) break;
-    const width = body[entryOffset] || 256;
-    const height = body[entryOffset + 1] || 256;
+  let largest: ImageDimensions | null = null;
+  for (const { width, height } of readIcoRepresentations(body)) {
     const candidate = toDimensions(width, height);
-    if (candidate && candidate.width * candidate.height > bestArea) {
-      bestArea = candidate.width * candidate.height;
-      best = candidate;
+    if (!candidate) continue;
+    if (!largest || candidate.width * candidate.height > largest.width * largest.height) {
+      largest = candidate;
     }
   }
-  return best;
+  return largest;
 }
 
 function parseSvgNumericAttr(tag: string, name: "width" | "height"): number | null {

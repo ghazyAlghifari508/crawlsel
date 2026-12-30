@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { icoFile, iconBitmap, pngFile } from "~/features/scrape/tests/image-bytes";
 import { readImageDimensions } from "./image-dimensions";
 
 function png(width: number, height: number): Buffer {
@@ -65,15 +66,6 @@ function webpVp8x(width: number, height: number): Buffer {
   return buf;
 }
 
-function ico(width: number, height: number): Buffer {
-  const buf = Buffer.alloc(22);
-  buf.writeUInt32LE(0x00010000, 0);
-  buf.writeUInt16LE(1, 4);
-  buf[6] = width === 256 ? 0 : width;
-  buf[7] = height === 256 ? 0 : height;
-  return buf;
-}
-
 describe("readImageDimensions", () => {
   it("reads intrinsic dimensions from supported binary formats", () => {
     expect(readImageDimensions(png(640, 480), "image/png")).toEqual({ width: 640, height: 480 });
@@ -86,7 +78,7 @@ describe("readImageDimensions", () => {
       width: 800,
       height: 600,
     });
-    expect(readImageDimensions(ico(256, 256), "image/x-icon")).toEqual({
+    expect(readImageDimensions(icoFile([pngFile(256, 256)]), "image/x-icon")).toEqual({
       width: 256,
       height: 256,
     });
@@ -104,5 +96,14 @@ describe("readImageDimensions", () => {
     ).toBeNull();
     expect(readImageDimensions(Buffer.from([0, 1, 2]), "image/png")).toBeNull();
     expect(readImageDimensions(Buffer.alloc(32), "image/avif")).toBeNull();
+  });
+
+  it("represents an ICO by its largest usable image and never by a broken entry", () => {
+    const icon = icoFile([iconBitmap(16, 16), iconBitmap(48, 48), iconBitmap(32, 32)]);
+    expect(readImageDimensions(icon, "image/x-icon")).toEqual({ width: 48, height: 48 });
+    const directoryOnly = Buffer.alloc(22);
+    directoryOnly.writeUInt32LE(0x00010000, 0);
+    directoryOnly.writeUInt16LE(1, 4);
+    expect(readImageDimensions(directoryOnly, "image/x-icon")).toBeNull();
   });
 });

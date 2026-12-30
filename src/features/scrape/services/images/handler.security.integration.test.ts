@@ -53,7 +53,7 @@ describe("Scrape Images retrieval security and storage boundaries", () => {
     ).toMatchObject({ status: "failed", failureCode: "PRIVATE_URL_BLOCKED", artifactId: null });
     expect(detail.images.find((image) => image.url.endsWith("/unsupported.tiff"))).toMatchObject({
       status: "failed",
-      failureCode: "INVALID_IMAGE",
+      failureCode: "UNSUPPORTED_FORMAT",
       artifactId: null,
     });
     expect(detail.artifacts.filter((artifact) => artifact.kind === "image")).toHaveLength(1);

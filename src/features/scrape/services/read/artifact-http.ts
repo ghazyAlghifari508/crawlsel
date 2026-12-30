@@ -63,7 +63,12 @@ export function buildArtifactResponse(
         download.body.byteOffset,
         download.body.byteLength,
       );
-      validateStoredImage(body, contentType);
+      if (validateStoredImage(body, contentType).mimeType !== contentType) {
+        throw new ExtractionError(
+          "ARTIFACT_INVALID",
+          "Stored image type does not match its bytes.",
+        );
+      }
     } catch {
       return Response.json(
         { error: "Stored image content is not valid.", code: "ARTIFACT_INVALID" },

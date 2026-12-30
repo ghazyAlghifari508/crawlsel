@@ -1,8 +1,29 @@
 import { createHash } from "node:crypto";
 import { SCRAPE_MAX_ASSET_BYTES } from "~/features/scrape/types/limits";
 import { ExtractionError } from "~/lib/errors";
+import { readIcoRepresentations } from "./ico";
+import {
+  detectImageSignature,
+  findPngEnd,
+  looksLikeSvg,
+  type SupportedImageMime,
+} from "./image-signature";
 
-export type ImageAssetFailureCode = "INVALID_IMAGE" | "UNSAFE_SVG" | "IMAGE_TOO_LARGE";
+export type ImageAssetFailureCode =
+  "INVALID_IMAGE" | "UNSUPPORTED_FORMAT" | "UNSAFE_SVG" | "IMAGE_TOO_LARGE";
+
+const MIME_ALIASES: Readonly<Record<string, SupportedImageMime>> = {
+  "image/jpg": "image/jpeg",
+  "image/pjpeg": "image/jpeg",
+  "image/vnd.microsoft.icon": "image/x-icon",
+  "image/ico": "image/x-icon",
+};
+/** Labels that make no format claim, so the verified signature decides alone. */
+const UNTYPED_MIMES: ReadonlySet<string> = new Set([
+  "",
+  "application/octet-stream",
+  "binary/octet-stream",
+]);
 
 /**
  * Validation failure carrying the deterministic image-specific failure code
@@ -19,22 +40,6 @@ export class ImageValidationError extends ExtractionError {
     this.name = "ImageValidationError";
     this.assetCode = assetCode;
   }
-}
-
-function hasCompletePngChunks(body: Buffer): boolean {
-  let offset = 8;
-  let hasData = false;
-  while (offset + 12 <= body.length) {
-    const length = body.readUInt32BE(offset);
-    const type = body.toString("ascii", offset + 4, offset + 8);
-    if (offset + 12 + length > body.length) return false;
-    if (type === "IDAT" && length > 0) hasData = true;
-    offset += 12 + length;
-    if (type === "IEND") {
-      return length === 0 && hasData && offset === body.length;
-    }
-  }
-  return false;
 }
 
 function hasValidJpegEnding(body: Buffer): boolean {
@@ -99,95 +104,83 @@ function validateSafeSvg(body: Buffer): void {
 }
 
 export interface ValidatedImage {
-  mimeType: string;
+  mimeType: SupportedImageMime;
   byteLength: number;
   sha256: string;
+}
+
+function hasAvifBrand(body: Buffer): boolean {
+  if (body.length < 24 || body.toString("ascii", 4, 8) !== "ftyp") return false;
+  const boxLength = body.readUInt32BE(0);
+  if (boxLength < 16 || boxLength > body.length || boxLength % 4 !== 0) return false;
+  for (let offset = 8; offset < boxLength; offset += offset === 8 ? 8 : 4) {
+    if (["avif", "avis"].includes(body.toString("ascii", offset, offset + 4))) return true;
+  }
+  return false;
+}
+
+function hasCompleteWebpContainer(body: Buffer): boolean {
+  if (body.length < 20) return false;
+  const containerLength = body.readUInt32LE(4);
+  return (
+    ["VP8 ", "VP8L", "VP8X"].includes(body.toString("ascii", 12, 16)) &&
+    containerLength >= 12 &&
+    containerLength + 8 <= body.length &&
+    body.length - (containerLength + 8) <= 1
+  );
+}
+
+const RASTER_STRUCTURE: Readonly<
+  Record<Exclude<SupportedImageMime, "image/svg+xml">, (body: Buffer) => boolean>
+> = {
+  "image/png": (body) => findPngEnd(body) === body.length,
+  "image/jpeg": hasValidJpegEnding,
+  "image/gif": (body) => body.length >= 14 && body[body.length - 1] === 0x3b,
+  "image/webp": hasCompleteWebpContainer,
+  "image/avif": hasAvifBrand,
+  "image/x-icon": (body) => readIcoRepresentations(body).length > 0,
+};
+
+/**
+ * Accepts a declared type that agrees with the verified signature. Icon labels
+ * are accepted for any verified raster format because `/favicon.ico` often
+ * holds a PNG; the stored type is always the verified one. Any other
+ * contradiction between the label and the bytes is rejected.
+ */
+function acceptsDeclaredMime(declared: string, verified: SupportedImageMime): boolean {
+  const canonical = MIME_ALIASES[declared] ?? declared;
+  return canonical === verified || canonical === "image/x-icon" || UNTYPED_MIMES.has(declared);
+}
+
+function validated(body: Buffer, mimeType: SupportedImageMime): ValidatedImage {
+  return {
+    mimeType,
+    byteLength: body.length,
+    sha256: createHash("sha256").update(body).digest("hex"),
+  };
 }
 
 export function validateStoredImage(body: Buffer, declaredMime: string): ValidatedImage {
   if (body.length > SCRAPE_MAX_ASSET_BYTES) {
     throw new ImageValidationError("IMAGE_TOO_LARGE", "Image exceeds the allowed size limit.");
   }
-  const mime = declaredMime.split(";")[0]?.trim().toLowerCase() ?? "";
-  const looksLikeSvg =
-    /^\s*(?:\ufeff)?(?:<\?xml[^>]*>\s*|<!--[\s\S]*?-->\s*|<!doctype[\s\S]*?>\s*)*<svg\b/i.test(
-      body.toString("utf8", 0, 1024),
-    );
-  if (mime === "image/svg+xml" || looksLikeSvg) {
-    if (mime !== "image/svg+xml" || !looksLikeSvg) {
-      throw invalidImage();
-    }
+  const declared = declaredMime.split(";")[0]?.trim().toLowerCase() ?? "";
+  if (declared === "image/svg+xml" || looksLikeSvg(body)) {
+    if (declared !== "image/svg+xml" || !looksLikeSvg(body)) throw invalidImage();
     validateSafeSvg(body);
-    return {
-      mimeType: "image/svg+xml",
-      byteLength: body.length,
-      sha256: createHash("sha256").update(body).digest("hex"),
-    };
+    return validated(body, "image/svg+xml");
   }
-  const isAvif =
-    body.length >= 24 &&
-    body.toString("ascii", 4, 8) === "ftyp" &&
-    body.readUInt32BE(0) >= 16 &&
-    body.readUInt32BE(0) <= body.length &&
-    body.readUInt32BE(0) % 4 === 0 &&
-    [
-      8,
-      ...Array.from({ length: (body.readUInt32BE(0) - 16) / 4 }, (_, index) => 16 + index * 4),
-    ].some((offset) => ["avif", "avis"].includes(body.toString("ascii", offset, offset + 4)));
-  let mimeType: string | null = null;
-  if (
-    body.length >= 33 &&
-    body.subarray(0, 8).equals(Buffer.from("89504e470d0a1a0a", "hex")) &&
-    body.toString("ascii", 12, 16) === "IHDR" &&
-    body.readUInt32BE(8) === 13 &&
-    body.readUInt32BE(16) > 0 &&
-    body.readUInt32BE(20) > 0 &&
-    hasCompletePngChunks(body)
-  ) {
-    mimeType = "image/png";
-  } else if (
-    body.length >= 4 &&
-    body[0] === 0xff &&
-    body[1] === 0xd8 &&
-    body[2] === 0xff &&
-    hasValidJpegEnding(body)
-  ) {
-    mimeType = "image/jpeg";
-  } else if (
-    body.length >= 14 &&
-    ["GIF87a", "GIF89a"].includes(body.toString("ascii", 0, 6)) &&
-    body[body.length - 1] === 0x3b
-  ) {
-    mimeType = "image/gif";
-  } else if (
-    body.length >= 20 &&
-    body.toString("ascii", 0, 4) === "RIFF" &&
-    body.toString("ascii", 8, 12) === "WEBP" &&
-    ["VP8 ", "VP8L", "VP8X"].includes(body.toString("ascii", 12, 16)) &&
-    body.readUInt32LE(4) >= 12 &&
-    body.readUInt32LE(4) + 8 <= body.length &&
-    body.length - (body.readUInt32LE(4) + 8) <= 1
-  ) {
-    mimeType = "image/webp";
-  } else if (isAvif) {
-    mimeType = "image/avif";
-  } else if (body.length >= 22 && body.readUInt32LE(0) === 0x00010000 && body.readUInt16LE(4) > 0) {
-    mimeType = "image/x-icon";
+  const signature = detectImageSignature(body);
+  if (signature && !signature.supported) {
+    throw invalidImage("The image format is not supported.", "UNSUPPORTED_FORMAT");
   }
   if (
-    !mimeType ||
-    (mime !== mimeType &&
-      !(mimeType === "image/jpeg" && (mime === "image/jpg" || mime === "image/pjpeg")) &&
-      !(
-        mimeType === "image/x-icon" &&
-        (mime === "image/vnd.microsoft.icon" || mime === "image/ico")
-      ))
+    !signature ||
+    signature.mimeType === "image/svg+xml" ||
+    !RASTER_STRUCTURE[signature.mimeType](body) ||
+    !acceptsDeclaredMime(declared, signature.mimeType)
   ) {
     throw invalidImage();
   }
-  return {
-    mimeType,
-    byteLength: body.length,
-    sha256: createHash("sha256").update(body).digest("hex"),
-  };
+  return validated(body, signature.mimeType);
 }
