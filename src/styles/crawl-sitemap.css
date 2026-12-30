@@ -196,7 +196,7 @@
     flex-direction: column;
     justify-content: center;
     gap: 3px;
-    padding: 8px 11px;
+    padding: 9px 12px;
     border: 0;
     border-radius: inherit;
     background: transparent;
@@ -219,7 +219,7 @@
   }
 
   .crawl-sitemap-node__label {
-    font-size: 12px;
+    font-size: 13px;
     font-weight: var(--font-weight-medium);
     line-height: 1.35;
   }
@@ -227,8 +227,8 @@
   .crawl-sitemap-node__path {
     color: var(--color-fg-tertiary);
     font-family: var(--font-mono);
-    font-size: 10px;
-    line-height: 1.4;
+    font-size: 11px;
+    line-height: 1.35;
   }
 
   .crawl-sitemap-node--failed .crawl-sitemap-node__path {
