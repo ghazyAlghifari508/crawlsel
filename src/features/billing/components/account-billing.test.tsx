@@ -264,7 +264,9 @@ describe("BillingView layout and interactive states", () => {
 
   it("expands transaction details with accurate reservation, consumption, return, and final cost", async () => {
     renderBillingRouter(<BillingView data={makeBillingData()} />);
-    const toggle = await screen.findByRole("button", { name: "Show details for Website crawl" });
+    const toggle = await screen.findByRole("button", {
+      name: "Show details for Website crawl, insforge.dev",
+    });
     expect(toggle.getAttribute("aria-expanded")).toBe("false");
     fireEvent.click(toggle);
     expect(toggle.getAttribute("aria-expanded")).toBe("true");

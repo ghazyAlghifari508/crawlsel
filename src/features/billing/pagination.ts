@@ -6,13 +6,8 @@ export const billingPageRequestSchema = z.object({
   pageSize: z.number().int().min(1).max(50).default(BILLING_PAGE_SIZE),
 });
 
-export const CREDIT_ACTIVITY_FILTERS = [
-  "all",
-  "extractions",
-  "allocations",
-  "adjustments",
-] as const;
-export const creditActivityFilterSchema = z.enum(CREDIT_ACTIVITY_FILTERS);
+const CREDIT_ACTIVITY_FILTERS = ["all", "extractions", "allocations", "adjustments"] as const;
+const creditActivityFilterSchema = z.enum(CREDIT_ACTIVITY_FILTERS);
 export type CreditActivityFilter = z.infer<typeof creditActivityFilterSchema>;
 
 export const creditActivityPageRequestSchema = billingPageRequestSchema.extend({

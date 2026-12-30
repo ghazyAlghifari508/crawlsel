@@ -48,8 +48,14 @@ function hasExpandableDetails(item: CreditActivityItem): boolean {
 
 export function CreditActivity({ initial }: { initial: BillingPageResult<CreditActivityItem> }) {
   const headingId = useId();
+  const [prevInitial, setPrevInitial] = useState(initial);
   const [filter, setFilter] = useState<CreditActivityFilter>("all");
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  if (prevInitial !== initial) {
+    setPrevInitial(initial);
+    setFilter("all");
+    setExpandedId(null);
+  }
   const { result, pending, request, retry } = useBillingPage<
     CreditActivityItem,
     CreditActivityPageRequest
@@ -149,6 +155,9 @@ export function CreditActivity({ initial }: { initial: BillingPageResult<CreditA
                   const expandable = hasExpandableDetails(item);
                   const expanded = expandable && expandedId === item.id;
                   const panelId = `${headingId}-panel-${item.id.replaceAll(":", "-")}`;
+                  const toggleLabel = view.secondary
+                    ? `${view.title}, ${view.secondary}`
+                    : view.title;
 
                   return (
                     <Fragment key={item.id}>
@@ -202,7 +211,7 @@ export function CreditActivity({ initial }: { initial: BillingPageResult<CreditA
                               className="billing-toggle-btn"
                               aria-expanded={expanded}
                               aria-controls={panelId}
-                              aria-label={`${expanded ? "Hide" : "Show"} details for ${view.title}`}
+                              aria-label={`${expanded ? "Hide" : "Show"} details for ${toggleLabel}`}
                               onClick={() => setExpandedId(expanded ? null : item.id)}
                             >
                               <ChevronDown
