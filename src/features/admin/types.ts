@@ -1,4 +1,5 @@
 import type { PlanId } from "~/features/billing/catalog";
+import type { BillingPage } from "~/features/billing/pagination";
 import type {
   BillingPeriodSummary,
   CreditLedgerItem,
@@ -7,6 +8,17 @@ import type {
   PaymentReconciliationStatus,
 } from "~/features/billing/types";
 import type { ScrapeMode, ScrapeStatus } from "~/features/scrape/types/status";
+
+export interface AdminIdentity {
+  email: string;
+  name: string;
+  image: string | null;
+}
+
+export interface AdminPage<T> extends BillingPage<T> {
+  /** Whether any records exist before filters are applied. */
+  hasAny: boolean;
+}
 
 export interface AdminOverviewData {
   totalUsers: number;
@@ -23,6 +35,7 @@ export interface AdminUserListItem {
   id: string;
   email: string;
   name: string;
+  image: string | null;
   emailVerified: boolean;
   isAdmin: boolean;
   createdAt: string;
@@ -38,6 +51,7 @@ export interface AdminAuditLogItem {
   id: string;
   actorEmail: string;
   targetUserId: string | null;
+  targetEmail: string | null;
   action: string;
   reason: string;
   creditDelta: number | null;
@@ -74,26 +88,38 @@ export interface AdminUserDetailData {
     id: string;
     email: string;
     name: string;
+    image: string | null;
     emailVerified: boolean;
     createdAt: string;
   };
   activePeriod: BillingPeriodSummary;
   scheduledPeriod: BillingPeriodSummary | null;
   recentPeriods: BillingPeriodSummary[];
-  orders: AdminPaymentOrder[];
-  ledger: CreditLedgerItem[];
+  ordersPage: AdminPage<AdminPaymentOrder>;
+  ledgerPage: AdminPage<CreditLedgerItem>;
   jobs: AdminScrapeJobItem[];
   auditLogs: AdminAuditLogItem[];
+}
+
+export interface AdminUsersFilter {
+  search?: string;
+  plan?: PlanId;
+  page?: number;
+  pageSize?: number;
 }
 
 export interface AdminPaymentsFilter {
   status?: PaymentOrderStatus;
   reconciliation?: PaymentReconciliationStatus;
   search?: string;
+  page?: number;
+  pageSize?: number;
 }
 
 export interface AdminJobsFilter {
   mode?: ScrapeMode;
   status?: ScrapeStatus;
   search?: string;
+  page?: number;
+  pageSize?: number;
 }

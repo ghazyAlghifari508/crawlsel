@@ -3,6 +3,7 @@ import type { Database } from "~/db/index.server";
 import { accounts, users } from "~/db/schema/auth";
 import type { AccountSummary, SessionIdentity } from "~/features/auth/types";
 import { getAuth } from "~/lib/auth.server";
+import { sanitizeGoogleAvatarUrl } from "~/lib/avatar";
 import { AuthenticationError } from "~/lib/errors";
 
 export type SessionLookup = (headers: Headers) => Promise<SessionIdentity | null>;
@@ -80,7 +81,7 @@ export async function readAccountSummary(
 
   return {
     name: userRow.name,
-    image: userRow.image?.startsWith("https://lh3.googleusercontent.com/") ? userRow.image : null,
+    image: sanitizeGoogleAvatarUrl(userRow.image),
     email: userRow.email,
     emailVerified: userRow.emailVerified,
     provider: googleAccount ? "google" : null,
