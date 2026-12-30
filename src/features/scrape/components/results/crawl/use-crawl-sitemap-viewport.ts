@@ -11,10 +11,12 @@ import {
 } from "~/features/scrape/utils/crawl/viewport";
 
 const CANVAS_FIT_PADDING = 32;
-const DRAG_THRESHOLD_PX = 2;
-const CLICK_DRAG_SUPPRESS_PX = 4;
-/** Explicit Fit View can zoom out far enough for wide crawls; initial view stays at 100%. */
-const CRAWL_MIN_ZOOM = 0.15;
+const DRAG_THRESHOLD_PX = 4;
+/**
+ * Explicit Fit View must accommodate up to 50-page crawls (worst-case flat star
+ * ~12,572px wide needs ~9% at 1216px canvas width); initial view stays at 100%.
+ */
+const CRAWL_MIN_ZOOM = 0.08;
 const CRAWL_MAX_ZOOM = 1.8;
 
 interface UseCrawlSitemapViewportOptions {
@@ -51,7 +53,9 @@ export function useCrawlSitemapViewport({
   const capturedPointerRef = useRef<{ target: EventTarget & Element; pointerId: number } | null>(
     null,
   );
+  const draggedRef = useRef(false);
   const suppressNodeClickRef = useRef(false);
+  const suppressResetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const {
     zoom,
@@ -199,8 +203,22 @@ export function useCrawlSitemapViewport({
     setPan({ x: fitted.x, y: fitted.y });
   }, [viewportInput, scopeKey, setZoom, setPan]);
 
+  useEffect(
+    () => () => {
+      if (suppressResetTimerRef.current !== null) {
+        clearTimeout(suppressResetTimerRef.current);
+      }
+    },
+    [],
+  );
+
   const handlePointerDown = useCallback(
     (event: React.PointerEvent) => {
+      if (suppressResetTimerRef.current !== null) {
+        clearTimeout(suppressResetTimerRef.current);
+        suppressResetTimerRef.current = null;
+      }
+      draggedRef.current = false;
       suppressNodeClickRef.current = false;
       if (startPan(event)) {
         dragOriginRef.current = {
@@ -218,19 +236,20 @@ export function useCrawlSitemapViewport({
       const origin = dragOriginRef.current;
       if (!origin) return;
       const distance = Math.hypot(event.clientX - origin.x, event.clientY - origin.y);
-      if (distance > DRAG_THRESHOLD_PX) {
-        hasInteractedRef.current = true;
-        dirtyScopeRef.current = scopeKey;
-        if (!capturedPointerRef.current) {
+      if (distance <= DRAG_THRESHOLD_PX) return;
+      draggedRef.current = true;
+      hasInteractedRef.current = true;
+      dirtyScopeRef.current = scopeKey;
+      if (!capturedPointerRef.current) {
+        try {
           event.currentTarget.setPointerCapture?.(origin.pointerId);
           capturedPointerRef.current = {
             target: event.currentTarget,
             pointerId: origin.pointerId,
           };
+        } catch {
+          // Pointer may already be inactive after a touch cancel race.
         }
-      }
-      if (distance > CLICK_DRAG_SUPPRESS_PX) {
-        suppressNodeClickRef.current = true;
       }
       updatePan(event);
     },
@@ -241,9 +260,26 @@ export function useCrawlSitemapViewport({
     const captured = capturedPointerRef.current;
     if (captured) {
       capturedPointerRef.current = null;
-      if (captured.target.hasPointerCapture?.(captured.pointerId)) {
-        captured.target.releasePointerCapture?.(captured.pointerId);
+      try {
+        if (captured.target.hasPointerCapture?.(captured.pointerId)) {
+          captured.target.releasePointerCapture?.(captured.pointerId);
+        }
+      } catch {
+        // Ignore release errors when the pointer is already gone.
       }
+    }
+    if (draggedRef.current) {
+      draggedRef.current = false;
+      suppressNodeClickRef.current = true;
+      if (suppressResetTimerRef.current !== null) {
+        clearTimeout(suppressResetTimerRef.current);
+      }
+      // Clear after the browser dispatches any trailing post-drag click so a
+      // later keyboard Enter/Space on a node is never swallowed.
+      suppressResetTimerRef.current = setTimeout(() => {
+        suppressResetTimerRef.current = null;
+        suppressNodeClickRef.current = false;
+      }, 0);
     }
     dragOriginRef.current = null;
     endPan();

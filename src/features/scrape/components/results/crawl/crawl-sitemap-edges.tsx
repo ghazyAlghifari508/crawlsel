@@ -72,6 +72,7 @@ export function CrawlSitemapEdges({
             d="M 2 1.8 L 7 4 L 2 6.2"
             fill="none"
             stroke="var(--color-fg-tertiary)"
+            strokeOpacity="0.65"
             strokeWidth="1.2"
             strokeLinecap="round"
             strokeLinejoin="round"
