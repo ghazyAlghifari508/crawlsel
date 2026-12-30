@@ -212,10 +212,17 @@ describe("Authentication UI components", () => {
     expect(
       screen.getByRole("menuitem", { name: copy.navigation.billing }).getAttribute("href"),
     ).toBe("/billing");
+    expect(screen.queryByRole("menuitem", { name: copy.navigation.history })).toBeNull();
     expect(screen.queryByRole("menuitem", { name: "Admin console" })).toBeNull();
+    expect(menu.querySelectorAll('[role="group"]')).toHaveLength(2);
+    expect(menu.querySelectorAll('[role="separator"]')).toHaveLength(1);
+
+    const signOutItem = screen.getByRole("menuitem", { name: copy.navigation.signOut });
+    expect(signOutItem.className).not.toContain("text-red-600");
+    expect(signOutItem.className).not.toContain("dark:text-red-400");
 
     // Pressing sign-out prevents failure silence and surfaces the error inside the open menu.
-    fireEvent.click(screen.getByRole("menuitem", { name: copy.navigation.signOut }));
+    fireEvent.click(signOutItem);
     await waitFor(() => {
       expect(screen.getByRole("alert").textContent).toBe(copy.auth.errors.signOutFailed);
     });
@@ -228,7 +235,7 @@ describe("Authentication UI components", () => {
     expect(document.activeElement).toBe(trigger);
   });
 
-  it("exposes admin navigation only in the authorized account menu", async () => {
+  it("exposes admin navigation only in the authorized account menu without History", async () => {
     renderWithRouter(
       <AccountMenu
         session={{ id: "admin", email: "admin@example.test" }}
@@ -243,9 +250,16 @@ describe("Authentication UI components", () => {
         name: `${copy.navigation.accountMenuLabel}: admin@example.test`,
       }),
     );
-    expect(
-      (await screen.findByRole("menuitem", { name: "Admin console" })).getAttribute("href"),
-    ).toBe("/admin");
+    const menu = await screen.findByRole("menu", { name: copy.navigation.accountMenuLabel });
+    expect(screen.queryByRole("menuitem", { name: copy.navigation.history })).toBeNull();
+    expect(screen.getByRole("menuitem", { name: "Admin console" }).getAttribute("href")).toBe(
+      "/admin",
+    );
+    expect(menu.querySelectorAll('[role="group"]')).toHaveLength(3);
+    expect(menu.querySelectorAll('[role="separator"]')).toHaveLength(2);
+    expect(screen.getByRole("menuitem", { name: copy.navigation.signOut }).className).not.toContain(
+      "text-red-600",
+    );
   });
 
   it("renders minimal account details and prevents duplicate sign-out clicks", async () => {

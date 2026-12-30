@@ -7,16 +7,20 @@ import {
   Outlet,
   RouterProvider,
 } from "@tanstack/react-router";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it } from "vitest";
+import { SidebarProvider } from "~/components/ui/knowns/blocks/sidebar/sidebar";
 import { adminAccountInitials } from "~/features/admin/components/admin-format";
 import { resolveAdminBreadcrumbs } from "~/features/admin/components/admin-header";
 import { buildPaginationItems } from "~/features/admin/components/admin-page";
 import { AdminForbiddenView, AdminShell } from "~/features/admin/components/admin-shell";
-import { resolveAdminActiveNav } from "~/features/admin/components/admin-sidebar";
+import { AdminSidebar, resolveAdminActiveNav } from "~/features/admin/components/admin-sidebar";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  window.localStorage.clear();
+});
 
 function renderShellRouter(ui: ReactNode, initialEntry = "/admin") {
   const rootRoute = createRootRoute({ component: () => <Outlet /> });
@@ -152,5 +156,45 @@ describe("AdminShell and forbidden boundary", () => {
     expect(breadcrumb.textContent).toContain("Admin");
     expect(breadcrumb.textContent).toContain("Users");
     expect(breadcrumb.textContent).toContain("Account details");
+
+    const aside = screen.getByLabelText("Admin sidebar");
+    expect(aside.style.width).toBe("248px");
+
+    fireEvent.click(screen.getByRole("button", { name: /Administrator account menu/i }));
+    const menu = await screen.findByRole("menu", { name: "Administrator account menu" });
+    expect(within(menu).getByRole("menuitem", { name: "Sign out" }).className).not.toContain(
+      "text-red-600",
+    );
+  });
+
+  it("keeps admin rail link names accessible when collapsed to 64px", async () => {
+    renderShellRouter(
+      <SidebarProvider storageKey="test-admin-sidebar" defaultCollapsed mobileBelow={768}>
+        <AdminSidebar
+          admin={{ email: "ops@example.test", name: "Ops Owner", image: null }}
+          onNavigate={() => undefined}
+          onSignOut={async () => ({ ok: true })}
+        />
+      </SidebarProvider>,
+      "/admin",
+    );
+
+    const aside = await screen.findByLabelText("Admin sidebar");
+    expect(aside.style.width).toBe("64px");
+    expect(aside.hasAttribute("data-rail")).toBe(true);
+    const adminNav = within(screen.getByRole("navigation", { name: "Admin navigation" }));
+    expect(adminNav.getByRole("link", { name: "Overview" }).getAttribute("aria-label")).toBe(
+      "Overview",
+    );
+    expect(adminNav.getByRole("link", { name: "Users" }).getAttribute("aria-label")).toBe("Users");
+    expect(adminNav.getByRole("link", { name: "Payments" }).getAttribute("aria-label")).toBe(
+      "Payments",
+    );
+    expect(adminNav.getByRole("link", { name: "Extraction jobs" }).getAttribute("aria-label")).toBe(
+      "Extraction jobs",
+    );
+    expect(screen.getByRole("link", { name: "Back to workspace" }).getAttribute("aria-label")).toBe(
+      "Back to workspace",
+    );
   });
 });
