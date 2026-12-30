@@ -1,7 +1,11 @@
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
-import { SiteHeader } from "~/components/shell/site-header";
 import { publicConfig } from "~/config/public";
-import { AdminForbiddenView, AdminShell } from "~/features/admin/components/admin-shell";
+import {
+  AdminForbiddenView,
+  AdminShell,
+  AdminShellError,
+  AdminShellPending,
+} from "~/features/admin/components/admin-shell";
 import { loadAdminGate } from "~/features/admin/services/server-fn";
 import { DEFAULT_SIGN_IN_PATH, resolveAuthGuard } from "~/features/auth/guards";
 
@@ -35,23 +39,25 @@ export const Route = createFileRoute("/admin")({
       { name: "robots", content: "noindex, nofollow" },
     ],
   }),
+  pendingComponent: AdminShellPending,
+  errorComponent: ({ reset }) => <AdminShellError onRetry={reset} />,
   component: AdminLayout,
 });
 
 function AdminLayout() {
-  const { adminAccess, session } = Route.useRouteContext();
+  const { adminAccess } = Route.useRouteContext();
+  if (adminAccess.status !== "allowed") {
+    return <AdminForbiddenView />;
+  }
   return (
-    <>
-      <SiteHeader session={session} />
-      <main id="main-content" tabIndex={-1}>
-        {adminAccess.status !== "allowed" ? (
-          <AdminForbiddenView />
-        ) : (
-          <AdminShell adminEmail={adminAccess.email}>
-            <Outlet />
-          </AdminShell>
-        )}
-      </main>
-    </>
+    <AdminShell
+      admin={{
+        email: adminAccess.email,
+        name: adminAccess.name,
+        image: adminAccess.image,
+      }}
+    >
+      <Outlet />
+    </AdminShell>
   );
 }

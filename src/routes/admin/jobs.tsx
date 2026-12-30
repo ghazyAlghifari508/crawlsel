@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { AdminJobsView } from "~/features/admin/components/admin-views";
+import { AdminJobsView } from "~/features/admin/components/admin-jobs-view";
+import { parseAdminPageParam } from "~/features/admin/components/admin-shell-context";
 import { loadAdminJobs } from "~/features/admin/services/server-fn";
 import {
   SCRAPE_MODES,
@@ -12,6 +13,7 @@ interface AdminJobsSearch {
   mode?: ScrapeMode;
   status?: ScrapeStatus;
   search?: string;
+  page?: number;
 }
 
 const MODE_SET = new Set<string>(SCRAPE_MODES);
@@ -31,6 +33,7 @@ export const Route = createFileRoute("/admin/jobs")({
     ...(typeof raw.status === "string" && STATUS_SET.has(raw.status)
       ? { status: raw.status as ScrapeStatus }
       : {}),
+    ...(parseAdminPageParam(raw.page) ? { page: parseAdminPageParam(raw.page) } : {}),
   }),
   loaderDeps: ({ search }) => search,
   loader: async ({ context, deps }) => {
@@ -46,7 +49,7 @@ function AdminJobsPage() {
   if (!data) return null;
   return (
     <AdminJobsView
-      jobs={data}
+      data={data}
       initialSearch={search.search}
       initialMode={search.mode}
       initialStatus={search.status}

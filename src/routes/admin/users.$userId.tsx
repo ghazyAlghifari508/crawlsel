@@ -1,7 +1,7 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { AdminEmptyState, AdminPage } from "~/features/admin/components/admin-page";
 import { AdminUserDetailView } from "~/features/admin/components/admin-user-detail-view";
 import { loadAdminUserDetail } from "~/features/admin/services/server-fn";
-import { Notice } from "~/features/scrape/components/shared/notice";
 
 export const Route = createFileRoute("/admin/users/$userId")({
   preload: false,
@@ -17,7 +17,21 @@ export const Route = createFileRoute("/admin/users/$userId")({
 function AdminUserDetailPage() {
   const data = Route.useLoaderData();
   if (!data) {
-    return <Notice tone="error">User account was not found.</Notice>;
+    return (
+      <AdminPage>
+        <div className="admin-panel">
+          <AdminEmptyState
+            title="Account not found"
+            description="This user account does not exist or may have been removed."
+            action={
+              <Link to="/admin/users" className="button-secondary">
+                Back to users
+              </Link>
+            }
+          />
+        </div>
+      </AdminPage>
+    );
   }
   return <AdminUserDetailView data={data} />;
 }

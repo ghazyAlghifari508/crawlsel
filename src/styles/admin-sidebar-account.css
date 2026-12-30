@@ -1,0 +1,154 @@
+@layer components {
+  /* ---------------------------------------------- Admin Sidebar Footer */
+
+  .admin-sidebar__back {
+    display: flex;
+    width: 100%;
+    min-width: 0;
+    height: var(--admin-nav-height);
+    align-items: center;
+    gap: var(--admin-nav-gap);
+    padding-inline: 10px;
+    border-radius: var(--radius-buttons);
+    color: var(--color-fg-secondary);
+    font-family: var(--font-sans);
+    font-size: var(--text-body-sm);
+    font-weight: var(--font-weight-regular);
+    text-decoration: none;
+    transition:
+      background-color var(--duration-fast) var(--ease-standard),
+      color var(--duration-fast) var(--ease-standard);
+  }
+
+  .admin-sidebar__back:hover,
+  .admin-sidebar__back:focus-visible {
+    background-color: var(--color-surface-hover);
+    color: var(--color-fg);
+  }
+
+  .admin-sidebar__back svg {
+    flex: none;
+  }
+
+  .admin-account {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .admin-account__trigger {
+    display: flex;
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 8px;
+    border: 0;
+    border-radius: var(--radius-buttons);
+    background-color: transparent;
+    color: var(--color-fg-secondary);
+    text-align: left;
+    cursor: pointer;
+    transition:
+      background-color var(--duration-fast) var(--ease-standard),
+      color var(--duration-fast) var(--ease-standard);
+  }
+
+  .admin-account__trigger:hover,
+  .admin-account__trigger[aria-expanded="true"] {
+    background-color: var(--color-surface-hover);
+    color: var(--color-fg);
+  }
+
+  .admin-account__copy {
+    display: grid;
+    min-width: 0;
+    flex: 1 1 auto;
+    gap: 1px;
+  }
+
+  .admin-account__name {
+    overflow: hidden;
+    color: var(--color-fg);
+    font-size: 13px;
+    font-weight: var(--font-weight-medium);
+    line-height: 17px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .admin-account__email {
+    overflow: hidden;
+    color: var(--color-fg-tertiary);
+    font-size: 12px;
+    line-height: 16px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .admin-account__caret {
+    flex: none;
+    color: var(--color-fg-tertiary);
+    transition: transform var(--duration-fast) var(--ease-standard);
+  }
+
+  .admin-account__trigger[aria-expanded="true"] .admin-account__caret {
+    transform: rotate(180deg);
+  }
+
+  .admin-account[data-rail="true"] .admin-account__trigger {
+    width: 100%;
+    min-height: 40px;
+    justify-content: center;
+    padding: 0;
+  }
+
+  .admin-account[data-rail="true"] .admin-account__copy,
+  .admin-account[data-rail="true"] .admin-account__caret {
+    display: none;
+  }
+
+  .admin-account__panel {
+    width: 240px;
+  }
+
+  .admin-account__identity {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+    padding: 4px 2px 8px;
+  }
+
+  .admin-account__identity-name {
+    margin: 0;
+    color: var(--color-fg);
+    font-size: 13px;
+    font-weight: var(--font-weight-medium);
+    line-height: 18px;
+    overflow-wrap: anywhere;
+  }
+
+  .admin-account__identity-email {
+    margin: 0;
+    color: var(--color-fg-tertiary);
+    font-size: 12px;
+    line-height: 16px;
+    overflow-wrap: anywhere;
+  }
+
+  .admin-account__error {
+    margin: 0;
+    padding: 8px 2px 2px;
+    color: var(--color-danger);
+    font-size: var(--text-caption);
+    line-height: 1.4;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .admin-sidebar__back,
+    .admin-account__trigger,
+    .admin-account__caret {
+      transition: none;
+    }
+  }
+}

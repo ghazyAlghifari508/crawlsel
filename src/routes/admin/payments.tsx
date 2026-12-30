@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { AdminPaymentsView } from "~/features/admin/components/admin-payments-view";
+import { parseAdminPageParam } from "~/features/admin/components/admin-shell-context";
 import { loadAdminPayments } from "~/features/admin/services/server-fn";
 import type { PaymentOrderStatus, PaymentReconciliationStatus } from "~/features/billing/types";
 
@@ -7,6 +8,7 @@ interface AdminPaymentsSearch {
   status?: PaymentOrderStatus;
   reconciliation?: PaymentReconciliationStatus;
   search?: string;
+  page?: number;
 }
 
 const VALID_STATUSES = new Set<string>([
@@ -36,6 +38,7 @@ export const Route = createFileRoute("/admin/payments")({
     ...(typeof raw.reconciliation === "string" && VALID_RECON.has(raw.reconciliation)
       ? { reconciliation: raw.reconciliation as PaymentReconciliationStatus }
       : {}),
+    ...(parseAdminPageParam(raw.page) ? { page: parseAdminPageParam(raw.page) } : {}),
   }),
   loaderDeps: ({ search }) => search,
   loader: async ({ context, deps }) => {
@@ -51,7 +54,7 @@ function AdminPaymentsPage() {
   if (!data) return null;
   return (
     <AdminPaymentsView
-      orders={data.items}
+      data={data.page}
       midtransConfigured={data.midtransConfigured}
       initialSearch={search.search}
       initialStatus={search.status}

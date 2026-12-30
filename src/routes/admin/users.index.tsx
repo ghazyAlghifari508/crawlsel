@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { parseAdminPageParam } from "~/features/admin/components/admin-shell-context";
 import { AdminUsersView } from "~/features/admin/components/admin-users-view";
 import { loadAdminUsers } from "~/features/admin/services/server-fn";
 import { isPlanId, type PlanId } from "~/features/billing/catalog";
@@ -6,6 +7,7 @@ import { isPlanId, type PlanId } from "~/features/billing/catalog";
 interface AdminUsersSearch {
   search?: string;
   plan?: PlanId;
+  page?: number;
 }
 
 export const Route = createFileRoute("/admin/users/")({
@@ -17,6 +19,7 @@ export const Route = createFileRoute("/admin/users/")({
       ? { search: raw.search.trim() }
       : {}),
     ...(isPlanId(raw.plan) ? { plan: raw.plan } : {}),
+    ...(parseAdminPageParam(raw.page) ? { page: parseAdminPageParam(raw.page) } : {}),
   }),
   loaderDeps: ({ search }) => search,
   loader: async ({ context, deps }) => {
@@ -30,7 +33,5 @@ function AdminUsersPage() {
   const search = Route.useSearch();
   const data = Route.useLoaderData();
   if (!data) return null;
-  return (
-    <AdminUsersView users={data.items} initialSearch={search.search} initialPlan={search.plan} />
-  );
+  return <AdminUsersView data={data} initialSearch={search.search} initialPlan={search.plan} />;
 }

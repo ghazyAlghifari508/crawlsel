@@ -1,25 +1,70 @@
 import { Link, useRouter } from "@tanstack/react-router";
-import { type FormEvent, useRef, useState } from "react";
-import { EmptyState, EmptyStateDescription } from "~/components/ui/empty-state";
-import type { AdminUserDetailData } from "~/features/admin/types";
-import { formatIdr } from "~/features/billing/catalog";
+import { ArrowLeft } from "lucide-react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
+import {
+  loadAdminUserCreditLedgerPage,
+  loadAdminUserPaymentsPage,
+} from "~/features/admin/services/server-fn";
+import type {
+  AdminPage as AdminPageData,
+  AdminPaymentOrder,
+  AdminUserDetailData,
+} from "~/features/admin/types";
+import type { CreditLedgerItem } from "~/features/billing/types";
 import { Notice } from "~/features/scrape/components/shared/notice";
+import { AdminAvatar } from "./admin-avatar";
+import { AdminCreditDialog, type PendingCreditAdjustment } from "./admin-credit-dialog";
+import { formatShortUtcDate } from "./admin-format";
+import { AdminPage } from "./admin-page";
+import { ADMIN_PAGE_SIZE } from "./admin-shell-context";
+import { AdminEntitlementPanel } from "./admin-user-detail-panels";
+import {
+  AdminUserAuditSection,
+  AdminUserCreditLedgerSection,
+  AdminUserOrdersSection,
+} from "./admin-user-detail-tables";
 
 export function AdminUserDetailView({ data }: { data: AdminUserDetailData }) {
   const router = useRouter();
-  const [deltaInput, setDeltaInput] = useState("");
+  const [adjustmentType, setAdjustmentType] = useState<"add" | "deduct">("add");
+  const [amountInput, setAmountInput] = useState("");
   const [reason, setReason] = useState("");
+  const [pendingDialog, setPendingDialog] = useState<PendingCreditAdjustment | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<{ tone: "info" | "error"; text: string } | null>(null);
+  const submittingRef = useRef(false);
   const idemKeyRef = useRef<{ payload: string; key: string } | null>(null);
 
-  async function handleAdjustment(event: FormEvent) {
-    event.preventDefault();
-    if (submitting) return;
+  const [ledgerPage, setLedgerPage] = useState<AdminPageData<CreditLedgerItem>>(data.ledgerPage);
+  const [ledgerLoading, setLedgerLoading] = useState(false);
+  const [ledgerError, setLedgerError] = useState<string | null>(null);
+  const ledgerReqRef = useRef(0);
 
-    const delta = Number(deltaInput.trim());
-    if (!Number.isInteger(delta) || delta === 0) {
-      setFeedback({ tone: "error", text: "Enter a non-zero integer credit adjustment." });
+  const [ordersPage, setOrdersPage] = useState<AdminPageData<AdminPaymentOrder>>(data.ordersPage);
+  const [ordersLoading, setOrdersLoading] = useState(false);
+  const [ordersError, setOrdersError] = useState<string | null>(null);
+  const ordersReqRef = useRef(0);
+
+  useEffect(() => {
+    setLedgerPage(data.ledgerPage);
+    setOrdersPage(data.ordersPage);
+  }, [data.ledgerPage, data.ordersPage]);
+
+  function handleReviewSubmit(event: FormEvent) {
+    event.preventDefault();
+    if (submittingRef.current) return;
+
+    const amount = Number(amountInput.trim());
+    if (!Number.isInteger(amount) || amount <= 0 || amount > 100_000) {
+      setFeedback({ tone: "error", text: "Enter a whole number amount between 1 and 100,000." });
+      return;
+    }
+    const delta = adjustmentType === "add" ? amount : -amount;
+    if (data.activePeriod.availableCredits + delta < 0) {
+      setFeedback({
+        tone: "error",
+        text: `Deduction exceeds available credits (maximum deduction is ${data.activePeriod.availableCredits.toLocaleString("en-US")}).`,
+      });
       return;
     }
     const cleanReason = reason.trim();
@@ -27,12 +72,20 @@ export function AdminUserDetailView({ data }: { data: AdminUserDetailData }) {
       setFeedback({ tone: "error", text: "Enter an audit reason (at least 4 characters)." });
       return;
     }
+    setFeedback(null);
+    setPendingDialog({ type: adjustmentType, amount, delta, reason: cleanReason });
+  }
+
+  async function confirmAdjustment() {
+    if (!pendingDialog || submittingRef.current) return;
+    const { delta, reason: cleanReason } = pendingDialog;
 
     const payloadKey = `${data.user.id}:${delta}:${cleanReason}`;
     if (idemKeyRef.current?.payload !== payloadKey) {
       idemKeyRef.current = { payload: payloadKey, key: crypto.randomUUID() };
     }
 
+    submittingRef.current = true;
     setSubmitting(true);
     setFeedback(null);
     try {
@@ -52,6 +105,7 @@ export function AdminUserDetailView({ data }: { data: AdminUserDetailData }) {
       } | null;
 
       if (!response.ok) {
+        setPendingDialog(null);
         setFeedback({
           tone: "error",
           text: body?.error ?? `Adjustment rejected (HTTP ${response.status}).`,
@@ -59,105 +113,154 @@ export function AdminUserDetailView({ data }: { data: AdminUserDetailData }) {
         return;
       }
 
+      setPendingDialog(null);
       setFeedback({
         tone: "info",
         text: body?.applied
           ? `Credit adjustment recorded. New available balance: ${body.period?.availableCredits.toLocaleString("en-US") ?? "updated"}.`
           : "Credit adjustment already applied for this submission.",
       });
-      setDeltaInput("");
+      setAmountInput("");
       setReason("");
       idemKeyRef.current = null;
       await router.invalidate();
     } catch {
+      setPendingDialog(null);
       setFeedback({ tone: "error", text: "Network error while submitting credit adjustment." });
     } finally {
+      submittingRef.current = false;
       setSubmitting(false);
     }
   }
 
-  return (
-    <div className="billing-section admin-section">
-      <div className="detail__toolbar admin-detail-toolbar">
-        <Link to="/admin/users" className="button-ghost">
-          Back to users
-        </Link>
-      </div>
+  async function goToLedgerPage(page: number) {
+    const reqId = ++ledgerReqRef.current;
+    setLedgerLoading(true);
+    setLedgerError(null);
+    try {
+      const next = await loadAdminUserCreditLedgerPage({
+        data: { userId: data.user.id, page, pageSize: ADMIN_PAGE_SIZE },
+      });
+      if (ledgerReqRef.current === reqId) setLedgerPage(next);
+    } catch {
+      if (ledgerReqRef.current === reqId) {
+        setLedgerError("Could not load this credit ledger page. Try again.");
+      }
+    } finally {
+      if (ledgerReqRef.current === reqId) setLedgerLoading(false);
+    }
+  }
 
-      <section className="billing-card">
-        <div className="pricing-card__head">
-          <div>
-            <h2 className="billing-card__title">{data.user.email}</h2>
-            <p className="pricing-card__summary">
-              {data.user.name} · Joined {new Date(data.user.createdAt).toLocaleDateString()}
+  async function goToOrdersPage(page: number) {
+    const reqId = ++ordersReqRef.current;
+    setOrdersLoading(true);
+    setOrdersError(null);
+    try {
+      const next = await loadAdminUserPaymentsPage({
+        data: { userId: data.user.id, page, pageSize: ADMIN_PAGE_SIZE },
+      });
+      if (ordersReqRef.current === reqId) setOrdersPage(next);
+    } catch {
+      if (ordersReqRef.current === reqId) {
+        setOrdersError("Could not load this payment orders page. Try again.");
+      }
+    } finally {
+      if (ordersReqRef.current === reqId) setOrdersLoading(false);
+    }
+  }
+
+  const displayName = data.user.name.trim() || data.user.email;
+
+  return (
+    <AdminPage>
+      <div className="admin-detail-top">
+        <Link to="/admin/users" className="admin-back-link">
+          <ArrowLeft size={16} strokeWidth={1.75} aria-hidden="true" />
+          <span>Back to users</span>
+        </Link>
+
+        <header className="admin-identity-header">
+          <AdminAvatar
+            name={data.user.name}
+            email={data.user.email}
+            image={data.user.image}
+            size="lg"
+          />
+          <div className="admin-identity-header__copy">
+            <h1 className="admin-page-header__title">{displayName}</h1>
+            <p className="admin-page-header__meta">
+              {data.user.email} · {data.user.emailVerified ? "Verified email" : "Unverified email"}{" "}
+              · Joined {formatShortUtcDate(data.user.createdAt)}
             </p>
           </div>
-          <span className="status-pill status-pill--positive">
-            {data.activePeriod.planName} active
-          </span>
+        </header>
+      </div>
+
+      <AdminEntitlementPanel
+        activePeriod={data.activePeriod}
+        scheduledPeriod={data.scheduledPeriod}
+      />
+
+      <section className="admin-panel" aria-labelledby="admin-adjust-credits">
+        <div className="admin-panel__head">
+          <h2 id="admin-adjust-credits" className="admin-panel__title">
+            Manual credit adjustment
+          </h2>
         </div>
 
-        <dl className="account-details admin-details">
-          <div className="account-details__row">
-            <dt className="account-details__label">Active credit balance</dt>
-            <dd className="account-details__value">
-              {data.activePeriod.availableCredits} available · {data.activePeriod.consumedCredits}{" "}
-              used · {data.activePeriod.reservedCredits} reserved (adjusted:{" "}
-              {data.activePeriod.adjustedCredits})
-            </dd>
-          </div>
-          <div className="account-details__row">
-            <dt className="account-details__label">Scheduled next period</dt>
-            <dd className="account-details__value">
-              {data.scheduledPeriod
-                ? `${data.scheduledPeriod.planName} starting ${data.scheduledPeriod.periodStart}`
-                : "None"}
-            </dd>
-          </div>
-        </dl>
-      </section>
-
-      <section className="billing-card" aria-labelledby="admin-adjust-credits">
-        <h2 id="admin-adjust-credits" className="billing-card__title">
-          Manual Credit Adjustment
-        </h2>
-        <p className="pricing-card__summary">
-          Requires an explicit reason and prevents reducing balance below zero or active
-          reservations.
-        </p>
-
         {feedback ? (
-          <div className="admin-feedback">
+          <div className="admin-panel__feedback">
             <Notice tone={feedback.tone}>{feedback.text}</Notice>
           </div>
         ) : null}
 
-        <form onSubmit={(e) => void handleAdjustment(e)} className="admin-form">
-          <label className="field-group">
-            <span className="field-label">Credit delta (positive or negative integer)</span>
-            <input
-              type="number"
-              className="field"
-              value={deltaInput}
-              placeholder="e.g. 50 or -10"
-              onChange={(e) => setDeltaInput(e.currentTarget.value)}
-              required
-            />
-          </label>
+        <form onSubmit={handleReviewSubmit} className="admin-adjust-form">
+          <div className="admin-adjust-form__row">
+            <label className="field-group">
+              <span className="field-label">Adjustment type</span>
+              <select
+                className="field"
+                value={adjustmentType}
+                onChange={(event) =>
+                  setAdjustmentType(event.currentTarget.value === "deduct" ? "deduct" : "add")
+                }
+                disabled={submitting}
+              >
+                <option value="add">Add credits</option>
+                <option value="deduct">Deduct credits</option>
+              </select>
+            </label>
+            <label className="field-group">
+              <span className="field-label">Amount</span>
+              <input
+                type="number"
+                className="field admin-tabular"
+                min={1}
+                max={100000}
+                step={1}
+                value={amountInput}
+                placeholder="e.g. 50"
+                onChange={(event) => setAmountInput(event.currentTarget.value)}
+                disabled={submitting}
+                required
+              />
+            </label>
+          </div>
           <label className="field-group">
             <span className="field-label">Audit reason</span>
             <input
               type="text"
               className="field"
               value={reason}
-              placeholder="Compensation for incident #..."
+              placeholder="Support compensation or correction reason"
               minLength={4}
               maxLength={240}
-              onChange={(e) => setReason(e.currentTarget.value)}
+              onChange={(event) => setReason(event.currentTarget.value)}
+              disabled={submitting}
               required
             />
           </label>
-          <div>
+          <div className="admin-adjust-form__actions">
             <button type="submit" className="button-primary" disabled={submitting}>
               {submitting ? "Applying adjustment…" : "Apply credit adjustment"}
             </button>
@@ -165,83 +268,33 @@ export function AdminUserDetailView({ data }: { data: AdminUserDetailData }) {
         </form>
       </section>
 
-      <section>
-        <h2 className="type-heading-sm admin-section__title">
-          Payment orders ({data.orders.length})
-        </h2>
-        {data.orders.length === 0 ? (
-          <EmptyState variant="compact">
-            <EmptyStateDescription>No payment orders recorded for this user.</EmptyStateDescription>
-          </EmptyState>
-        ) : (
-          <div className="billing-table-wrap">
-            <table className="billing-table">
-              <thead>
-                <tr>
-                  <th>Order ID</th>
-                  <th>Plan &amp; Kind</th>
-                  <th>Amount</th>
-                  <th>Status</th>
-                  <th>Created</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.orders.map((ord) => (
-                  <tr key={ord.id}>
-                    <td>
-                      <code>{ord.orderId}</code>
-                    </td>
-                    <td>
-                      {ord.targetPlan.toUpperCase()} ({ord.purchaseKind})
-                    </td>
-                    <td>{formatIdr(ord.amountIdr)}</td>
-                    <td>{ord.status}</td>
-                    <td>{ord.createdAt}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
+      <AdminUserCreditLedgerSection
+        page={ledgerPage}
+        loading={ledgerLoading}
+        error={ledgerError}
+        onPageChange={(page) => void goToLedgerPage(page)}
+      />
 
-      <section>
-        <h2 className="type-heading-sm admin-section__title">
-          Recent credit ledger &amp; audit trail
-        </h2>
-        {data.ledger.length === 0 ? (
-          <EmptyState variant="compact">
-            <EmptyStateDescription>No credit entries recorded.</EmptyStateDescription>
-          </EmptyState>
-        ) : (
-          <div className="billing-table-wrap">
-            <table className="billing-table">
-              <thead>
-                <tr>
-                  <th>Event</th>
-                  <th>Delta</th>
-                  <th>Reason</th>
-                  <th>Time</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.ledger.map((item) => (
-                  <tr key={item.id}>
-                    <td>{item.entryType}</td>
-                    <td>
-                      {item.entryType === "consumption"
-                        ? `${item.consumedDelta} used`
-                        : `${item.availableDelta >= 0 ? "+" : ""}${item.availableDelta}`}
-                    </td>
-                    <td>{item.reason}</td>
-                    <td>{item.createdAt}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
-    </div>
+      <AdminUserOrdersSection
+        page={ordersPage}
+        loading={ordersLoading}
+        error={ordersError}
+        onPageChange={(page) => void goToOrdersPage(page)}
+      />
+
+      <AdminUserAuditSection logs={data.auditLogs} />
+
+      <AdminCreditDialog
+        pending={pendingDialog}
+        targetName={displayName}
+        targetEmail={data.user.email}
+        currentAvailable={data.activePeriod.availableCredits}
+        submitting={submitting}
+        onCancel={() => {
+          if (!submitting) setPendingDialog(null);
+        }}
+        onConfirm={() => void confirmAdjustment()}
+      />
+    </AdminPage>
   );
 }

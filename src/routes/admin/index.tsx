@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { AdminOverviewView } from "~/features/admin/components/admin-views";
+import { AdminOverviewView } from "~/features/admin/components/admin-overview-view";
 import { loadAdminOverview } from "~/features/admin/services/server-fn";
 
 export const Route = createFileRoute("/admin/")({

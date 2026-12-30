@@ -75,7 +75,11 @@
 @import "./landing-workflow-results.css";
 @import "./landing-final-cta.css";
 @import "./landing-footer-wordmark.css";
+@import "./admin-shell.css";
+@import "./admin-sidebar-account.css";
 @import "./admin.css";
+@import "./admin-tables.css";
+@import "./admin-detail.css";
 
 @layer base {
   :root {
