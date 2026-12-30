@@ -23,6 +23,10 @@
 @import "./app-sidebar-plan.css";
 @import "./app-shell.css";
 @import "./billing.css";
+@import "./billing-page.css";
+@import "./billing-tables.css";
+@import "./billing-activity-details.css";
+@import "./billing-pagination.css";
 @import "./pricing.css";
 @import "./pricing-cards.css";
 @import "./micro-slats.css";

@@ -1,35 +1,33 @@
 import { useRouter } from "@tanstack/react-router";
 import { useRef, useState } from "react";
-import {
-  BILLING_PAGE_SIZE,
-  type BillingPageRequest,
-  type BillingPageResult,
-} from "~/features/billing/pagination";
+import type { BillingPageRequest, BillingPageResult } from "~/features/billing/pagination";
 
-export function useBillingPage<T>(
+export function useBillingPage<T, TRequest extends BillingPageRequest>(
   initial: BillingPageResult<T>,
-  load: (request: { data: BillingPageRequest }) => Promise<BillingPageResult<T>>,
+  load: (request: { data: TRequest }) => Promise<BillingPageResult<T>>,
+  buildRequest: (page: number) => TRequest,
 ) {
   const router = useRouter();
   const [source, setSource] = useState(initial);
   const [result, setResult] = useState(initial);
   const [pending, setPending] = useState(false);
   const requestId = useRef(0);
-  const requestedPage = useRef(1);
+  const lastRequest = useRef<TRequest>(buildRequest(1));
+
   if (source !== initial) {
     setSource(initial);
     setResult(initial);
     setPending(false);
     requestId.current += 1;
-    requestedPage.current = 1;
+    lastRequest.current = buildRequest(1);
   }
 
-  async function goTo(page: number) {
+  async function request(nextRequest: TRequest) {
     const id = ++requestId.current;
-    requestedPage.current = page;
+    lastRequest.current = nextRequest;
     setPending(true);
     try {
-      const next = await load({ data: { page, pageSize: BILLING_PAGE_SIZE } });
+      const next = await load({ data: nextRequest });
       if (requestId.current !== id) return;
       setResult(next);
       if (next.kind === "unauthenticated") await router.invalidate();
@@ -40,5 +38,15 @@ export function useBillingPage<T>(
     }
   }
 
-  return { result, pending, goTo, retry: () => goTo(requestedPage.current) };
+  function goTo(page: number) {
+    return request(buildRequest(page));
+  }
+
+  return {
+    result,
+    pending,
+    goTo,
+    request,
+    retry: () => request(lastRequest.current),
+  };
 }

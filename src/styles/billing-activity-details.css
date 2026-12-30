@@ -1,0 +1,113 @@
+@layer components {
+  /* --------------------------------------------------- Expandable details */
+
+  .billing-data-table tbody tr.billing-activity-detail-row td {
+    height: auto;
+    padding: 0;
+    background-color: color-mix(in srgb, var(--color-fg) 2%, var(--color-bg-elevated));
+  }
+
+  .billing-detail-panel {
+    display: grid;
+    gap: var(--spacing-16);
+    padding: 16px 20px 18px 62px;
+  }
+
+  .billing-detail-panel__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--spacing-8);
+  }
+
+  .billing-detail-panel__title {
+    margin: 0;
+    color: var(--color-fg);
+    font-size: 13px;
+    font-weight: var(--font-weight-medium);
+  }
+
+  .billing-detail-panel__state {
+    color: var(--color-fg-secondary);
+    font-size: 12.5px;
+  }
+
+  .billing-detail-list {
+    display: grid;
+    gap: 8px;
+    max-width: 440px;
+    margin: 0;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .billing-detail-list__row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--spacing-16);
+    font-size: 13px;
+    line-height: 1.4;
+  }
+
+  .billing-detail-list__row dt {
+    color: var(--color-fg-secondary);
+  }
+
+  .billing-detail-list__row dd {
+    margin: 0;
+    color: var(--color-fg);
+    text-align: right;
+    overflow-wrap: anywhere;
+  }
+
+  .billing-detail-list__row--total {
+    padding-top: 8px;
+    border-top: 1px solid var(--color-border-subtle);
+  }
+
+  .billing-detail-list__row--total dt,
+  .billing-detail-list__row--total dd {
+    color: var(--color-fg);
+    font-weight: var(--font-weight-medium);
+  }
+
+  .billing-detail-meta {
+    display: grid;
+    gap: 4px;
+    color: var(--color-fg-tertiary);
+    font-size: 12px;
+    line-height: 1.45;
+  }
+
+  .billing-detail-meta__row {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .billing-detail-events {
+    display: grid;
+    gap: 4px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    color: var(--color-fg-tertiary);
+    font-size: 12px;
+    line-height: 1.45;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .billing-detail-events li {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--spacing-8);
+    max-width: 520px;
+  }
+
+  @media (max-width: 639px) {
+    .billing-detail-panel {
+      padding: 14px;
+    }
+  }
+}

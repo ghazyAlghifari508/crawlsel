@@ -1,9 +1,9 @@
 import { CircleNotchIcon } from "@phosphor-icons/react";
 import { useRouter } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
-import { EmptyState, EmptyStateDescription } from "~/components/ui/empty-state";
+import { Receipt } from "lucide-react";
+import { useEffect, useId, useRef, useState } from "react";
 import { formatIdr, getPlanDefinition } from "~/features/billing/catalog";
-import type { BillingPageResult } from "~/features/billing/pagination";
+import { BILLING_PAGE_SIZE, type BillingPageResult } from "~/features/billing/pagination";
 import { loadPaymentHistoryPage } from "~/features/billing/services/server-fn";
 import type { BillingPaymentOrder, PublicPaymentClientConfig } from "~/features/billing/types";
 import {
@@ -12,7 +12,7 @@ import {
   syncPaymentOrder,
 } from "~/features/payments/client";
 import { Notice } from "~/features/scrape/components/shared/notice";
-import { formatUtcTimestamp } from "./billing-display";
+import { formatBillingDate, formatUtcTimestamp } from "./billing-display";
 import { BillingPagination } from "./billing-pagination";
 import { useBillingPage } from "./use-billing-page";
 
@@ -21,6 +21,11 @@ function formatPurchaseKind(kind: BillingPaymentOrder["purchaseKind"]): string {
   if (kind === "renewal") return "Monthly renewal";
   if (kind === "upgrade") return "Immediate upgrade";
   return "Scheduled downgrade";
+}
+
+function formatPaymentStatus(status: BillingPaymentOrder["status"]): string {
+  const raw = status.replaceAll("_", " ");
+  return raw.charAt(0).toUpperCase() + raw.slice(1);
 }
 
 export function PaymentHistory({
@@ -34,11 +39,17 @@ export function PaymentHistory({
   highlightedOrder: BillingPaymentOrder | null;
   returnedOrderId?: string;
 }) {
+  const headingId = useId();
   const router = useRouter();
   const syncingRef = useRef(false);
   const [syncingOrderId, setSyncingOrderId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ tone: "info" | "error"; text: string } | null>(null);
-  const { result, pending, goTo, retry } = useBillingPage(initial, loadPaymentHistoryPage);
+  const { result, pending, goTo, retry } = useBillingPage(
+    initial,
+    loadPaymentHistoryPage,
+    (page) => ({ page, pageSize: BILLING_PAGE_SIZE }),
+  );
+
   async function handleSyncOrder(orderId: string) {
     if (syncingRef.current) return;
     syncingRef.current = true;
@@ -75,8 +86,9 @@ export function PaymentHistory({
       highlightedOrder.status !== "pending" ||
       autoSyncedOrderRef.current === returnedOrderId ||
       syncingRef.current
-    )
+    ) {
       return;
+    }
     autoSyncedOrderRef.current = returnedOrderId;
     syncingRef.current = true;
     setSyncingOrderId(returnedOrderId);
@@ -111,7 +123,7 @@ export function PaymentHistory({
 
   function orderActions(order: BillingPaymentOrder) {
     return (
-      <div className="billing-table-actions">
+      <div className="billing-order-actions">
         {order.canReopen && payments.configured ? (
           <button
             type="button"
@@ -136,102 +148,153 @@ export function PaymentHistory({
           </button>
         ) : null}
         {order.status === "pending" && !payments.configured ? (
-          <span>Gateway unavailable</span>
+          <span className="billing-cell-secondary">Gateway unavailable</span>
         ) : null}
       </div>
     );
   }
 
+  const hasRowActions =
+    result.kind === "ready" &&
+    result.data.items.some((order) => order.status === "pending" || order.canReopen);
+
   return (
-    <section className="settings-section" aria-labelledby="payment-history-heading">
-      <h2 id="payment-history-heading" className="settings-section__title">
-        Payment history
-      </h2>
+    <section className="billing-block" aria-labelledby={headingId}>
+      <div className="billing-block__head">
+        <h2 id={headingId} className="billing-block__title">
+          Payment history
+        </h2>
+      </div>
+
       {feedback ? <Notice tone={feedback.tone}>{feedback.text}</Notice> : null}
+
       {highlightedOrder &&
       highlightedOrder.status === "pending" &&
       (result.kind !== "ready" ||
         !result.data.items.some((item) => item.id === highlightedOrder.id)) ? (
         <Notice title="Pending payment">
-          {getPlanDefinition(highlightedOrder.targetPlan).name} ?{" "}
+          {getPlanDefinition(highlightedOrder.targetPlan).name} ·{" "}
           {formatIdr(highlightedOrder.amountIdr)}
           {orderActions(highlightedOrder)}
         </Notice>
       ) : null}
-      {result.kind !== "ready" ? (
-        <div role="alert" className="settings-section__head">
-          <p>
-            {result.kind === "unauthenticated"
-              ? "Your session expired."
-              : "Could not load payment history."}
-          </p>
-          <div>
+
+      <div className="billing-data-surface" aria-busy={pending}>
+        <div className="billing-data-scroll">
+          <table className="billing-data-table" aria-labelledby={headingId}>
+            <caption className="visually-hidden">
+              Payment orders and subscription transactions for your account.
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col" className="billing-col-date">
+                  Date (UTC)
+                </th>
+                <th scope="col">Plan</th>
+                <th scope="col" className="billing-col-amount">
+                  Amount
+                </th>
+                <th scope="col" className="billing-col-status">
+                  Status
+                </th>
+                {hasRowActions ? (
+                  <th scope="col" className="billing-col-actions">
+                    Actions
+                  </th>
+                ) : null}
+              </tr>
+            </thead>
+            {result.kind === "ready" && result.data.items.length > 0 ? (
+              <tbody>
+                {result.data.items.map((order) => {
+                  const timestamp = order.paidAt ?? order.createdAt;
+                  return (
+                    <tr
+                      key={order.id}
+                      className={
+                        pending ? "billing-data-row billing-table-row--pending" : "billing-data-row"
+                      }
+                    >
+                      <td className="billing-col-date">
+                        <time dateTime={timestamp} title={`${formatUtcTimestamp(timestamp)} UTC`}>
+                          {formatBillingDate(timestamp)}
+                        </time>
+                      </td>
+                      <td>
+                        <span className="billing-cell-primary">
+                          {getPlanDefinition(order.targetPlan).name}
+                        </span>
+                        <span className="billing-cell-secondary">
+                          {formatPurchaseKind(order.purchaseKind)}
+                        </span>
+                      </td>
+                      <td className="billing-col-amount">{formatIdr(order.amountIdr)}</td>
+                      <td className="billing-col-status">
+                        <span
+                          className={
+                            order.status === "failed" || order.status === "chargeback"
+                              ? "billing-status-text--error"
+                              : undefined
+                          }
+                        >
+                          {formatPaymentStatus(order.status)}
+                        </span>
+                        {order.reconciliationStatus === "pending_review" ? (
+                          <span className="billing-cell-secondary">Pending review</span>
+                        ) : null}
+                      </td>
+                      {hasRowActions ? (
+                        <td className="billing-col-actions">{orderActions(order)}</td>
+                      ) : null}
+                    </tr>
+                  );
+                })}
+              </tbody>
+            ) : null}
+          </table>
+        </div>
+
+        {result.kind !== "ready" ? (
+          <div role="alert" className="billing-error-bar">
+            <p>
+              {result.kind === "unauthenticated"
+                ? "Your session expired."
+                : "Could not load payment history."}
+            </p>
             <button
               type="button"
               className="button-secondary button--small"
               disabled={pending}
               onClick={() => void retry()}
             >
-              {pending ? "Loading…" : "Try again"}
+              {pending ? "Loading…" : "Retry"}
             </button>
           </div>
-        </div>
-      ) : result.data.items.length === 0 ? (
-        <EmptyState variant="compact">
-          <EmptyStateDescription>No payments yet</EmptyStateDescription>
-        </EmptyState>
-      ) : (
-        <>
-          <div className="billing-table-wrap" aria-busy={pending}>
-            <table className="billing-table" aria-labelledby="payment-history-heading">
-              <thead>
-                <tr>
-                  <th scope="col">Plan</th>
-                  <th scope="col">Date (UTC)</th>
-                  <th scope="col">Amount</th>
-                  <th scope="col">Status</th>
-                  <th scope="col">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {result.data.items.map((order) => (
-                  <tr key={order.id}>
-                    <td>
-                      <strong>{getPlanDefinition(order.targetPlan).name}</strong>
-                      <div className="billing-table__detail">
-                        {formatPurchaseKind(order.purchaseKind)}
-                      </div>
-                    </td>
-                    <td>{formatUtcTimestamp(order.paidAt ?? order.createdAt)}</td>
-                    <td>{formatIdr(order.amountIdr)}</td>
-                    <td>
-                      <span
-                        className={
-                          order.status === "failed" || order.status === "chargeback"
-                            ? "billing-status-error"
-                            : undefined
-                        }
-                      >
-                        {order.status.replaceAll("_", " ")}
-                      </span>
-                      {order.reconciliationStatus === "pending_review" ? (
-                        <div className="billing-table__detail">Pending review</div>
-                      ) : null}
-                    </td>
-                    <td>{orderActions(order)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+        ) : null}
+
+        {result.kind === "ready" && result.data.items.length === 0 ? (
+          <div className="billing-table-empty">
+            <span className="billing-table-empty__icon" aria-hidden="true">
+              <Receipt size={18} strokeWidth={1.75} />
+            </span>
+            <p className="billing-table-empty__title">No payments yet</p>
+            <p className="billing-table-empty__description">
+              Your payment history will appear here.
+            </p>
           </div>
-          <BillingPagination
-            page={result.data}
-            pending={pending}
-            onPageChange={(page) => void goTo(page)}
-            label="Payment history pages"
-          />
-        </>
-      )}
+        ) : null}
+      </div>
+
+      {result.kind === "ready" ? (
+        <BillingPagination
+          page={result.data}
+          pending={pending}
+          onPageChange={(page) => void goTo(page)}
+          label="Payment history pages"
+          singularLabel="payment"
+          pluralLabel="payments"
+        />
+      ) : null}
     </section>
   );
 }
