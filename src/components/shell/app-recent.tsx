@@ -11,7 +11,7 @@ import type { ScrapeMode } from "~/features/scrape/types/status";
 const RECENT_LIMIT = 5;
 
 function modeIcon(mode: ScrapeMode): ReactNode {
-  const shared = { size: 15, strokeWidth: 1.8, "aria-hidden": true } as const;
+  const shared = { size: 16, strokeWidth: 1.8, "aria-hidden": true } as const;
   if (mode === "crawl") return <Globe {...shared} />;
   if (mode === "design") return <FileText {...shared} />;
   if (mode === "html") return <Code {...shared} />;

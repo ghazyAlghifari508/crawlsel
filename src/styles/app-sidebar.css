@@ -1,17 +1,6 @@
 @layer components {
   /* --------------------------------------------------------- App sidebar */
 
-  .app-sidebar-panel {
-    z-index: 40;
-    border-right: 1px solid var(--color-border-subtle);
-    background-color: var(--color-bg-elevated);
-  }
-
-  .app-sidebar-sheet {
-    border-right: 1px solid var(--color-border-subtle);
-    background-color: var(--color-bg-elevated);
-  }
-
   .app-sidebar__header {
     display: flex;
     min-height: var(--app-header-height);
@@ -20,11 +9,12 @@
 
   .app-sidebar__brand {
     display: inline-flex;
+    width: 100%;
     min-width: 0;
-    min-height: 36px;
+    height: var(--app-sidebar-item-height);
     align-items: center;
-    padding-inline: var(--spacing-12);
-    border-radius: var(--radius-md);
+    padding-inline: var(--app-sidebar-item-padding);
+    border-radius: var(--app-sidebar-item-radius);
   }
 
   .app-sidebar__content {
@@ -33,14 +23,15 @@
 
   .app-sidebar__new {
     width: 100%;
-    height: 36px;
+    height: var(--app-sidebar-item-height);
     justify-content: flex-start;
-    gap: 10px;
-    padding-inline: var(--spacing-12);
+    gap: var(--app-sidebar-item-gap);
+    padding-inline: var(--app-sidebar-item-padding);
+    font-size: var(--text-body-sm);
   }
 
-  .app-sidebar__footer {
-    border-top: 1px solid var(--color-border-subtle);
+  .app-sidebar__new > svg {
+    flex: none;
   }
 
   /* ------------------------------------------------------------ Recent list */
@@ -48,7 +39,7 @@
   .app-recent {
     display: grid;
     min-width: 0;
-    gap: 2px;
+    gap: var(--spacing-4);
   }
 
   .app-recent__title {
@@ -56,14 +47,13 @@
     height: 28px;
     align-items: center;
     margin: 0;
-    padding: 0 var(--spacing-12);
+    padding: 0 var(--app-sidebar-item-padding);
     color: rgba(255, 255, 255, 0.55);
     font-family: var(--font-sans);
-    font-size: 11px;
+    font-size: var(--text-caption);
     font-weight: var(--font-weight-medium);
-    letter-spacing: 0.08em;
+    letter-spacing: 0.04em;
     line-height: 1;
-    text-transform: uppercase;
   }
 
   .app-recent__list {
@@ -84,9 +74,9 @@
     width: 100%;
     min-width: 0;
     align-items: flex-start;
-    gap: 10px;
-    padding: 7px 36px 7px var(--spacing-12);
-    border-radius: 8px;
+    gap: var(--app-sidebar-item-gap);
+    padding: 7px 36px 7px var(--app-sidebar-item-padding);
+    border-radius: var(--app-sidebar-item-radius);
     color: var(--color-fg-secondary);
     transition:
       background-color var(--duration-fast) var(--ease-standard),
@@ -145,7 +135,7 @@
 
   .app-recent__error {
     margin: 0;
-    padding: 0 var(--spacing-12);
+    padding: 0 var(--app-sidebar-item-padding);
     color: var(--color-danger);
     font-size: var(--text-caption);
     line-height: 1.4;
@@ -153,7 +143,7 @@
 
   .app-recent__icon {
     display: grid;
-    width: 16px;
+    width: var(--app-sidebar-icon-size);
     height: 20px;
     flex: none;
     place-items: center;
@@ -185,131 +175,14 @@
   .app-recent__meta {
     overflow: hidden;
     color: rgba(255, 255, 255, 0.55);
-    font-size: 11px;
-    line-height: 15px;
+    font-size: var(--text-caption);
+    line-height: 16px;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
 
   .app-recent__status[data-tone="failed"] {
     color: var(--color-danger);
-  }
-
-  /* --------------------------------------------------------- Account menu */
-
-  .account-menu {
-    width: 100%;
-    min-width: 0;
-  }
-
-  .account-menu__trigger {
-    display: flex;
-    width: 100%;
-    min-width: 0;
-    min-height: 44px;
-    align-items: center;
-    gap: 10px;
-    padding: 6px var(--spacing-12);
-    border: 0;
-    border-radius: var(--radius-md);
-    background-color: transparent;
-    color: var(--color-fg-secondary);
-    text-align: left;
-    cursor: pointer;
-    transition:
-      background-color var(--duration-fast) var(--ease-standard),
-      color var(--duration-fast) var(--ease-standard);
-  }
-
-  .account-menu__trigger:hover,
-  .account-menu__trigger[aria-expanded="true"] {
-    background-color: var(--color-surface-hover);
-    color: var(--color-fg);
-  }
-
-  .account-menu__avatar {
-    display: inline-grid;
-    width: 28px;
-    height: 28px;
-    flex: none;
-    place-items: center;
-    border-radius: var(--radius-full);
-    background-color: var(--color-accent-subtle);
-    color: var(--color-fg);
-    font-size: 11px;
-    font-weight: var(--font-weight-semibold);
-    letter-spacing: 0.02em;
-  }
-
-  .account-menu__email {
-    overflow: hidden;
-    min-width: 0;
-    flex: 1;
-    color: var(--color-fg);
-    font-size: 13px;
-    font-weight: var(--font-weight-medium);
-    line-height: 18px;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .account-menu__caret {
-    flex: none;
-    color: var(--color-fg-tertiary);
-    transition: transform var(--duration-fast) var(--ease-standard);
-  }
-
-  .account-menu__trigger[aria-expanded="true"] .account-menu__caret {
-    transform: rotate(180deg);
-  }
-
-  .account-menu[data-rail="true"] .account-menu__trigger {
-    width: 100%;
-    min-height: 36px;
-    margin-inline: 0;
-    justify-content: center;
-    padding: 0;
-  }
-
-  .account-menu[data-rail="true"] .account-menu__email,
-  .account-menu[data-rail="true"] .account-menu__caret {
-    display: none;
-  }
-
-  .account-menu__panel {
-    width: 240px;
-  }
-
-  .account-menu__identity {
-    display: grid;
-    gap: 2px;
-    min-width: 0;
-    padding: 4px 2px 8px;
-  }
-
-  .account-menu__caption {
-    margin: 0;
-    color: var(--color-fg-tertiary);
-    font-size: 11px;
-    line-height: 14px;
-  }
-
-  .account-menu__identity-email {
-    margin: 0;
-    overflow: hidden;
-    color: var(--color-fg);
-    font-size: 13px;
-    font-weight: var(--font-weight-medium);
-    line-height: 18px;
-    overflow-wrap: anywhere;
-  }
-
-  .account-menu__error {
-    margin: 0;
-    padding: 8px 2px 2px;
-    color: var(--color-danger);
-    font-size: var(--text-caption);
-    line-height: 1.4;
   }
 
   @media (hover: none), (pointer: coarse) {
@@ -321,90 +194,41 @@
 
   @media (prefers-reduced-motion: reduce) {
     .app-recent__item,
-    .app-recent__delete,
-    .account-menu__trigger,
-    .account-menu__caret {
+    .app-recent__delete {
       transition: none;
     }
   }
 }
 
-/* Knowns Sidebar geometry refinements. Unlayered so they can tune the
- * component's Tailwind utilities without forking its source.
- *
- * One grid for every sidebar surface: an 8px outer gutter, a 12px row inset,
- * and a 56px rail whose 40px inner column centers every control on x=28px. */
-.app-sidebar-panel {
-  border-right: 0;
-  box-shadow: inset -1px 0 0 var(--color-border-subtle);
-}
-
+/* Workspace vertical rhythm and rail overrides. Unlayered so they win over
+ * Knowns' Tailwind spacing utilities; horizontal inset/row geometry live in
+ * sidebar-shared.css. */
 .app-sidebar-panel .app-sidebar__header,
 .app-sidebar-sheet .app-sidebar__header {
-  flex-direction: row;
-  justify-content: flex-start;
-  padding: 10px var(--spacing-8);
+  padding-block: var(--spacing-8);
 }
 
 .app-sidebar-panel .app-sidebar__content,
 .app-sidebar-sheet .app-sidebar__content {
   gap: var(--spacing-20);
-  padding: var(--spacing-12) var(--spacing-8);
+  padding-block: var(--spacing-12);
 }
 
 .app-sidebar-panel .app-sidebar__footer,
 .app-sidebar-sheet .app-sidebar__footer {
   gap: var(--spacing-12);
-  padding: var(--spacing-12) var(--spacing-8);
-}
-
-.app-sidebar-panel .app-sidebar__nav [data-kn-sidebar-list],
-.app-sidebar-sheet .app-sidebar__nav [data-kn-sidebar-list] {
-  gap: 2px;
-}
-
-.app-sidebar-panel .app-sidebar__nav [data-kn-sidebar-row],
-.app-sidebar-sheet .app-sidebar__nav [data-kn-sidebar-row] {
-  height: 36px;
-  border-radius: 8px;
-}
-
-.app-sidebar-panel[data-rail] .app-sidebar__header {
-  justify-content: center;
-  padding: 10px var(--spacing-8);
-}
-
-.app-sidebar-panel[data-rail] .app-sidebar__brand {
-  width: 100%;
-  min-height: 36px;
-  justify-content: center;
-  padding: 0;
+  padding-block: var(--spacing-12);
 }
 
 .app-sidebar-panel[data-rail] .app-sidebar__content {
   gap: var(--spacing-16);
-  padding: var(--spacing-8);
 }
 
 .app-sidebar-panel[data-rail] .app-sidebar__new {
   justify-content: center;
+  padding-inline: 0;
 }
 
 .app-sidebar-panel[data-rail] .app-sidebar__footer {
   gap: var(--spacing-8);
-  padding: var(--spacing-8);
-}
-
-@media (pointer: coarse) {
-  .app-sidebar-panel .app-sidebar__nav [data-kn-sidebar-row],
-  .app-sidebar-sheet .app-sidebar__nav [data-kn-sidebar-row] {
-    height: 40px;
-  }
-
-  .app-sidebar-panel[data-rail] .app-sidebar__brand,
-  .app-sidebar-panel[data-rail] .app-sidebar__new,
-  .app-sidebar-panel[data-rail] .account-menu__trigger,
-  .app-sidebar-panel[data-rail] .app-plan__rail-trigger {
-    min-height: 40px;
-  }
 }

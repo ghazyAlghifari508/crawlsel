@@ -8,10 +8,6 @@
     --admin-block-top: var(--spacing-20);
     --admin-control-height: 36px;
     --admin-section-gap: var(--spacing-32);
-    --admin-sidebar-inset: 12px;
-    --admin-nav-height: 40px;
-    --admin-nav-gap: 12px;
-    --admin-nav-icon: 18px;
     display: flex;
     width: 100%;
     min-height: 100dvh;
@@ -167,10 +163,10 @@
     display: inline-flex;
     width: 100%;
     min-width: 0;
-    min-height: 36px;
+    height: var(--app-sidebar-item-height);
     align-items: center;
-    padding-inline: 8px;
-    border-radius: var(--radius-buttons);
+    padding-inline: var(--app-sidebar-item-padding);
+    border-radius: var(--app-sidebar-item-radius);
   }
 
   @media (min-width: 768px) {
@@ -198,93 +194,37 @@
   }
 }
 
-/* Pre-hydration rail width so the 64px admin sidebar never flashes at 56px. */
-[data-kn-sidebar-boot~="admin-sidebar"] [data-kn-sidebar-aside][data-key="admin-sidebar"] {
-  --kn-sb-collapsed: 64px;
-}
-
-/* Knowns Sidebar geometry tuned to UI-32 spec:
- * 248px expanded, 64px collapsed, 12px equal horizontal insets (224px inner),
- * 40px nav rows, 18px icons, 12px icon-to-label gap. */
-.admin-sidebar-panel {
-  z-index: 40;
-  border-right: 0;
-  box-shadow: inset -1px 0 0 var(--color-border-subtle);
-}
-
-.admin-sidebar-sheet {
-  border-right: 1px solid var(--color-border-subtle);
-  background-color: var(--color-bg-elevated);
-}
-
+/* Admin vertical rhythm and group label alignment. Shared frame, horizontal
+ * inset, nav row geometry, and rail centering live in sidebar-shared.css. */
 .admin-sidebar-panel .admin-sidebar__header,
 .admin-sidebar-sheet .admin-sidebar__header {
-  flex-direction: row;
-  justify-content: flex-start;
-  padding: 10px var(--admin-sidebar-inset);
+  padding-block: var(--spacing-8);
 }
 
 .admin-sidebar-panel .admin-sidebar__content,
 .admin-sidebar-sheet .admin-sidebar__content {
   gap: var(--spacing-16);
-  padding: var(--spacing-12) var(--admin-sidebar-inset);
+  padding-block: var(--spacing-12);
 }
 
 .admin-sidebar-panel .admin-sidebar__footer,
 .admin-sidebar-sheet .admin-sidebar__footer {
   gap: var(--spacing-8);
-  padding: var(--spacing-12) var(--admin-sidebar-inset);
-  border-top: 1px solid var(--color-border-subtle);
+  padding-block: var(--spacing-12);
 }
 
 .admin-sidebar-panel .admin-sidebar__group > div:first-child,
 .admin-sidebar-sheet .admin-sidebar__group > div:first-child {
   height: 28px;
-  padding-inline: 10px;
+  padding-inline: var(--app-sidebar-item-padding);
 }
 
-.admin-sidebar-panel .admin-sidebar__nav [data-kn-sidebar-list],
-.admin-sidebar-sheet .admin-sidebar__nav [data-kn-sidebar-list] {
-  gap: 2px;
+.admin-sidebar-panel .admin-sidebar__group > div:first-child > span,
+.admin-sidebar-sheet .admin-sidebar__group > div:first-child > span {
+  font-size: var(--text-caption);
 }
 
-.admin-sidebar-panel .admin-sidebar__nav [data-kn-sidebar-row],
-.admin-sidebar-sheet .admin-sidebar__nav [data-kn-sidebar-row] {
-  height: var(--admin-nav-height);
-  gap: var(--admin-nav-gap);
-  padding-inline: 10px;
-  border-radius: var(--radius-buttons);
-  font-family: var(--font-sans);
-  font-size: var(--text-body-sm);
-  line-height: 1.25;
-}
-
-.admin-sidebar-panel .admin-sidebar__nav [data-kn-sidebar-row] > span:first-child,
-.admin-sidebar-sheet .admin-sidebar__nav [data-kn-sidebar-row] > span:first-child,
-.admin-sidebar-panel .admin-sidebar__nav [data-kn-sidebar-row] > span:first-child > svg,
-.admin-sidebar-sheet .admin-sidebar__nav [data-kn-sidebar-row] > span:first-child > svg {
-  width: var(--admin-nav-icon);
-  height: var(--admin-nav-icon);
-}
-
-/* Collapsed 64px rail: 12px insets leave a 40px centered column (axis x = 32px). */
-.admin-sidebar-panel[data-rail] .admin-sidebar__header,
-.admin-sidebar-panel[data-rail] .admin-sidebar__brand,
-.admin-sidebar-panel[data-rail] .admin-sidebar__nav [data-kn-sidebar-row],
 .admin-sidebar-panel[data-rail] .admin-sidebar__back {
   justify-content: center;
-}
-
-.admin-sidebar-panel[data-rail] .admin-sidebar__brand,
-.admin-sidebar-panel[data-rail] .admin-sidebar__nav [data-kn-sidebar-row],
-.admin-sidebar-panel[data-rail] .admin-sidebar__back {
   padding-inline: 0;
-}
-
-.admin-sidebar-panel[data-rail] .admin-sidebar__brand {
-  width: 100%;
-}
-
-.admin-sidebar-panel[data-rail] .admin-sidebar__nav [data-kn-sidebar-fade] {
-  display: none;
 }

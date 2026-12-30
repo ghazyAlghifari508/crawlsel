@@ -1,0 +1,120 @@
+@layer components {
+  /* ---------------------------------------------- Workspace account menu */
+
+  .account-menu {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .account-menu__trigger {
+    display: flex;
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    align-items: center;
+    gap: 10px;
+    padding: 6px var(--app-sidebar-item-padding);
+    border: 0;
+    border-radius: var(--app-sidebar-item-radius);
+    background-color: transparent;
+    color: var(--color-fg-secondary);
+    text-align: left;
+    cursor: pointer;
+    transition:
+      background-color var(--duration-fast) var(--ease-standard),
+      color var(--duration-fast) var(--ease-standard);
+  }
+
+  .account-menu__trigger:hover,
+  .account-menu__trigger[aria-expanded="true"] {
+    background-color: var(--color-surface-hover);
+    color: var(--color-fg);
+  }
+
+  .account-menu__avatar {
+    display: inline-grid;
+    width: 28px;
+    height: 28px;
+    flex: none;
+    place-items: center;
+    border-radius: var(--radius-full);
+    background-color: var(--color-accent-subtle);
+    color: var(--color-fg);
+    font-size: 11px;
+    font-weight: var(--font-weight-semibold);
+    letter-spacing: 0.02em;
+  }
+
+  .account-menu__email {
+    overflow: hidden;
+    min-width: 0;
+    flex: 1;
+    color: var(--color-fg);
+    font-size: 13px;
+    font-weight: var(--font-weight-medium);
+    line-height: 18px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .account-menu__caret {
+    flex: none;
+    color: var(--color-fg-tertiary);
+    transition: transform var(--duration-fast) var(--ease-standard);
+  }
+
+  .account-menu__trigger[aria-expanded="true"] .account-menu__caret {
+    transform: rotate(180deg);
+  }
+
+  .account-menu[data-rail="true"] .account-menu__trigger {
+    width: 100%;
+    height: var(--app-sidebar-item-height);
+    min-height: var(--app-sidebar-item-height);
+    margin-inline: 0;
+    justify-content: center;
+    padding: 0;
+  }
+
+  .account-menu[data-rail="true"] .account-menu__email,
+  .account-menu[data-rail="true"] .account-menu__caret {
+    display: none;
+  }
+
+  .account-menu__identity {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .account-menu__caption {
+    margin: 0;
+    color: var(--color-fg-tertiary);
+    font-size: var(--text-caption);
+    line-height: 16px;
+  }
+
+  .account-menu__identity-email {
+    margin: 0;
+    overflow: hidden;
+    color: var(--color-fg);
+    font-size: var(--text-body-sm);
+    font-weight: var(--font-weight-medium);
+    line-height: 20px;
+    overflow-wrap: anywhere;
+  }
+
+  .account-menu__error {
+    margin: 0;
+    color: var(--color-danger);
+    font-size: var(--text-caption);
+    line-height: 1.4;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .account-menu__trigger,
+    .account-menu__caret {
+      transition: none;
+    }
+  }
+}

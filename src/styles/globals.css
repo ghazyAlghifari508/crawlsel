@@ -17,7 +17,9 @@
 @import "./history.css";
 @import "./history-table.css";
 @import "./account.css";
+@import "./sidebar-shared.css";
 @import "./app-sidebar.css";
+@import "./account-menu.css";
 @import "./app-sidebar-plan.css";
 @import "./app-shell.css";
 @import "./billing.css";

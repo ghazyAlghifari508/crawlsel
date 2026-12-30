@@ -23,25 +23,26 @@ import type { DeleteRequest } from "~/features/scrape/types/history";
 import { AccountMenu } from "./account-menu";
 import { AppRecent } from "./app-recent";
 import { SidebarPlan } from "./app-sidebar-plan";
+import { SIDEBAR_COLLAPSED_WIDTH, SIDEBAR_ICON_SIZE, SIDEBAR_WIDTH } from "./sidebar-layout";
 
 const NAV_ITEMS: SidebarNode[] = [
   {
     id: "extract",
     label: copy.shell.extract,
     href: "/scrape",
-    icon: <Layers size={16} strokeWidth={1.8} aria-hidden="true" />,
+    icon: <Layers size={SIDEBAR_ICON_SIZE} strokeWidth={1.8} aria-hidden="true" />,
   },
   {
     id: "history",
     label: copy.navigation.history,
     href: "/scrape/history",
-    icon: <HistoryIcon size={16} strokeWidth={1.8} aria-hidden="true" />,
+    icon: <HistoryIcon size={SIDEBAR_ICON_SIZE} strokeWidth={1.8} aria-hidden="true" />,
   },
   {
     id: "inspiration",
     label: copy.navigation.inspiration,
     href: "/inspiration",
-    icon: <Compass size={16} strokeWidth={1.8} aria-hidden="true" />,
+    icon: <Compass size={SIDEBAR_ICON_SIZE} strokeWidth={1.8} aria-hidden="true" />,
   },
 ];
 
@@ -50,6 +51,7 @@ interface SidebarRouterLinkProps {
   className?: string;
   children?: ReactNode;
   "aria-current"?: "page";
+  "aria-label"?: string;
   tabIndex?: number;
   onClick?: () => void;
   "data-kn-sidebar-row"?: string;
@@ -144,7 +146,8 @@ export function AppSidebar({
     <>
       <Sidebar
         label={copy.shell.sidebarLabel}
-        width={256}
+        width={SIDEBAR_WIDTH}
+        collapsedWidth={SIDEBAR_COLLAPSED_WIDTH}
         className="app-sidebar-panel border-border bg-[var(--color-bg-elevated)]"
         sheetClassName="app-sidebar-sheet border-border bg-[var(--color-bg-elevated)]"
       >
@@ -164,7 +167,7 @@ export function AppSidebar({
             content={copy.shell.newExtraction}
             side="right"
             disabled={!rail}
-            className={rail ? "inline-flex" : "flex w-full"}
+            className="flex w-full"
           >
             <button
               type="button"
@@ -172,7 +175,7 @@ export function AppSidebar({
               onClick={onNewExtraction}
               aria-label={rail ? copy.shell.newExtraction : undefined}
             >
-              <Plus size={16} strokeWidth={2} aria-hidden="true" />
+              <Plus size={SIDEBAR_ICON_SIZE} strokeWidth={2} aria-hidden="true" />
               {rail ? null : <span>{copy.shell.newExtraction}</span>}
             </button>
           </Tooltip>

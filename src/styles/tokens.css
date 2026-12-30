@@ -79,8 +79,14 @@
 
   /* Layout */
   --page-max-width: 1280px;
-  --app-sidebar-width: 252px;
+  --app-sidebar-width: 248px;
   --app-sidebar-collapsed-width: 64px;
+  --app-sidebar-inset: 12px;
+  --app-sidebar-item-height: 40px;
+  --app-sidebar-item-padding: 12px;
+  --app-sidebar-item-gap: 12px;
+  --app-sidebar-icon-size: 18px;
+  --app-sidebar-item-radius: var(--radius-buttons);
   --app-header-height: 56px;
   /* UI-13: the landing sections share one wider content boundary; application
    * pages keep --page-max-width. Kept narrow enough that the wide boundary

@@ -12,6 +12,11 @@ import {
 import { type KeyboardEvent as ReactKeyboardEvent, type ReactNode, useRef, useState } from "react";
 import { BrandLogo } from "~/components/brand/brand-logo";
 import {
+  SIDEBAR_COLLAPSED_WIDTH,
+  SIDEBAR_ICON_SIZE,
+  SIDEBAR_WIDTH,
+} from "~/components/shell/sidebar-layout";
+import {
   Sidebar,
   SidebarContent,
   SidebarFooter,
@@ -33,25 +38,25 @@ const ADMIN_NAV_ITEMS: SidebarNode[] = [
     id: "overview",
     label: "Overview",
     href: "/admin",
-    icon: <LayoutDashboard size={18} strokeWidth={1.75} aria-hidden="true" />,
+    icon: <LayoutDashboard size={SIDEBAR_ICON_SIZE} strokeWidth={1.75} aria-hidden="true" />,
   },
   {
     id: "users",
     label: "Users",
     href: "/admin/users",
-    icon: <Users size={18} strokeWidth={1.75} aria-hidden="true" />,
+    icon: <Users size={SIDEBAR_ICON_SIZE} strokeWidth={1.75} aria-hidden="true" />,
   },
   {
     id: "payments",
     label: "Payments",
     href: "/admin/payments",
-    icon: <CreditCard size={18} strokeWidth={1.75} aria-hidden="true" />,
+    icon: <CreditCard size={SIDEBAR_ICON_SIZE} strokeWidth={1.75} aria-hidden="true" />,
   },
   {
     id: "jobs",
     label: "Extraction jobs",
     href: "/admin/jobs",
-    icon: <Activity size={18} strokeWidth={1.75} aria-hidden="true" />,
+    icon: <Activity size={SIDEBAR_ICON_SIZE} strokeWidth={1.75} aria-hidden="true" />,
   },
 ];
 
@@ -62,6 +67,7 @@ interface AdminSidebarLinkProps {
   className?: string;
   children?: ReactNode;
   "aria-current"?: "page";
+  "aria-label"?: string;
   tabIndex?: number;
   onClick?: () => void;
   "data-kn-sidebar-row"?: string;
@@ -106,8 +112,8 @@ export function AdminSidebar({ admin, onNavigate, onSignOut }: AdminSidebarProps
   return (
     <Sidebar
       label="Admin sidebar"
-      width={248}
-      collapsedWidth={64}
+      width={SIDEBAR_WIDTH}
+      collapsedWidth={SIDEBAR_COLLAPSED_WIDTH}
       className="admin-sidebar-panel border-border bg-[var(--color-bg-elevated)]"
       sheetClassName="admin-sidebar-sheet border-border bg-[var(--color-bg-elevated)]"
     >
@@ -144,7 +150,7 @@ export function AdminSidebar({ admin, onNavigate, onSignOut }: AdminSidebarProps
             aria-label={rail ? "Back to workspace" : undefined}
             onClick={onNavigate}
           >
-            <ArrowLeft size={18} strokeWidth={1.75} aria-hidden="true" />
+            <ArrowLeft size={SIDEBAR_ICON_SIZE} strokeWidth={1.75} aria-hidden="true" />
             {rail ? null : <span>Back to workspace</span>}
           </Link>
         </Tooltip>
@@ -211,7 +217,6 @@ function AdminAccountFooter({
           ),
           disabled: signingOut,
           keepOpen: true,
-          danger: true,
           textValue: copy.navigation.signOut,
         },
       ],
@@ -223,7 +228,6 @@ function AdminAccountFooter({
       type="button"
       className="admin-account__trigger"
       aria-label={`Administrator account menu: ${admin.email}`}
-      title={rail ? admin.email : undefined}
     >
       <AdminAvatar name={admin.name} email={admin.email} image={admin.image} size="sm" />
       <span className="admin-account__copy">
@@ -249,7 +253,7 @@ function AdminAccountFooter({
           items={sections}
           side="top"
           align="start"
-          width={240}
+          width={SIDEBAR_WIDTH}
           open={open}
           onOpenChange={(next) => {
             setOpen(next);
@@ -258,7 +262,9 @@ function AdminAccountFooter({
           header={
             <div className="admin-account__identity">
               <p className="admin-account__identity-name">{displayName}</p>
-              <p className="admin-account__identity-email">{admin.email}</p>
+              <p className="admin-account__identity-email" title={admin.email}>
+                {admin.email}
+              </p>
             </div>
           }
           footer={
@@ -268,7 +274,7 @@ function AdminAccountFooter({
               </p>
             ) : undefined
           }
-          className="admin-account__panel"
+          className="admin-account__panel sidebar-account-menu__panel"
           onSelect={(_, event) => {
             event.preventDefault();
             void handleSignOut();

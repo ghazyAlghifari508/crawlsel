@@ -5,7 +5,7 @@
     display: grid;
     min-width: 0;
     gap: var(--spacing-8);
-    padding: 2px var(--spacing-12) 0;
+    padding: 2px var(--app-sidebar-item-padding) 0;
   }
 
   .app-plan__popover {
@@ -68,11 +68,12 @@
   .app-plan__rail-trigger {
     display: grid;
     width: 100%;
-    height: 36px;
+    height: var(--app-sidebar-item-height);
     margin-inline: 0;
     place-items: center;
+    padding: 0;
     border: 0;
-    border-radius: var(--radius-md);
+    border-radius: var(--app-sidebar-item-radius);
     background-color: transparent;
     color: var(--color-fg-secondary);
     cursor: pointer;
@@ -89,7 +90,7 @@
 
   .app-plan__unavailable {
     margin: 0;
-    padding: 6px var(--spacing-12) 0;
+    padding: 6px var(--app-sidebar-item-padding) 0;
     color: var(--color-fg-tertiary);
     font-size: var(--text-caption);
     line-height: 1.4;

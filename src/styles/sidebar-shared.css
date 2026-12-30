@@ -1,0 +1,187 @@
+/* Shared Knowns Sidebar layout system for both workspace and admin shells.
+ * Unlayered so geometry rules override Knowns Tailwind utilities without
+ * forking upstream source.
+ *
+ * Expanded: 248px frame, 12px equal left/right insets (224px content width),
+ * 40px rows, 18px icons, 12px icon-to-label gap, 4px item gap, 8px radius.
+ * Collapsed: 64px rail, 12px equal insets (40px inner column, axis x = 32px).
+ */
+
+/* Shared account dropdown panel refinements (Knowns Menu portal). */
+.sidebar-account-menu__panel {
+  width: var(--app-sidebar-width);
+  max-width: calc(100vw - 16px);
+  border-radius: var(--radius-cards);
+  font-size: var(--text-body-sm);
+  box-shadow:
+    0 0 0 1px var(--color-border-subtle),
+    var(--shadow-raised);
+}
+
+.sidebar-account-menu__panel
+  > div:first-child:has(.account-menu__identity, .admin-account__identity) {
+  padding: var(--spacing-12);
+  border-bottom-color: var(--color-border-subtle);
+}
+
+.sidebar-account-menu__panel [role="separator"] {
+  background-color: var(--color-border-subtle);
+}
+
+.sidebar-account-menu__panel [role="menuitem"] {
+  min-height: 36px;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  border-radius: var(--radius-buttons);
+  font-size: var(--text-body-sm);
+  line-height: 1.3;
+}
+
+.sidebar-account-menu__panel [role="menuitem"] > span:first-child {
+  margin-top: 0;
+}
+
+.sidebar-account-menu__panel > div:last-child:has(.account-menu__error, .admin-account__error) {
+  padding: var(--spacing-8) var(--spacing-12);
+  border-top-color: var(--color-border-subtle);
+}
+
+/* Pre-hydration rail width so neither sidebar flashes at Knowns' 56px default. */
+[data-kn-sidebar-boot~="app-sidebar"] [data-kn-sidebar-aside][data-key="app-sidebar"],
+[data-kn-sidebar-boot~="admin-sidebar"] [data-kn-sidebar-aside][data-key="admin-sidebar"] {
+  --kn-sb-collapsed: var(--app-sidebar-collapsed-width);
+}
+
+/* Inset hairline border so the 248px/64px box stays intact without losing 1px. */
+.app-sidebar-panel,
+.admin-sidebar-panel {
+  z-index: 40;
+  border-right: 0;
+  box-shadow: inset -1px 0 0 var(--color-border-subtle);
+  background-color: var(--color-bg-elevated);
+}
+
+.app-sidebar-sheet,
+.admin-sidebar-sheet {
+  border-right: 0;
+  box-shadow: inset -1px 0 0 var(--color-border-subtle);
+  background-color: var(--color-bg-elevated);
+}
+
+/* One shared horizontal inset across header, scrollable content, and footer. */
+.app-sidebar-panel .app-sidebar__header,
+.app-sidebar-sheet .app-sidebar__header,
+.admin-sidebar-panel .admin-sidebar__header,
+.admin-sidebar-sheet .admin-sidebar__header {
+  flex-direction: row;
+  justify-content: flex-start;
+  padding-inline: var(--app-sidebar-inset);
+}
+
+.app-sidebar-panel .app-sidebar__content,
+.app-sidebar-sheet .app-sidebar__content,
+.admin-sidebar-panel .admin-sidebar__content,
+.admin-sidebar-sheet .admin-sidebar__content {
+  padding-inline: var(--app-sidebar-inset);
+  /* Remove Knowns' permanent right-side scrollbar gutter so expanded items keep
+   * equal left and right insets when content does not overflow. */
+  scrollbar-gutter: auto;
+}
+
+.app-sidebar-panel .app-sidebar__content::-webkit-scrollbar,
+.app-sidebar-sheet .app-sidebar__content::-webkit-scrollbar,
+.admin-sidebar-panel .admin-sidebar__content::-webkit-scrollbar,
+.admin-sidebar-sheet .admin-sidebar__content::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.app-sidebar-panel .app-sidebar__content::-webkit-scrollbar-thumb,
+.app-sidebar-sheet .app-sidebar__content::-webkit-scrollbar-thumb,
+.admin-sidebar-panel .admin-sidebar__content::-webkit-scrollbar-thumb,
+.admin-sidebar-sheet .admin-sidebar__content::-webkit-scrollbar-thumb {
+  border: 1px solid transparent;
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  .app-sidebar-panel .app-sidebar__content,
+  .app-sidebar-sheet .app-sidebar__content,
+  .admin-sidebar-panel .admin-sidebar__content,
+  .admin-sidebar-sheet .admin-sidebar__content {
+    scrollbar-width: thin;
+  }
+}
+
+.app-sidebar-panel .app-sidebar__footer,
+.app-sidebar-sheet .app-sidebar__footer,
+.admin-sidebar-panel .admin-sidebar__footer,
+.admin-sidebar-sheet .admin-sidebar__footer {
+  padding-inline: var(--app-sidebar-inset);
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+/* Shared navigation item geometry and active pill radius. */
+.app-sidebar-panel .app-sidebar__nav [data-kn-sidebar-list],
+.app-sidebar-sheet .app-sidebar__nav [data-kn-sidebar-list],
+.admin-sidebar-panel .admin-sidebar__nav [data-kn-sidebar-list],
+.admin-sidebar-sheet .admin-sidebar__nav [data-kn-sidebar-list] {
+  gap: var(--spacing-4);
+}
+
+.app-sidebar-panel .app-sidebar__nav [data-slot="sidebar-pill"],
+.app-sidebar-sheet .app-sidebar__nav [data-slot="sidebar-pill"],
+.admin-sidebar-panel .admin-sidebar__nav [data-slot="sidebar-pill"],
+.admin-sidebar-sheet .admin-sidebar__nav [data-slot="sidebar-pill"] {
+  border-radius: var(--app-sidebar-item-radius);
+}
+
+.app-sidebar-panel .app-sidebar__nav [data-kn-sidebar-row],
+.app-sidebar-sheet .app-sidebar__nav [data-kn-sidebar-row],
+.admin-sidebar-panel .admin-sidebar__nav [data-kn-sidebar-row],
+.admin-sidebar-sheet .admin-sidebar__nav [data-kn-sidebar-row] {
+  height: var(--app-sidebar-item-height);
+  gap: var(--app-sidebar-item-gap);
+  padding-inline: var(--app-sidebar-item-padding);
+  border-radius: var(--app-sidebar-item-radius);
+  font-family: var(--font-sans);
+  font-size: var(--text-body-sm);
+  line-height: 1.25;
+}
+
+.app-sidebar-panel .app-sidebar__nav [data-kn-sidebar-row] > span:first-child,
+.app-sidebar-sheet .app-sidebar__nav [data-kn-sidebar-row] > span:first-child,
+.admin-sidebar-panel .admin-sidebar__nav [data-kn-sidebar-row] > span:first-child,
+.admin-sidebar-sheet .admin-sidebar__nav [data-kn-sidebar-row] > span:first-child,
+.app-sidebar-panel .app-sidebar__nav [data-kn-sidebar-row] > span:first-child > svg,
+.app-sidebar-sheet .app-sidebar__nav [data-kn-sidebar-row] > span:first-child > svg,
+.admin-sidebar-panel .admin-sidebar__nav [data-kn-sidebar-row] > span:first-child > svg,
+.admin-sidebar-sheet .admin-sidebar__nav [data-kn-sidebar-row] > span:first-child > svg {
+  width: var(--app-sidebar-icon-size);
+  height: var(--app-sidebar-icon-size);
+}
+
+/* Collapsed 64px rail: remove hidden label boxes so icons center on x = 32px. */
+.app-sidebar-panel[data-rail] .app-sidebar__header,
+.admin-sidebar-panel[data-rail] .admin-sidebar__header {
+  justify-content: center;
+  padding-inline: var(--app-sidebar-inset);
+}
+
+.app-sidebar-panel[data-rail] .app-sidebar__brand,
+.admin-sidebar-panel[data-rail] .admin-sidebar__brand,
+.app-sidebar-panel[data-rail] .app-sidebar__nav [data-kn-sidebar-row],
+.admin-sidebar-panel[data-rail] .admin-sidebar__nav [data-kn-sidebar-row] {
+  justify-content: center;
+  padding-inline: 0;
+}
+
+.app-sidebar-panel[data-rail] .app-sidebar__brand,
+.admin-sidebar-panel[data-rail] .admin-sidebar__brand {
+  width: 100%;
+}
+
+.app-sidebar-panel[data-rail] .app-sidebar__nav [data-kn-sidebar-fade],
+.admin-sidebar-panel[data-rail] .admin-sidebar__nav [data-kn-sidebar-fade] {
+  display: none;
+}

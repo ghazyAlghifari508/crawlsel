@@ -5,11 +5,11 @@
     display: flex;
     width: 100%;
     min-width: 0;
-    height: var(--admin-nav-height);
+    height: var(--app-sidebar-item-height);
     align-items: center;
-    gap: var(--admin-nav-gap);
-    padding-inline: 10px;
-    border-radius: var(--radius-buttons);
+    gap: var(--app-sidebar-item-gap);
+    padding-inline: var(--app-sidebar-item-padding);
+    border-radius: var(--app-sidebar-item-radius);
     color: var(--color-fg-secondary);
     font-family: var(--font-sans);
     font-size: var(--text-body-sm);
@@ -42,9 +42,9 @@
     min-height: 44px;
     align-items: center;
     gap: 10px;
-    padding: 6px 8px;
+    padding: 6px var(--app-sidebar-item-padding);
     border: 0;
-    border-radius: var(--radius-buttons);
+    border-radius: var(--app-sidebar-item-radius);
     background-color: transparent;
     color: var(--color-fg-secondary);
     text-align: left;
@@ -98,7 +98,8 @@
 
   .admin-account[data-rail="true"] .admin-account__trigger {
     width: 100%;
-    min-height: 40px;
+    height: var(--app-sidebar-item-height);
+    min-height: var(--app-sidebar-item-height);
     justify-content: center;
     padding: 0;
   }
@@ -108,15 +109,10 @@
     display: none;
   }
 
-  .admin-account__panel {
-    width: 240px;
-  }
-
   .admin-account__identity {
     display: grid;
     gap: 2px;
     min-width: 0;
-    padding: 4px 2px 8px;
   }
 
   .admin-account__identity-name {
@@ -138,7 +134,6 @@
 
   .admin-account__error {
     margin: 0;
-    padding: 8px 2px 2px;
     color: var(--color-danger);
     font-size: var(--text-caption);
     line-height: 1.4;

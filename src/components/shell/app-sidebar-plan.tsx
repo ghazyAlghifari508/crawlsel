@@ -5,6 +5,7 @@ import { Popover } from "~/components/ui/knowns/popover";
 import { copy } from "~/config/copy";
 import { creditBalancePercent } from "~/features/billing/credit-balance";
 import type { WorkspaceBillingSnapshot } from "~/features/billing/types";
+import { SIDEBAR_ICON_SIZE } from "./sidebar-layout";
 
 function planAction(billing: WorkspaceBillingSnapshot) {
   const { plan } = billing;
@@ -87,7 +88,7 @@ export function SidebarPlan({
             aria-label={`${summary}. ${action.label}`}
             title={summary}
           >
-            <Coins size={17} strokeWidth={1.8} aria-hidden="true" />
+            <Coins size={SIDEBAR_ICON_SIZE} strokeWidth={1.8} aria-hidden="true" />
           </button>
         }
       >
