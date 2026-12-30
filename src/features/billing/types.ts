@@ -5,6 +5,7 @@ import type {
   PublicPricingCatalog,
 } from "~/features/billing/catalog";
 import type { ScrapeMode } from "~/features/scrape/types/status";
+import type { BillingPageResult } from "./pagination";
 
 export type BillingPeriodStatus = "active" | "scheduled" | "expired" | "superseded";
 
@@ -66,6 +67,7 @@ export interface BillingAccountSummary {
   scheduledPeriod: BillingPeriodSummary | null;
   activeJobsCount: number;
   pendingCheckoutOrderId: string | null;
+  previousPaidPeriod?: { planName: string; periodEnd: string } | null;
   eligibility: Record<PaidPlanId, PlanActionEligibility>;
 }
 
@@ -87,6 +89,11 @@ export interface PaymentOrderSummary {
   paidAt: string | null;
   createdAt: string;
 }
+
+export type BillingPaymentOrder = Omit<
+  PaymentOrderSummary,
+  "providerTransactionId" | "providerPaymentType"
+>;
 
 export interface CreditLedgerItem {
   id: string;
@@ -118,11 +125,11 @@ export interface PricingPageData {
 }
 
 export interface AccountBillingData {
-  isAdmin: boolean;
   payments: PublicPaymentClientConfig;
   billing: BillingAccountSummary;
-  orders: PaymentOrderSummary[];
-  ledger: CreditLedgerItem[];
+  orders: BillingPageResult<BillingPaymentOrder>;
+  ledger: BillingPageResult<CreditLedgerItem>;
+  highlightedOrder: BillingPaymentOrder | null;
 }
 
 export interface WorkspaceBillingSnapshot {
@@ -130,6 +137,8 @@ export interface WorkspaceBillingSnapshot {
   planName: string;
   availableCredits: number;
   allocatedCredits: number;
+  effectiveAllocatedCredits: number;
+  planChangeAvailable: boolean;
   reservedCredits: number;
   consumedCredits: number;
   concurrentJobsLimit: number;

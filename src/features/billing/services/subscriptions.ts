@@ -1,4 +1,4 @@
-import { and, count, eq, inArray, isNull } from "drizzle-orm";
+import { and, count, desc, eq, inArray, isNull } from "drizzle-orm";
 import type { Database } from "~/db/index.server";
 import {
   type BillingPeriodRow,
@@ -272,6 +272,15 @@ export async function readBillingAccountSummary(
       )
       .limit(1);
 
+    const [previousPeriod] =
+      activePeriod.plan === "free"
+        ? await tx
+            .select({ plan: billingPeriods.plan, periodEnd: billingPeriods.periodEnd })
+            .from(billingPeriods)
+            .where(and(eq(billingPeriods.userId, userId), eq(billingPeriods.status, "expired")))
+            .orderBy(desc(billingPeriods.periodEnd), desc(billingPeriods.id))
+            .limit(1)
+        : [];
     const eligibility = resolvePlanEligibility({
       activePlan: activePeriod.plan,
       scheduledPlan: scheduledPeriod ? scheduledPeriod.plan : null,
@@ -285,6 +294,13 @@ export async function readBillingAccountSummary(
       scheduledPeriod: scheduledPeriod ? toBillingPeriodSummary(scheduledPeriod) : null,
       activeJobsCount: Number(activeJobsRow?.total ?? 0),
       pendingCheckoutOrderId: pendingOrder?.orderId ?? null,
+      previousPaidPeriod:
+        previousPeriod && previousPeriod.plan !== "free"
+          ? {
+              planName: getPlanDefinition(previousPeriod.plan).name,
+              periodEnd: previousPeriod.periodEnd.toISOString(),
+            }
+          : null,
       eligibility,
     };
   });

@@ -10,10 +10,12 @@ import {
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { AccountView } from "~/features/auth/components/account-view";
-import { getPublicPricingCatalog } from "~/features/billing/catalog";
+import { getPlanDefinition, getPublicPricingCatalog } from "~/features/billing/catalog";
+import { resolvePricingPlanAction } from "~/features/billing/pricing-plan-action";
 import { resolvePlanEligibility } from "~/features/billing/services/subscriptions";
 import type { AccountBillingData } from "~/features/billing/types";
+import { describeCreditActivity } from "./billing-display";
+import { BillingView } from "./billing-view";
 
 afterEach(cleanup);
 
@@ -21,7 +23,7 @@ function renderAccountRouter(ui: ReactNode) {
   const rootRoute = createRootRoute({ component: () => <Outlet /> });
   const accountRoute = createRoute({
     getParentRoute: () => rootRoute,
-    path: "/account",
+    path: "/billing",
     component: () => <>{ui}</>,
   });
   const pricingRoute = createRoute({
@@ -52,7 +54,7 @@ function renderAccountRouter(ui: ReactNode) {
       scrapeRoute,
       adminRoute,
     ]),
-    history: createMemoryHistory({ initialEntries: ["/account"] }),
+    history: createMemoryHistory({ initialEntries: ["/billing"] }),
   });
   return render(<RouterProvider router={router} />);
 }
@@ -63,7 +65,7 @@ function makeBillingData(overrides: Partial<AccountBillingData> = {}): AccountBi
   if (!proPlan) throw new Error("Expected pro plan catalog entry");
 
   return {
-    isAdmin: false,
+    highlightedOrder: null,
     payments: {
       configured: true,
       environment: "sandbox",
@@ -115,83 +117,173 @@ function makeBillingData(overrides: Partial<AccountBillingData> = {}): AccountBi
         pendingOrder: null,
       }),
     },
-    orders: [
-      {
-        id: "ord-1",
-        orderId: "CSL-PENDING-1",
-        targetPlan: "pro",
-        purchaseKind: "renewal",
-        amountIdr: 49000,
-        currency: "IDR",
-        status: "pending",
-        reconciliationStatus: "not_required",
-        providerTransactionId: null,
-        providerPaymentType: null,
-        canReopen: true,
-        redirectUrl: "https://app.sandbox.midtrans.com/snap/v4/vtweb/pending",
-        snapToken: "snap-tok-pending",
-        expiresAt: "2099-01-01T00:00:00.000Z",
-        paidAt: null,
-        createdAt: "2026-04-15T10:00:00.000Z",
+    orders: {
+      kind: "ready",
+      data: {
+        total: 1,
+        page: 1,
+        pageSize: 10,
+        pageCount: 1,
+        items: [
+          {
+            id: "ord-1",
+            orderId: "CSL-PENDING-1",
+            targetPlan: "pro",
+            purchaseKind: "renewal",
+            amountIdr: 49000,
+            currency: "IDR",
+            status: "pending",
+            reconciliationStatus: "not_required",
+            canReopen: true,
+            redirectUrl: "https://app.sandbox.midtrans.com/snap/v4/vtweb/pending",
+            snapToken: "snap-tok-pending",
+            expiresAt: "2099-01-01T00:00:00.000Z",
+            paidAt: null,
+            createdAt: "2026-04-15T10:00:00.000Z",
+          },
+        ],
       },
-    ],
-    ledger: [
-      {
-        id: "led-1",
-        entryType: "allocation",
-        amount: 1000,
-        availableDelta: 1000,
-        reservedDelta: 0,
-        consumedDelta: 0,
-        reason: "Pro monthly credit allocation",
-        billingPeriodId: "period-pro",
-        scrapeReference: null,
-        scrapeDomain: null,
-        scrapeMode: null,
-        paymentOrderId: "ord-paid",
-        createdAt: "2026-04-01T00:00:00.000Z",
+    },
+    ledger: {
+      kind: "ready",
+      data: {
+        total: 1,
+        page: 1,
+        pageSize: 10,
+        pageCount: 1,
+        items: [
+          {
+            id: "led-1",
+            entryType: "allocation",
+            amount: 1000,
+            availableDelta: 1000,
+            reservedDelta: 0,
+            consumedDelta: 0,
+            reason: "Pro monthly credit allocation",
+            billingPeriodId: "period-pro",
+            scrapeReference: null,
+            scrapeDomain: null,
+            scrapeMode: null,
+            paymentOrderId: "ord-paid",
+            createdAt: "2026-04-01T00:00:00.000Z",
+          },
+        ],
       },
-    ],
+    },
     ...overrides,
   };
 }
 
 describe("Account billing and usage history", () => {
-  const account = {
-    email: "member@example.test",
-    name: "Member",
-    emailVerified: true,
-    provider: "google" as const,
-    createdAt: "2026-01-01T00:00:00.000Z",
-  };
-
   it("displays billing breakdown, scheduled renewal, ledger history, and hides Admin console for non-admins", async () => {
-    renderAccountRouter(<AccountView account={account} billingData={makeBillingData()} />);
+    renderAccountRouter(<BillingView data={makeBillingData()} />);
 
-    expect(await screen.findByText(/970 available/i)).toBeDefined();
+    expect(await screen.findByText(/970 \/ 1,000 credits remaining/i)).toBeDefined();
     expect(screen.getByText(/Scheduled next period: Pro/i)).toBeDefined();
     expect(screen.getByText(/Pro monthly credit allocation/i)).toBeDefined();
     expect(screen.queryByRole("link", { name: "Admin console" })).toBeNull();
     expect(screen.queryByText(/Cancel auto-renew/i)).toBeNull();
   });
 
-  it("exposes Admin console only when isAdmin is true and supports status verification on pending orders", async () => {
-    const data = makeBillingData({ isAdmin: true });
+  it("keeps plan actions consistent with monthly entitlement and the annual preview guard", () => {
+    const data = makeBillingData();
+    const billing = {
+      ...data.billing,
+      scheduledPeriod: null,
+      pendingCheckoutOrderId: null,
+      eligibility: resolvePlanEligibility({
+        activePlan: "pro",
+        scheduledPlan: null,
+        pendingOrder: null,
+      }),
+    };
+    const pricingData = { billing, payments: data.payments };
+    expect(
+      resolvePricingPlanAction(getPlanDefinition("pro"), pricingData, "monthly"),
+    ).toMatchObject({ kind: "checkout", label: "Renew Pro for next month" });
+    expect(
+      resolvePricingPlanAction(getPlanDefinition("max"), pricingData, "monthly"),
+    ).toMatchObject({ kind: "checkout", label: "Upgrade to Max now" });
+    expect(resolvePricingPlanAction(getPlanDefinition("pro"), pricingData, "yearly")).toMatchObject(
+      { kind: "unavailable", disabled: true },
+    );
+    const max = {
+      ...billing,
+      currentPlan: "max" as const,
+      eligibility: resolvePlanEligibility({
+        activePlan: "max",
+        scheduledPlan: null,
+        pendingOrder: null,
+      }),
+    };
+    expect(
+      resolvePricingPlanAction(
+        getPlanDefinition("max"),
+        { ...pricingData, billing: max },
+        "monthly",
+      ).label,
+    ).toBe("Renew Max for next month");
+    expect(
+      resolvePricingPlanAction(
+        getPlanDefinition("pro"),
+        { ...pricingData, billing: max },
+        "monthly",
+      ).label,
+    ).toBe("Schedule Pro next period");
+  });
+
+  it("describes a reservation, settlement, and release without counting availability twice", () => {
+    const data = makeBillingData();
+    if (data.ledger.kind !== "ready") throw new Error("Expected ledger fixture");
+    const row = data.ledger.data.items[0];
+    if (!row) throw new Error("Expected ledger entry");
+    const extraction = { ...row, scrapeMode: "crawl" as const };
+    expect(
+      describeCreditActivity({
+        ...extraction,
+        entryType: "reservation",
+        availableDelta: -10,
+        reservedDelta: 10,
+        consumedDelta: 0,
+      }).credits,
+    ).toBe("-10 available");
+    expect(
+      describeCreditActivity({
+        ...extraction,
+        entryType: "consumption",
+        availableDelta: 0,
+        reservedDelta: -6,
+        consumedDelta: 6,
+      }).credits,
+    ).toBe("6 used from reservation");
+    expect(
+      describeCreditActivity({
+        ...extraction,
+        entryType: "release",
+        availableDelta: 4,
+        reservedDelta: -4,
+        consumedDelta: 0,
+      }).credits,
+    ).toBe("+4 available");
+  });
+
+  it("supports status verification on pending orders in Billing", async () => {
+    const data = makeBillingData();
+    if (data.orders.kind !== "ready") throw new Error("Expected ready orders");
+    const order = data.orders.data.items[0];
+    if (!order) throw new Error("Expected payment order");
     const originalFetch = globalThis.fetch;
     globalThis.fetch = vi.fn(async () =>
       Response.json({
-        order: { ...data.orders[0], status: "paid", canReopen: false },
+        order: { ...order, status: "paid", canReopen: false },
         billing: data.billing,
       }),
     ) as typeof fetch;
 
     try {
-      renderAccountRouter(<AccountView account={account} billingData={data} />);
+      renderAccountRouter(<BillingView data={data} />);
 
-      const adminLink = await screen.findByRole("link", { name: "Admin console" });
-      expect(adminLink.getAttribute("href")).toBe("/admin");
-
-      const checkBtn = screen.getByRole("button", { name: "Check status" });
+      const checkBtn = await screen.findByRole("button", { name: "Check status" });
       fireEvent.click(checkBtn);
       expect(
         await screen.findByText(/Order CSL-PENDING-1 verified: status is paid/i),

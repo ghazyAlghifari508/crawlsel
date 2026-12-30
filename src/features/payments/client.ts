@@ -107,7 +107,7 @@ async function loadSnapJs(snapJsUrl: string, clientKey: string): Promise<boolean
 }
 
 export function launchSnapCheckout(input: {
-  order: PaymentOrderSummary;
+  order: Pick<PaymentOrderSummary, "orderId" | "snapToken" | "redirectUrl">;
   snapJsUrl: string | null;
   clientKey: string | null;
   onSettled: (orderId: string) => void;

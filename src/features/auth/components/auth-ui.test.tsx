@@ -53,7 +53,17 @@ function renderWithRouter(ui: ReactNode, initialEntry = "/scrape?mode=html") {
   });
   const accountRoute = createRoute({
     getParentRoute: () => rootRoute,
-    path: "/account",
+    path: "/settings",
+    component: () => <>{ui}</>,
+  });
+  const billingRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/billing",
+    component: () => <>{ui}</>,
+  });
+  const adminRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/admin",
     component: () => <>{ui}</>,
   });
   const signInRoute = createRoute({
@@ -77,6 +87,8 @@ function renderWithRouter(ui: ReactNode, initialEntry = "/scrape?mode=html") {
       scrapeRoute,
       historyRoute,
       accountRoute,
+      billingRoute,
+      adminRoute,
       signInRoute,
       inspirationRoute,
       pricingRoute,
@@ -195,7 +207,12 @@ describe("Authentication UI components", () => {
     expect(screen.getAllByText("jane.doe@example.test").length).toBeGreaterThan(1);
     expect(
       screen.getByRole("menuitem", { name: copy.navigation.account }).getAttribute("href"),
-    ).toBe("/account");
+    ).toBe("/settings");
+
+    expect(
+      screen.getByRole("menuitem", { name: copy.navigation.billing }).getAttribute("href"),
+    ).toBe("/billing");
+    expect(screen.queryByRole("menuitem", { name: "Admin console" })).toBeNull();
 
     // Pressing sign-out prevents failure silence and surfaces the error inside the open menu.
     fireEvent.click(screen.getByRole("menuitem", { name: copy.navigation.signOut }));
@@ -211,6 +228,26 @@ describe("Authentication UI components", () => {
     expect(document.activeElement).toBe(trigger);
   });
 
+  it("exposes admin navigation only in the authorized account menu", async () => {
+    renderWithRouter(
+      <AccountMenu
+        session={{ id: "admin", email: "admin@example.test" }}
+        isAdmin
+        rail={false}
+        onSignOut={async () => ({ ok: true })}
+      />,
+      "/scrape",
+    );
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: `${copy.navigation.accountMenuLabel}: admin@example.test`,
+      }),
+    );
+    expect(
+      (await screen.findByRole("menuitem", { name: "Admin console" })).getAttribute("href"),
+    ).toBe("/admin");
+  });
+
   it("renders minimal account details and prevents duplicate sign-out clicks", async () => {
     let resolveSignOut: ((value: { ok: boolean }) => void) | undefined;
     const onSignOut = vi.fn(
@@ -223,6 +260,8 @@ describe("Authentication UI components", () => {
     renderWithRouter(
       <AccountView
         account={{
+          name: "Dev",
+          image: null,
           email: "dev@example.test",
           emailVerified: true,
           provider: "google",
@@ -230,11 +269,13 @@ describe("Authentication UI components", () => {
         }}
         onSignOut={onSignOut}
       />,
-      "/account",
+      "/settings",
     );
 
     expect(await screen.findByText("dev@example.test")).toBeDefined();
     expect(screen.getByText(copy.auth.account.providerGoogleVerified)).toBeDefined();
+    expect(screen.queryByRole("link", { name: "Admin console" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Credit activity" })).toBeNull();
     expect(
       screen.getByRole("link", { name: copy.auth.account.historyLink }).getAttribute("href"),
     ).toBe("/scrape/history");

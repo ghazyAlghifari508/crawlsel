@@ -1,0 +1,37 @@
+import { z } from "zod";
+
+export const BILLING_PAGE_SIZE = 10;
+export const billingPageRequestSchema = z.object({
+  page: z.number().int().min(1).max(100_000).default(1),
+  pageSize: z.number().int().min(1).max(50).default(BILLING_PAGE_SIZE),
+});
+
+export type BillingPageRequest = z.infer<typeof billingPageRequestSchema>;
+
+export interface BillingPage<T> {
+  items: T[];
+  total: number;
+  page: number;
+  pageSize: number;
+  pageCount: number;
+}
+
+export function billingPageBounds(total: number, request: BillingPageRequest) {
+  const pageCount = Math.ceil(total / request.pageSize);
+  const page = Math.min(request.page, Math.max(1, pageCount));
+  return {
+    total,
+    page,
+    pageSize: request.pageSize,
+    pageCount,
+    offset: (page - 1) * request.pageSize,
+  };
+}
+
+export type BillingPageResult<T> =
+  { kind: "ready"; data: BillingPage<T> } | { kind: "error" } | { kind: "unauthenticated" };
+
+export function billingOrderSearch(search: Record<string, unknown>): { order?: string } {
+  const order = z.string().trim().min(1).max(128).safeParse(search.order);
+  return order.success ? { order: order.data } : {};
+}

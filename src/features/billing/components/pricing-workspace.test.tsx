@@ -171,6 +171,8 @@ describe("PricingSection and workspace billing experience", () => {
       planName: "Free",
       availableCredits: 3,
       allocatedCredits: 50,
+      effectiveAllocatedCredits: 50,
+      planChangeAvailable: true,
       reservedCredits: 0,
       consumedCredits: 47,
       concurrentJobsLimit: 1,

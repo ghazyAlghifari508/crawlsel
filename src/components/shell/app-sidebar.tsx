@@ -91,6 +91,7 @@ export function resolveDetailId(pathname: string): string | null {
 
 export interface AppSidebarProps {
   session: SessionIdentity;
+  isAdmin?: boolean;
   billing: WorkspaceBillingSnapshot | null;
   recent: ReadonlyArray<ScrapeHistoryItem>;
   onNavigate: () => void;
@@ -100,6 +101,7 @@ export interface AppSidebarProps {
 
 export function AppSidebar({
   session,
+  isAdmin,
   billing,
   recent,
   onNavigate,
@@ -206,6 +208,7 @@ export function AppSidebar({
           ) : null}
           <AccountMenu
             session={session}
+            isAdmin={isAdmin}
             rail={rail}
             onSignOut={onSignOut}
             onNavigate={onNavigate}

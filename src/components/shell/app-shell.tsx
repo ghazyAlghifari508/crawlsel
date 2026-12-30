@@ -22,27 +22,28 @@ import { AppSidebar } from "./app-sidebar";
 
 export interface AppShellProps {
   session: SessionIdentity;
+  isAdmin?: boolean;
   billing: WorkspaceBillingSnapshot | null;
   recent: ReadonlyArray<ScrapeHistoryItem>;
   children: ReactNode;
 }
 
 /** Shared authenticated application frame: sidebar, contextual header, content. */
-export function AppShell({ session, billing, recent, children }: AppShellProps) {
+export function AppShell({ session, billing, recent, children, isAdmin }: AppShellProps) {
   return (
     <SidebarProvider
       storageKey={WORKSPACE_SIDEBAR_STORAGE_KEY}
       mobileBelow={WORKSPACE_SIDEBAR_MOBILE_BELOW}
       className="app-shell"
     >
-      <AppShellFrame session={session} billing={billing} recent={recent}>
+      <AppShellFrame session={session} billing={billing} recent={recent} isAdmin={isAdmin}>
         {children}
       </AppShellFrame>
     </SidebarProvider>
   );
 }
 
-function AppShellFrame({ session, billing, recent, children }: AppShellProps) {
+function AppShellFrame({ session, billing, recent, children, isAdmin }: AppShellProps) {
   const location = useLocation();
   const navigate = useNavigate();
   const signOut = useSignOutAction();
@@ -68,6 +69,7 @@ function AppShellFrame({ session, billing, recent, children }: AppShellProps) {
     <>
       <AppSidebar
         session={session}
+        isAdmin={isAdmin}
         billing={billing}
         recent={recent}
         onNavigate={closeMobile}

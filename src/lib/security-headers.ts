@@ -73,7 +73,7 @@ export function paymentRouteSecurityPolicies(
   }
   const normalized =
     pathname.endsWith("/") && pathname.length > 1 ? pathname.slice(0, -1) : pathname;
-  if (normalized !== "/pricing" && normalized !== "/account") {
+  if (normalized !== "/pricing" && normalized !== "/billing") {
     return [];
   }
   const origins = [options.snapOrigin, options.coreApiOrigin].filter(Boolean).join(" ");
@@ -83,7 +83,7 @@ export function paymentRouteSecurityPolicies(
       ? `script-src 'self' 'unsafe-inline' ${options.snapOrigin}`
       : `script-src 'self' 'unsafe-inline' 'unsafe-eval' ${options.snapOrigin}`,
     "style-src 'self' 'unsafe-inline'",
-    `img-src 'self' data: blob: ${options.snapOrigin}`,
+    `img-src 'self' data: blob: https://lh3.googleusercontent.com ${options.snapOrigin}`,
     "font-src 'self' data:",
     options.isProduction
       ? `connect-src 'self' ${origins}`
@@ -112,7 +112,7 @@ function buildContentSecurityPolicy(isProduction: boolean): string {
       ? "script-src 'self' 'unsafe-inline'"
       : "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
     "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data: blob:",
+    "img-src 'self' data: blob: https://lh3.googleusercontent.com",
     "font-src 'self' data:",
     isProduction ? "connect-src 'self'" : "connect-src 'self' ws: wss:",
     "object-src 'none'",

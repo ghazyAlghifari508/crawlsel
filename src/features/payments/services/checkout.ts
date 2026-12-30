@@ -273,7 +273,7 @@ export async function createPlanCheckout(
       itemName: purchaseLabel(createdOrder.targetPlan, createdOrder.purchaseKind),
       customerName: phaseA.customerName,
       customerEmail: phaseA.customerEmail,
-      finishCallbackUrl: `${input.baseUrl}/account?order=${encodeURIComponent(createdOrder.orderId)}`,
+      finishCallbackUrl: `${input.baseUrl}/billing?order=${encodeURIComponent(createdOrder.orderId)}`,
       idempotencyKey: createdOrder.orderId,
     });
   } catch (error) {

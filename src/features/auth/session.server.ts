@@ -58,6 +58,8 @@ export async function readAccountSummary(
 ): Promise<AccountSummary | null> {
   const [userRow] = await db
     .select({
+      name: users.name,
+      image: users.image,
       email: users.email,
       emailVerified: users.emailVerified,
       createdAt: users.createdAt,
@@ -77,6 +79,8 @@ export async function readAccountSummary(
     .limit(1);
 
   return {
+    name: userRow.name,
+    image: userRow.image?.startsWith("https://lh3.googleusercontent.com/") ? userRow.image : null,
     email: userRow.email,
     emailVerified: userRow.emailVerified,
     provider: googleAccount ? "google" : null,

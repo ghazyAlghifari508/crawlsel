@@ -3,20 +3,24 @@ import { Coins } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Popover } from "~/components/ui/knowns/popover";
 import { copy } from "~/config/copy";
+import { creditBalancePercent } from "~/features/billing/credit-balance";
 import type { WorkspaceBillingSnapshot } from "~/features/billing/types";
 
-function planAction(plan: WorkspaceBillingSnapshot["plan"]) {
+function planAction(billing: WorkspaceBillingSnapshot) {
+  const { plan } = billing;
+  if (!billing.planChangeAvailable)
+    return { label: copy.shell.managePlan, to: "/billing" as const };
   if (plan === "free") {
-    return { label: copy.shell.upgradePlan, to: "/pricing" as const, hash: undefined };
+    return { label: copy.shell.upgradePlan, to: "/pricing" as const };
   }
   if (plan === "pro") {
-    return { label: copy.shell.upgradeToMax, to: "/pricing" as const, hash: undefined };
+    return { label: copy.shell.upgradeToMax, to: "/pricing" as const };
   }
-  return { label: copy.shell.managePlan, to: "/account" as const, hash: "billing" };
+  return { label: copy.shell.managePlan, to: "/billing" as const };
 }
 
 function CreditMeter({ available, total }: { available: number; total: number }) {
-  const percent = total > 0 ? Math.min(100, Math.max(0, Math.round((available / total) * 100))) : 0;
+  const percent = creditBalancePercent(available, total);
   const max = Math.max(total, available, 1);
   return (
     <div
@@ -44,8 +48,8 @@ export function SidebarPlan({
   onNavigate: () => void;
 }) {
   const [open, setOpen] = useState(false);
-  const action = planAction(billing.plan);
-  const total = billing.allocatedCredits;
+  const action = planAction(billing);
+  const total = billing.effectiveAllocatedCredits;
   const available = billing.availableCredits;
   const remaining = copy.shell.creditsRemaining(available, total);
   const summary = `${billing.planName} plan · ${remaining}`;
@@ -57,7 +61,6 @@ export function SidebarPlan({
   const actionLink = (onAction?: () => void) => (
     <Link
       to={action.to}
-      {...(action.hash ? { hash: action.hash } : {})}
       className="app-plan__action"
       onClick={() => {
         onAction?.();

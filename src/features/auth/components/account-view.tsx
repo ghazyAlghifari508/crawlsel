@@ -1,23 +1,15 @@
-import {
-  ArrowRightIcon,
-  CircleNotchIcon,
-  ShieldCheckIcon,
-  SignOutIcon,
-} from "@phosphor-icons/react";
+import { ArrowRightIcon, CircleNotchIcon, SignOutIcon } from "@phosphor-icons/react";
 import { Link } from "@tanstack/react-router";
 import { useRef, useState } from "react";
+import { Avatar } from "~/components/ui/knowns/avatar";
 import { copy } from "~/config/copy";
 import type { AuthActionResult } from "~/features/auth/client";
 import { useSignOutAction } from "~/features/auth/hooks/use-sign-out-action";
 import type { AccountSummary } from "~/features/auth/types";
-import { AccountBillingSection } from "~/features/billing/components/account-billing-section";
-import type { AccountBillingData } from "~/features/billing/types";
 import { Notice } from "~/features/scrape/components/shared/notice";
 
 export interface AccountViewProps {
   account: AccountSummary;
-  billingData?: AccountBillingData | null;
-  highlightOrderId?: string | null;
   onSignOut?: () => Promise<AuthActionResult>;
 }
 
@@ -30,12 +22,7 @@ function providerLabel(account: AccountSummary): string {
   return copy.auth.account.providerUnknown;
 }
 
-export function AccountView({
-  account,
-  billingData = null,
-  highlightOrderId = null,
-  onSignOut,
-}: AccountViewProps) {
+export function AccountView({ account, onSignOut }: AccountViewProps) {
   const defaultSignOut = useSignOutAction();
   const [signingOut, setSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState<string | null>(null);
@@ -64,7 +51,6 @@ export function AccountView({
     <div className="account-page workspace-page">
       <header className="account-page__head">
         <h1 className="account-page__title">{copy.auth.account.heading}</h1>
-        <p className="account-page__lead">{copy.auth.account.lead}</p>
       </header>
 
       <div className="account-sections">
@@ -74,20 +60,22 @@ export function AccountView({
               {copy.auth.account.profileTitle}
             </h2>
           </header>
+          <div className="settings-profile">
+            <Avatar
+              label={account.name || account.email}
+              src={account.image ?? undefined}
+              size="xl"
+              shape="circle"
+              decorative
+            />
+            <div>
+              <p className="settings-profile__name">
+                {account.name || copy.auth.account.emailLabel}
+              </p>
+              <p className="settings-section__lead">{account.email}</p>
+            </div>
+          </div>
           <dl className="settings-list">
-            <div className="settings-list__row">
-              <dt>{copy.auth.account.emailLabel}</dt>
-              <dd>{account.email}</dd>
-            </div>
-            <div className="settings-list__row">
-              <dt>{copy.auth.account.providerLabel}</dt>
-              <dd className="settings-list__provider">
-                {account.provider === "google" && account.emailVerified ? (
-                  <ShieldCheckIcon size={15} weight="bold" aria-hidden="true" />
-                ) : null}
-                <span>{providerLabel(account)}</span>
-              </dd>
-            </div>
             <div className="settings-list__row">
               <dt>{copy.auth.account.createdAtLabel}</dt>
               <dd>
@@ -109,12 +97,24 @@ export function AccountView({
               <span>{copy.auth.account.workspaceLink}</span>
               <ArrowRightIcon size={14} weight="bold" aria-hidden="true" />
             </Link>
-            {billingData?.isAdmin ? (
-              <Link to="/admin" className="button-ghost button--small">
-                Admin console
-              </Link>
-            ) : null}
           </div>
+        </section>
+
+        <section className="settings-section" aria-labelledby="connected-accounts-heading">
+          <h2 id="connected-accounts-heading" className="settings-section__title">
+            Connected accounts
+          </h2>
+          <dl className="settings-list">
+            <div className="settings-list__row">
+              <dt>{copy.auth.account.providerLabel}</dt>
+              <dd className="settings-list__provider">
+                {account.provider === "google" ? (
+                  <img src="/google-g-logo.png" width={18} height={18} alt="" />
+                ) : null}
+                <span>{providerLabel(account)}</span>
+              </dd>
+            </div>
+          </dl>
         </section>
 
         <section className="settings-section" aria-labelledby="account-session-title">
@@ -146,10 +146,6 @@ export function AccountView({
             </div>
           ) : null}
         </section>
-
-        {billingData ? (
-          <AccountBillingSection data={billingData} highlightOrderId={highlightOrderId} />
-        ) : null}
       </div>
     </div>
   );

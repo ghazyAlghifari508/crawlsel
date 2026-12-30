@@ -6,9 +6,10 @@ import {
   LoaderCircle,
   LogOut,
   Settings,
+  ShieldCheck,
 } from "lucide-react";
 import { useRef, useState } from "react";
-import { Menu, type MenuItem } from "~/components/ui/knowns/menu";
+import { Menu, type MenuItem, type MenuSection } from "~/components/ui/knowns/menu";
 import { Tooltip } from "~/components/ui/knowns/tooltip";
 import { copy } from "~/config/copy";
 import type { AuthActionResult } from "~/features/auth/client";
@@ -16,6 +17,7 @@ import type { SessionIdentity } from "~/features/auth/types";
 
 export interface AccountMenuProps {
   session: SessionIdentity;
+  isAdmin?: boolean;
   rail: boolean;
   onSignOut: () => Promise<AuthActionResult>;
   onNavigate?: () => void;
@@ -33,7 +35,13 @@ export function accountInitials(email: string): string {
   return letters || local.slice(0, 1).toUpperCase() || "?";
 }
 
-export function AccountMenu({ session, rail, onSignOut, onNavigate }: AccountMenuProps) {
+export function AccountMenu({
+  session,
+  rail,
+  onSignOut,
+  onNavigate,
+  isAdmin = false,
+}: AccountMenuProps) {
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
@@ -66,13 +74,13 @@ export function AccountMenu({ session, rail, onSignOut, onNavigate }: AccountMen
       id: "account",
       label: copy.navigation.account,
       icon: <Settings size={16} strokeWidth={1.8} aria-hidden="true" />,
-      href: "/account",
+      href: "/settings",
     },
     {
       id: "billing",
       label: copy.navigation.billing,
       icon: <CreditCard size={16} strokeWidth={1.8} aria-hidden="true" />,
-      href: "/account#billing",
+      href: "/billing",
     },
     {
       id: "history",
@@ -80,20 +88,38 @@ export function AccountMenu({ session, rail, onSignOut, onNavigate }: AccountMen
       icon: <HistoryIcon size={16} strokeWidth={1.8} aria-hidden="true" />,
       href: "/scrape/history",
     },
-    {
-      id: "signout",
-      label: signingOut ? copy.navigation.signingOut : copy.navigation.signOut,
-      icon: signingOut ? (
-        <LoaderCircle size={16} strokeWidth={2} aria-hidden="true" className="spin" />
-      ) : (
-        <LogOut size={16} strokeWidth={1.8} aria-hidden="true" />
-      ),
-      disabled: signingOut,
-      keepOpen: true,
-      danger: true,
-      textValue: copy.navigation.signOut,
-    },
   ];
+  const sections: MenuSection[] = [{ id: "account-links", items }];
+  if (isAdmin)
+    sections.push({
+      id: "admin",
+      items: [
+        {
+          id: "admin",
+          label: "Admin console",
+          icon: <ShieldCheck size={16} aria-hidden="true" />,
+          href: "/admin",
+        },
+      ],
+    });
+  sections.push({
+    id: "session",
+    items: [
+      {
+        id: "signout",
+        label: signingOut ? copy.navigation.signingOut : copy.navigation.signOut,
+        icon: signingOut ? (
+          <LoaderCircle size={16} strokeWidth={2} aria-hidden="true" className="spin" />
+        ) : (
+          <LogOut size={16} strokeWidth={1.8} aria-hidden="true" />
+        ),
+        disabled: signingOut,
+        keepOpen: true,
+        danger: true,
+        textValue: copy.navigation.signOut,
+      },
+    ],
+  });
 
   const trigger = (
     <button
@@ -121,7 +147,7 @@ export function AccountMenu({ session, rail, onSignOut, onNavigate }: AccountMen
         <Menu
           aria-label={copy.navigation.accountMenuLabel}
           trigger={trigger}
-          items={items}
+          items={sections}
           side="top"
           align="start"
           width={240}
@@ -149,14 +175,14 @@ export function AccountMenu({ session, rail, onSignOut, onNavigate }: AccountMen
               event.preventDefault();
               setOpen(false);
               onNavigate?.();
-              void navigate({ to: "/account" });
+              void navigate({ to: "/settings" });
               return;
             }
             if (item.id === "billing") {
               event.preventDefault();
               setOpen(false);
               onNavigate?.();
-              void navigate({ to: "/account", hash: "billing" });
+              void navigate({ to: "/billing" });
               return;
             }
             if (item.id === "history") {
@@ -164,6 +190,13 @@ export function AccountMenu({ session, rail, onSignOut, onNavigate }: AccountMen
               setOpen(false);
               onNavigate?.();
               void navigate({ to: "/scrape/history" });
+              return;
+            }
+            if (item.id === "admin") {
+              event.preventDefault();
+              setOpen(false);
+              onNavigate?.();
+              void navigate({ to: "/admin" });
               return;
             }
             event.preventDefault();

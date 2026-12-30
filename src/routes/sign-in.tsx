@@ -1,4 +1,4 @@
-import { createFileRoute, redirect } from "@tanstack/react-router";
+import { createFileRoute, redirect, useLocation } from "@tanstack/react-router";
 import { copy } from "~/config/copy";
 import { mapAuthErrorMessage } from "~/features/auth/client";
 import { SignInView } from "~/features/auth/components/sign-in-view";
@@ -44,7 +44,9 @@ export const Route = createFileRoute("/sign-in")({
 function SignInPage() {
   const { googleEnabled } = Route.useLoaderData();
   const { next, error } = Route.useSearch();
-  const sanitizedNext = next ? sanitizeNextPath(next) : undefined;
+  const location = useLocation();
+  const legacyBilling = next === "/account" && location.hash === "billing";
+  const sanitizedNext = legacyBilling ? "/billing" : next ? sanitizeNextPath(next) : undefined;
   const destination = resolvePostAuthDestination(sanitizedNext);
   const errorCallbackURL =
     sanitizedNext && sanitizedNext !== "/"

@@ -8,6 +8,8 @@ export interface AuthProviderStatus {
 }
 
 export interface AccountSummary {
+  name: string;
+  image: string | null;
   email: string;
   emailVerified: boolean;
   provider: "google" | null;

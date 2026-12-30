@@ -12,8 +12,8 @@ export function AdminForbiddenView() {
             Your signed-in account does not have administrator privileges for this section.
           </Notice>
           <div className="route-state__actions">
-            <Link to="/account" className="button-secondary">
-              Back to Account
+            <Link to="/settings" className="button-secondary">
+              Back to Settings
             </Link>
             <Link to="/scrape" className="button-primary">
               Open Workspace
@@ -51,7 +51,7 @@ export function AdminShell({ adminEmail, children }: { adminEmail: string; child
               Extraction jobs
             </Link>
           </div>
-          <Link to="/account" className="button-ghost">
+          <Link to="/settings" className="button-ghost">
             Exit admin
           </Link>
         </nav>

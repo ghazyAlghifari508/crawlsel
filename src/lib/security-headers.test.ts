@@ -112,7 +112,7 @@ describe("security headers", () => {
     expect(resolveDefaultCacheControl("/assets/main.js")).toBeNull();
   });
 
-  it("allows configured Snap origins only on pricing and account routes", () => {
+  it("allows configured Snap origins only on pricing and billing routes", () => {
     const pricingHeaders = buildSecurityHeaders("/pricing", {
       isProduction: true,
       routePolicies: paymentRouteSecurityPolicies("/pricing", {
@@ -125,6 +125,17 @@ describe("security headers", () => {
     expect(pricingCsp).toContain("https://app.sandbox.midtrans.com");
     expect(pricingCsp).toContain("frame-src 'self' https://app.sandbox.midtrans.com");
 
+    const billingHeaders = buildSecurityHeaders("/billing", {
+      isProduction: true,
+      routePolicies: paymentRouteSecurityPolicies("/billing", {
+        isProduction: true,
+        snapOrigin: "https://app.sandbox.midtrans.com",
+        coreApiOrigin: "https://api.sandbox.midtrans.com",
+      }),
+    });
+    expect(billingHeaders.get("Content-Security-Policy")).toContain(
+      "https://app.sandbox.midtrans.com",
+    );
     const scrapeHeaders = buildSecurityHeaders("/scrape", {
       isProduction: true,
       routePolicies: paymentRouteSecurityPolicies("/scrape", {

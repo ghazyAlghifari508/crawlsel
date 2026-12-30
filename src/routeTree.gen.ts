@@ -14,6 +14,8 @@ import { Route as PublicRouteImport } from './routes/_public'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as AppAccountRouteImport } from './routes/_app.account'
+import { Route as AppBillingRouteImport } from './routes/_app.billing'
+import { Route as AppSettingsRouteImport } from './routes/_app.settings'
 import { Route as PublicIndexRouteImport } from './routes/_public.index'
 import { Route as PublicPricingRouteImport } from './routes/_public.pricing'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
@@ -63,6 +65,16 @@ const SignInRoute = SignInRouteImport.update({
 const AppAccountRoute = AppAccountRouteImport.update({
   id: '/account',
   path: '/account',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppBillingRoute = AppBillingRouteImport.update({
+  id: '/billing',
+  path: '/billing',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSettingsRoute = AppSettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
   getParentRoute: () => AppRoute,
 } as any)
 const PublicIndexRoute = PublicIndexRouteImport.update({
@@ -211,6 +223,8 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AdminRouteWithChildren
   '/sign-in': typeof SignInRoute
   '/account': typeof AppAccountRoute
+  '/billing': typeof AppBillingRoute
+  '/settings': typeof AppSettingsRoute
   '/pricing': typeof PublicPricingRoute
   '/admin/jobs': typeof AdminJobsRoute
   '/admin/payments': typeof AdminPaymentsRoute
@@ -242,6 +256,8 @@ export interface FileRoutesByTo {
   '/': typeof PublicIndexRoute
   '/sign-in': typeof SignInRoute
   '/account': typeof AppAccountRoute
+  '/billing': typeof AppBillingRoute
+  '/settings': typeof AppSettingsRoute
   '/pricing': typeof PublicPricingRoute
   '/admin/jobs': typeof AdminJobsRoute
   '/admin/payments': typeof AdminPaymentsRoute
@@ -276,6 +292,8 @@ export interface FileRoutesById {
   '/admin': typeof AdminRouteWithChildren
   '/sign-in': typeof SignInRoute
   '/_app/account': typeof AppAccountRoute
+  '/_app/billing': typeof AppBillingRoute
+  '/_app/settings': typeof AppSettingsRoute
   '/_public/pricing': typeof PublicPricingRoute
   '/admin/jobs': typeof AdminJobsRoute
   '/admin/payments': typeof AdminPaymentsRoute
@@ -311,6 +329,8 @@ export interface FileRouteTypes {
     | '/admin'
     | '/sign-in'
     | '/account'
+    | '/billing'
+    | '/settings'
     | '/pricing'
     | '/admin/jobs'
     | '/admin/payments'
@@ -342,6 +362,8 @@ export interface FileRouteTypes {
     | '/'
     | '/sign-in'
     | '/account'
+    | '/billing'
+    | '/settings'
     | '/pricing'
     | '/admin/jobs'
     | '/admin/payments'
@@ -375,6 +397,8 @@ export interface FileRouteTypes {
     | '/admin'
     | '/sign-in'
     | '/_app/account'
+    | '/_app/billing'
+    | '/_app/settings'
     | '/_public/pricing'
     | '/admin/jobs'
     | '/admin/payments'
@@ -455,6 +479,20 @@ declare module '@tanstack/react-router' {
       path: '/account'
       fullPath: '/account'
       preLoaderRoute: typeof AppAccountRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/billing': {
+      id: '/_app/billing'
+      path: '/billing'
+      fullPath: '/billing'
+      preLoaderRoute: typeof AppBillingRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/settings': {
+      id: '/_app/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof AppSettingsRouteImport
       parentRoute: typeof AppRoute
     }
     '/_public/': {
@@ -651,6 +689,8 @@ declare module '@tanstack/react-router' {
 
 interface AppRouteChildren {
   AppAccountRoute: typeof AppAccountRoute
+  AppBillingRoute: typeof AppBillingRoute
+  AppSettingsRoute: typeof AppSettingsRoute
   AppScrapeIdRoute: typeof AppScrapeIdRoute
   AppScrapeHistoryRoute: typeof AppScrapeHistoryRoute
   AppScrapeIndexRoute: typeof AppScrapeIndexRoute
@@ -658,6 +698,8 @@ interface AppRouteChildren {
 
 const AppRouteChildren: AppRouteChildren = {
   AppAccountRoute: AppAccountRoute,
+  AppBillingRoute: AppBillingRoute,
+  AppSettingsRoute: AppSettingsRoute,
   AppScrapeIdRoute: AppScrapeIdRoute,
   AppScrapeHistoryRoute: AppScrapeHistoryRoute,
   AppScrapeIndexRoute: AppScrapeIndexRoute,

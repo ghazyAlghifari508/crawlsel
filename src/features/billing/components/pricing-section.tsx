@@ -143,8 +143,8 @@ export function PricingSection({ data }: PricingSectionProps) {
                       Open payment page
                     </a>
                   ) : (
-                    <Link to="/account" className="inline-link">
-                      Open payment details in Account
+                    <Link to="/billing" search={{ order: pendingOrderId }} className="inline-link">
+                      Open payment details in Billing
                     </Link>
                   )}
                 </Notice>
