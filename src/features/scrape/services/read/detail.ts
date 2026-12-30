@@ -12,6 +12,7 @@ import type { CrawlScopeInfo } from "~/features/scrape/types/crawl";
 import type { ScrapeImageDetail, ScrapeStatusSnapshot } from "~/features/scrape/types/detail";
 import { scrapeRequestSchema } from "~/features/scrape/types/request";
 import type { ScrapeMode } from "~/features/scrape/types/status";
+import { isTrackingResource } from "~/features/scrape/utils/images/tracking";
 import { ExtractionError } from "~/lib/errors";
 import { readCrawlPageSummaries } from "./crawl";
 
@@ -173,7 +174,17 @@ export async function readScrapeDetail(
       ...artifact,
       createdAt: artifact.createdAt.toISOString(),
     })),
-    images,
+    // Results stored before exclusion existed still list tracking requests. The
+    // rows and artifacts stay untouched; confirmed ones are only left out here.
+    images: images.filter(
+      (image) =>
+        !isTrackingResource({
+          urls: [image.url],
+          sources: image.evidence.sources,
+          width: image.width,
+          height: image.height,
+        }),
+    ),
     document: documents[0]
       ? { ...documents[0], createdAt: documents[0].createdAt.toISOString() }
       : null,
