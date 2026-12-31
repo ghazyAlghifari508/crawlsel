@@ -69,6 +69,9 @@ const AUDIT_ACTION_LABELS: Record<string, string> = {
   credit_adjustment: "Credit adjustment",
   payment_reconcile: "Payment verified",
   reconciliation_resolve: "Review resolved",
+  template_publish: "Template published",
+  template_unpublish: "Template unpublished",
+  template_delete: "Template deleted",
 };
 
 export function formatAuditAction(action: string): string {

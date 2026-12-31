@@ -28,6 +28,9 @@ export const ADMIN_AUDIT_ACTIONS = [
   "credit_adjustment",
   "payment_reconcile",
   "reconciliation_resolve",
+  "template_publish",
+  "template_unpublish",
+  "template_delete",
 ] as const;
 
 export const billingPeriods = pgTable(

@@ -72,3 +72,11 @@ export type {
   ScrapeImageOutcome,
   ScrapeMetadata,
 } from "./scrape-records";
+export {
+  type InsertTemplateArtifactRow,
+  type InsertTemplateRow,
+  type TemplateArtifactRow,
+  type TemplateRow,
+  templateArtifacts,
+  templates,
+} from "./templates";
