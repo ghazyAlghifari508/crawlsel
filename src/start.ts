@@ -7,6 +7,7 @@ import {
   paymentRouteSecurityPolicies,
   resolveDefaultCacheControl,
   scrapeRouteSecurityPolicies,
+  templateRouteSecurityPolicies,
 } from "~/lib/security-headers";
 
 const securityHeadersMiddleware = createMiddleware().server(async ({ next, pathname, request }) => {
@@ -15,6 +16,7 @@ const securityHeadersMiddleware = createMiddleware().server(async ({ next, pathn
   const midtrans = resolveMidtransConfig(getServerEnv());
   const routePolicies = [
     ...scrapeRouteSecurityPolicies(pathname),
+    ...templateRouteSecurityPolicies(pathname),
     ...(midtrans.configured
       ? paymentRouteSecurityPolicies(pathname, {
           isProduction,

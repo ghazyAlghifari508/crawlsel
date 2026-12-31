@@ -5,6 +5,7 @@ import {
   resolveDefaultCacheControl,
   resolveSecurityPolicy,
   scrapeRouteSecurityPolicies,
+  templateRouteSecurityPolicies,
 } from "~/lib/security-headers";
 
 describe("security headers", () => {
@@ -145,5 +146,23 @@ describe("security headers", () => {
       }),
     });
     expect(scrapeHeaders.get("Content-Security-Policy")).not.toContain("midtrans.com");
+  });
+
+  it("serves template downloads as sandboxed files in any path casing", () => {
+    for (const path of [
+      "/api/templates/dev-slug/artifacts/artifact-1",
+      "/API/Templates/dev-slug/Artifacts/artifact-1/",
+    ]) {
+      const headers = buildSecurityHeaders(path, {
+        isProduction: true,
+        routePolicies: templateRouteSecurityPolicies(path),
+      });
+      expect(headers.get("Content-Security-Policy")).toBe(
+        "sandbox; default-src 'none'; frame-ancestors 'none'",
+      );
+      expect(headers.get("Referrer-Policy")).toBe("no-referrer");
+    }
+    expect(templateRouteSecurityPolicies("/api/templates/dev-slug")).toEqual([]);
+    expect(templateRouteSecurityPolicies("/templates/dev-slug")).toEqual([]);
   });
 });

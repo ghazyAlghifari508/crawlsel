@@ -70,6 +70,16 @@ describe("authentication guards", () => {
     );
   });
 
+  it("preserves a template destination through sign-in", () => {
+    const destination = "/templates/paper-lantern?tab=code";
+
+    expect(resolveAuthGuard(null, { nextPath: destination, signInPath: "/sign-in" })).toEqual({
+      status: "redirect",
+      to: `/sign-in?next=${encodeURIComponent(destination)}`,
+    });
+    expect(resolvePostAuthDestination(destination)).toBe(destination);
+  });
+
   it("resolves safe post-auth destinations with workspace fallback", () => {
     expect(resolvePostAuthDestination(undefined)).toBe("/scrape");
     expect(resolvePostAuthDestination("https://evil.example")).toBe("/scrape");

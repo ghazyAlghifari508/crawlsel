@@ -28,6 +28,19 @@ export const SCRAPE_ARTIFACT_HEADER_CSP = "sandbox; default-src 'none'";
 
 const SCRAPE_PREVIEW_PATH = /^\/api\/scrape\/[^/]+\/preview$/;
 const SCRAPE_ARTIFACT_PATH = /^\/api\/scrape\/[^/]+\/artifact\/[^/]+$/;
+// Case-insensitive because the router also matches paths in any casing.
+const TEMPLATE_DOWNLOAD_PATH = /^\/api\/templates\/[^/]+\/artifacts\/[^/]+\/?$/i;
+
+/** A stored file that must never render or be framed. */
+function downloadPolicy(pathname: string): RouteSecurityPolicy {
+  return {
+    pathPrefix: pathname,
+    contentSecurityPolicy: SCRAPE_ARTIFACT_HEADER_CSP,
+    frameAncestors: "none",
+    xFrameOptions: "DENY",
+    referrerPolicy: "no-referrer",
+  };
+}
 
 /**
  * Route-scoped policies for stored scrape artifacts. The preview document is
@@ -47,17 +60,13 @@ export function scrapeRouteSecurityPolicies(pathname: string): RouteSecurityPoli
     ];
   }
   if (SCRAPE_ARTIFACT_PATH.test(pathname)) {
-    return [
-      {
-        pathPrefix: pathname,
-        contentSecurityPolicy: SCRAPE_ARTIFACT_HEADER_CSP,
-        frameAncestors: "none",
-        xFrameOptions: "DENY",
-        referrerPolicy: "no-referrer",
-      },
-    ];
+    return [downloadPolicy(pathname)];
   }
   return [];
+}
+
+export function templateRouteSecurityPolicies(pathname: string): RouteSecurityPolicy[] {
+  return TEMPLATE_DOWNLOAD_PATH.test(pathname) ? [downloadPolicy(pathname)] : [];
 }
 
 export function paymentRouteSecurityPolicies(
