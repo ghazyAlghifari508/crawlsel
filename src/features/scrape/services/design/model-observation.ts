@@ -160,8 +160,51 @@ function sharedCharacteristics(
   );
 }
 
+/** Classifies rendered appearance from large opaque surfaces in the visible viewport. */
+export function inferObservedAppearance(
+  evidence: VisualEvidence,
+): "light" | "dark" | "mixed" | "unknown" {
+  const viewportArea = evidence.viewport.width * evidence.viewport.height;
+  const coverage = { light: 0, dark: 0 };
+  let canvas: "light" | "dark" | undefined;
+  for (const element of evidence.elements) {
+    if (element.properties["background-image"] && element.properties["background-image"] !== "none")
+      continue;
+    const color = normalizeColor(element.properties["background-color"] ?? "");
+    if (!color || color.hasAlpha || color.isNoOp) continue;
+    const appearance =
+      color.luminance >= 0.6 ? "light" : color.luminance <= 0.4 ? "dark" : undefined;
+    if (!appearance) continue;
+    if (element.role === "canvas") {
+      canvas ??= appearance;
+      continue;
+    }
+    const context = element.context;
+    if (!context) continue;
+    const width = Math.max(
+      0,
+      Math.min(context.x + element.width, evidence.viewport.width) - Math.max(context.x, 0),
+    );
+    const height = Math.max(
+      0,
+      Math.min(context.y + element.height, evidence.viewport.height) - Math.max(context.y, 0),
+    );
+    coverage[appearance] = Math.max(coverage[appearance], (width * height) / viewportArea);
+  }
+  const dominant = coverage.dark > coverage.light ? "dark" : "light";
+  const opposite = dominant === "dark" ? "light" : "dark";
+  if (coverage[dominant] >= 0.65 && coverage[opposite] < 0.2) return dominant;
+  if (coverage.dark >= 0.2 && coverage.light >= 0.2) return "mixed";
+  if (canvas) return coverage[canvas === "dark" ? "light" : "dark"] >= 0.2 ? "mixed" : canvas;
+  return coverage[dominant] >= 0.4 ? dominant : "unknown";
+}
+
 // Non-canvas backgrounds cannot establish the page's overall appearance.
 export function inferTheme(evidence: VisualEvidence): "light" | "dark" | "unknown" {
+  if (evidence.version === 2) {
+    const appearance = inferObservedAppearance(evidence);
+    return appearance === "mixed" ? "unknown" : appearance;
+  }
   const canvas = evidence.elements.filter(
     (element) => element.role === "canvas" && element.properties["background-color"],
   );
@@ -187,6 +230,25 @@ export function deriveObservedComponents(evidence: VisualEvidence): ModelCompone
   }
   const roleLabel: Record<string, string> = {
     nav: "Navigation",
+    "nav-link": "Navigation links",
+    tab: "Tabs",
+    "tab-list": "Tab lists",
+    "tab-panel": "Tab panels",
+    a: "Links",
+    select: "Select controls",
+    selection: "Selection controls",
+    dialog: "Dialogs",
+    menu: "Menus",
+    "menu-item": "Menu items",
+    list: "Lists",
+    "list-item": "List items",
+    table: "Tables",
+    media: "Media containers",
+    svg: "Icons",
+    caption: "Captions",
+    layout: "Layout containers",
+    label: "Labels",
+    code: "Code text",
     h1: "Level-one heading",
     h2: "Section heading",
     h3: "Subheading",

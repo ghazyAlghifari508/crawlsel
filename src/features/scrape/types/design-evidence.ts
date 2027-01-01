@@ -24,7 +24,7 @@ export type DesignEvidenceLimits = {
 };
 
 const visualViewSchema = z.strictObject({
-  version: z.literal(1),
+  version: z.union([z.literal(1), z.literal(2)]),
   sourceUrl: z.string().max(4096),
   capturedAt: z.iso.datetime(),
   viewport: z.strictObject({
@@ -39,6 +39,36 @@ const visualViewSchema = z.strictObject({
         text: z.string().max(120),
         directText: z.string().max(120).optional(),
         elementId: z.string().min(1).max(DESIGN_EVIDENCE_LIMITS.valueChars).optional(),
+        context: z
+          .strictObject({
+            nodeId: z.number().int().positive(),
+            parentId: z.number().int().positive().optional(),
+            tag: z.string().max(100),
+            semanticRole: z.string().max(100).optional(),
+            x: z.number(),
+            y: z.number(),
+            states: z.record(z.string().max(40), z.string().max(40)),
+            declarations: z
+              .array(
+                z.strictObject({
+                  properties: z.record(z.string().max(100), z.string().max(250)),
+                  condition: z.string().max(500).optional(),
+                  active: z.boolean().optional(),
+                  state: z.string().max(40).optional(),
+                }),
+              )
+              .max(24)
+              .optional(),
+            intrinsicWidth: z.number().positive().optional(),
+            intrinsicHeight: z.number().positive().optional(),
+            pseudo: z
+              .partialRecord(
+                z.enum(["before", "after"]),
+                z.record(z.string().max(100), z.string().max(DESIGN_EVIDENCE_LIMITS.valueChars)),
+              )
+              .optional(),
+          })
+          .optional(),
         width: z.number().positive(),
         height: z.number().positive(),
         properties: z.record(
@@ -64,13 +94,34 @@ const visualViewSchema = z.strictObject({
   colorScheme: z.enum(["auto", "light", "dark"]).optional(),
 });
 
-export const visualEvidenceSchema = visualViewSchema.extend({
-  settings: designSettingsSchema.optional(),
-  additionalViews: z
-    .array(visualViewSchema)
-    .max(SCRAPE_LIMITS.designViews - 1)
-    .optional(),
-});
+export const visualEvidenceSchema = visualViewSchema
+  .extend({
+    settings: designSettingsSchema.optional(),
+    additionalViews: z
+      .array(visualViewSchema)
+      .max(SCRAPE_LIMITS.designViews - 1)
+      .optional(),
+  })
+  .superRefine((evidence, ctx) => {
+    for (const view of [evidence, ...(evidence.additionalViews ?? [])]) {
+      if (view.version !== 2) continue;
+      const ids = new Set(
+        view.elements.flatMap((element) => (element.context ? [element.context.nodeId] : [])),
+      );
+      if (
+        ids.size !== view.elements.length ||
+        view.elements.some((element) => {
+          const context = element.context;
+          return (
+            !context ||
+            (context.parentId !== undefined &&
+              (!ids.has(context.parentId) || context.parentId >= context.nodeId))
+          );
+        })
+      )
+        ctx.addIssue({ code: "custom", message: "Invalid contextual evidence graph" });
+    }
+  });
 
 export type ValidatedVisualEvidence = z.infer<typeof visualEvidenceSchema>;
 

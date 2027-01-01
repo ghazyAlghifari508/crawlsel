@@ -79,12 +79,14 @@ const DISPLAY_MIN_PX = 40;
 // Assigns the scale role from the measured size plus the element's own role.
 // Names are a classification of the measurement, never a claim about the site's
 // own naming.
-function classifyTypeRole(
+export function classifyTypeRole(
   fontSizePx: number,
   elementRoles: string[],
   fontFamily: string,
 ): TypeScaleRole {
-  if (MONOSPACE_HINT.test(primaryFontFamily(fontFamily))) return "Monospace";
+  if (elementRoles.includes("code") || MONOSPACE_HINT.test(primaryFontFamily(fontFamily)))
+    return "Monospace";
+  if (elementRoles.includes("caption")) return "Caption";
   const heading = elementRoles.some((role) => /^h[1-6]$/.test(role));
   const isH1 = elementRoles.includes("h1");
   const isH2 = elementRoles.includes("h2");
@@ -95,7 +97,21 @@ function classifyTypeRole(
     return "Subheading";
   }
   if (fontSizePx >= DISPLAY_MIN_PX) return "Display";
-  const interactive = elementRoles.some((role) => ["cta", "nav", "a", "button"].includes(role));
+  const interactive = elementRoles.some((role) =>
+    [
+      "cta",
+      "nav",
+      "nav-link",
+      "a",
+      "button",
+      "tab",
+      "label",
+      "menu-item",
+      "selection",
+      "input",
+      "select",
+    ].includes(role),
+  );
   if (interactive) return "UI label";
   if (!elementRoles.some((role) => ["body", "p", "article"].includes(role))) return "Unknown";
   if (fontSizePx >= 20) return "Body large";

@@ -162,7 +162,7 @@ describe("rendered design evidence collection", () => {
       const evidence = result.evidence;
       expect(evidence).toBeDefined();
       if (!evidence) throw new Error("Expected visual evidence");
-      expect(evidence.version).toBe(1);
+      expect(evidence.version).toBe(2);
       expect(evidence.sourceUrl).toBe(`${origin}/`);
       expect(evidence.viewport).toEqual({ width: 1440, height: 900 });
       expect(evidence.colorScheme).toBe("light");

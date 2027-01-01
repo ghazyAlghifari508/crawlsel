@@ -25,6 +25,15 @@ export const SEMANTIC_PROPERTIES: Record<string, string> = {
   "text-transform": "Text transform",
   "font-style": "Font style",
   "box-shadow": "Elevation",
+  "row-gap": "Row gap",
+  "column-gap": "Column gap",
+  "flex-wrap": "Wrapping",
+  "object-fit": "Media fit",
+  "object-position": "Media positioning",
+  order: "Order",
+  "min-width": "Minimum width",
+  "min-height": "Minimum height",
+  "max-height": "Maximum height",
 };
 
 export function compareCaptures(views: VisualEvidence[]): DesignComparison[] {
@@ -40,10 +49,11 @@ export function compareCaptures(views: VisualEvidence[]): DesignComparison[] {
       const kind = sameViewport ? "theme" : "responsive";
       for (const [elementIndex, element] of left.elements.entries()) {
         if (
-          (!element.text.trim() &&
+          (!element.context &&
+            !element.text.trim() &&
             element.role !== "canvas" &&
             !(element.role === "input" && element.elementId?.trim())) ||
-          element.role === "element"
+          (!element.context && element.role === "element")
         )
           continue;
         if (!element.text.trim() && element.role === "input") {
@@ -54,10 +64,17 @@ export function compareCaptures(views: VisualEvidence[]): DesignComparison[] {
           )
             continue;
         }
-        // ponytail: exact selector and content only; match moved elements when stronger identity is available.
+        const stableId =
+          element.elementId &&
+          left.elements.filter((entry) => entry.elementId === element.elementId).length === 1 &&
+          right.elements.filter((entry) => entry.elementId === element.elementId).length === 1
+            ? element.elementId
+            : undefined;
         const matches = right.elements.filter(
           (candidate) =>
-            candidate.selector === element.selector &&
+            (stableId
+              ? candidate.elementId === stableId
+              : candidate.selector === element.selector) &&
             candidate.role === element.role &&
             (element.role !== "input" ||
               !!element.text.trim() ||

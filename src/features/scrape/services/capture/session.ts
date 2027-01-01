@@ -230,8 +230,12 @@ async function assembleCapture(
   startedAt: number,
   resources: CapturedResources | null,
 ): Promise<CaptureSessionResult> {
-  if (options.preview || options.collectImages) {
-    await settleVisualResources(page, SCRAPE_PREVIEW_LIMITS.settleTimeoutMs);
+  if (options.preview || options.collectImages || options.evidence) {
+    await settleVisualResources(
+      page,
+      SCRAPE_PREVIEW_LIMITS.settleTimeoutMs,
+      options.evidence && !options.preview && !options.collectImages ? 100 : undefined,
+    );
     abortCheck(options.signal);
   }
   if (options.prepareDom) {
