@@ -1,10 +1,11 @@
 import { z } from "zod";
 import { safeHttpUrl } from "~/lib/safe-url";
+import { type PublicTemplateDesignDataV2, templateDesignDataV2Schema } from "./design-data-v2";
 
 /**
  * Storage contract for structured design data (the `design_data` artifact).
- * TPL-03 produces it from DESIGN.md. Every design section is optional: a value
- * that was not authored or parsed stays absent, never invented.
+ * Preserves v1 compatibility while TPL-03 produces rich v2 documents.
+ * Every design section is optional: unauthored values stay absent.
  */
 
 const label = z.string().trim().min(1).max(80);
@@ -35,7 +36,7 @@ const typeStep = z.strictObject({
   letterSpacing: value.optional(),
 });
 
-export const templateDesignDataSchema = z.strictObject({
+export const templateDesignDataV1Schema = z.strictObject({
   schemaVersion: z.literal(1),
   visualDirection: z
     .strictObject({ summary: note, keywords: z.array(label).max(20).optional() })
@@ -73,4 +74,12 @@ export const templateDesignDataSchema = z.strictObject({
   }),
 });
 
+export const templateDesignDataSchema = z.discriminatedUnion("schemaVersion", [
+  templateDesignDataV1Schema,
+  templateDesignDataV2Schema,
+]);
+
+export type TemplateDesignDataV1 = z.infer<typeof templateDesignDataV1Schema>;
 export type TemplateDesignData = z.infer<typeof templateDesignDataSchema>;
+export type PublicTemplateDesignData = TemplateDesignDataV1 | PublicTemplateDesignDataV2;
+export type { PublicTemplateDesignDataV2, TemplateDesignDataV2 } from "./design-data-v2";

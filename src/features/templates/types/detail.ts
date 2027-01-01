@@ -1,5 +1,6 @@
 import type { CatalogTemplate, CatalogThumbnail } from "~/features/templates/types/catalog";
-import type { TemplateDesignData } from "~/features/templates/types/design-data";
+import type { PublicTemplateDesignData } from "~/features/templates/types/design-data";
+import type { TemplateDesignPresentation } from "~/features/templates/types/design-presentation";
 import type {
   TemplateCategory,
   TemplateRedistribution,
@@ -52,7 +53,11 @@ interface TemplateDetailBase {
 }
 
 export type TemplateDetail =
-  | (TemplateDetailBase & { type: "design_md"; designData: TemplateDesignData | null })
+  | (TemplateDetailBase & {
+      type: "design_md";
+      designData: PublicTemplateDesignData | null;
+      presentation: TemplateDesignPresentation | null;
+    })
   | (TemplateDetailBase & {
       type: "html";
       package: TemplateFileLink | null;
