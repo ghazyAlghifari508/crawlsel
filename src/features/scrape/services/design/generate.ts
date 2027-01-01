@@ -1,6 +1,7 @@
 import { type VisualEvidence, visualEvidenceSchema } from "~/features/scrape/types/design-evidence";
 import { designLanguageSchema } from "~/features/scrape/types/design-language";
 import type { DesignTokenModel } from "~/features/scrape/types/design-model";
+import type { DesignVisualCapture } from "~/features/scrape/types/design-visual";
 import {
   AI_SYNTHESIS_TOTAL_TIMEOUT_MS,
   DESIGN_SYNTHESIS_DETAIL_MAX_CHARS,
@@ -30,6 +31,8 @@ export interface DesignMdEnrichment {
 }
 
 export interface GenerateDesignMdOptions {
+  /** At most one ephemeral screenshot, associated with the measured scope. */
+  visual?: { viewId: number; capture: DesignVisualCapture };
   /** Captured page title forwarded into the model instead of a generic heading. */
   title?: string;
   /** Worker or request cancellation. Aborting this signal stops the whole job. */
@@ -175,7 +178,12 @@ export async function generateDesignMdFromModel(
     outcomes = await Promise.all(
       runViews.map(async (view) => ({
         ...view,
-        outcome: await runSynthesis(view.model, context),
+        outcome: await runSynthesis(view.model, {
+          ...context,
+          ...(config.visionEnabled && options.visual?.viewId === view.id
+            ? { visual: options.visual.capture }
+            : {}),
+        }),
       })),
     );
   } finally {
@@ -203,6 +211,7 @@ export async function generateDesignMdFromModel(
                     description,
                   })),
                   semanticBindings: synthesis.semanticBindings,
+                  artDirection: synthesis.artDirection,
                   families: synthesis.families?.map(({ variant, ...family }) => ({
                     ...family,
                     ...(variant ? { variant } : {}),

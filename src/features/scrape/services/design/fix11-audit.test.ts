@@ -1,45 +1,25 @@
 import { describe, expect, it } from "vitest";
+import { captureDesignVisual } from "~/features/scrape/services/capture/design-visual";
 import { collectVisualEvidence } from "~/features/scrape/services/capture/evidence";
 import { LocalChromiumProvider } from "~/features/scrape/services/capture/local-provider";
+import { designIntelligenceFixtures } from "~/features/scrape/tests/design-intelligence-fixtures";
 import { DESIGN_EVIDENCE_LIMITS } from "~/features/scrape/types/design-evidence";
+import {
+  DESIGN_VISUAL_MAX_BYTES,
+  type DesignVisualCapture,
+} from "~/features/scrape/types/design-visual";
+import { projectDesignLanguage } from "~/features/scrape/utils/design/language-tokens";
 import { tokenEntries } from "~/features/scrape/utils/design/md-css";
 import { designModelFromEvidence } from "~/features/scrape/utils/design/md-inspector";
 import { validateDesignMd } from "~/features/scrape/utils/design/md-render";
+import { AiClientError } from "~/lib/ai/client";
 import { mergeDesignEvidence } from "./capture-plan";
 import { generateDesignMd, prepareDesignModel } from "./generate";
-import { buildSynthesisEvidence, parseSynthesisResponse } from "./synthesis";
-
-// Original, offline fixtures. They use no external resources or provider calls.
-const editorial = `<style>
-body{background:#f4e9d9;color:#24242a;font:17px/26px Georgia,serif}
-h1{font: bold 42px/46px Georgia,serif} p{max-width:36rem}
-small{font:italic 13px/18px Arial,sans-serif}
-</style><main><h1>Field notes</h1><p>Observations from a quiet garden.</p>
-<small>Editorial caption</small></main>`;
-
-const dense = `<style>
-body{background:#e7edf2;font:14px/20px Arial,sans-serif;color:#24364a}
-.panel{display:grid;grid-template-columns:1fr 1fr;gap:7px;padding:21px}
-.tile{padding:14px;border:1px solid #24364a;border-radius:5px;background:white}
-button{display:inline-flex;align-items:center;gap:7px;height:30px;background:#24364a;color:white;border:0}
-button[aria-selected=true]{background:#446699} button:hover{background:#aa5500}
-button.round{border-radius:999px} button.rounder{border-radius:9999px}
-@media(max-width:600px){.panel{grid-template-columns:1fr}}
-</style><main><h1>Inventory</h1><div class="panel"><div class="tile"><h2>Stock</h2>
-<button class="round"><span>Open</span></button><button class="rounder">Close</button>
-<button role="tab" aria-selected="true">Summary</button></div>
-<div class="tile"><h2>Orders</h2><input aria-label="Filter"><table><tbody><tr><td>12 units</td></tr></tbody></table></div></div></main>`;
-
-const marketing = `<style>
-body{background:#20242b;color:white;font:16px/24px Arial,sans-serif}
-section{display:flex;align-items:center;gap:19px;padding:38px}
-button{padding:9px 19px;background:rgba(255,255,255,.3);color:white;border:0}
-figure{background:linear-gradient(135deg,#cc6633,#224488);width:180px;height:150px}
-svg{width:20px;height:20px;fill:none;stroke:white;stroke-width:2}
-@media(max-width:600px){section{flex-direction:column}}
-</style><main><section><div><h1>Make room</h1><p>Discover a different way to organize ideas.</p>
-<button><svg viewBox="0 0 20 20"><path d="M2 10h16"/></svg><span>Explore</span></button></div>
-<figure aria-label="Abstract color illustration"></figure></section></main>`;
+import {
+  buildSynthesisEvidence,
+  parseSynthesisResponse,
+  retainSupportedInterpretations,
+} from "./synthesis";
 
 const unconfigured = {
   configured: false,
@@ -53,8 +33,9 @@ describe("FIX-11 offline pipeline evaluation", () => {
     const provider = new LocalChromiumProvider();
     try {
       const { browser } = await provider.acquire();
-      for (const [name, source] of Object.entries({ editorial, dense, marketing })) {
+      for (const [name, source] of Object.entries(designIntelligenceFixtures)) {
         const views = [];
+        let visual: DesignVisualCapture | undefined;
         for (const width of name === "editorial" ? [1000] : [1000, 400]) {
           const context = await browser.newContext({ viewport: { width, height: 800 } });
           try {
@@ -63,22 +44,13 @@ describe("FIX-11 offline pipeline evaluation", () => {
             const captureStarted = performance.now();
             const { visualEvidence } = await collectVisualEvidence(page, DESIGN_EVIDENCE_LIMITS);
             if (name === "marketing" && width === 1000) {
-              const screenshot = await page.screenshot({
-                type: "jpeg",
-                quality: 70,
-                timeout: 5000,
-              });
-              expect(screenshot.byteLength).toBeGreaterThan(0);
-              expect(screenshot.byteLength).toBeLessThan(500_000);
-              expect(
-                visualEvidence.elements.some(
-                  (element) =>
-                    element.role === "media" && element.context && element.context.x >= 0,
-                ),
-              ).toBe(true);
+              visual = await captureDesignVisual(page, visualEvidence);
+              expect(visual?.image.byteLength).toBeGreaterThan(0);
+              expect(visual?.image.byteLength).toBeLessThanOrEqual(DESIGN_VISUAL_MAX_BYTES);
+              expect(visual?.regions[0]?.width).toBeGreaterThan(0);
               console.info(
                 JSON.stringify({
-                  localVisualBytes: screenshot.byteLength,
+                  localVisualBytes: visual?.image.byteLength,
                   viewport: visualEvidence.viewport,
                 }),
               );
@@ -94,7 +66,33 @@ describe("FIX-11 offline pipeline evaluation", () => {
             );
             expect(visualEvidence.elements.some((element) => element.role === "h1")).toBe(true);
             views.push(visualEvidence);
+            if (name === "dense" && width === 1000) {
+              const action = page.locator("button").first();
+              await action.evaluate((element) =>
+                element.addEventListener(
+                  "mouseenter",
+                  () => element.setAttribute("data-fixture-hovered", "true"),
+                  { once: true },
+                ),
+              );
+              await action.hover({ timeout: 3000 });
+              expect(await action.getAttribute("data-fixture-hovered")).toBe("true");
+              const observed = (await collectVisualEvidence(page, DESIGN_EVIDENCE_LIMITS))
+                .visualEvidence;
+              expect(
+                observed.elements.some(
+                  (element) =>
+                    element.role === "cta" &&
+                    element.properties["background-color"] === "rgb(170, 85, 0)",
+                ),
+              ).toBe(true);
+            }
             if (name === "editorial") {
+              expect(
+                visualEvidence.elements.some((element) =>
+                  element.context?.platformFonts?.some((font) => font.glyphCount > 0),
+                ),
+              ).toBe(true);
               const cdp = await context.newCDPSession(page);
               try {
                 await cdp.send("DOM.enable");
@@ -176,6 +174,17 @@ describe("FIX-11 offline pipeline evaluation", () => {
         }
         if (name === "marketing") {
           const action = language.components.find((family) => family.role === "cta")?.variants[0];
+          const translucent = language.paints.find(
+            (paint) => paint.alpha === 0.3 && paint.roles.includes("action-fill"),
+          );
+          const darkCanvas = language.paints.find((paint) => paint.value === "#20242b");
+          expect(
+            language.paintRelationships?.some(
+              (relationship) =>
+                relationship.backgroundLayers[0] === translucent?.id &&
+                relationship.backgroundLayers.at(-1) === darkCanvas?.id,
+            ),
+          ).toBe(true);
           expect(
             action?.parts.some(
               (part) => part.role === "leading-icon" && part.dimensions.width === 20,
@@ -187,6 +196,31 @@ describe("FIX-11 offline pipeline evaluation", () => {
               (paint) => paint.alpha > 0 && paint.alpha < 1 && paint.roles.includes("action-fill"),
             ),
           ).toBe(true);
+        }
+        if (model.language) {
+          const projection = projectDesignLanguage(model.language, "Fixture");
+          if (name === "dense") {
+            const card = projection?.observedComponents.find((component) =>
+              component.roles.includes("card"),
+            );
+            expect(
+              card?.treatments?.some(
+                (variant) =>
+                  variant.properties.padding === "14px" &&
+                  variant.properties["border-radius"] === "5px" &&
+                  variant.properties["border-top-width"] === "1px",
+              ),
+            ).toBe(true);
+          }
+          if (name === "marketing") {
+            const action = projection?.observedComponents.find((component) =>
+              component.roles.includes("cta"),
+            );
+            expect(action?.treatments?.[0]?.properties).toMatchObject({
+              padding: "9px 19px",
+              "background-color": "rgba(255, 255, 255, 0.3)",
+            });
+          }
         }
         const evidence = buildSynthesisEvidence(model);
         const response = {
@@ -219,16 +253,73 @@ describe("FIX-11 offline pipeline evaluation", () => {
         const generated = await generateDesignMd(first, { aiConfig: unconfigured });
         expect(generated.enrichment.cause).toBe("unconfigured");
         expect(validateDesignMd(generated.document)).toEqual([]);
+        if (border) {
+          const invalidBinding = JSON.stringify({
+            ...response,
+            semanticBindings: [{ alias: border.id, role: "primary-action" }],
+          });
+          const strict = parseSynthesisResponse(invalidBinding, evidence);
+          expect(strict.cause).toBe("unsupported_claim");
+          const retained = retainSupportedInterpretations(invalidBinding, evidence, strict);
+          expect(retained.status).toBe("applied");
+          expect(retained.synthesis?.semanticBindings).toEqual([]);
+          expect(retained.issues).toHaveLength(1);
+        }
+        const visualRegion = visual?.regions[0];
+        const visualResponse = visualRegion
+          ? {
+              ...response,
+              artDirection: [
+                {
+                  mediaIndex: visualRegion.mediaIndex,
+                  description: "Use a framed geometric gradient composition.",
+                },
+              ],
+            }
+          : response;
+        if (visualRegion)
+          expect(parseSynthesisResponse(JSON.stringify(visualResponse), evidence).cause).toBe(
+            "unknown_reference",
+          );
         const synthesized = await generateDesignMd(first, {
           aiConfig: {
             configured: true,
             baseUrl: "http://localhost/v1",
             apiKey: "fixture",
             model: "fixture",
+            ...(visual ? { visionEnabled: true } : {}),
           },
-          chat: async () => ({ text: JSON.stringify(response), finishReason: "stop" }),
+          ...(visual ? { visual: { viewId: 1, capture: visual } } : {}),
+          chat: async (_config, request) => {
+            expect(request.image).toEqual(visual?.image);
+            return { text: JSON.stringify(visualResponse), finishReason: "stop" };
+          },
         });
         expect(synthesized.enrichment.status).toBe("applied");
+        if (visual) {
+          expect(
+            synthesized.model.language?.views[0]?.interpretation?.artDirection?.[0]?.mediaIndex,
+          ).toBe(visualRegion?.mediaIndex);
+          const fallback = await generateDesignMd(first, {
+            aiConfig: {
+              configured: true,
+              baseUrl: "http://localhost/v1",
+              apiKey: "fixture",
+              model: "fixture",
+              visionEnabled: true,
+            },
+            visual: { viewId: 1, capture: visual },
+            chat: async (_config, request) => {
+              if (request.image) throw new AiClientError("unsupported-input");
+              expect(
+                JSON.parse(request.messages[0]?.content ?? "{}").visualEvidence,
+              ).toBeUndefined();
+              return { text: JSON.stringify(response), finishReason: "stop" };
+            },
+          });
+          expect(fallback.enrichment.status).toBe("applied");
+          expect(fallback.model.language?.views[0]?.interpretation?.artDirection).toEqual([]);
+        }
         expect(synthesized.model.language?.views[0]?.interpretation?.identity).toBe(
           response.identityNarrative,
         );

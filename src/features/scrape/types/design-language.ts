@@ -26,7 +26,12 @@ const paint = z.object({
   roles: z.array(designPaintRoleSchema),
 });
 const alias = z.object({ id, role: designPaintRoleSchema, paint: id });
-const typography = z.object({ id, roles: z.array(value), properties });
+const typography = z.object({
+  id,
+  roles: z.array(value),
+  properties,
+  renderedFamilies: z.array(value).max(8).optional(),
+});
 const semanticRole = z.enum([
   "primary-action",
   "secondary-action",
@@ -100,6 +105,10 @@ const scopedLanguage = z.object({
   appearance: z.enum(["light", "dark", "mixed"]).optional(),
   paints: z.array(paint),
   aliases: z.array(alias),
+  paintRelationships: z
+    .array(z.object({ role: value, foreground: id, backgroundLayers: z.array(id).min(1).max(8) }))
+    .max(100)
+    .optional(),
   typography: z.array(typography),
   spacing: z.array(z.object({ property: value, value, roles: z.array(value) })),
   shapes: z.array(z.object({ value, shape: radiusShapeSchema.optional(), roles: z.array(value) })),
@@ -119,6 +128,15 @@ const scopedLanguage = z.object({
       componentPatterns: z.array(z.object({ name: value, description: value })),
       semanticBindings: z.array(semanticBindingSchema).max(20).optional(),
       families: z.array(familyInterpretationSchema).max(12).optional(),
+      artDirection: z
+        .array(
+          z.object({
+            mediaIndex: z.number().int().nonnegative(),
+            description: z.string().min(1).max(400),
+          }),
+        )
+        .max(4)
+        .optional(),
     })
     .optional(),
 });
@@ -142,6 +160,16 @@ export const designLanguageSchema = z
       const styles = new Set(view.typography.map((style) => style.id));
       if (paints.size !== view.paints.length || styles.size !== view.typography.length)
         fail("Duplicate token identifier");
+      for (const relationship of view.paintRelationships ?? []) {
+        if (
+          !paints.has(relationship.foreground) ||
+          relationship.backgroundLayers.some((layer) => !paints.has(layer)) ||
+          !view.paints.some(
+            (paint) => paint.id === relationship.backgroundLayers.at(-1) && paint.alpha === 1,
+          )
+        )
+          fail("Invalid foreground/surface relationship");
+      }
       const aliasIds = new Set<string>();
       for (const alias of view.aliases) {
         if (
@@ -164,6 +192,9 @@ export const designLanguageSchema = z
             !family.variants.some((variant) => variant.id === interpretation.variant))
         )
           fail("Unknown component interpretation target");
+      }
+      for (const visual of view.interpretation?.artDirection ?? []) {
+        if (!view.media[visual.mediaIndex]) fail("Unresolved visual interpretation region");
       }
       const families = new Set<string>();
       for (const family of view.components) {

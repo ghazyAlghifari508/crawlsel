@@ -132,6 +132,40 @@ describe("9Router Vercel AI SDK client", () => {
     });
   });
 
+  it("attaches the bounded screenshot as a supported image file part", async () => {
+    setupProvider();
+    mocks.streamText.mockReturnValue(
+      fakeStream([
+        { type: "text-delta", text: "Observed visual" },
+        { type: "finish", finishReason: "stop" },
+      ]),
+    );
+    const image = new Uint8Array([255, 216, 255, 217]);
+    await completeAiChat(CONFIG, request({ image }));
+    expect(mocks.streamText.mock.calls[0]?.[0]).toMatchObject({
+      messages: [
+        {
+          role: "user",
+          content: [
+            { type: "text", text: "x" },
+            { type: "file", data: image, mediaType: "image/jpeg" },
+          ],
+        },
+      ],
+    });
+    mocks.streamText.mockReturnValue(
+      fakeStream([
+        {
+          type: "error",
+          error: apiError(400, { responseBody: "model does not support image input" }),
+        },
+      ]),
+    );
+    await expect(completeAiChat(CONFIG, request({ image }))).rejects.toMatchObject({
+      kind: "unsupported-input",
+    });
+  });
+
   it("surfaces provider, empty, abort and oversized responses with types", async () => {
     setupProvider();
     mocks.streamText.mockReturnValue(

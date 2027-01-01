@@ -95,6 +95,7 @@ function synthesisResponseMaxChars(): number {
       alias: text(80),
       role: "secondary-action",
     })),
+    artDirection: Array.from({ length: 4 }, () => ({ mediaIndex: 99, description: text(400) })),
     families: Array.from({ length: 12 }, () => ({
       family: text(80),
       variant: text(80),
@@ -132,6 +133,10 @@ export const designSynthesisSchema = z.strictObject({
   ),
   limitations: list(boundedText(SYNTHESIS_LIMITS.limitation), SYNTHESIS_LIMITS.limitations),
   semanticBindings: list(semanticBindingSchema, 20),
+  artDirection: list(
+    z.strictObject({ mediaIndex: z.number().int().nonnegative(), description: boundedText(400) }),
+    4,
+  ),
   families: list(
     familyInterpretationSchema.extend({
       description: boundedText(400),
@@ -151,7 +156,7 @@ export function buildSynthesisInstruction(depth: "standard" | "detailed" = "stan
     "You are a design system analyst and technical author. Produce a transferable visual language for AI coding agents working on any application category.",
     "The source composition is evidence about the reference site. Derive adaptable hierarchy, density, alignment, rhythm, and component treatments without prescribing its navigation, hero, content, features or page structure.",
     "Organize observations and interpretations in overview, identityNarrative, componentPatterns, and layoutPrinciples. Use implementationGuidance for explicitly recommended target-project adaptations, including new components, accessible interaction states, responsive layouts and reduced motion.",
-    "Discuss declared motion only as CSS declarations. Discuss media only from measured geometry and CSS; avoid identifying artwork styles or icon libraries from DOM evidence alone.",
+    "Discuss declared motion only as CSS declarations. Discuss media from geometry and CSS. If visualEvidence and an attached viewport image are present, artDirection can describe observable visual characteristics in a listed media region using its mediaIndex. Otherwise artDirection must be empty. Do not infer asset authorship or icon libraries.",
     "Cover color usage including alpha and wide gamut, computed type stacks and distinct styles, spacing/sizing, surfaces, boundaries and component variants, layout, assets, and motion where evidence is available.",
     "Make recommendations actionable and framework-independent. Use measured values as starting points, explain their usage, and describe how to adapt them to new component types and product needs. Do not prohibit unobserved components or require source layouts.",
     "Avoid generic advice, repeated disclaimers, raw measurement dumps, and claims about unseen states. No minimum length; use all the space required within the contract.",
@@ -173,12 +178,12 @@ export function buildSynthesisInstruction(depth: "standard" | "detailed" = "stan
           'Cover visual hierarchy from the type roles, the colour system by measured role, spacing and radius patterns, and component treatments, and state uncertainty in "limitations".',
         ]
       : []),
-    "When contextual evidence is included, use semanticBindings for defensible roles linked to existing aliases. Roles may be primary-action, secondary-action, primary-text, secondary-text, muted-text, accent, surface or border. Omit ambiguity.",
+    "When contextual evidence is included, use semanticBindings for defensible roles linked to existing aliases. Match source alias role to target role: action-fill permits primary-action, secondary-action or accent; text permits primary-text, secondary-text or muted-text; canvas/surface/elevated-surface permits surface; border permits border; icon-fill/icon-stroke permits accent. Omit ambiguous choices and all other mappings.",
     "Use families for component-family or variant interpretations, with family and optional variant identifiers from the contextual component inventory. Explain anatomy and reusable visual construction from that family's evidence.",
     "Return one JSON object with these keys (use empty arrays for semanticBindings or families when unsupported):",
     '{"essence":string,"overview":string,"identityNarrative":string,',
     '"componentPatterns":[{"name":string,"description":string,"references":[{"kind":"color"|"typography"|"typeface"|"spacing"|"radius","index":number}]}],',
-    '"layoutPrinciples":[string],"implementationGuidance":[string],"limitations":[string],"semanticBindings":[{"alias":string,"role":string}],"families":[{"family":string,"variant":string|null,"description":string}]}',
+    '"layoutPrinciples":[string],"implementationGuidance":[string],"limitations":[string],"semanticBindings":[{"alias":string,"role":string}],"families":[{"family":string,"variant":string|null,"description":string}],"artDirection":[{"mediaIndex":number,"description":string}]}',
     `Maximum characters: essence ${L.essence}; overview and identityNarrative ${L.overview}; pattern name ${L.patternName}; pattern description ${L.patternDescription}; each list string ${L.principle}.`,
     `Maximum entries: componentPatterns ${L.patterns}; layoutPrinciples ${L.principles}; implementationGuidance ${L.guidanceItems}; limitations ${L.limitations}; references per pattern ${L.references}.`,
     "Use an empty array when the evidence supports nothing for a list. No prose outside the JSON.",

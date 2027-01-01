@@ -5,6 +5,7 @@ import {
   type DesignEvidenceLimits,
   type ValidatedVisualEvidence,
 } from "~/features/scrape/types/design-evidence";
+import type { DesignVisualCapture } from "~/features/scrape/types/design-visual";
 import {
   SCRAPE_ARTIFACT_LIMITS,
   SCRAPE_DESKTOP_HEIGHT,
@@ -19,6 +20,7 @@ import {
 } from "~/features/scrape/utils/html-capture-assessment";
 import type { ImageSkipCounts, RenderedImage } from "~/features/scrape/utils/images/candidates";
 import { ExtractionError } from "~/lib/errors";
+import { captureDesignVisual } from "./design-visual";
 import { collectVisualEvidence } from "./evidence";
 import {
   type GuardedContextOptions,
@@ -48,6 +50,7 @@ export interface CaptureSessionOptions {
   guard?: Omit<GuardedContextOptions, "signal">;
   screenshot?: boolean;
   evidence?: "standard" | "detailed";
+  designVisual?: boolean;
   scrollForLazyContent?: boolean;
   /** Serialize live CSSOM, canvas and form state before reading the DOM. */
   prepareDom?: boolean;
@@ -75,6 +78,7 @@ export interface CaptureSessionResult {
   screenshot?: Buffer;
   screenshotHeight?: number;
   evidence?: ValidatedVisualEvidence;
+  designVisual?: DesignVisualCapture;
   iframesInlined?: number;
   iframesSkipped?: number;
   images?: RenderedImage[];
@@ -298,6 +302,11 @@ async function assembleCapture(
         )
       ).visualEvidence
     : undefined;
+  const designVisual =
+    options.designVisual && evidence
+      ? await captureDesignVisual(page, evidence).catch(() => undefined)
+      : undefined;
+  abortCheck(options.signal);
   let screenshot: { body: Buffer; height: number } | undefined;
   if (options.screenshot) {
     try {
@@ -316,6 +325,7 @@ async function assembleCapture(
     html,
     ...(screenshot ? { screenshot: screenshot.body, screenshotHeight: screenshot.height } : {}),
     ...(evidence ? { evidence } : {}),
+    ...(designVisual ? { designVisual } : {}),
     ...(iframesInlined === undefined ? {} : { iframesInlined }),
     ...(iframesSkipped === undefined ? {} : { iframesSkipped }),
     ...(images === undefined ? {} : { images }),

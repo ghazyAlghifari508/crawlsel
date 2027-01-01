@@ -1,4 +1,5 @@
 import type { DesignTokenModel, ModelComponent } from "~/features/scrape/types/design-model";
+import type { DesignVisualCapture } from "~/features/scrape/types/design-visual";
 import {
   DESIGN_SYNTHESIS_MAX_BORDERS,
   DESIGN_SYNTHESIS_MAX_COLORS,
@@ -35,7 +36,10 @@ function componentEntry(component: ModelComponent) {
   };
 }
 
-export function buildSynthesisPayload(model: DesignTokenModel): string {
+export function buildSynthesisPayload(
+  model: DesignTokenModel,
+  visual?: DesignVisualCapture,
+): string {
   let truncated = false;
   const bounded = <T>(values: T[], max: number): T[] => {
     if (values.length <= max) return values.slice();
@@ -111,6 +115,13 @@ export function buildSynthesisPayload(model: DesignTokenModel): string {
         aliases: scoped.aliases.filter((alias) =>
           scoped.paints.slice(0, 100).some((paint) => paint.id === alias.paint),
         ),
+        paintRelationships: (scoped.paintRelationships ?? [])
+          .filter((relationship) =>
+            [relationship.foreground, ...relationship.backgroundLayers].every((id) =>
+              scoped.paints.slice(0, 100).some((paint) => paint.id === id),
+            ),
+          )
+          .slice(0, 30),
         typography: scoped.typography.slice(0, 50),
         components: scoped.components.slice(0, 12).map((family) => ({
           ...family,
@@ -133,6 +144,17 @@ export function buildSynthesisPayload(model: DesignTokenModel): string {
       model.settings?.depth === "detailed" ? "Depth detailed." : "Depth standard.",
     ].join(" "),
     contextual,
+    ...(visual
+      ? {
+          visualEvidence: {
+            viewport: visual.viewport,
+            regions: visual.regions.map((region) => ({
+              ...region,
+              styles: scoped?.media[region.mediaIndex]?.styles,
+            })),
+          },
+        }
+      : {}),
     viewport,
     theme: model.theme,
     baseUnit: Number.isFinite(model.baseUnitPx) ? px(model.baseUnitPx) : null,
@@ -154,7 +176,9 @@ export function buildSynthesisPayload(model: DesignTokenModel): string {
   // Entries are popped from the end, so the remaining indices stay valid.
   const trimmable = [
     payload.observations,
-    ...(contextual ? [contextual.motion, contextual.media, contextual.layouts] : []),
+    ...(contextual
+      ? [contextual.motion, contextual.media, contextual.layouts, contextual.paintRelationships]
+      : []),
     payload.components,
     payload.elevation,
     payload.surfaces,

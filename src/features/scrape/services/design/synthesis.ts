@@ -1,4 +1,5 @@
 import type { DesignTokenModel } from "~/features/scrape/types/design-model";
+import type { DesignVisualCapture } from "~/features/scrape/types/design-visual";
 import type { RenderDesignMdOptions } from "~/features/scrape/utils/design/md-render";
 import { AiClientError } from "~/lib/ai/client";
 import { extractJson, looksTruncatedJson } from "~/lib/json-extract";
@@ -37,8 +38,11 @@ export interface SynthesisEvidence {
   vocabulary: EvidenceVocabulary;
 }
 
-export function buildSynthesisEvidence(model: DesignTokenModel): SynthesisEvidence {
-  const payload = buildSynthesisPayload(model);
+export function buildSynthesisEvidence(
+  model: DesignTokenModel,
+  visual?: DesignVisualCapture,
+): SynthesisEvidence {
+  const payload = buildSynthesisPayload(model, visual);
   return { model, payload, vocabulary: buildEvidenceVocabulary(payload) };
 }
 
@@ -159,6 +163,7 @@ export type SynthesisCause =
   | "authentication"
   | "rate_limited"
   | "unsupported_output"
+  | "unsupported_input"
   | "timeout"
   | "cancelled"
   | "empty"
@@ -183,6 +188,8 @@ export function classifySynthesisCause(error: unknown, signal?: AbortSignal): Sy
         return "rate_limited";
       case "unsupported-output":
         return "unsupported_output";
+      case "unsupported-input":
+        return "unsupported_input";
       default:
         return "provider";
     }
@@ -222,6 +229,8 @@ export function enrichmentDetailForCause(cause: SynthesisCause, safeDetail?: str
       return "The AI provider rate limit was reached.";
     case "unsupported_output":
       return "The AI provider rejected the structured output request.";
+    case "unsupported_input":
+      return "The AI provider rejected the visual input.";
     case "unconfigured":
       return "AI enrichment is not configured.";
     default:
@@ -248,6 +257,14 @@ function tryParseJson(text: string): unknown {
       return null;
     }
   }
+}
+
+function parseSynthesisJson(response: string): unknown {
+  const direct = response.trim();
+  const parsed = tryParseJson(direct);
+  if (parsed !== null) return parsed;
+  const extracted = extractJson(response);
+  return extracted === direct ? null : tryParseJson(extracted);
 }
 
 function rejected(
@@ -282,12 +299,7 @@ export function parseSynthesisResponse(
 ): SynthesisOutcome {
   if (outcome?.finishReason === "length" || outcome?.rawFinishReason?.toLowerCase() === "length")
     return rejected("truncated");
-  const direct = response.trim();
-  let parsed: unknown = tryParseJson(direct);
-  if (parsed === null) {
-    const extracted = extractJson(response);
-    if (extracted !== direct) parsed = tryParseJson(extracted);
-  }
+  const parsed = parseSynthesisJson(response);
   if (parsed === null) return rejected(looksTruncatedJson(response) ? "truncated" : "invalid_json");
   const result = designSynthesisSchema.safeParse(parsed);
   if (!result.success) {
@@ -307,4 +319,36 @@ export function parseSynthesisResponse(
   const first = issues[0];
   if (first) return rejected(ISSUE_CAUSES[first.code], issues);
   return { synthesis: result.data, status: "applied" };
+}
+
+/** A fully parsed response can retain independent optional interpretations after removing rejected items. */
+export function retainSupportedInterpretations(
+  response: string,
+  evidence: SynthesisEvidence,
+  outcome: SynthesisOutcome,
+): SynthesisOutcome {
+  if (outcome.status !== "unavailable" || !outcome.issues?.length) return outcome;
+  const parsed = designSynthesisSchema.safeParse(parseSynthesisJson(response));
+  if (!parsed.success) return outcome;
+  const rejectedBindings = new Set<number>();
+  const rejectedFamilies = new Set<number>();
+  const rejectedArt = new Set<number>();
+  for (const issue of outcome.issues) {
+    const match = /^(semanticBindings|families|artDirection)\.(\d+)(?:\.|$)/.exec(issue.path);
+    if (!match) return outcome;
+    const index = Number(match[2]);
+    if (match[1] === "semanticBindings") rejectedBindings.add(index);
+    else if (match[1] === "families") rejectedFamilies.add(index);
+    else rejectedArt.add(index);
+  }
+  const synthesis: DesignSynthesis = {
+    ...parsed.data,
+    semanticBindings: parsed.data.semanticBindings.filter(
+      (_, index) => !rejectedBindings.has(index),
+    ),
+    families: parsed.data.families.filter((_, index) => !rejectedFamilies.has(index)),
+    artDirection: parsed.data.artDirection.filter((_, index) => !rejectedArt.has(index)),
+  };
+  if (validateSynthesis(synthesis, evidence).length) return outcome;
+  return { status: "applied", synthesis, issues: outcome.issues };
 }

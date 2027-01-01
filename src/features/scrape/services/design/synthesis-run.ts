@@ -1,6 +1,10 @@
 import { setTimeout as sleep } from "node:timers/promises";
 import type { DesignTokenModel } from "~/features/scrape/types/design-model";
 import {
+  DESIGN_VISUAL_MAX_BYTES,
+  type DesignVisualCapture,
+} from "~/features/scrape/types/design-visual";
+import {
   AI_RETRY_AFTER_MAX_MS,
   AI_RETRY_DELAY_MS,
   AI_SYNTHESIS_MAX_ATTEMPTS,
@@ -15,6 +19,7 @@ import {
   designSynthesisSchema,
   enrichmentDetailForCause,
   parseSynthesisResponse,
+  retainSupportedInterpretations,
   type SynthesisCause,
   type SynthesisOutcome,
   synthesisMaxOutputTokens,
@@ -24,6 +29,7 @@ export type SynthesisLog = (message: string, context: Record<string, unknown>) =
 
 export interface SynthesisRunContext {
   config: Extract<AiConfig, { configured: true }>;
+  visual?: DesignVisualCapture;
   chat: AiChatCompletion;
   /** Aborts when the AI budget expires or the job is cancelled. */
   signal: AbortSignal;
@@ -75,9 +81,16 @@ export async function runSynthesis(
   model: DesignTokenModel,
   context: SynthesisRunContext,
 ): Promise<SynthesisOutcome> {
-  const evidence = buildSynthesisEvidence(model);
+  let visual =
+    context.visual &&
+    context.visual.image.byteLength > 0 &&
+    context.visual.image.byteLength <= DESIGN_VISUAL_MAX_BYTES &&
+    context.visual.regions.length > 0
+      ? context.visual
+      : undefined;
+  let evidence = buildSynthesisEvidence(model, visual);
   const instructions = buildSynthesisInstruction(model.settings?.depth ?? "standard");
-  const base: AiChatRequest["messages"] = [{ role: "user", content: evidence.payload }];
+  let base: AiChatRequest["messages"] = [{ role: "user", content: evidence.payload }];
   let messages = base;
   let nativeSchema = true;
   let lastOutcome = failure("provider");
@@ -94,19 +107,22 @@ export async function runSynthesis(
         repair: messages !== base,
         durationMs: Date.now() - startedAt,
         evidenceChars: evidence.payload.length,
+        visualInputBytes: visual?.image.byteLength ?? 0,
         ...fields,
       });
     try {
       const response = await context.chat(context.config, {
         instructions,
         messages,
+        ...(visual ? { image: visual.image } : {}),
         ...(nativeSchema ? { schema: designSynthesisSchema } : {}),
         signal: context.signal,
         maxOutputTokens: synthesisMaxOutputTokens(),
       });
       if (context.externalSignal?.aborted) throw new ExtractionError("JOB_TIMEOUT");
       if (context.isBudgetExpired()) return failure("timeout");
-      const outcome = parseSynthesisResponse(response.text, evidence, response);
+      const checked = parseSynthesisResponse(response.text, evidence, response);
+      const outcome = retainSupportedInterpretations(response.text, evidence, checked);
       record({
         finishReason: response.finishReason,
         responseChars: response.text.length,
@@ -137,9 +153,23 @@ export async function runSynthesis(
         : classifySynthesisCause(error, context.signal);
       record({
         classification: cause,
-        ...(error instanceof AiClientError ? { statusCode: error.statusCode } : {}),
+        ...(error instanceof AiClientError
+          ? { statusCode: error.statusCode, providerErrorKind: error.kind }
+          : {}),
       });
       lastOutcome = failure(cause);
+      if (
+        visual &&
+        error instanceof AiClientError &&
+        error.kind === "unsupported-input" &&
+        attempt < AI_SYNTHESIS_MAX_ATTEMPTS
+      ) {
+        visual = undefined;
+        evidence = buildSynthesisEvidence(model);
+        base = [{ role: "user", content: evidence.payload }];
+        messages = base;
+        continue;
+      }
       // A router can reject native schema while accepting JSON text. Change the
       // request once; the same local schema and evidence checks remain mandatory.
       if (cause === "unsupported_output" && nativeSchema && attempt < AI_SYNTHESIS_MAX_ATTEMPTS) {

@@ -12,6 +12,7 @@ export type AiConfig =
       baseUrl: string;
       apiKey: string;
       model: string;
+      visionEnabled?: true;
     }
   | {
       configured: false;
@@ -70,5 +71,11 @@ export function resolveAiConfig(env: Record<string, string | undefined> = proces
     return { configured: false, reason: "invalid-url", baseUrl: null, model };
   }
   const apiKey = readRaw(env, "NINE_ROUTER_API_KEY") || FALLBACK_NINE_ROUTER_KEY;
-  return { configured: true, baseUrl, apiKey, model };
+  return {
+    configured: true,
+    baseUrl,
+    apiKey,
+    model,
+    ...(readRaw(env, "SCRAPE_AI_VISION_ENABLED") === "true" ? { visionEnabled: true } : {}),
+  };
 }

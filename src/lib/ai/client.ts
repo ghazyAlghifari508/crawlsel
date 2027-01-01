@@ -1,5 +1,5 @@
 import { createOpenAI } from "@ai-sdk/openai";
-import { APICallError, Output, streamText } from "ai";
+import { APICallError, type ModelMessage, Output, streamText } from "ai";
 import type { z } from "zod";
 import {
   AI_STREAM_STALL_TIMEOUT_MS,
@@ -16,6 +16,7 @@ export interface AiChatRequest {
    * `instructions` must state the same contract and the caller must validate.
    */
   schema?: z.ZodType;
+  image?: Uint8Array;
   signal: AbortSignal;
   maxOutputTokens: number;
   maxResponseChars?: number;
@@ -42,7 +43,8 @@ export type AiClientErrorKind =
   | "too-long"
   | "authentication"
   | "rate-limited"
-  | "unsupported-output";
+  | "unsupported-output"
+  | "unsupported-input";
 
 interface AiClientErrorOptions extends ErrorOptions {
   statusCode?: number;
@@ -96,6 +98,11 @@ function toProviderError(error: unknown): AiClientError {
     UNSUPPORTED_OUTPUT.test(`${error.message} ${error.responseBody ?? ""}`)
   )
     return new AiClientError("unsupported-output", "provider-output-mode", options);
+  if (
+    (statusCode === 400 || statusCode === 422) &&
+    /image|vision|multimodal|file input/i.test(`${error.message} ${error.responseBody ?? ""}`)
+  )
+    return new AiClientError("unsupported-input", "provider-image-mode", options);
   return new AiClientError("provider", "provider-api", {
     ...options,
     retryable: error.isRetryable,
@@ -143,7 +150,18 @@ export const completeAiChat: AiChatCompletion = async (config, request) => {
   try {
     const result = streamText({
       model: provider.responses(config.model),
-      messages: request.messages,
+      messages: request.messages.map(
+        (message, index): ModelMessage =>
+          message.role === "user" && index === 0 && request.image
+            ? {
+                role: "user",
+                content: [
+                  { type: "text", text: message.content },
+                  { type: "file", data: request.image, mediaType: "image/jpeg" },
+                ],
+              }
+            : message,
+      ),
       ...(request.schema ? { output: Output.object({ schema: request.schema }) } : {}),
       // `instructions` must travel as the Responses field: when it is empty,
       // 9Router injects the Codex coding-agent prompt into the request.

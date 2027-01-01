@@ -58,6 +58,15 @@ describe("9Router AI configuration", () => {
     ).toMatchObject({ configured: false, reason: "invalid-url", baseUrl: null });
   });
 
+  it("enables visual input only with an explicit verified-provider setting", () => {
+    expect(
+      resolveAiConfig({ SCRAPE_AI_MODEL: "approved-model", SCRAPE_AI_VISION_ENABLED: "true" }),
+    ).toMatchObject({ configured: true, visionEnabled: true });
+    expect(resolveAiConfig({ SCRAPE_AI_MODEL: "approved-model" })).not.toHaveProperty(
+      "visionEnabled",
+    );
+  });
+
   it("configures an explicit model with a server-side key fallback", () => {
     expect(
       resolveAiConfig({

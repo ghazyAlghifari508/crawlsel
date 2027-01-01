@@ -11,6 +11,7 @@ import type { ValidatedVisualEvidence } from "~/features/scrape/types/design-evi
 import { parseVisualEvidence } from "~/features/scrape/types/design-evidence";
 import { DESIGN_AI_BUDGET_SAFETY_MS } from "~/features/scrape/types/limits";
 import { parseScrapeRequest, type ScrapeRequest } from "~/features/scrape/types/request";
+import { resolveAiConfig } from "~/lib/ai/config";
 import { ExtractionError } from "~/lib/errors";
 import { buildDesignCapturePlan, mergeDesignEvidence } from "./capture-plan";
 import {
@@ -75,6 +76,9 @@ export function createDesignExtractionHandler(
     const { db, scrape, claim, signal, updater, log } = context;
     const settings = request.settings;
     const plan = buildDesignCapturePlan(settings);
+    const aiConfig = deps.generate?.aiConfig ?? resolveAiConfig(process.env);
+    const allowVisual =
+      aiConfig.configured && aiConfig.visionEnabled === true && settings.focus === "complete";
     abortCheck(signal);
 
     await updater({
@@ -105,6 +109,9 @@ export function createDesignExtractionHandler(
             viewport: view.viewport,
             ...(view.colorScheme ? { colorScheme: view.colorScheme } : {}),
             evidence: settings.depth,
+            ...(allowVisual && !captures.some((capture) => capture.designVisual)
+              ? { designVisual: true }
+              : {}),
           });
         } catch (error) {
           abortCheck(signal);
@@ -172,7 +179,11 @@ export function createDesignExtractionHandler(
           : remainingBudget !== undefined
             ? remainingBudget
             : undefined;
+      const visualIndex = captures.findIndex((capture) => capture.designVisual !== undefined);
+      const visualCapture = captures[visualIndex]?.designVisual;
       const generated = await generateDesignMdFromModel(model, {
+        aiConfig,
+        ...(visualCapture ? { visual: { viewId: visualIndex + 1, capture: visualCapture } } : {}),
         ...deps.generate,
         ...(aiBudgetMs === undefined ? {} : { aiBudgetMs }),
         signal,

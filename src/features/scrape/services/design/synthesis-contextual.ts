@@ -9,6 +9,9 @@ import type { DesignSynthesis } from "./synthesis-contract";
 import { buildEvidenceVocabulary, findUnsupportedValues } from "./synthesis-values";
 
 const contextualSchema = z.object({
+  visualEvidence: z
+    .object({ regions: z.array(z.object({ mediaIndex: z.number().int().nonnegative() })) })
+    .optional(),
   contextual: z
     .object({
       aliases: z.array(
@@ -45,7 +48,23 @@ export function validateContextualSynthesis(
   evidence: SynthesisEvidence,
 ): SynthesisValidationIssue[] {
   const issues: SynthesisValidationIssue[] = [];
-  const { contextual } = contextualSchema.parse(JSON.parse(evidence.payload));
+  const { contextual, visualEvidence } = contextualSchema.parse(JSON.parse(evidence.payload));
+  for (const [index, interpretation] of (synthesis.artDirection ?? []).entries()) {
+    const path = `artDirection.${index}`;
+    if (
+      !visualEvidence?.regions.some((region) => region.mediaIndex === interpretation.mediaIndex) ||
+      !evidence.model.language?.views[0]?.media[interpretation.mediaIndex]
+    ) {
+      issues.push({
+        code: "unknown-reference",
+        path,
+        detail: "Art direction requires a supplied visual region.",
+      });
+      continue;
+    }
+    for (const detail of findUnsupportedValues(interpretation.description, evidence.vocabulary))
+      issues.push({ code: "unknown-value", path, detail });
+  }
   for (const [index, binding] of (synthesis.semanticBindings ?? []).entries()) {
     const alias = contextual?.aliases.find((alias) => alias.id === binding.alias);
     if (

@@ -81,12 +81,21 @@ function styleRegistries(elements: VisualElementEvidence[]) {
       const styles = selectStyles(element, TYPE_PROPERTIES);
       if (styles["font-family"] && Number.parseFloat(styles["font-size"] ?? "") > 0) {
         const key = signature(styles);
-        const token = typography.get(key) ?? {
+        const token: ScopedDesignLanguage["typography"][number] = typography.get(key) ?? {
           id: `type-${typography.size + 1}`,
           roles: [],
           properties: styles,
         };
         if (!token.roles.includes(element.role)) token.roles.push(element.role);
+        const rendered =
+          element.context?.platformFonts
+            ?.filter((font) => font.glyphCount > 0)
+            .map((font) => font.family)
+            .filter(Boolean) ?? [];
+        if (rendered.length)
+          token.renderedFamilies = [
+            ...new Set([...(token.renderedFamilies ?? []), ...rendered]),
+          ].slice(0, 8);
         typography.set(key, token);
         typeId = token.id;
       }
@@ -97,6 +106,46 @@ function styleRegistries(elements: VisualElementEvidence[]) {
     paint.roles.map((role) => ({ id: `${role}-${paint.id}`, role, paint: paint.id })),
   );
   return { paints: [...paints.values()], typography: [...typography.values()], aliases, bindings };
+}
+
+/** Collect foreground and ancestor-painted layers without flattening alpha or guessing gradients. */
+function paintRelationships(
+  elements: VisualElementEvidence[],
+  registries: ReturnType<typeof styleRegistries>,
+): NonNullable<ScopedDesignLanguage["paintRelationships"]> {
+  const byNode = new Map(
+    elements.flatMap((element) =>
+      element.context ? [[element.context.nodeId, element] as const] : [],
+    ),
+  );
+  const paintById = new Map(registries.paints.map((paint) => [paint.id, paint]));
+  const relationships = new Map<
+    string,
+    NonNullable<ScopedDesignLanguage["paintRelationships"]>[number]
+  >();
+  for (const element of elements) {
+    const foreground = registries.bindings.get(element)?.paints.color;
+    if (!foreground || !(element.directText ?? element.text).trim()) continue;
+    const layers: string[] = [];
+    let current: VisualElementEvidence | undefined = element;
+    for (let depth = 0; current && depth < 32 && layers.length < 8; depth++) {
+      const background = current.properties["background-image"];
+      const opacity = current.properties.opacity;
+      if ((background && background !== "none") || (opacity && Number(opacity) !== 1)) break;
+      const paintId = registries.bindings.get(current)?.paints["background-color"];
+      if (paintId) {
+        layers.push(paintId);
+        if (paintById.get(paintId)?.alpha === 1) {
+          const relationship = { role: element.role, foreground, backgroundLayers: layers };
+          relationships.set(signature(relationship), relationship);
+          break;
+        }
+      }
+      current = byNode.get(current.context?.parentId ?? -1);
+    }
+    if (relationships.size >= 100) break;
+  }
+  return [...relationships.values()];
 }
 
 function childGraph(elements: VisualElementEvidence[]) {
@@ -171,6 +220,7 @@ export function buildScopedLanguage(
     ...(appearance !== "unknown" ? { appearance } : {}),
     paints: registries.paints,
     aliases: registries.aliases,
+    paintRelationships: paintRelationships(elements, registries),
     typography: registries.typography,
     spacing: model.spacing.map(({ property, value, roles }) => ({ property, value, roles })),
     shapes: [
