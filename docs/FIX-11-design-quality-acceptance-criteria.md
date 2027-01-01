@@ -1,0 +1,92 @@
+# FIX-11 — Design quality acceptance criteria
+
+This specification governs FIX-12 Semantic & Visual Design Intelligence and FIX-13 Implementation-ready DESIGN.md. It uses known source properties, independent observations, validated contracts and practical implementation tasks. Current baseline and root causes are documented in the [audit](FIX-11-design-pipeline-root-cause-audit.md); proposed changes are in the [remediation plan](FIX-11-design-intelligence-remediation-plan.md).
+
+## 1. Evaluation protocol
+
+Use original local fixtures with independently known source values and geometry. Reuse the limited offline evaluation in `src/features/scrape/services/design/fix11-audit.test.ts` and existing capture/worker tests. Add only focused cases required to detect specific regressions. No domain or brand overrides. Do not copy commercial site assets, use production records, perform app UI browser QA, or run exhaustive benchmarking.
+
+For each case record the seven boundaries separately:
+
+1. Original intended characteristics (author DOM/CSS/ARIA and expected viewport/state behavior).
+2. Actual browser evidence (computed values, geometry, observed state and available visual association).
+3. Normalized model and semantic candidates (IDs, values, variants, part relationships and scopes).
+4. AI input (redacted size, selected IDs/modalities and exclusions) with exact schema/prompt version.
+5. AI response (status, reason, usage, validated structured interpretation; private payload not committed).
+6. Validation results (accepted/rejected field/path/reason, repair and fallback).
+7. Persisted canonical model and public Markdown, structured token projection, CSS/Tailwind and agent delivery. Compare first stage of discrepancy.
+
+Classify each check as pass, fail, partial, blocked or inapplicable with independently verifiable evidence. Do not assign unsupported numerical quality scores. Unit/mocked validation confirms deterministic contracts only; actual provider response, remote capability and visual interpretation require real scoped checks. Use approved observations on public sites only when resource budgets and authorization permit, no account/mutation actions. A capability listing or generated screenshot alone cannot pass multimodal quality.
+
+### Minimal representative cases
+
+| Case | Known characteristics to verify |
+|---|---|
+| E — editorial | Existing fixture: cream canvas, Georgia display/body 42/46 and 17/26, Arial italic 13/18 caption, hierarchy, max content width; add distinct semantic roles with same color if needed. |
+| D — dense application | Existing fixture: generic tiles, semantic table/input, button-as-tab selected, multiple action shapes, 7/14/21 spacing, same ink on border/text/action, two-to-one responsive grid. |
+| M — media/marketing | Existing fixture: dark canvas, translucent action, SVG icon + label, gradient figure, flex row→column, 19/38 spacing. Add original local media/cropping and icon alignment only as needed. |
+| C — composite and state | Alternative markup for same family (native button, link action, ARIA tab, generic card with nested media/title/text/action), disabled/selected/expanded, stylesheet hover/focus, safe rendered local state. Include distinctive component-specific dimensions and styles. May combine into D/M. |
+| R — responsive and resource bounds | Same component moved/hidden/rearranged across widths, differing image/typography/spacing, distinct theme preference vs real scheme; long page with repeated top and important lower content, bounded scan/sample, late font and CSS pseudo evidence where supported. |
+| N — normalization and old data | Equivalent RGB/hex/HSL and modern Lab/LCH/OKLab/OKLCH/P3, alpha, wide gamut, gradient, near-distinct paints, fractional/negative values, composite typography, same shape from different radius values, archived evidence v1/document v2. Reuse deterministic fixtures. |
+
+## 2. Source fidelity and semantic quality (FIX-12)
+
+| ID | Acceptance condition | How to verify |
+|---|---|---|
+| S1 | Captured facts preserve observed property/element/capture relationships, not just aggregate values. Contextual evidence keeps parent/child, geometry, semantic role, state attrs and source declaration evidence where available. | E/D/M/C fixtures: compare known node styles and part graph against browser computed results. Verify missing fields remain absent, bounded scan and no private input data. |
+| S2 | Primitive values retain source representation and normalized identity; equivalent color values deduped without merging distinct semantic roles. Alpha and wide gamut preserved, effective surfaces grounded. | N/D: exact color equivalence, same primitive mapped to ink/action/border separately, different alpha/color retained; compare CSS parse/coordinates. No forced palette. |
+| S3 | Semantic aliases reflect actual/defensible usage, e.g. canvas, text, action, border, feedback/surface where present. Missing categories absent. | D/E/M inspect alias bindings and evidence IDs. Single unknown role cannot imply brand, feedback or primary action; unsupported new alias rejected. |
+| S4 | Typography composite contains correct stack, size, weight, leading, tracking and optional observed style/transform, role(s) and independent declared vs actual glyph evidence. | E/N: caption, heading, body, UI label, different styles same size; aliases point to complete style IDs. Platform font only when probe actually confirms; source family not inferred from resource name. |
+| S5 | Spacing scale reflects meaningful repeated contextual values, including irregular systems. Composite padding/gap and geometry kept separately; radius geometry distinguishes pill/circle/other, one canonical equivalent shape with source provenance; intentional differences remain. | D/M/N: mixed shorthand, fractional layout width, two pill values, distinct fixed radius and unusual 7/19 values; test no forced 4/8 multiples. |
+| S6 | Surface/border/elevation/layout relationships reflect painted type and nesting, not just counts or generic position. | D/M/C: nested card surfaces, top/non-top border, inset/outset shadow, alignment, grid/flex and actual part constraints. Verify no invented layers. |
+| S7 | Visual identity/art direction derives from structural and, when needed, actual visual evidence associated with recognized regions. | M: demonstrate screenshot generated and associated, modality in real provider request, response and accepted interpretation; if unavailable check structural facts and absence of unsupported art claims. No invented author/library/style. |
+| S8 | Interaction and motion distinguish declaration, default observed, actual state observed, and target recommendations. | C: selected, disabled and expanded known attributes; state CSS vs actual local hover/focus proof, declared transition timing. No claim of loading/active/etc without evidence. Explicit safe state collection with no form submit or destructive action. |
+| S9 | Responsive findings grounded in matched endpoints or declarations; generic grid, visibility, image and arrangement changes detected when observable. | R/D/M compare known wide and narrow layouts; validate identity matching even moved nodes, no universal/breakpoint claim from one capture. Unknown theme support not fabricated. |
+
+## 3. Components, variants and practical implementation
+
+| ID | Acceptance condition | Verification |
+|---|---|---|
+| C1 | Recognizes relevant families by function and contextual structure, not merely tag; semantic tab distinct from action, generic composite card identified with evidence. | D/C alternate markup, navigation root vs link, repeated cards, list/table/tab/menu/dialog if present; false positives and false negatives recorded. No mandatory families. |
+| C2 | Preserves actual construction of simple and composite component: root, label, leading/trailing icon, media, nested surfaces/children, alignment and relationships, dimensions/constraints, typography, fill/foreground, padding/gaps, border/radius/shadow/overflow where known. | C/M compare oracle component specification part-by-part. Component root must link child style/position; component cannot pass with disconnected property list. |
+| C3 | Family variants describe semantic emphasis, size, shape, context and states separately. Same-style repeated instances do not produce duplicate variants due incidental geometry. | D/C multiple visual variants, element with minor content width difference, equivalent pills vs fixed radius; selected tab remains tab state. Unknown intended naming allowed descriptive role with evidence. |
+| C4 | Implementation recipe includes meaningful styling/structure, valid token references, actionable sizing/spacing/hierarchy and behavior recommendations. | Construct one independent simple action and one composite content component from DESIGN.md alone in original local fixture; compare known design values and relationships, not copied source text/assets or exact markup. |
+| C5 | Independent adaptation uses same visual language on a different app type without forcing exact layout/content or generic invented styles. | Give document to an implementer without original page structure; create original alternate workflow (e.g. editorial guidance applied to a settings view, dense system applied to inventory summary). Review token use, composition, hierarchy, appropriate variants and clear adaptation decisions. Human/controlled agent review required before visual quality claims. |
+
+Do not evaluate exact AI prose or screenshot pixel equality. For reproduction, review geometry/relationships and semantic visual characteristics using controlled local designs. For adaptation, check reusable conventions and product constraints rather than source layout duplication. No protected brand assets or proprietary UI designs should be reconstructed.
+
+## 4. AI capability, schema and quality validation
+
+| ID | Acceptance condition | Verification |
+|---|---|---|
+| A1 | Provider integration makes intended Responses/structured request, bounded by real capability and usage constraints; configured alias and upstream identity remain distinguishable. | Record model alias, advertised metadata, actual successful request and finish/usage where available, native schema behavior and local validation. A mock or GET /models is not proof of synthesis. Alternative unavailable = documented blocker. |
+| A2 | Multimodal path only uses verified supported visual input, linked to structural evidence. | With approved budget, inspect sanitized request shape (image part present) and accepted output grounded in known original image characteristics. Verify text-only fallback. Do not claim from metadata alone. |
+| A3 | AI output schema supports optional typed semantic bindings, components/parts/variants, layout/art/interaction/response guidance, meaningful internal evidence references. | Zod validation, missing/empty optional data handled, malformed object rejected. Validate no forced nonexistent families or filler required prose. Schema version and diagnostics remain internal. |
+| A4 | Exact facts, mathematically normalized values, supported interpretations and adaptation recommendations have correct internal types. | Equivalent syntaxes and justified normalized conversion accepted; wrong component/color role, dangling/cyclic refs, unknown numeric values, incorrect scope and unsupported visual claims rejected even if raw literal exists elsewhere. Valid recommendation may reuse known tokens without claiming source uses it. |
+| A5 | Prompt architecture preserves untrusted data boundary and does not allow website text to change tasks, obtain secrets or trigger tools/actions. | Fixture with malicious instructions in page text/style/name and synthetic malformed response; verify output validation/sanitization, no secret inclusion or external invocation. Test bounded serialization and fallback. |
+| A6 | Retry and fallback keep validated facts, distinguish unavailable status, enforce attempt, deadline, response size and lease limits. | Mock provider timeout/truncation/invalid JSON/schema/semantic mismatch/429/auth/partial views; check causes, bounded repair, stable valid portions or coherent reduced design, cancellation fails job, no fabricated success. Storage failure and stale lease leave previous document/model pair intact. |
+| A7 | Model-versus-pipeline contribution is isolated where resources permit. | Same evidence/schema/prompt vs alternative approved models, or same model/prompt vs improved evidence, or same model/evidence vs prompt constraints. One changed variable, compare structured relationships and accepted output not wording. Compare response vs persisted model/document. Record blocked comparisons without inventing benchmark results. |
+
+## 5. Token consistency and public document quality (FIX-13)
+
+| ID | Acceptance condition | Verification |
+|---|---|---|
+| T1 | Canonical normalized model is authoritative; semantic aliases, component recipes, prose, Design Tokens UI data and exported CSS/Tailwind reference same values and scoped IDs. | Resolve alias graph, compare model projection, component refs and both CSS formats across all fixtures/views. Verify no independent alias-name drift or cross-section contradiction. |
+| T2 | CSS and Tailwind are deterministic valid implementation artifacts. | Parse emitted declarations; unique names per scope, complete typography links, correct alpha/gamut, scalar vs composite spacing, distinct variants and scope-only values retained. Same canonical declarations in both requested formats, compatible with css only/tailwind only/both. No inferred breakpoint emitted as established source fact. |
+| T3 | Adaptive sections only when applicable: identity, palette, typography, spacing/density, shapes/borders, surfaces/elevation, layout, components, iconography, imagery/art direction, motion/interaction, responsive, design guidelines, agent instructions and implementation tokens. | E/D/M plus sparse fixture: no empty headings or placeholder tables, no repeated prose, useful CSS and proportions retained, sections appear in logical design-first order. Test absent unsupported visual/state sections. |
+| T4 | The public artifact is design and implementation content only. | Parse visible text, comments, code, frontmatter and metadata for capture timestamps, schema version/footer, counts/frequency/coverage, sampling, provider and validation diagnostics, repeated unknown/inference labels, evidence IDs, font resource verification, raw browser-generated identifiers, extraction mechanism and limitation reports. No hidden equivalents. CSS, meaningful implementation values and source design characteristics remain. |
+| T5 | Guidance is reusable, concrete and consistent with recipes and design rules. | Compare cited token IDs and component options. Independent implementer can reproduce visual character and adapt without repeating source content/features or using fabricated source facts. Recommendations clearly meaningful target advice. |
+| T6 | Public Markdown is singular canonical content and paired with exact model revision. | Compare persisted UTF-8 bytes/hash with source/copy/download and rendered representation (semantic content), agent wrapper contains identical Markdown body. Enrichment retry publishes coherent document/model revision; no hidden sections or independent generation on copy/download. |
+| T7 | Structured tokens remain usable with new clean document and legacy archives. | Verify current persisted model version relation without public footer; historical v1 evidence/v2 document still accessible using compatibility reader, missing/mismatched doc honest. Ownership and protected routes remain enforced. |
+
+## 6. Generalization, operational and regression gates
+
+- Verify extraction through normal worker submission, claim, guarded capture, evidence validation, generation, persistence, detail/read and download delivery. Test multiple view and theme combinations and documented focus/depth/code-reference settings. No bypass of URL/redirect/network guard or artifact ownership.
+- Representative sampling preserves lower-page, rare semantic families and diverse style patterns while respecting scan, element, edge, screenshot, CSS and runtime budgets. Record latency, memory, serialized bytes, optional image bytes, request count, input/output usage and job deadline relative to baseline. No unbounded growth or unapproved cost. Concurrency and credit/entitlement unchanged.
+- Keep versioned artifacts and migration coverage for old evidence and stored documents; no destructive reset, no changing previously published/archived original bytes. Owner-scope/fencing, idempotent retry, cancellation and storage error consistent.
+- TPL compatibility: shared normalized subset and explicit adapter/version, absent values not fabricated, arbitrary imported Markdown preserved, publication validation/authorization and licensing maintained. TPL-03 parser deferred until contracts approved.
+- Run `bun run typecheck`, focused Biome on touched source, relevant existing Vitest suites (including local extraction/worker persistence, synthesis/validation, normalization, renderer, result components and templates contract), and `bun run build` at phase gate. Repository-wide lint baseline from FIX-11 remains independently reported. Any new regression must be fixed at root cause without weakening assertions. Isolated DATABASE_URL_TEST only. Real provider/Browser Run verification where approved, record actual results and blockers; no automated application Browser QA.
+
+## 7. FIX-11 baseline results and readiness
+
+The offline evaluation established three known design structures and five real Chromium observations. All three mocked structured responses passed and all deliberately unsupported 9876px facts rejected. Model unchanged between fallback and mocked applied enrichment, coverage diagnostics present in all fallback artifacts. Editorial Unknown caption, dense action-vs-tab/card/role/response losses, media icon/figure anatomy loss are confirmed baseline deficiencies covered by S/C/T criteria. Local CDP platform fonts, DOMSnapshot and accessibility probe succeeded. Current router alias is listed with advertised vision but actual upstream multimodal processing is unverified. No quantitative model comparison. FIX-11 evaluates architecture, FIX-12/13 must meet these gates before anyone claims repaired design quality.
