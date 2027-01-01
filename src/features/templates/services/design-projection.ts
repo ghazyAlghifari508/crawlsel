@@ -78,11 +78,109 @@ function applyDesignReviewOverrides(
     };
   });
 
+  const conflictWins = new Map<string, string>();
+  for (const res of overrides.conflictResolutions ?? []) {
+    if (!res.selectedValue) continue;
+    const conflict = data.parsing.conflicts.find((c) => c.id === res.conflictId);
+    if (conflict) conflictWins.set(conflict.key.toLowerCase(), res.selectedValue);
+  }
+  const winFor = (name: string) => {
+    const lower = name.toLowerCase();
+    for (const [k, v] of conflictWins.entries()) {
+      if (k === lower || k.endsWith(` ${lower}`)) return v;
+    }
+    return undefined;
+  };
+
+  const spacing = data.spacing
+    ? {
+        ...data.spacing,
+        scale: data.spacing.scale.map((entry) => {
+          const ov = overrides.spacingOverrides?.find(
+            (item) => item.targetId === entry.id && item.status === "active",
+          );
+          const win = winFor(entry.name);
+          const resolvedValue = ov?.resolvedValue ?? win ?? entry.resolvedValue;
+          return {
+            ...entry,
+            ...(ov?.name ? { name: ov.name } : {}),
+            ...(ov?.usage ? { usage: ov.usage } : {}),
+            ...(resolvedValue ? { resolvedValue } : {}),
+            ...(win ? { hasConflict: false } : {}),
+          };
+        }),
+      }
+    : undefined;
+
+  const shapes = data.shapes
+    ? {
+        ...data.shapes,
+        radii: data.shapes.radii.map((entry) => {
+          const ov = overrides.shapeOverrides?.find(
+            (item) => item.targetId === entry.id && item.status === "active",
+          );
+          const win = winFor(entry.name);
+          const resolvedValue = ov?.resolvedValue ?? win ?? entry.resolvedValue;
+          return {
+            ...entry,
+            ...(ov?.name ? { name: ov.name } : {}),
+            ...(ov?.usage ? { usage: ov.usage } : {}),
+            ...(resolvedValue ? { resolvedValue } : {}),
+            ...(win ? { hasConflict: false } : {}),
+          };
+        }),
+      }
+    : undefined;
+
+  const surfaces = data.surfaces
+    ? {
+        surfaces: data.surfaces.surfaces.map((entry) => {
+          const ov = overrides.surfaceOverrides?.find(
+            (item) => item.targetId === entry.id && item.status === "active",
+          );
+          return ov
+            ? {
+                ...entry,
+                ...(ov.name ? { name: ov.name } : {}),
+                ...(ov.usage ? { usage: ov.usage } : {}),
+              }
+            : entry;
+        }),
+        elevation: data.surfaces.elevation.map((entry) => {
+          const ov = overrides.elevationOverrides?.find(
+            (item) => item.targetId === entry.id && item.status === "active",
+          );
+          const win = winFor(entry.name);
+          const resolvedValue = ov?.resolvedValue ?? win ?? entry.resolvedValue;
+          return {
+            ...entry,
+            ...(ov?.name ? { name: ov.name } : {}),
+            ...(ov?.usage ? { usage: ov.usage } : {}),
+            ...(resolvedValue ? { resolvedValue } : {}),
+            ...(win ? { hasConflict: false } : {}),
+          };
+        }),
+      }
+    : undefined;
+
+  const colorsWithWins = colors
+    ? {
+        ...colors,
+        entries: colors.entries.map((entry) => {
+          const win = entry.tokenName ? winFor(entry.tokenName) : undefined;
+          return win ? { ...entry, resolvedValue: win, hasConflict: false } : entry;
+        }),
+      }
+    : undefined;
+
   return {
     ...data,
     ...(overview ? { overview } : {}),
-    ...(colors ? { colors } : {}),
+    ...(colorsWithWins ? { colors: colorsWithWins } : {}),
     ...(typography ? { typography } : {}),
+    ...(spacing ? { spacing } : {}),
+    ...(shapes ? { shapes } : {}),
+    ...(surfaces ? { surfaces } : {}),
     ...(components ? { components } : {}),
   };
 }

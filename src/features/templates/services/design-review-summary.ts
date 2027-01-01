@@ -29,7 +29,21 @@ export function mergeReviewOnReprocess(
   const colorIds = new Set(nextData.colors?.entries.map((c) => c.id) ?? []);
   const typeIds = new Set(nextData.typography?.scale.map((t) => t.id) ?? []);
   const compIds = new Set(nextData.components?.map((c) => c.id) ?? []);
+  const spaceIds = new Set(nextData.spacing?.scale.map((s) => s.id) ?? []);
+  const shapeIds = new Set(nextData.shapes?.radii.map((r) => r.id) ?? []);
+  const surfaceIds = new Set(nextData.surfaces?.surfaces.map((s) => s.id) ?? []);
+  const elevIds = new Set(nextData.surfaces?.elevation.map((e) => e.id) ?? []);
   const conflictIds = new Set(nextData.parsing.conflicts.map((c) => c.id));
+
+  const mapStatus = <T extends { targetId: string; status: "active" | "needs_review" }>(
+    list: readonly T[] | undefined,
+    validIds: ReadonlySet<string>,
+  ) =>
+    list?.map((item) => ({
+      ...item,
+      status:
+        sourceChanged || !validIds.has(item.targetId) ? ("needs_review" as const) : item.status,
+    }));
 
   const mergedOverrides: DesignReviewOverrides = {
     ...(ov.overview ? { overview: ov.overview } : {}),
@@ -37,33 +51,30 @@ export function mergeReviewOnReprocess(
     ...(ov.resolvedConflictIds
       ? { resolvedConflictIds: ov.resolvedConflictIds.filter((id) => conflictIds.has(id)) }
       : {}),
-    ...(ov.colorOverrides
-      ? {
-          colorOverrides: ov.colorOverrides.map((item) => ({
-            ...item,
-            status: sourceChanged || !colorIds.has(item.targetId) ? "needs_review" : item.status,
-          })),
-        }
+    ...(ov.conflictResolutions
+      ? { conflictResolutions: ov.conflictResolutions.filter((r) => conflictIds.has(r.conflictId)) }
       : {}),
+    ...(ov.colorOverrides ? { colorOverrides: mapStatus(ov.colorOverrides, colorIds) } : {}),
     ...(ov.typographyOverrides
-      ? {
-          typographyOverrides: ov.typographyOverrides.map((item) => ({
-            ...item,
-            status: sourceChanged || !typeIds.has(item.targetId) ? "needs_review" : item.status,
-          })),
-        }
+      ? { typographyOverrides: mapStatus(ov.typographyOverrides, typeIds) }
       : {}),
     ...(ov.componentOverrides
-      ? {
-          componentOverrides: ov.componentOverrides.map((item) => ({
-            ...item,
-            status: sourceChanged || !compIds.has(item.targetId) ? "needs_review" : item.status,
-          })),
-        }
+      ? { componentOverrides: mapStatus(ov.componentOverrides, compIds) }
+      : {}),
+    ...(ov.spacingOverrides ? { spacingOverrides: mapStatus(ov.spacingOverrides, spaceIds) } : {}),
+    ...(ov.shapeOverrides ? { shapeOverrides: mapStatus(ov.shapeOverrides, shapeIds) } : {}),
+    ...(ov.surfaceOverrides
+      ? { surfaceOverrides: mapStatus(ov.surfaceOverrides, surfaceIds) }
+      : {}),
+    ...(ov.elevationOverrides
+      ? { elevationOverrides: mapStatus(ov.elevationOverrides, elevIds) }
       : {}),
   };
 
-  const resolvedSet = new Set(mergedOverrides.resolvedConflictIds ?? []);
+  const resolvedSet = new Set([
+    ...(mergedOverrides.resolvedConflictIds ?? []),
+    ...(mergedOverrides.conflictResolutions?.map((r) => r.conflictId) ?? []),
+  ]);
   const updatedConflicts = nextData.parsing.conflicts.map((conflict) => ({
     ...conflict,
     resolutionStatus: resolvedSet.has(conflict.id)

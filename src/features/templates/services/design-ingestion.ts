@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { templates } from "~/db/schema";
-import { type DesignLanguage, designLanguageSchema } from "~/features/scrape/types/design-language";
+import type { DesignLanguage } from "~/features/scrape/types/design-language";
 import { requireTemplateAdmin, type TemplateViewer } from "~/features/templates/services/access";
 import { validateTemplateArtifact } from "~/features/templates/services/artifact-rules";
 import {
@@ -16,23 +16,22 @@ import {
   toAdminArtifact,
 } from "~/features/templates/services/records";
 import type { AdminTemplateArtifact } from "~/features/templates/types/admin";
-import {
-  type TemplateDesignData,
-  type TemplateDesignDataV2,
-  templateDesignDataSchema,
-} from "~/features/templates/types/design-data";
+import type { TemplateDesignDataV2 } from "~/features/templates/types/design-data";
 import {
   type AdminDesignReviewSummary,
   designReviewOverridesSchema,
 } from "~/features/templates/types/design-review";
-import { adaptCanonicalDesignLanguage } from "./design-canonical-adapter";
+import {
+  buildDerivedDesignData,
+  mapMarkdownInputError,
+  readActiveDesignData,
+  rollbackDesignMdActivation,
+} from "./design-artifact-io";
 import { DESIGN_MD_PARSER_VERSION } from "./design-parser/constants";
-import { parseTemplateDesignMarkdown } from "./design-parser/parse-design-md";
-import { MarkdownInputError, validateMarkdownInput } from "./design-parser/validate-input";
+import { validateMarkdownInput } from "./design-parser/validate-input";
 import { buildAdminDesignReviewSummary, mergeReviewOnReprocess } from "./design-review-summary";
 
 const encoder = new TextEncoder();
-const decoder = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
 
 export interface IngestDesignMarkdownInput {
   body: Uint8Array;
@@ -61,68 +60,11 @@ const saveDesignReviewInputSchema = z.strictObject({
 
 export type SaveDesignReviewInput = z.infer<typeof saveDesignReviewInputSchema>;
 
-function mapInputError(error: unknown): never {
-  if (error instanceof MarkdownInputError) {
-    throw new TemplateError(
-      error.code === "DOCUMENT_TOO_LARGE" ? "ARTIFACT_TOO_LARGE" : "ARTIFACT_INVALID",
-      error.message,
-      [],
-      { cause: error },
-    );
-  }
-  throw error;
-}
-
-async function readDesignData(
-  deps: TemplateStorageDeps,
-  templateId: string,
-): Promise<{
-  row: Awaited<ReturnType<typeof listActiveArtifacts>>[number];
-  data: TemplateDesignData;
-} | null> {
-  const artifacts = await listActiveArtifacts(deps.db, [templateId]);
-  const dataRow = artifacts.find((item) => item.kind === "design_data");
-  if (!dataRow) return null;
-  try {
-    const raw = JSON.parse(decoder.decode(await readTemplateArtifact(deps.store, dataRow)));
-    const parsed = templateDesignDataSchema.safeParse(raw);
-    return parsed.success ? { row: dataRow, data: parsed.data } : null;
-  } catch {
-    return null;
-  }
-}
-
-function buildDerivedData(input: IngestDesignMarkdownInput): TemplateDesignDataV2 {
-  if (input.canonicalLanguage !== undefined) {
-    const validLang = designLanguageSchema.safeParse(input.canonicalLanguage);
-    if (!validLang.success) {
-      throw new TemplateError(
-        "ARTIFACT_INVALID",
-        "The supplied canonical design language is invalid.",
-      );
-    }
-    return adaptCanonicalDesignLanguage({
-      language: validLang.data,
-      sourceBytes: input.body,
-      sourceUrl: input.sourceUrl,
-      capturedAt: input.capturedAt,
-    });
-  }
-  try {
-    return parseTemplateDesignMarkdown(input.body, {
-      contentType: input.contentType,
-      origin: input.origin ?? "parsed",
-    }).data;
-  } catch (error) {
-    mapInputError(error);
-  }
-}
-
 /**
- * Primary Templates DESIGN.md ingestion lifecycle:
- * validates input, checks idempotency, parses deterministically (or adapts a
- * verified canonical model), preserves admin review overrides, stores exact
- * original Markdown bytes, and persists the derived `design_data` v2 artifact.
+ * Primary Templates DESIGN.md ingestion lifecycle: validates input, checks
+ * idempotency, parses deterministically (or adapts a verified canonical model),
+ * preserves admin review overrides, stores unmodified Markdown bytes, and
+ * persists `design_data` v2 with compensating rollback on mid-write failure.
  */
 export async function ingestDesignMarkdown(
   deps: TemplateStorageDeps,
@@ -145,7 +87,6 @@ export async function ingestDesignMarkdown(
     );
   }
 
-  // Validate source bytes and content type before any persistence occurs.
   validateTemplateArtifact(template.type, {
     kind: "design_md",
     contentType: input.contentType,
@@ -158,18 +99,17 @@ export async function ingestDesignMarkdown(
       contentType: input.contentType,
     });
   } catch (error) {
-    mapInputError(error);
+    mapMarkdownInputError(error);
   }
 
   const artifacts = await listActiveArtifacts(deps.db, [templateId]);
   const existingMd = artifacts.find((item) => item.kind === "design_md");
-  const existingData = await readDesignData(deps, templateId);
+  const existingData = await readActiveDesignData(deps, templateId);
   const expectedParserVersion =
     input.canonicalLanguage !== undefined
       ? `${DESIGN_MD_PARSER_VERSION}+canonical`
       : DESIGN_MD_PARSER_VERSION;
 
-  // Idempotency: avoid duplicate artifacts when source hash and parser version match.
   if (
     !input.forceReprocess &&
     existingMd &&
@@ -187,8 +127,7 @@ export async function ingestDesignMarkdown(
     };
   }
 
-  // Parse and validate derived representation BEFORE mutating stored artifacts.
-  const rawDerived = buildDerivedData(input);
+  const rawDerived = buildDerivedDesignData(input);
   const previousReview =
     existingData?.data.schemaVersion === 2 ? existingData.data.review : undefined;
   const derived = mergeReviewOnReprocess(previousReview, rawDerived);
@@ -199,21 +138,28 @@ export async function ingestDesignMarkdown(
     body: derivedBytes,
   });
 
-  // Preserve unmodified original Markdown bytes first; keep prior data untouched on failure.
-  const sourceArtifact =
-    existingMd && existingMd.sha256 === validatedSource.sha256
-      ? toAdminArtifact(existingMd)
-      : await storeTemplateArtifact(deps, viewer, templateId, {
-          kind: "design_md",
-          contentType: input.contentType,
-          body: input.body,
-        });
+  const wroteNewSource = !existingMd || existingMd.sha256 !== validatedSource.sha256;
+  const sourceArtifact = wroteNewSource
+    ? await storeTemplateArtifact(deps, viewer, templateId, {
+        kind: "design_md",
+        contentType: input.contentType,
+        body: input.body,
+      })
+    : toAdminArtifact(existingMd);
 
-  const designDataArtifact = await storeTemplateArtifact(deps, viewer, templateId, {
-    kind: "design_data",
-    contentType: "application/json",
-    body: derivedBytes,
-  });
+  let designDataArtifact: AdminTemplateArtifact;
+  try {
+    designDataArtifact = await storeTemplateArtifact(deps, viewer, templateId, {
+      kind: "design_data",
+      contentType: "application/json",
+      body: derivedBytes,
+    });
+  } catch (error) {
+    if (wroteNewSource) {
+      await rollbackDesignMdActivation(deps, templateId, sourceArtifact.id, existingMd?.id ?? null);
+    }
+    throw error;
+  }
 
   return {
     sourceArtifact,
@@ -224,11 +170,7 @@ export async function ingestDesignMarkdown(
   };
 }
 
-/**
- * Reprocesses the active original DESIGN.md artifact without modifying its bytes.
- * Preserves applicable admin review overrides and leaves previous active
- * `design_data` untouched if parsing or storage fails.
- */
+/** Reprocesses the active original DESIGN.md artifact without modifying its bytes. */
 export async function reprocessTemplateDesign(
   deps: TemplateStorageDeps,
   viewer: TemplateViewer,
@@ -287,15 +229,11 @@ export async function getAdminDesignReview(
   }
   const artifacts = await listActiveArtifacts(deps.db, [templateId]);
   const sourceArtifact = artifacts.find((item) => item.kind === "design_md") ?? null;
-  const existingData = await readDesignData(deps, templateId);
+  const existingData = await readActiveDesignData(deps, templateId);
   return buildAdminDesignReviewSummary(template, sourceArtifact, existingData?.data ?? null);
 }
 
-/**
- * Records administrator presentation overrides and conflict resolutions inside
- * a new versioned `design_data` artifact. Never mutates original Markdown or
- * original extracted fields.
- */
+/** Records administrator presentation overrides and conflict resolutions inside `design_data`. */
 export async function saveTemplateDesignReview(
   deps: TemplateStorageDeps,
   viewer: TemplateViewer,
@@ -324,7 +262,7 @@ export async function saveTemplateDesignReview(
 
   const artifacts = await listActiveArtifacts(deps.db, [templateId]);
   const sourceArtifact = artifacts.find((item) => item.kind === "design_md") ?? null;
-  const existingData = await readDesignData(deps, templateId);
+  const existingData = await readActiveDesignData(deps, templateId);
   if (existingData?.data.schemaVersion !== 2) {
     throw new TemplateError(
       "INVALID_STATE",
@@ -332,7 +270,10 @@ export async function saveTemplateDesignReview(
     );
   }
 
-  const resolvedSet = new Set(parsedInput.data.overrides.resolvedConflictIds ?? []);
+  const resolvedSet = new Set([
+    ...(parsedInput.data.overrides.resolvedConflictIds ?? []),
+    ...(parsedInput.data.overrides.conflictResolutions?.map((r) => r.conflictId) ?? []),
+  ]);
   const updated: TemplateDesignDataV2 = {
     ...existingData.data,
     parsing: {
@@ -353,14 +294,15 @@ export async function saveTemplateDesignReview(
     },
   };
 
-  const bytes = encoder.encode(JSON.stringify(updated));
   await storeTemplateArtifact(deps, viewer, templateId, {
     kind: "design_data",
     contentType: "application/json",
-    body: bytes,
+    body: encoder.encode(JSON.stringify(updated)),
   });
 
-  // Verify the saved artifact matches active source hash cleanly.
-  const actualSha = sourceArtifact ? sourceArtifact.sha256 : null;
-  return buildAdminDesignReviewSummary(template, actualSha ? { sha256: actualSha } : null, updated);
+  return buildAdminDesignReviewSummary(
+    template,
+    sourceArtifact ? { sha256: sourceArtifact.sha256 } : null,
+    updated,
+  );
 }

@@ -23,6 +23,7 @@ import {
   type TemplateHarness,
 } from "~/features/templates/tests/template-harness";
 import { AuthenticationError, ForbiddenError } from "~/lib/errors";
+import type { ArtifactStore } from "~/lib/storage/artifact-store";
 
 let harness: TemplateHarness;
 
@@ -296,5 +297,72 @@ describe("DESIGN.md ingestion pipeline integration", () => {
         .from(templateArtifacts)
         .where(eq(templateArtifacts.templateId, canonicalDraft.id)),
     ).toEqual(expect.arrayContaining([{ kind: "design_md" }, { kind: "design_data" }]));
+  });
+
+  it("rolls back design_md activation if persisting design_data fails mid-write", async () => {
+    const draft = await harness.draft("design_md");
+    await harness.upload(draft.id, "thumbnail", "image/png", DEV_THUMBNAIL_PNG);
+    const initial = await ingestDesignMarkdown(harness.deps, harness.admin, draft.id, {
+      body: enc(FIXTURE_TABLE_ORIENTED),
+      contentType: "text/markdown",
+    });
+
+    const failOnDesignData: ArtifactStore = {
+      name: "fs",
+      put: async (input) => {
+        if (input.key.includes("/design_data/")) throw new Error("simulated disk failure");
+        return harness.store.put(input);
+      },
+      get: (key, signal) => harness.store.get(key, signal),
+      delete: (key) => harness.store.delete(key),
+      list: (prefix, limit) => harness.store.list(prefix, limit),
+    };
+
+    await expect(
+      ingestDesignMarkdown({ ...harness.deps, store: failOnDesignData }, harness.admin, draft.id, {
+        body: enc("# New Source\n\n## Colors\n\n- Sky (#0ea5e9)"),
+        contentType: "text/markdown",
+      }),
+    ).rejects.toMatchObject({ code: "STORAGE_FAILED" });
+
+    const rows = await harness.db
+      .select()
+      .from(templateArtifacts)
+      .where(eq(templateArtifacts.templateId, draft.id));
+    const activeMd = rows.find((r) => r.kind === "design_md" && r.status === "active");
+    expect(activeMd?.id).toBe(initial.sourceArtifact.id);
+  });
+
+  it("applies conflict winning values and foundation overrides without mutating original Markdown", async () => {
+    const draft = await harness.draft("design_md");
+    await harness.upload(draft.id, "thumbnail", "image/png", DEV_THUMBNAIL_PNG);
+    await ingestDesignMarkdown(harness.deps, harness.admin, draft.id, {
+      body: enc(FIXTURE_CONFLICTING_DEFS),
+      contentType: "text/markdown",
+    });
+    const review = await getAdminDesignReview(harness.deps, harness.admin, draft.id);
+    const accentConflict = review.conflicts.find((c) => c.key === "--accent");
+    expect(accentConflict).toBeDefined();
+
+    await saveTemplateDesignReview(harness.deps, harness.admin, draft.id, {
+      overrides: {
+        conflictResolutions: review.conflicts.map((c) => ({
+          conflictId: c.id,
+          ...(c.id === accentConflict?.id ? { selectedValue: "#2563eb" } : {}),
+        })),
+      },
+      preservedAcrossReprocess: true,
+    });
+
+    const detail = await (
+      await handleDetailRequest(draft.slug, harness.viewAs(harness.admin))
+    ).json();
+    expect(detail.source.content).toBe(FIXTURE_CONFLICTING_DEFS);
+    const accentEntries = detail.presentation.colors.entries.filter(
+      (c: { tokenName?: string }) => c.tokenName === "--accent",
+    );
+    expect(
+      accentEntries.every((c: { resolvedValue?: string }) => c.resolvedValue === "#2563eb"),
+    ).toBe(true);
   });
 });
