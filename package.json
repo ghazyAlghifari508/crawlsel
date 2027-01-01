@@ -43,8 +43,13 @@
     "playwright": "1.62.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "remark-frontmatter": "^5.0.0",
+    "remark-gfm": "^4.0.1",
+    "remark-parse": "^11.0.0",
     "srvx": "1.0.11",
     "tailwind-merge": "^3.7.0",
+    "unified": "^11.0.6",
+    "unist-util-visit": "^5.2.0",
     "zod": "4.6.7"
   },
   "devDependencies": {
@@ -53,6 +58,7 @@
     "@testing-library/react": "^16.3.3",
     "@types/css-tree": "^3.2.0",
     "@types/dagre": "0.7.54",
+    "@types/mdast": "^4.0.4",
     "@types/node": "26.6.12",
     "@types/pg": "8.23.1",
     "@types/react": "19.3.4",
