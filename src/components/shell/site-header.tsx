@@ -35,6 +35,11 @@ export function SiteHeader({ session }: SiteHeaderProps) {
                 </Link>
               </li>
               <li>
+                <Link to="/templates" className="nav-link">
+                  {copy.navigation.templates}
+                </Link>
+              </li>
+              <li>
                 <Link to="/pricing" className="nav-link">
                   {copy.navigation.pricing}
                 </Link>

@@ -7,8 +7,9 @@ import { publicConfig } from "~/config/public";
 
 /**
  * UI-12: Knowns UI FooterWordmark wired to the real Crawlsel destinations.
- * Product and Resources groups stay two links each; no socials or legal
- * documents exist yet, so both arrays stay empty rather than inventing links.
+ * Product lists the four public destinations; Resources stays two anchored
+ * links. No socials or legal documents exist yet, so both arrays stay empty
+ * rather than inventing links.
  */
 const FOOTER_GROUPS: FooterLinkColumn[] = [
   {
@@ -16,6 +17,7 @@ const FOOTER_GROUPS: FooterLinkColumn[] = [
     links: [
       { label: "Workspace", href: "/scrape" },
       { label: "Inspiration", href: "/inspiration" },
+      { label: "Templates", href: "/templates" },
       { label: "Pricing", href: "/pricing" },
     ],
   },
@@ -49,6 +51,10 @@ export function LandingFooter() {
       case "/inspiration":
         event.preventDefault();
         void navigate({ to: "/inspiration" });
+        return;
+      case "/templates":
+        event.preventDefault();
+        void navigate({ to: "/templates" });
         return;
       case "/#features":
         event.preventDefault();

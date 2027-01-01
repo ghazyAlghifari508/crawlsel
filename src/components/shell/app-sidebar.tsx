@@ -1,5 +1,5 @@
 import { Link, useLocation, useNavigate, useRouter } from "@tanstack/react-router";
-import { Compass, History as HistoryIcon, Layers, Plus } from "lucide-react";
+import { Compass, History as HistoryIcon, Layers, LayoutTemplate, Plus } from "lucide-react";
 import type { KeyboardEvent as ReactKeyboardEvent, ReactNode } from "react";
 import { BrandLogo } from "~/components/brand/brand-logo";
 import {
@@ -44,6 +44,12 @@ const NAV_ITEMS: SidebarNode[] = [
     href: "/inspiration",
     icon: <Compass size={SIDEBAR_ICON_SIZE} strokeWidth={1.8} aria-hidden="true" />,
   },
+  {
+    id: "templates",
+    label: copy.navigation.templates,
+    href: "/templates",
+    icon: <LayoutTemplate size={SIDEBAR_ICON_SIZE} strokeWidth={1.8} aria-hidden="true" />,
+  },
 ];
 
 interface SidebarRouterLinkProps {
@@ -59,8 +65,15 @@ interface SidebarRouterLinkProps {
   onFocus?: () => void;
 }
 
-function isNavHref(href: string): href is "/scrape" | "/scrape/history" | "/inspiration" {
-  return href === "/scrape" || href === "/scrape/history" || href === "/inspiration";
+function isNavHref(
+  href: string,
+): href is "/scrape" | "/scrape/history" | "/inspiration" | "/templates" {
+  return (
+    href === "/scrape" ||
+    href === "/scrape/history" ||
+    href === "/inspiration" ||
+    href === "/templates"
+  );
 }
 
 function SidebarRouterLink({ href, ...props }: SidebarRouterLinkProps) {
@@ -68,11 +81,13 @@ function SidebarRouterLink({ href, ...props }: SidebarRouterLinkProps) {
   return <a href={href} {...props} />;
 }
 
-/** Route-derived active row, including nested extraction and inspiration routes. */
+/** Route-derived active row, including nested extraction and template routes. */
 export function resolveActiveNav(pathname: string): string | undefined {
   if (pathname === "/scrape/history" || pathname.startsWith("/scrape/history/")) return "history";
   if (pathname === "/scrape" || pathname.startsWith("/scrape/")) return "extract";
   if (pathname === "/inspiration" || pathname.startsWith("/inspiration/")) return "inspiration";
+  // The protected template detail lives inside the workspace, so its row lights up.
+  if (pathname === "/templates" || pathname.startsWith("/templates/")) return "templates";
   return undefined;
 }
 

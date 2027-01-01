@@ -6,6 +6,7 @@ export const authCopy = {
     home: "Home",
     workspace: "Workspace",
     inspiration: "Inspiration",
+    templates: "Templates",
     pricing: "Pricing",
     history: "History",
     account: "Settings",

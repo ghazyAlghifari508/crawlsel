@@ -81,6 +81,7 @@
   }
 
   .nav-link {
+    position: relative;
     display: inline-flex;
     align-items: center;
     gap: var(--spacing-4);
@@ -102,8 +103,18 @@
     color: var(--color-fg);
   }
 
+  /* One hairline under the current destination; the hover fill stays a fill. */
   .nav-link[data-status="active"] {
     color: var(--color-fg);
+  }
+
+  .nav-link[data-status="active"]::after {
+    content: "";
+    position: absolute;
+    inset-inline: var(--spacing-12);
+    bottom: 1px;
+    height: 1px;
+    background-color: var(--color-fg);
   }
 
   @media (max-width: 719px) {

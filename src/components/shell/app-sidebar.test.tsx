@@ -14,7 +14,7 @@ import { copy } from "~/config/copy";
 import type { ScrapeHistoryItem } from "~/features/scrape/services/read/history";
 import type { DeleteRequest } from "~/features/scrape/types/history";
 import { AppRecent } from "./app-recent";
-import { AppSidebar, resolveDetailId } from "./app-sidebar";
+import { AppSidebar, resolveActiveNav, resolveDetailId } from "./app-sidebar";
 
 afterEach(() => {
   cleanup();
@@ -68,6 +68,18 @@ describe("resolveDetailId", () => {
   });
 });
 
+describe("resolveActiveNav", () => {
+  it("lights the row of the destination the workspace is showing", () => {
+    expect(resolveActiveNav("/scrape")).toBe("extract");
+    expect(resolveActiveNav("/scrape/history")).toBe("history");
+    expect(resolveActiveNav("/inspiration")).toBe("inspiration");
+    // The protected template detail renders inside the workspace shell.
+    expect(resolveActiveNav("/templates")).toBe("templates");
+    expect(resolveActiveNav("/templates/paper-lantern")).toBe("templates");
+    expect(resolveActiveNav("/account")).toBeUndefined();
+  });
+});
+
 function renderAppSidebar({
   defaultCollapsed = false,
   storageKey = "test-app-sidebar",
@@ -114,6 +126,11 @@ function renderAppSidebar({
       path: "/inspiration",
       component: () => <div>Inspiration route</div>,
     }),
+    createRoute({
+      getParentRoute: () => rootRoute,
+      path: "/templates",
+      component: () => <div>Templates route</div>,
+    }),
   ];
   const router = createRouter({
     routeTree: rootRoute.addChildren(routes),
@@ -123,7 +140,7 @@ function renderAppSidebar({
 }
 
 describe("AppSidebar geometry, navigation, and collapse state", () => {
-  it("uses 248px expanded width and keeps Extract, History, and Inspiration in main nav", async () => {
+  it("uses 248px expanded width and keeps every destination in the main nav", async () => {
     renderAppSidebar();
 
     const aside = await screen.findByLabelText(copy.shell.sidebarLabel);
@@ -141,6 +158,13 @@ describe("AppSidebar geometry, navigation, and collapse state", () => {
     expect(nav.getByRole("link", { name: copy.navigation.inspiration }).getAttribute("href")).toBe(
       "/inspiration",
     );
+    // Both public catalogs are ordinary router links, not new tabs.
+    expect(nav.getByRole("link", { name: copy.navigation.templates }).getAttribute("href")).toBe(
+      "/templates",
+    );
+    expect(
+      nav.getByRole("link", { name: copy.navigation.templates }).getAttribute("target"),
+    ).toBeNull();
     expect(screen.getByText(copy.shell.recent)).toBeDefined();
   });
 
@@ -164,6 +188,9 @@ describe("AppSidebar geometry, navigation, and collapse state", () => {
     expect(
       nav.getByRole("link", { name: copy.navigation.inspiration }).getAttribute("aria-label"),
     ).toBe(copy.navigation.inspiration);
+    expect(
+      nav.getByRole("link", { name: copy.navigation.templates }).getAttribute("aria-label"),
+    ).toBe(copy.navigation.templates);
     expect(screen.queryByText(copy.shell.recent)).toBeNull();
     expect(
       screen.getByRole("button", {

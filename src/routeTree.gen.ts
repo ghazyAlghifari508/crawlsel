@@ -25,8 +25,10 @@ import { Route as ApiHealthRouteImport } from './routes/api/health'
 import { Route as AppScrapeIndexRouteImport } from './routes/_app.scrape.index'
 import { Route as AppScrapeIdRouteImport } from './routes/_app.scrape.$id'
 import { Route as AppScrapeHistoryRouteImport } from './routes/_app.scrape.history'
+import { Route as AppTemplatesSlugRouteImport } from './routes/_app.templates.$slug'
 import { Route as PublicInspirationIndexRouteImport } from './routes/_public.inspiration.index'
 import { Route as PublicInspirationSlugRouteImport } from './routes/_public.inspiration.$slug'
+import { Route as PublicTemplatesIndexRouteImport } from './routes/_public.templates.index'
 import { Route as AdminUsersIndexRouteImport } from './routes/admin/users.index'
 import { Route as AdminUsersUserIdRouteImport } from './routes/admin/users.$userId'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
@@ -131,6 +133,11 @@ const AppScrapeHistoryRoute = AppScrapeHistoryRouteImport.update({
   path: '/scrape/history',
   getParentRoute: () => AppRoute,
 } as any)
+const AppTemplatesSlugRoute = AppTemplatesSlugRouteImport.update({
+  id: '/templates/$slug',
+  path: '/templates/$slug',
+  getParentRoute: () => AppRoute,
+} as any)
 const PublicInspirationIndexRoute = PublicInspirationIndexRouteImport.update({
   id: '/inspiration/',
   path: '/inspiration/',
@@ -139,6 +146,11 @@ const PublicInspirationIndexRoute = PublicInspirationIndexRouteImport.update({
 const PublicInspirationSlugRoute = PublicInspirationSlugRouteImport.update({
   id: '/inspiration/$slug',
   path: '/inspiration/$slug',
+  getParentRoute: () => PublicRoute,
+} as any)
+const PublicTemplatesIndexRoute = PublicTemplatesIndexRouteImport.update({
+  id: '/templates/',
+  path: '/templates/',
   getParentRoute: () => PublicRoute,
 } as any)
 const AdminUsersIndexRoute = AdminUsersIndexRouteImport.update({
@@ -291,6 +303,7 @@ export interface FileRoutesByFullPath {
   '/admin/': typeof AdminIndexRoute
   '/scrape/$id': typeof AppScrapeIdRoute
   '/scrape/history': typeof AppScrapeHistoryRoute
+  '/templates/$slug': typeof AppTemplatesSlugRoute
   '/inspiration/$slug': typeof PublicInspirationSlugRoute
   '/admin/users/$userId': typeof AdminUsersUserIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -299,6 +312,7 @@ export interface FileRoutesByFullPath {
   '/api/templates/$slug': typeof ApiTemplatesSlugRouteWithChildren
   '/scrape/': typeof AppScrapeIndexRoute
   '/inspiration/': typeof PublicInspirationIndexRoute
+  '/templates/': typeof PublicTemplatesIndexRoute
   '/admin/users/': typeof AdminUsersIndexRoute
   '/api/scrape/': typeof ApiScrapeIndexRoute
   '/api/templates/': typeof ApiTemplatesIndexRoute
@@ -333,6 +347,7 @@ export interface FileRoutesByTo {
   '/admin': typeof AdminIndexRoute
   '/scrape/$id': typeof AppScrapeIdRoute
   '/scrape/history': typeof AppScrapeHistoryRoute
+  '/templates/$slug': typeof AppTemplatesSlugRoute
   '/inspiration/$slug': typeof PublicInspirationSlugRoute
   '/admin/users/$userId': typeof AdminUsersUserIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -341,6 +356,7 @@ export interface FileRoutesByTo {
   '/api/templates/$slug': typeof ApiTemplatesSlugRouteWithChildren
   '/scrape': typeof AppScrapeIndexRoute
   '/inspiration': typeof PublicInspirationIndexRoute
+  '/templates': typeof PublicTemplatesIndexRoute
   '/admin/users': typeof AdminUsersIndexRoute
   '/api/scrape': typeof ApiScrapeIndexRoute
   '/api/templates': typeof ApiTemplatesIndexRoute
@@ -379,6 +395,7 @@ export interface FileRoutesById {
   '/admin/': typeof AdminIndexRoute
   '/_app/scrape/$id': typeof AppScrapeIdRoute
   '/_app/scrape/history': typeof AppScrapeHistoryRoute
+  '/_app/templates/$slug': typeof AppTemplatesSlugRoute
   '/_public/inspiration/$slug': typeof PublicInspirationSlugRoute
   '/admin/users/$userId': typeof AdminUsersUserIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -387,6 +404,7 @@ export interface FileRoutesById {
   '/api/templates/$slug': typeof ApiTemplatesSlugRouteWithChildren
   '/_app/scrape/': typeof AppScrapeIndexRoute
   '/_public/inspiration/': typeof PublicInspirationIndexRoute
+  '/_public/templates/': typeof PublicTemplatesIndexRoute
   '/admin/users/': typeof AdminUsersIndexRoute
   '/api/scrape/': typeof ApiScrapeIndexRoute
   '/api/templates/': typeof ApiTemplatesIndexRoute
@@ -424,6 +442,7 @@ export interface FileRouteTypes {
     | '/admin/'
     | '/scrape/$id'
     | '/scrape/history'
+    | '/templates/$slug'
     | '/inspiration/$slug'
     | '/admin/users/$userId'
     | '/api/auth/$'
@@ -432,6 +451,7 @@ export interface FileRouteTypes {
     | '/api/templates/$slug'
     | '/scrape/'
     | '/inspiration/'
+    | '/templates/'
     | '/admin/users/'
     | '/api/scrape/'
     | '/api/templates/'
@@ -466,6 +486,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/scrape/$id'
     | '/scrape/history'
+    | '/templates/$slug'
     | '/inspiration/$slug'
     | '/admin/users/$userId'
     | '/api/auth/$'
@@ -474,6 +495,7 @@ export interface FileRouteTypes {
     | '/api/templates/$slug'
     | '/scrape'
     | '/inspiration'
+    | '/templates'
     | '/admin/users'
     | '/api/scrape'
     | '/api/templates'
@@ -511,6 +533,7 @@ export interface FileRouteTypes {
     | '/admin/'
     | '/_app/scrape/$id'
     | '/_app/scrape/history'
+    | '/_app/templates/$slug'
     | '/_public/inspiration/$slug'
     | '/admin/users/$userId'
     | '/api/auth/$'
@@ -519,6 +542,7 @@ export interface FileRouteTypes {
     | '/api/templates/$slug'
     | '/_app/scrape/'
     | '/_public/inspiration/'
+    | '/_public/templates/'
     | '/admin/users/'
     | '/api/scrape/'
     | '/api/templates/'
@@ -675,6 +699,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppScrapeHistoryRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/templates/$slug': {
+      id: '/_app/templates/$slug'
+      path: '/templates/$slug'
+      fullPath: '/templates/$slug'
+      preLoaderRoute: typeof AppTemplatesSlugRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_public/inspiration/': {
       id: '/_public/inspiration/'
       path: '/inspiration'
@@ -687,6 +718,13 @@ declare module '@tanstack/react-router' {
       path: '/inspiration/$slug'
       fullPath: '/inspiration/$slug'
       preLoaderRoute: typeof PublicInspirationSlugRouteImport
+      parentRoute: typeof PublicRoute
+    }
+    '/_public/templates/': {
+      id: '/_public/templates/'
+      path: '/templates'
+      fullPath: '/templates/'
+      preLoaderRoute: typeof PublicTemplatesIndexRouteImport
       parentRoute: typeof PublicRoute
     }
     '/admin/users/': {
@@ -873,6 +911,7 @@ interface AppRouteChildren {
   AppSettingsRoute: typeof AppSettingsRoute
   AppScrapeIdRoute: typeof AppScrapeIdRoute
   AppScrapeHistoryRoute: typeof AppScrapeHistoryRoute
+  AppTemplatesSlugRoute: typeof AppTemplatesSlugRoute
   AppScrapeIndexRoute: typeof AppScrapeIndexRoute
 }
 
@@ -882,6 +921,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppSettingsRoute: AppSettingsRoute,
   AppScrapeIdRoute: AppScrapeIdRoute,
   AppScrapeHistoryRoute: AppScrapeHistoryRoute,
+  AppTemplatesSlugRoute: AppTemplatesSlugRoute,
   AppScrapeIndexRoute: AppScrapeIndexRoute,
 }
 
@@ -892,6 +932,7 @@ interface PublicRouteChildren {
   PublicIndexRoute: typeof PublicIndexRoute
   PublicInspirationSlugRoute: typeof PublicInspirationSlugRoute
   PublicInspirationIndexRoute: typeof PublicInspirationIndexRoute
+  PublicTemplatesIndexRoute: typeof PublicTemplatesIndexRoute
 }
 
 const PublicRouteChildren: PublicRouteChildren = {
@@ -899,6 +940,7 @@ const PublicRouteChildren: PublicRouteChildren = {
   PublicIndexRoute: PublicIndexRoute,
   PublicInspirationSlugRoute: PublicInspirationSlugRoute,
   PublicInspirationIndexRoute: PublicInspirationIndexRoute,
+  PublicTemplatesIndexRoute: PublicTemplatesIndexRoute,
 }
 
 const PublicRouteWithChildren =

@@ -60,11 +60,19 @@ export function searchParamsRecord(params: URLSearchParams): Record<string, stri
   return Object.fromEntries(params);
 }
 
-export function parseCatalogQuery(params: URLSearchParams): CatalogQuery {
-  const parsed = catalogQuerySchema.safeParse(searchParamsRecord(params));
+/**
+ * Validates a plain search record, so a server function accepts exactly what
+ * the URL contract accepts. Unknown and malformed values are refused.
+ */
+export function parseCatalogQueryObject(raw: unknown): CatalogQuery {
+  const parsed = catalogQuerySchema.safeParse(raw);
   if (!parsed.success) {
     throw new TemplateError("INVALID_REQUEST", "The catalog query is not valid.");
   }
   const { q, ...query } = parsed.data;
   return q ? { ...query, q } : query;
+}
+
+export function parseCatalogQuery(params: URLSearchParams): CatalogQuery {
+  return parseCatalogQueryObject(searchParamsRecord(params));
 }

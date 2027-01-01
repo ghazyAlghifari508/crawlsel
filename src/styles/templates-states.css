@@ -1,0 +1,88 @@
+@layer components {
+  /* ------------------------------------------------- Empty, error, load */
+
+  .templates-empty {
+    padding-block: var(--spacing-56) var(--spacing-80);
+  }
+
+  .templates-error {
+    display: grid;
+    max-width: var(--reading-max-width);
+    margin: var(--spacing-40) auto var(--spacing-80);
+    justify-items: start;
+    gap: var(--spacing-16);
+  }
+
+  /* Skeleton geometry equals the final grid, so nothing shifts on arrival.
+   * The sweep reuses the existing `kn-shimmer` keyframe and the Knowns button's
+   * token-derived band, so no new gradient or animation is introduced. */
+  .templates-skeleton {
+    position: relative;
+    display: block;
+    overflow: hidden;
+    border-radius: var(--radius-md);
+    background-color: var(--color-surface);
+  }
+
+  .templates-skeleton::after {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    left: -50%;
+    width: 50%;
+    background-image: linear-gradient(
+      90deg,
+      transparent,
+      color-mix(in srgb, var(--color-bg) 45%, transparent),
+      transparent
+    );
+    animation: kn-shimmer 1.3s ease-in-out infinite;
+  }
+
+  .templates-skeleton__line {
+    width: 62%;
+    height: 12px;
+    border-radius: 4px;
+  }
+
+  .templates-skeleton__line--short {
+    width: 34%;
+    height: 10px;
+    margin-left: auto;
+  }
+
+  .templates-skeleton__tab {
+    width: 64px;
+    height: 14px;
+    border-radius: 4px;
+  }
+
+  .templates-skeleton__select {
+    width: 160px;
+    height: 36px;
+    border-radius: var(--radius-inputs);
+  }
+
+  .templates-skeleton__search {
+    width: 216px;
+    height: 36px;
+    border-radius: var(--radius-inputs);
+  }
+
+  @media (max-width: 719px) {
+    .templates-skeleton__search {
+      flex: 1 1 auto;
+      width: auto;
+    }
+
+    .templates-empty {
+      padding-block: var(--spacing-40) var(--spacing-64);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .templates-skeleton::after {
+      animation: none;
+    }
+  }
+}

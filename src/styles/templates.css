@@ -1,0 +1,369 @@
+@layer components {
+  /* ------------------------------------------------------ TPL-02 catalog */
+
+  /* Shares the landing wide boundary, so the catalog, the navbar and every
+   * other public page start on the same line. */
+  .templates-page {
+    padding-block: var(--spacing-56) 0;
+  }
+
+  /* Compact, centered introduction: a browsing surface, not a landing hero. */
+  .templates-page__intro {
+    max-width: 620px;
+    margin-inline: auto;
+    text-align: center;
+  }
+
+  .templates-page__title {
+    margin: 0;
+    color: var(--color-fg);
+    font-family: var(--font-heading);
+    font-size: clamp(30px, 3.6vw, var(--text-heading-lg));
+    line-height: 1.1;
+    letter-spacing: var(--tracking-heading-lg);
+    font-weight: var(--font-weight-semibold);
+    text-wrap: balance;
+  }
+
+  .templates-page__lead {
+    margin: var(--spacing-12) 0 0;
+    color: var(--color-fg-secondary);
+    font-size: var(--text-body);
+    line-height: var(--leading-body);
+    text-wrap: pretty;
+  }
+
+  /* ----------------------------------------------------------- Toolbar */
+
+  .templates-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--spacing-12) var(--spacing-24);
+    margin-top: var(--spacing-32);
+    padding-bottom: var(--spacing-8);
+    border-bottom: 1px solid var(--color-border-subtle);
+  }
+
+  .templates-types {
+    min-width: 0;
+  }
+
+  .templates-types__list {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-20);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  /* Text tabs with one hairline underline for the selected type; no pills. */
+  .templates-types__link {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    height: 36px;
+    color: var(--color-fg-tertiary);
+    font-size: var(--text-body-sm);
+    line-height: 1;
+    text-decoration: none;
+    transition: color var(--duration-fast) var(--ease-standard);
+  }
+
+  .templates-types__link:hover,
+  .templates-types__link--selected {
+    color: var(--color-fg);
+  }
+
+  .templates-types__link--selected::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    bottom: 1px;
+    height: 1px;
+    background-color: var(--color-fg);
+  }
+
+  .templates-types__link:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 3px;
+    border-radius: 2px;
+  }
+
+  .templates-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--spacing-12);
+    margin-left: auto;
+    min-width: 0;
+  }
+
+  .templates-filters__select .field {
+    height: 36px;
+    min-height: 36px;
+    padding-block: 0;
+    padding-right: var(--spacing-28);
+  }
+
+  .templates-filters__search {
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-width: 0;
+  }
+
+  .templates-filters__search .field {
+    width: 216px;
+    padding-left: 34px;
+    padding-right: 32px;
+  }
+
+  .templates-filters__icon {
+    position: absolute;
+    left: 11px;
+    color: var(--color-fg-tertiary);
+    pointer-events: none;
+  }
+
+  .templates-filters__clear {
+    position: absolute;
+    right: 5px;
+    display: grid;
+    width: 24px;
+    height: 24px;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-md);
+    background-color: transparent;
+    color: var(--color-fg-tertiary);
+    cursor: pointer;
+  }
+
+  .templates-filters__clear:hover {
+    background-color: var(--color-surface-hover);
+    color: var(--color-fg);
+  }
+
+  .templates-filters__clear:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 1px;
+  }
+
+  /* -------------------------------------------------------------- Grid */
+
+  .templates-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 32px 22px;
+    margin: 0;
+    padding: var(--spacing-28) 0 0;
+    list-style: none;
+  }
+
+  .templates-item {
+    min-width: 0;
+  }
+
+  .templates-item__link {
+    display: grid;
+    gap: var(--spacing-12);
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .templates-item__frame {
+    position: relative;
+    display: block;
+    overflow: hidden;
+    aspect-ratio: 16 / 10;
+    border-radius: var(--radius-md);
+    background-color: var(--color-bg-elevated);
+    box-shadow: 0 0 0 1px var(--color-border-subtle);
+  }
+
+  .templates-item__frame img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center top;
+    transition: opacity var(--duration-base) var(--ease-standard);
+  }
+
+  /* A neutral frame instead of a broken image or a fabricated screenshot. */
+  .templates-item__frame--empty {
+    display: grid;
+    place-items: center;
+    color: var(--color-fg-tertiary);
+  }
+
+  .templates-item__caption {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--spacing-12);
+    min-width: 0;
+  }
+
+  .templates-item__name {
+    min-width: 0;
+    color: var(--color-fg);
+    font-size: var(--text-body-sm);
+    line-height: var(--leading-body-sm);
+    font-weight: var(--font-weight-medium);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .templates-item__category {
+    flex: none;
+    color: var(--color-fg-tertiary);
+    font-size: var(--text-caption);
+    line-height: var(--leading-caption);
+  }
+
+  /* One restrained hover: the thumbnail dims slightly. No scaling or shadow. */
+  @media (hover: hover) {
+    .templates-item__link:hover .templates-item__frame img {
+      opacity: 0.82;
+    }
+  }
+
+  .templates-item__link:focus-visible {
+    outline: none;
+  }
+
+  .templates-item__link:focus-visible .templates-item__frame {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 3px;
+  }
+
+  /* --------------------------------------------------------- Pagination */
+
+  .templates-pager {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--spacing-8);
+    padding: var(--spacing-40) 0 var(--spacing-80);
+  }
+
+  .templates-pager__list {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .templates-pager__page,
+  .templates-pager__arrow {
+    display: inline-flex;
+    min-width: 28px;
+    height: 28px;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--radius-md);
+    color: var(--color-fg-secondary);
+    font-size: var(--text-body-sm);
+    line-height: 1;
+    text-decoration: none;
+    transition: color var(--duration-fast) var(--ease-standard);
+  }
+
+  .templates-pager__arrow {
+    color: var(--color-fg-tertiary);
+  }
+
+  .templates-pager__page:hover,
+  .templates-pager__arrow:hover {
+    color: var(--color-fg);
+    background-color: var(--color-surface-hover);
+  }
+
+  .templates-pager__page[aria-current="page"] {
+    color: var(--color-fg);
+    background-color: var(--color-surface);
+  }
+
+  .templates-pager__gap {
+    color: var(--color-fg-tertiary);
+    font-size: var(--text-caption);
+    line-height: 1;
+  }
+
+  .templates-pager__page:focus-visible,
+  .templates-pager__arrow:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+
+  /* --------------------------------------------------------- Responsive */
+
+  /* Below the three-column width the grid drops to two columns rather than
+   * squeezing thumbnails under 300px. */
+  @media (max-width: 1099px) {
+    .templates-page {
+      padding-block: var(--spacing-48) 0;
+    }
+
+    .templates-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 26px 20px;
+    }
+  }
+
+  @media (max-width: 719px) {
+    .templates-page {
+      padding-block: var(--spacing-40) 0;
+    }
+
+    .templates-toolbar {
+      margin-top: var(--spacing-24);
+    }
+
+    .templates-filters {
+      width: 100%;
+      flex-wrap: nowrap;
+      margin-left: 0;
+    }
+
+    .templates-filters__search {
+      order: -1;
+      flex: 1 1 auto;
+    }
+
+    .templates-filters__search .field {
+      width: 100%;
+    }
+
+    .templates-filters__select {
+      flex: 0 0 auto;
+    }
+
+    .templates-filters__select .field {
+      max-width: 150px;
+    }
+
+    .templates-grid {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--spacing-24);
+      padding-top: var(--spacing-24);
+    }
+
+    .templates-pager {
+      padding: var(--spacing-32) 0 var(--spacing-64);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .templates-item__frame img {
+      transition: none;
+    }
+  }
+}
