@@ -1,5 +1,4 @@
-import { ArrowLeftIcon } from "@phosphor-icons/react";
-import { createFileRoute, Link, redirect } from "@tanstack/react-router";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 import { PageContainer } from "~/components/ui/page-container";
 import { inspirationCopy } from "~/config/copy-inspiration";
 import { filterInspirationWebsites } from "~/features/inspiration/catalog";
@@ -35,7 +34,6 @@ export const Route = createFileRoute("/_public/inspiration/")({
 
 function InspirationPage() {
   const { category } = Route.useSearch();
-  const { session } = Route.useRouteContext();
   const websites = filterInspirationWebsites(category ?? "all");
 
   return (
@@ -43,12 +41,6 @@ function InspirationPage() {
       <section className="inspiration-page" aria-labelledby="inspiration-heading">
         <PageContainer width="wide">
           <header className="inspiration-page__intro">
-            {session ? (
-              <Link to="/scrape" className="inspiration-detail__back inspiration-page__back">
-                <ArrowLeftIcon size={14} weight="bold" aria-hidden="true" />
-                <span>{inspirationCopy.backToWorkspace}</span>
-              </Link>
-            ) : null}
             <h1 id="inspiration-heading" className="inspiration-page__title">
               {inspirationCopy.intro.heading}
             </h1>

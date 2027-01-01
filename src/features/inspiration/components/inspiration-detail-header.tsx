@@ -10,22 +10,13 @@ import type { InspirationWebsite } from "../types";
  * category and a single external action. No ratings, counters, badges or
  * sharing controls.
  */
-export function InspirationDetailHeader({
-  website,
-  showWorkspaceBack = false,
-}: {
-  website: InspirationWebsite;
-  showWorkspaceBack?: boolean;
-}) {
+export function InspirationDetailHeader({ website }: { website: InspirationWebsite }) {
   return (
     <PageContainer width="wide">
       <div className="inspiration-detail__header">
-        <Link
-          to={showWorkspaceBack ? "/scrape" : "/inspiration"}
-          className="inspiration-detail__back"
-        >
+        <Link to="/inspiration" className="inspiration-detail__back">
           <ArrowLeftIcon size={14} weight="bold" aria-hidden="true" />
-          <span>{showWorkspaceBack ? inspirationCopy.backToWorkspace : inspirationCopy.back}</span>
+          <span>{inspirationCopy.back}</span>
         </Link>
 
         <div className="inspiration-detail__identity">

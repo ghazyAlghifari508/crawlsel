@@ -54,7 +54,7 @@ function InspirationDetailPage() {
   return (
     <>
       <article className="inspiration-detail" aria-labelledby="inspiration-detail-title">
-        <InspirationDetailHeader website={website} showWorkspaceBack={session !== null} />
+        <InspirationDetailHeader website={website} />
 
         <PageContainer width="wide">
           <figure className="inspiration-detail__preview">
