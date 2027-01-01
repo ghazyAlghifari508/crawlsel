@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react";
+﻿import type { CSSProperties } from "react";
 import { copy } from "~/config/copy";
 import type {
   ModelComponent,
@@ -155,7 +155,13 @@ function TreatmentBlock({
   );
 }
 
-export function ComponentsSection({ components }: { components: readonly ModelComponent[] }) {
+export function ComponentsSection({
+  components,
+  canonical = false,
+}: {
+  components: readonly ModelComponent[];
+  canonical?: boolean;
+}) {
   if (components.length === 0) return null;
   const labels = copy.designResult;
 
@@ -174,12 +180,14 @@ export function ComponentsSection({ components }: { components: readonly ModelCo
             <article key={component.name} className="token-component">
               <div className="token-component__head">
                 <h3 className="token-component__name">{component.name}</h3>
-                <span className="token-component__meta">
-                  {labels.components.roleInferred}
-                  {component.frequency > 0
-                    ? `${labels.contextSeparator}${labels.elementsCount(component.frequency)}`
-                    : null}
-                </span>
+                {!canonical && (
+                  <span className="token-component__meta">
+                    {labels.components.roleInferred}
+                    {component.frequency > 0
+                      ? `${labels.contextSeparator}${labels.elementsCount(component.frequency)}`
+                      : null}
+                  </span>
+                )}
               </div>
               {component.sharedCharacteristics.length > 0 ? (
                 <div className="token-component__shared">

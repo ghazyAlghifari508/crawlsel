@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+﻿// @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { buildDesignAgentPrompt, DesignAgentPromptDialog } from "./design-agent-prompt-dialog";
@@ -34,16 +34,20 @@ describe("buildDesignAgentPrompt", () => {
     expect(instructions).toMatch(/do not mirror the source site/i);
     expect(instructions).toMatch(/palette galleries/i);
     expect(instructions).toMatch(/logos, trademarks/i);
-    expect(instructions).toMatch(/observed measurements from inferred roles/i);
+    expect(instructions).toMatch(
+      /semantic token, complete typography style and component anatomy/i,
+    );
   });
 
   it("separates observed values from inferred roles and limits scope", () => {
     const prompt = buildDesignAgentPrompt(PROPS);
     expect(prompt).toMatch(/before implementation[\s\S]*styling architecture/i);
-    expect(prompt).toMatch(/read DESIGN\.md in full, including its limitations/i);
-    expect(prompt).toMatch(/applicable observed values outrank conflicting project defaults/i);
+    expect(prompt).toMatch(/read DESIGN\.md in full/i);
+    expect(prompt).toMatch(
+      /preserve the documented proportions, part hierarchy, spacing, surfaces and typography/i,
+    );
     expect(prompt).toMatch(/never override globally/i);
-    expect(prompt).toMatch(/fallback document without AI enrichment is not a complete synthesis/i);
+    expect(prompt).toMatch(/extend the closest component families coherently/i);
     expect(prompt).toMatch(/status implemented \| unapplied \| unknown/i);
     expect(prompt).toMatch(/do not create fidelity scores/i);
     expect(prompt).not.toMatch(/#[0-9a-f]{3,8}\b|\b\d+(?:px|rem|em)\b/i);

@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+﻿// @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ScrapeMetadata } from "~/db/schema";
@@ -7,6 +7,10 @@ import type { ScrapeDetail } from "~/features/scrape/services/read/detail";
 import { buildFixtureModel, FIXTURE } from "~/features/scrape/tests/design-fixture";
 import type { ValidatedVisualEvidence } from "~/features/scrape/types/design-evidence";
 import { renderDesignMd } from "~/features/scrape/utils/design/md-render";
+import {
+  PUBLIC_DESIGN_DOCUMENT_VERSION,
+  renderPublicDesignMd,
+} from "~/features/scrape/utils/design/public-document";
 import { DesignResultView, resolveDesignModel } from "./design-result-view";
 
 const MODEL = buildFixtureModel();
@@ -138,7 +142,7 @@ describe("DesignResultView", () => {
     expect(tokensTab.getAttribute("aria-selected")).toBe("true");
   });
 
-  it("reads persisted canonical tokens without exposing raw browser evidence", () => {
+  it("reads the same public document and canonical tokens without exposing raw browser evidence", async () => {
     const evidence: ValidatedVisualEvidence = {
       ...FIXTURE,
       version: 2,
@@ -147,7 +151,9 @@ describe("DesignResultView", () => {
         context: { nodeId: index + 1, tag: "div", x: 0, y: 0, states: {} },
       })),
     };
-    const language = buildDesignModel(evidence).language;
+    const model = buildDesignModel(evidence);
+    const language = model.language;
+    const designMd = renderPublicDesignMd(model);
     if (!language) throw new Error("Expected canonical language");
     const paint = language.views[0]?.paints[0];
     if (!paint) throw new Error("Expected a paint token");
@@ -155,11 +161,25 @@ describe("DesignResultView", () => {
       <DesignResultView
         detail={makeDetail({
           visualEvidence: null,
-          document: { designLanguage: language },
+          document: {
+            designMd,
+            designLanguage: language,
+            modelVersion: PUBLIC_DESIGN_DOCUMENT_VERSION,
+          },
           metadata: { hasDesignEvidence: true },
         })}
       />,
     );
+    expect(screen.getByRole("heading", { name: "Color System" })).toBeDefined();
+    fireEvent.click(screen.getByRole("tab", { name: "Markdown source" }));
+    expect(screen.getByTestId("markdown-source-view").textContent).toContain("## Color System");
+    const writeText = navigator.clipboard.writeText;
+    fireEvent.click(screen.getByRole("button", { name: "Copy DESIGN.md" }));
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith(designMd));
+    const blobSpy = vi.spyOn(globalThis, "Blob");
+    vi.stubGlobal("URL", { createObjectURL: vi.fn(() => "blob:mock"), revokeObjectURL: vi.fn() });
+    fireEvent.click(screen.getByRole("button", { name: "Download DESIGN.md" }));
+    expect(blobSpy).toHaveBeenCalledWith([designMd], { type: "text/markdown;charset=utf-8" });
     expect(screen.getByRole("button", { name: "Retry AI analysis" })).toBeDefined();
     fireEvent.click(screen.getByRole("tab", { name: "Design tokens" }));
     expect(screen.getByRole("heading", { name: "Colors" })).toBeDefined();

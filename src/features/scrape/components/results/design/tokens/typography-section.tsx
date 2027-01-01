@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react";
+﻿import type { CSSProperties } from "react";
 import { copy } from "~/config/copy";
 import type { DesignTokenModel, ModelTypeEntry } from "~/features/scrape/types/design-model";
 import { primaryFontFamily } from "~/features/scrape/utils/design/normalize-typography";
@@ -40,9 +40,11 @@ function buildSpecimenStyle(entry: ModelTypeEntry): CSSProperties {
 export function TypographySection({
   typography,
   typefaces,
+  canonical = false,
 }: {
   typography: readonly ModelTypeEntry[];
   typefaces: DesignTokenModel["typefaces"];
+  canonical?: boolean;
 }) {
   if (typography.length === 0 && typefaces.length === 0) return null;
   const labels = copy.designResult;
@@ -92,17 +94,27 @@ export function TypographySection({
                   <div className="token-type-row__meta">
                     <div className="token-type-row__role-line">
                       <span className="token-type-row__role">{entry.role}</span>
-                      <span className="token-confidence">
-                        {labels.confidenceLabel[entry.confidence]}
-                      </span>
+                      {!canonical && (
+                        <span className="token-confidence">
+                          {labels.confidenceLabel[entry.confidence]}
+                        </span>
+                      )}
                     </div>
                     <p className="token-type-row__family">{family || entry.fontFamily}</p>
                     <p className="token-type-row__specs">{metrics.join(labels.contextSeparator)}</p>
                     <p className="token-type-row__status">
-                      {loaded ? labels.typography.loadedEvidence : labels.typography.unverifiedFont}
-                      {entry.elementRoles.length > 0
-                        ? `${labels.contextSeparator}${entry.elementRoles.join(", ")}`
-                        : ""}
+                      {canonical ? (
+                        entry.elementRoles.join(", ")
+                      ) : (
+                        <>
+                          {loaded
+                            ? labels.typography.loadedEvidence
+                            : labels.typography.unverifiedFont}
+                          {entry.elementRoles.length > 0
+                            ? `${labels.contextSeparator}${entry.elementRoles.join(", ")}`
+                            : ""}
+                        </>
+                      )}
                     </p>
                   </div>
                   <div className="token-type-row__sample-wrap">
@@ -130,11 +142,13 @@ export function TypographySection({
                 <div key={`${face.family}-${face.stack}`} className="token-typeface-row">
                   <div className="token-typeface-row__head">
                     <span className="token-typeface-row__name">{face.family}</span>
-                    <span className="token-typeface-row__status">
-                      {face.loadedEvidence
-                        ? labels.typography.loadedEvidence
-                        : labels.typography.unverifiedFont}
-                    </span>
+                    {!canonical && (
+                      <span className="token-typeface-row__status">
+                        {face.loadedEvidence
+                          ? labels.typography.loadedEvidence
+                          : labels.typography.unverifiedFont}
+                      </span>
+                    )}
                   </div>
                   <code className="token-typeface-row__stack">{face.stack}</code>
                   <dl className="token-typeface-row__details">
@@ -153,7 +167,7 @@ export function TypographySection({
                       </div>
                     ) : null}
                   </dl>
-                  {face.uncertainty ? (
+                  {!canonical && face.uncertainty ? (
                     <p className="token-typeface-row__note">{face.uncertainty}</p>
                   ) : null}
                 </div>

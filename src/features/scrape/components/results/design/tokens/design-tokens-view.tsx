@@ -1,4 +1,4 @@
-import { SwatchesIcon } from "@phosphor-icons/react";
+﻿import { SwatchesIcon } from "@phosphor-icons/react";
 import { useMemo, useState } from "react";
 import {
   EmptyState,
@@ -27,7 +27,13 @@ import { TypographySection } from "./typography-section";
  * Visual design token reference grounded directly in DesignTokenModel.
  * Never parses Markdown or AI prose for measurements.
  */
-export function DesignTokensView({ model }: { model: DesignTokenModel | null }) {
+export function DesignTokensView({
+  model,
+  canonical = false,
+}: {
+  model: DesignTokenModel | null;
+  canonical?: boolean;
+}) {
   const [viewportKey, setViewportKey] = useState<string | null>(null);
   const [themeKey, setThemeKey] = useState<DesignThemeKey | null>(null);
   const labels = copy.designResult;
@@ -92,12 +98,16 @@ export function DesignTokensView({ model }: { model: DesignTokenModel | null }) 
       />
 
       <ColorsSection colors={scoped.colors} />
-      <TypographySection typography={scoped.typography} typefaces={scoped.typefaces} />
+      <TypographySection
+        typography={scoped.typography}
+        typefaces={scoped.typefaces}
+        canonical={canonical}
+      />
       <SpacingSection spacing={scoped.spacing} baseUnitPx={scoped.baseUnitPx} />
-      <RadiusSection radii={scoped.radii} />
+      <RadiusSection radii={scoped.radii} canonical={canonical} />
       <BordersSurfacesSection borders={scoped.borders} surfaces={scoped.surfaces} />
       <ElevationSection elevation={scoped.elevation} />
-      <ComponentsSection components={scoped.components} />
+      <ComponentsSection components={scoped.components} canonical={canonical} />
     </div>
   );
 }

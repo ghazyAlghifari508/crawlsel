@@ -1,4 +1,4 @@
-import { FileTextIcon, TerminalWindowIcon } from "@phosphor-icons/react";
+﻿import { FileTextIcon, TerminalWindowIcon } from "@phosphor-icons/react";
 import { useEffect, useMemo, useState } from "react";
 import { EmptyState, EmptyStateDescription, EmptyStateMedia } from "~/components/ui/empty-state";
 import { copy } from "~/config/copy";
@@ -228,7 +228,9 @@ export function DesignResultView({
         hidden={activeTab !== "tokens"}
         className="design-result__panel"
       >
-        {tokensVisited ? <DesignTokensView model={designModel} /> : null}
+        {tokensVisited ? (
+          <DesignTokensView model={designModel} canonical={Boolean(language)} />
+        ) : null}
       </div>
 
       {designMd ? (

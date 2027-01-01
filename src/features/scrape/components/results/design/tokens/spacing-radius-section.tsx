@@ -1,6 +1,7 @@
-import { useState } from "react";
+﻿import { useState } from "react";
 import { copy } from "~/config/copy";
 import type { ModelRadiusToken, ModelSpacingToken } from "~/features/scrape/types/design-model";
+import { clampedShapeRadius } from "~/features/scrape/utils/design/implementation-tokens";
 import { radiusShapeLabel } from "~/features/scrape/utils/design/radius-geometry";
 import { CopyValueButton } from "./copy-value-button";
 import { isSafeRadius, parseSinglePx } from "./token-css";
@@ -116,7 +117,13 @@ export function SpacingSection({
   );
 }
 
-export function RadiusSection({ radii }: { radii: readonly ModelRadiusToken[] }) {
+export function RadiusSection({
+  radii,
+  canonical = false,
+}: {
+  radii: readonly ModelRadiusToken[];
+  canonical?: boolean;
+}) {
   const [expanded, setExpanded] = useState(false);
   if (radii.length === 0) return null;
   const labels = copy.designResult;
@@ -135,6 +142,7 @@ export function RadiusSection({ radii }: { radii: readonly ModelRadiusToken[] })
         <div className="token-radius-grid">
           {visible.map((token) => {
             const shapeLabel = radiusShapeLabel(token);
+            const clamped = canonical && clampedShapeRadius(token.value, token.shape);
             const previewRadius =
               token.shape === "circle" || token.shape === "ellipse"
                 ? "50%"
@@ -170,9 +178,9 @@ export function RadiusSection({ radii }: { radii: readonly ModelRadiusToken[] })
                 <div className="token-radius-item__body">
                   <div className="token-radius-item__value-row">
                     <code className="token-radius-item__value">{shapeLabel ?? token.value}</code>
-                    <CopyValueButton value={token.value} />
+                    {!clamped && <CopyValueButton value={token.value} />}
                   </div>
-                  {shapeLabel ? (
+                  {shapeLabel && !clamped ? (
                     <code className="token-radius-item__raw">{token.value}</code>
                   ) : null}
                   <p className="token-radius-item__meta">{meta.join(labels.contextSeparator)}</p>
