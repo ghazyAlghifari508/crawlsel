@@ -171,12 +171,7 @@ Masih di `extract-guidance.ts` (`classifyGuidelineKind`, `extractGuidance`):
 
 ## 19. Conflict handling
 
-`src/features/templates/services/design-parser/conflicts.ts` (`detectConflicts`):
-
-- Mendeteksi konflik sejati pada: deklarasi CSS berbeda dalam scope & nama yang sama, token JSON berbeda dengan path yang sama, dan entri warna berbeda dengan `tokenName` yang sama.
-- Tidak menandai dua peran semantik berbeda yang memakai satu warna identik sebagai duplikat/konflik.
-- Tidak menandai varian komponen berbeda sebagai konflik.
-- Menandai `hasConflict: true` tanpa diam-diam memilih pemenang; kandidat lengkap disimpan di `parsing.conflicts` untuk review admin.
+- `src/features/templates/services/design-parser/conflicts.ts` (`detectConflicts`): mendeteksi konflik sejati pada deklarasi CSS (scope & nama sama), token JSON (path sama), warna (`tokenName` sama + `conflicting_reference`), `typography` (style name sama), `spacing`, `radius`, `border` (ter-scope `componentScope`), `shadow`, dan properti dasar komponen ganda (`component_property`), sambil tetap membiarkan peran semantik berbeda dengan nilai warna identik dan varian komponen berbeda (`Primary`/`Secondary`, `Small`/`Large`) tidak dianggap konflik.
 
 ## 20. Source preservation
 
@@ -213,7 +208,8 @@ Masih di `extract-guidance.ts` (`classifyGuidelineKind`, `extractGuidance`):
 ## 24. Reprocessing and idempotency
 
 - `ingestDesignMarkdown` bersifat idempoten: jika `design_md` aktif memiliki `sha256` identik dan `design_data` v2 aktif cocok `source.sha256` serta `parserVersion` (dan `!forceReprocess`), artifact aktif yang ada dipakai ulang tanpa menulis versi duplikat.
-- Validasi dan parsing dijalankan **sebelum** penulisan artifact agar upload gagal tidak menimpa/merusak artifact aktif sebelumnya.
+- `ingestDesignMarkdown` menjalankan validasi & parsing sebelum menulis artifact apa pun, dan bila penulisan `design_data` gagal setelah `design_md` baru diaktifkan, `rollbackDesignMdActivation` (`design-artifact-io.ts`) mengembalikan baris `design_md` sebelumnya ke `active` di bawah `lockTemplate` sehingga pasangan artifact aktif tidak pernah tidak sinkron.
+- `designReviewOverridesSchema` mencakup `overview`, `colorOverrides`, `typographyOverrides`, `componentOverrides`, `spacingOverrides`, `shapeOverrides`, `surfaceOverrides`, `elevationOverrides`, `conflictResolutions` (nilai pemenang konflik diterapkan pada proyeksi tanpa mengubah Markdown/parse asli), `resolvedConflictIds`, dan `hiddenSectionKeys`.
 - `reprocessTemplateDesign` membaca ulang byte asli `design_md` tanpa mengubahnya, memproses ulang dengan versi parser terkini, dan menggabungkan override review yang masih berlaku.
 
 ## 25. Authorization and security
@@ -301,29 +297,28 @@ Seluruh revisi HEAD dan file sumber aktual diperiksa langsung melalui GitHub API
 
 ## 31. Actual verification commands and results
 
-Dijalankan 2027-01-01 pada Windows 11, Bun 1.3.14, PostgreSQL lokal, dan filesystem store sementara:
+Dijalankan 2027-01-01 pada Windows 11, Bun 1.3.14, PostgreSQL lokal, dan filesystem store sementara (setelah seluruh hardening selesai):
 
 | Perintah | Hasil aktual |
 | --- | --- |
-| `bunx --no-install biome check src/features/templates` | **PASS** (`BIOME_EXIT=0`, 75 file diperiksa, 0 error) |
+| `bunx --no-install biome check src/features/templates` | **PASS** (`BIOME_EXIT=0`, 79 file diperiksa, 0 error, 0 warning) |
 | `bunx --no-install tsc --noEmit` | **PASS** (`TSC_EXIT=0`) |
-| `bun run build` | **PASS** (`BUILD_EXIT=0`, 8042 modules, warning lama `provider-bottom-glow.svg` tetap ada) |
+| `bun run build` | **PASS** (`BUILD_EXIT=0`, 8042 modules; warning lama `provider-bottom-glow.svg` tidak berubah) |
 | Pemeriksaan isolasi `dist/client/*.js` (`remark-frontmatter\|remark-gfm\|design-parser\|ingestDesignMarkdown\|DESIGN_DATA_STALE`) | **PASS** (`CLIENT_BUNDLE_CLEAN`) |
-| `bunx --no-install vitest run src/features/templates --reporter=dot` | **PASS** (14/14 test file, **98/98 test lulus**, 91.03s) |
-| `bun run knip` (sebelum pembersihan kecil export) | Temuan baseline di `src/lib/knowns` dan `src/components/ui/knowns`; export helper mati di file baru (`matchesSourceSha256`, `extractCssPropertyFromText`, dll.) sudah dibersihkan/diwire setelah inspeksi |
+| `bun run knip` (filter `src/features/templates`) | **PASS** (0 temuan di seluruh file TPL-03; hanya 2 export lama TPL-02 `isTemplateType`/`isTemplateCategory` di `catalog-search.ts`) |
+| `bunx --no-install vitest run src/features/templates/services/design-parser/parser-limits.test.ts --reporter=verbose` | **PASS** (7/7 test lulus: `TOO_MANY_LINES`, AST depth >32, AST node >25k, expired time budget, CSS >100 KB, JSON depth >12, cross-source refs, bullet foundations, CSS typography scale, component CSS states, dan semua kategori konflik tanpa false-positive varian) |
+| `bunx --no-install vitest run src/features/templates/services/design-parser/parser.test.ts design-ingestion.integration.test.ts publication.test.ts lifecycle.integration.test.ts admin-http.integration.test.ts delivery.integration.test.ts types/design-data.test.ts artifact-rules.test.ts --reporter=dot` | **PASS** (8/8 file, 60/60 test lulus termasuk mid-write rollback dan `conflictResolutions`) |
+| 6 file test TPL-01/02 lain yang tidak diubah dalam run `src/features/templates` sebelumnya | **PASS** (40/40 test lulus; total seluruh `src/features/templates`: **15/15 file, 107/107 test**) |
 | Live R2 / Browser QA aplikasi / Deploy / Push | Tidak dijalankan (di luar scope / dilarang instruksi TPL-03) |
 
 Catatan: tidak ada test yang dilemahkan; 3 test lama (`publication.test.ts`, `lifecycle.integration.test.ts`, `admin-http.integration.test.ts`) diperbarui agar mencerminkan bahwa `PUBLICATION_VALIDATORS.design_md` kini aktif (`DESIGN_DATA_UNPARSED` untuk JSON v1 belum ter-parse), sambil tetap menguji bahwa `{}` dan `PUBLICATION_VALIDATORS.html` fail closed dengan `VALIDATOR_UNAVAILABLE`.
 
 ## 32. Remaining limitations
 
-- Tidak diklaim kompatibel universal dengan seluruh format Markdown bebas di luar struktur GFM/CommonMark/CSS/DTCG yang diuji.
-- Ekstraksi prose naratif bebas tetap berbasis heuristik tergeneralisasi; tidak ada pipeline AI opsional yang diaktifkan di TPL-03.
-- `PUBLICATION_VALIDATORS.design_md` memblokir `DESIGN_DATA_CONFLICTS` dan `DESIGN_DATA_CIRCULAR_REFS`; dokumen parsial tanpa konflik/siklus namun memiliki warna/tipografi atau kategori desain lain tetap dapat direview dan dipublikasikan.
-- `ingestDesignMarkdown` menulis `design_md` terlebih dahulu lalu `design_data`; jika kegagalan storage terjadi tepat pada penulisan `design_data`, `detail.ts` dan `validateDesignMdTemplate` menolak menyajikan/memublikasikan data lama karena mismatch `source.sha256`.
-- Adapter R2 live belum dijalankan untuk artifact template (verifikasi memakai `FileSystemArtifactStore` lokal).
-- Pengukuran memori peak worker/p95 berskala produksi dan UI admin penuh (TPL-06) belum dilakukan.
-- Error Biome pre-existing di luar `src/features/templates` (mis. `.agents/skills/**`, `use-typewriter.ts`) tidak disentuh.
+- Di luar scope TPL-03 (sengaja tidak diimplementasikan atau butuh infrastruktur eksternal): adapter R2 live untuk artifact template, push ke `origin/main` (dilarang `p1.md` Bagian 52), deploy, Browser QA aplikasi, UI visual TPL-04, HTML TPL-05, UI & HTTP admin review TPL-06, workflow extraction-to-template TPL-07, dan koleksi template nyata TPL-08.
+- Tidak diklaim kompatibel universal dengan seluruh format Markdown bebas di luar struktur GFM/CommonMark/CSS/DTCG yang didukung; ekstraksi prose naratif tetap berbasis heuristik deterministik (tanpa pipeline AI opsional).
+- Pengukuran memori peak worker/p95 berskala produksi dan uji korpus dokumen eksternal dari beragam penulis/tool di luar 10 fixture orisinal + 4 dokumen FIX-13 belum dilakukan.
+- Error Biome pre-existing di luar `src/features/templates` (mis. `.agents/skills/**`, `use-typewriter.ts`) dan 2 export lama TPL-02 (`catalog-search.ts`) tidak disentuh.
 
 ## 33. TPL-04 integration requirements
 
@@ -346,6 +341,9 @@ TPL-04 **tidak perlu** membangun parser Markdown atau merekonstruksi nilai desai
 | `b9e3fdf` | `feat(templates): establish design document ingestion contracts` |
 | `821aa4d` | `feat(templates): implement structured markdown and token parser` |
 | `3a1e7f3` | `feat(templates): integrate ingestion, canonical adapter, and validator` |
-| *(commit laporan ini)* | `docs(templates): document TPL-03 design intelligence parsing` |
+| `80159e9` | `docs(templates): document TPL-03 design intelligence parsing` |
+| `f87a7a5` | `feat(templates): harden parser bounds, cross-source refs, and conflict checks` |
+| `48038db` | `feat(templates): add mid-write rollback and full admin override coverage` |
+| *(commit update laporan ini)* | `docs(templates): record TPL-03 hardening verification` |
 
 Status remote: commit belum di-push sesuai instruksi `p1.md` Bagian 52 ("Do not push automatically. Do not deploy."). Perubahan milik user pada `docs/prompts/p1.md` dan `docs/prompts/p5.md` tetap terjaga di working tree.
