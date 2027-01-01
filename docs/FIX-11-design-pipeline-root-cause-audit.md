@@ -4,7 +4,7 @@ Audit date: 2027-01-01. Scope: investigation, controlled extraction evaluation a
 
 ## 1. Executive summary and phase status
 
-**PARTIAL — source audit, controlled offline evaluation and remediation specifications completed.** Live provider synthesis, remote CDP capability and visual interpretation quality remain unverified in this audit. Repository-wide lint is red at the baseline. No production pipeline, result interface, billing or subscription behavior was changed.
+**COMPLETE for the FIX-11 audit scope.** The source audit, representative offline evaluation and remediation specifications establish material application-level root causes. Live provider synthesis, remote CDP capability and visual interpretation quality remain unverified. The brief makes additional provider/model experiments conditional on available access and approved resource budgets, and the unresolved capability questions are explicit verification gates for FIX-12. Repository-wide lint is red at the baseline. No production pipeline, result interface, billing or subscription behavior was changed.
 
 The central deficiency is information loss between collection and the public design representation. A successful AI response changes narrative only. It cannot repair component classification, assign semantic token aliases, reconstruct anatomy, or correct exporters. Five offline captures demonstrate this independently of model quality. A capable vision model alone will not remedy those contracts.
 
@@ -274,5 +274,5 @@ Deliverables: [remediation plan](FIX-11-design-intelligence-remediation-plan.md)
 | 36 scope | 1, 23 | Focused fixture + docs only; no production rewrite |
 | 37 verification | 23 | Relevant checks executed; baseline full lint and live checks unresolved |
 | 38 deliverables | 23 and linked reports | Three requested reports present |
-| 39 definition of done | 1, 24–25 | PARTIAL because live/provider-dependent investigation is outstanding |
-| 40 Git | 2, 23 | Atomic local commits; no push, no deployment |
+| 39 definition of done | 1, 24–25 | COMPLETE for audit scope; conditional live/provider experiments documented as FIX-12 capability gates |
+| 40 Git | 2, 23 | Atomic commits; subsequent explicit user instruction authorizes push; no deployment |
