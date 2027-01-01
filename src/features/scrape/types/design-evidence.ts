@@ -48,6 +48,17 @@ const visualViewSchema = z.strictObject({
             x: z.number(),
             y: z.number(),
             states: z.record(z.string().max(40), z.string().max(40)),
+            platformFonts: z
+              .array(
+                z.strictObject({
+                  family: z.string().max(500),
+                  postScriptName: z.string().max(500),
+                  custom: z.boolean(),
+                  glyphCount: z.number().int().nonnegative(),
+                }),
+              )
+              .max(8)
+              .optional(),
             declarations: z
               .array(
                 z.strictObject({

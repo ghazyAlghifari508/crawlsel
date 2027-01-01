@@ -1,4 +1,6 @@
+import { execFile } from "node:child_process";
 import http from "node:http";
+import { promisify } from "node:util";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { ResourceFetcher } from "~/features/scrape/services/capture/guard-context";
 import { LocalChromiumProvider } from "~/features/scrape/services/capture/local-provider";
@@ -148,6 +150,34 @@ afterAll(async () => {
 });
 
 describe("rendered design evidence collection", () => {
+  it("serializes contextual CSS and DOM evaluation in the actual tsx worker runtime", async () => {
+    const script = `
+      import { LocalChromiumProvider } from './src/features/scrape/services/capture/local-provider.ts';
+      import { collectVisualEvidence } from './src/features/scrape/services/capture/evidence.ts';
+      import { DESIGN_EVIDENCE_LIMITS } from './src/features/scrape/types/design-evidence.ts';
+      import { settleVisualResources } from './src/features/scrape/services/capture/visual-readiness.ts';
+      const provider = new LocalChromiumProvider();
+      try {
+        const { browser } = await provider.acquire();
+        const context = await browser.newContext();
+        try {
+          const page = await context.newPage();
+          await page.setContent('<style>button:hover{color:blue}</style><button><span>Action</span></button>');
+          await settleVisualResources(page, 500, 20);
+          const { visualEvidence } = await collectVisualEvidence(page, DESIGN_EVIDENCE_LIMITS);
+          const button = visualEvidence.elements.find(element => element.role === 'cta');
+          console.log(JSON.stringify({ contextual: !!button?.context, hover: button?.context?.declarations?.some(declaration => declaration.state === 'hover') ?? false }));
+        } finally { await context.close(); }
+      } finally { await provider.close(); }
+    `;
+    const { stdout } = await promisify(execFile)(
+      process.execPath,
+      ["--import", "tsx", "--input-type=module", "-e", script],
+      { timeout: 45_000 },
+    );
+    expect(JSON.parse(stdout.trim())).toEqual({ contextual: true, hover: true });
+  }, 60_000);
+
   it("measures computed styles, variables and skips hidden elements", async () => {
     const provider = new LocalChromiumProvider();
     try {
@@ -192,8 +222,13 @@ describe("rendered design evidence collection", () => {
       expect(JSON.stringify(evidence.elements)).not.toContain("--spacing-card");
       expect(evidence.elements.every((element) => !element.text.includes("Hidden-"))).toBe(true);
       expect(evidence.limitations).toContain(
-        "Computed font-family is a stack; selected glyph font is not verified.",
+        "Computed font-family is a declared stack; available platform glyph evidence is collected separately for representative elements.",
       );
+      expect(
+        evidence.elements.some((element) =>
+          element.context?.platformFonts?.some((font) => font.glyphCount > 0),
+        ),
+      ).toBe(true);
       expect(evidence.limitations.some((note) => /sampled portion/i.test(note))).toBe(false);
       await lease.release();
     } finally {

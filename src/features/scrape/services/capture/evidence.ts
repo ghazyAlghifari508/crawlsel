@@ -9,6 +9,7 @@ import { ExtractionError } from "~/lib/errors";
 
 import { collectStyleDeclarations } from "./evidence-declarations";
 import { collectEvidenceInPage, type RawEvidence } from "./evidence-page";
+import { collectPlatformFonts } from "./platform-fonts";
 
 export const CAPTURE_STYLE_PROPERTIES = [
   "background-color",
@@ -126,9 +127,13 @@ export async function collectVisualEvidence(
     )
     .catch(() => []);
   const declaredById = new Map(declarations.map((entry) => [entry.nodeId, entry.declarations]));
+  const platformFonts = await collectPlatformFonts(page, raw.elements);
   for (const element of raw.elements) {
     keepPaintVariables(element);
-    if (element.context) element.context.declarations = declaredById.get(element.context.nodeId);
+    if (element.context) {
+      element.context.declarations = declaredById.get(element.context.nodeId);
+      element.context.platformFonts = platformFonts.get(element.context.nodeId);
+    }
   }
   const parsed = parseVisualEvidence({
     version: 2,

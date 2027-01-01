@@ -13,11 +13,13 @@ export async function settleVisualResources(
   await page
     .evaluate(
       async ({ budget, maxResources }) => {
-        const settled = (element: Element) => {
-          const { promise, resolve } = Promise.withResolvers<void>();
-          element.addEventListener("load", () => resolve(), { once: true });
-          element.addEventListener("error", () => resolve(), { once: true });
-          return promise;
+        const resources = {
+          settled(element: Element) {
+            const { promise, resolve } = Promise.withResolvers<void>();
+            element.addEventListener("load", () => resolve(), { once: true });
+            element.addEventListener("error", () => resolve(), { once: true });
+            return promise;
+          },
         };
         const lazy: HTMLImageElement[] = [];
         const pending: Array<Promise<unknown>> = [document.fonts.ready];
@@ -26,12 +28,12 @@ export async function settleVisualResources(
             lazy.push(image);
             image.loading = "eager";
           }
-          if (!image.complete) pending.push(settled(image));
+          if (!image.complete) pending.push(resources.settled(image));
         }
         for (const link of Array.from(
           document.querySelectorAll<HTMLLinkElement>('link[rel~="stylesheet" i]'),
         ).slice(0, maxResources)) {
-          if (!link.sheet && !link.disabled) pending.push(settled(link));
+          if (!link.sheet && !link.disabled) pending.push(resources.settled(link));
         }
         const deadline = Promise.withResolvers<void>();
         setTimeout(deadline.resolve, budget);
