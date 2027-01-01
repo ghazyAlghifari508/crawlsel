@@ -8,6 +8,7 @@ import {
 } from "~/features/templates/services/admin";
 import { TEMPLATE_ARTIFACT_RULES } from "~/features/templates/services/artifact-rules";
 import { storeTemplateArtifact } from "~/features/templates/services/artifacts";
+import { ingestDesignMarkdown } from "~/features/templates/services/design-ingestion";
 import { TemplateError } from "~/features/templates/services/errors";
 import { type TemplateHttpDeps, templateErrorResponse } from "~/features/templates/services/http";
 import {
@@ -117,12 +118,20 @@ export function handleAdminUploadRequest(
     const params = new URL(request.url).searchParams;
     const { kind, path } = parse(uploadQuerySchema, searchParamsRecord(params));
     const body = await readCappedBody(request, TEMPLATE_ARTIFACT_RULES[kind].maxBytes);
-    const artifact = await storeTemplateArtifact(deps, viewer, templateId, {
-      kind,
-      body,
-      contentType: request.headers.get("content-type") ?? "",
-      ...(path === undefined ? {} : { path }),
-    });
+    const contentType = request.headers.get("content-type") ?? "";
+    if (kind === "design_md" && path) {
+      throw new TemplateError("ARTIFACT_INVALID", "Only supporting assets take a path.");
+    }
+    const artifact =
+      kind === "design_md"
+        ? (await ingestDesignMarkdown(deps, viewer, templateId, { body, contentType }))
+            .sourceArtifact
+        : await storeTemplateArtifact(deps, viewer, templateId, {
+            kind,
+            body,
+            contentType,
+            ...(path === undefined ? {} : { path }),
+          });
     return apiJsonResponse(artifact, 201);
   });
 }

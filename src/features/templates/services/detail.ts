@@ -12,6 +12,10 @@ import {
   type TemplateStorageDeps,
 } from "~/features/templates/services/artifacts";
 import { listRelatedTemplates, templateMedia } from "~/features/templates/services/catalog";
+import {
+  projectTemplateDesignPresentation,
+  toPublicDesignData,
+} from "~/features/templates/services/design-projection";
 import { templateNotFound } from "~/features/templates/services/errors";
 import { listActiveArtifacts } from "~/features/templates/services/records";
 import { templateDesignDataSchema } from "~/features/templates/types/design-data";
@@ -109,10 +113,35 @@ export async function getTemplateDetail(
   }
 
   const data = find("design_data");
-  const parsed = data
-    ? templateDesignDataSchema.safeParse(JSON.parse(decode(await read(data))))
-    : null;
-  return { ...base, type: "design_md", designData: parsed?.success ? parsed.data : null };
+  let validData: ReturnType<typeof templateDesignDataSchema.safeParse> | null = null;
+  if (data) {
+    try {
+      validData = templateDesignDataSchema.safeParse(JSON.parse(decode(await read(data))));
+    } catch {
+      validData = null;
+    }
+  }
+  const freshData =
+    validData?.success &&
+    !(
+      validData.data.schemaVersion === 2 &&
+      source &&
+      validData.data.source.sha256 !== source.sha256
+    )
+      ? validData.data
+      : null;
+  return {
+    ...base,
+    type: "design_md",
+    designData: freshData ? toPublicDesignData(freshData) : null,
+    presentation: freshData
+      ? projectTemplateDesignPresentation(freshData, {
+          name: template.name,
+          shortDescription: template.shortDescription,
+          description: template.description,
+        })
+      : null,
+  };
 }
 
 export interface TemplateDownload {

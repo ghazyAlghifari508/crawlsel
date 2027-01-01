@@ -92,9 +92,7 @@ describe("publication requirements", () => {
   });
 
   it("fails closed while no content validator is registered", async () => {
-    await expect(codes({ validators: PUBLICATION_VALIDATORS })).resolves.toEqual([
-      "VALIDATOR_UNAVAILABLE",
-    ]);
+    await expect(codes({ validators: {} })).resolves.toEqual(["VALIDATOR_UNAVAILABLE"]);
     await expect(
       codes({
         template: template({ type: "html" }),
@@ -102,6 +100,9 @@ describe("publication requirements", () => {
         validators: PUBLICATION_VALIDATORS,
       }),
     ).resolves.toEqual(["VALIDATOR_UNAVAILABLE"]);
+    await expect(codes({ validators: PUBLICATION_VALIDATORS })).resolves.toEqual([
+      "DESIGN_DATA_UNPARSED",
+    ]);
   });
 
   it("requires metadata, license and permission evidence", async () => {

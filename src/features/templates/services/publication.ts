@@ -1,4 +1,5 @@
 import type { TemplateRow } from "~/db/schema";
+import { validateDesignMdTemplate } from "~/features/templates/services/design-validator";
 import type { PublicationIssue } from "~/features/templates/services/errors";
 import { templateDesignDataSchema } from "~/features/templates/types/design-data";
 import type {
@@ -43,10 +44,11 @@ export type PublicationValidators = Partial<Record<TemplateType, TemplateContent
 
 /**
  * Content validators by template type. TPL-03 registers `design_md` (Markdown
- * parsing) and TPL-05 registers `html` (safe preview). Until then publication
- * fails closed.
+ * parsing and source-hash freshness). HTML remains fail closed until TPL-05.
  */
-export const PUBLICATION_VALIDATORS: PublicationValidators = {};
+export const PUBLICATION_VALIDATORS: PublicationValidators = {
+  design_md: validateDesignMdTemplate,
+};
 
 function issue(code: string, message: string): PublicationIssue {
   return { code, message };

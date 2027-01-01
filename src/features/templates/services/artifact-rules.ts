@@ -30,7 +30,7 @@ export const TEMPLATE_ARTIFACT_RULES: Record<TemplateArtifactKind, ArtifactRule>
   design_data: {
     types: ["design_md"],
     contentTypes: { "application/json": "json" },
-    maxBytes: 512_000,
+    maxBytes: 2_000_000,
   },
   html_source: { types: ["html"], contentTypes: { "text/html": "html" }, maxBytes: 5_000_000 },
   html_preview: {

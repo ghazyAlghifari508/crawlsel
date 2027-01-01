@@ -236,6 +236,12 @@ describe("publication", () => {
         complete.id,
         { action: "publish" },
       ),
+    ).rejects.toMatchObject({ issues: [{ code: "DESIGN_DATA_UNPARSED" }] });
+
+    await expect(
+      changeTemplateStatus({ ...harness.deps, validators: {} }, harness.admin, complete.id, {
+        action: "publish",
+      }),
     ).rejects.toMatchObject({ issues: [{ code: "VALIDATOR_UNAVAILABLE" }] });
 
     await expect(

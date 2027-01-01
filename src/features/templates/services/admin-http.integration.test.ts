@@ -137,7 +137,7 @@ describe("admin template endpoints", () => {
     expect(response.status).toBe(422);
     await expect(response.json()).resolves.toMatchObject({
       code: "PUBLICATION_BLOCKED",
-      issues: [{ code: "VALIDATOR_UNAVAILABLE" }],
+      issues: [{ code: "DESIGN_DATA_UNPARSED" }],
     });
   });
 });
