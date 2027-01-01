@@ -1,3 +1,4 @@
+import { normalizeColor } from "~/features/scrape/utils/design/color-parse";
 import {
   type TemplateDesignDataV2,
   templateDesignDataV2Schema,
@@ -19,7 +20,12 @@ import { extractGuidance } from "./extract-guidance";
 import { extractTypography } from "./extract-typography";
 import { parseJsonTokenBlocks } from "./json-tokens";
 import { parseMarkdownAst } from "./markdown-ast";
-import { type ResolvedTokenResult, resolveTokenReferences } from "./resolve-references";
+import {
+  hasTokenReference,
+  type ResolvableToken,
+  type ResolvedTokenResult,
+  resolveTokenReferences,
+} from "./resolve-references";
 import { classifySections } from "./section-classifier";
 import { validateMarkdownInput } from "./validate-input";
 
@@ -38,6 +44,109 @@ export interface ParseDesignMdResult {
 type TokenDef = NonNullable<TemplateDesignDataV2["tokenDefinitions"]>["css"][number];
 
 /**
+ * Resolves any Markdown-table/list token entries containing `var()`, `{alias}`,
+ * or `#/pointer` references against the unified cross-source definitions graph.
+ */
+function resolveExtractedReferences(
+  definitions: ReadonlyMap<string, readonly string[]>,
+  colors: TemplateDesignDataV2["colors"],
+  foundations: Pick<TemplateDesignDataV2, "spacing" | "shapes" | "surfaces">,
+  budget: ReturnType<typeof createParseBudget>,
+): void {
+  const candidates: {
+    kind: "color" | "spacing" | "radius" | "elevation";
+    index: number;
+    token: ResolvableToken;
+  }[] = [];
+
+  colors?.entries.forEach((entry, index) => {
+    if (!entry.resolvedValue && hasTokenReference(entry.reference ?? entry.authoredValue)) {
+      candidates.push({
+        kind: "color",
+        index,
+        token: {
+          name: entry.tokenName ?? entry.name,
+          authoredValue: entry.reference ?? entry.authoredValue,
+          registerDefinition: false,
+        },
+      });
+    }
+  });
+  foundations.spacing?.scale.forEach((entry, index) => {
+    if (!entry.resolvedValue && hasTokenReference(entry.reference ?? entry.authoredValue)) {
+      candidates.push({
+        kind: "spacing",
+        index,
+        token: {
+          name: entry.name,
+          authoredValue: entry.reference ?? entry.authoredValue,
+          registerDefinition: false,
+        },
+      });
+    }
+  });
+  foundations.shapes?.radii.forEach((entry, index) => {
+    if (!entry.resolvedValue && hasTokenReference(entry.reference ?? entry.authoredValue)) {
+      candidates.push({
+        kind: "radius",
+        index,
+        token: {
+          name: entry.name,
+          authoredValue: entry.reference ?? entry.authoredValue,
+          registerDefinition: false,
+        },
+      });
+    }
+  });
+  foundations.surfaces?.elevation.forEach((entry, index) => {
+    if (!entry.resolvedValue && hasTokenReference(entry.reference ?? entry.authoredValue)) {
+      candidates.push({
+        kind: "elevation",
+        index,
+        token: {
+          name: entry.name,
+          authoredValue: entry.reference ?? entry.authoredValue,
+          registerDefinition: false,
+        },
+      });
+    }
+  });
+
+  if (candidates.length === 0) return;
+  const resolved = resolveTokenReferences(
+    candidates.map((c) => c.token),
+    { extraDefinitions: definitions, budget },
+  );
+  candidates.forEach((item, idx) => {
+    const out = resolved.results.get(idx);
+    if (!out?.resolvedValue || out.status !== "resolved") return;
+    if (item.kind === "color" && colors?.entries[item.index]) {
+      const target = colors.entries[item.index];
+      if (!target) return;
+      target.resolvedValue = out.resolvedValue;
+      const parsed = normalizeColor(out.resolvedValue);
+      if (parsed) {
+        target.normalizedValue = parsed.inSrgbGamut ? parsed.css : parsed.original;
+        target.colorSpace = parsed.space;
+        target.alpha = Number(parsed.a.toFixed(4));
+        target.hasAlpha = parsed.hasAlpha;
+        target.inSrgbGamut = parsed.inSrgbGamut;
+        target.previewLimited = !parsed.inSrgbGamut;
+      }
+    } else if (item.kind === "spacing" && foundations.spacing?.scale[item.index]) {
+      const target = foundations.spacing.scale[item.index];
+      if (target) target.resolvedValue = out.resolvedValue;
+    } else if (item.kind === "radius" && foundations.shapes?.radii[item.index]) {
+      const target = foundations.shapes.radii[item.index];
+      if (target) target.resolvedValue = out.resolvedValue;
+    } else if (item.kind === "elevation" && foundations.surfaces?.elevation[item.index]) {
+      const target = foundations.surfaces.elevation[item.index];
+      if (target) target.resolvedValue = out.resolvedValue;
+    }
+  });
+}
+
+/**
  * Deterministic, zero-AI, zero-network DESIGN.md parser.
  * Accepts arbitrary Markdown design systems while preserving the source hash
  * and separating internal diagnostics/source associations from public data.
@@ -49,13 +158,11 @@ export function parseTemplateDesignMarkdown(
   const budget = createParseBudget();
   const input = validateMarkdownInput({ body, contentType: options.contentType });
   const nowIso = (options.now?.() ?? new Date()).toISOString();
-  const ast = parseMarkdownAst(input.text);
+  const ast = parseMarkdownAst(input.text, budget);
   const classified = classifySections(ast.sections);
 
   const warnings: string[] = [...ast.warnings];
   const sourceAssociations: SourceAssociation[] = [];
-
-  // Collect all code blocks paired with their enclosing heading.
   const allCodeBlocks = classified.flatMap(({ section }) =>
     section.codeBlocks.map((block) => ({ block, heading: section.title })),
   );
@@ -69,62 +176,75 @@ export function parseTemplateDesignMarkdown(
   for (const w of cssResult.warnings) addWarning(warnings, w);
   for (const w of jsonResult.warnings) addWarning(warnings, w);
 
-  const cssRes = resolveTokenReferences(
-    cssResult.declarations
-      .filter((d) => d.isCustomProperty)
-      .map((d) => ({
-        name: d.name,
-        authoredValue: d.authoredValue,
-        reference: d.references[0]?.raw,
-      })),
-  );
-  // Map resolution results back by declaration index (custom properties only).
-  const cssResolutionByDecl = new Map<number, ResolvedTokenResult>();
-  let customCursor = 0;
-  cssResult.declarations.forEach((decl, declIdx) => {
-    if (!decl.isCustomProperty) return;
-    const outcome = cssRes.results.get(customCursor);
-    if (outcome) cssResolutionByDecl.set(declIdx, outcome);
-    customCursor += 1;
-  });
-
-  const jsonRes = resolveTokenReferences(
-    jsonResult.tokens.map((t) => ({
+  // Unified cross-source reference graph: CSS custom properties + JSON tokens
+  // register as definitions; non-custom CSS declarations consume them too.
+  const unifiedInputs: ResolvableToken[] = [
+    ...cssResult.declarations.map((d) => ({
+      name: d.name,
+      authoredValue: d.authoredValue,
+      reference: d.references[0]?.raw,
+      registerDefinition: d.isCustomProperty,
+    })),
+    ...jsonResult.tokens.map((t) => ({
       name: t.name,
       authoredValue: t.authoredValue,
       reference: t.references[0],
+      registerDefinition: true,
     })),
-  );
+  ];
+  const unifiedRes = isWithinBudget(budget)
+    ? resolveTokenReferences(unifiedInputs, { budget })
+    : {
+        results: new Map<number, ResolvedTokenResult>(),
+        definitions: new Map<string, string[]>(),
+        unresolvedReferences: [],
+        circularReferences: [],
+      };
+
+  const cssResolutionByDecl = new Map<number, ResolvedTokenResult>();
+  cssResult.declarations.forEach((_, idx) => {
+    const outcome = unifiedRes.results.get(idx);
+    if (outcome) cssResolutionByDecl.set(idx, outcome);
+  });
+  const jsonResOffset = cssResult.declarations.length;
+  const jsonResolutionByTok = new Map<number, ResolvedTokenResult>();
+  jsonResult.tokens.forEach((_, idx) => {
+    const outcome = unifiedRes.results.get(jsonResOffset + idx);
+    if (outcome) jsonResolutionByTok.set(idx, outcome);
+  });
+
+  if (!isWithinBudget(budget)) {
+    addWarning(warnings, "Processing time budget exceeded before semantic extraction.");
+  }
 
   const colors = extractColors({
     sections: classified,
     cssDeclarations: cssResult.declarations,
     cssResolutions: cssResolutionByDecl,
     jsonTokens: jsonResult.tokens,
-    jsonResolutions: jsonRes.results,
+    jsonResolutions: jsonResolutionByTok,
     sourceAssociations,
   });
-
   const typography = extractTypography({
     sections: classified,
     cssDeclarations: cssResult.declarations,
     cssResolutions: cssResolutionByDecl,
     jsonTokens: jsonResult.tokens,
-    jsonResolutions: jsonRes.results,
+    jsonResolutions: jsonResolutionByTok,
     sourceAssociations,
   });
-
   const foundations = extractFoundations({
     sections: classified,
     cssDeclarations: cssResult.declarations,
     cssResolutions: cssResolutionByDecl,
     jsonTokens: jsonResult.tokens,
-    jsonResolutions: jsonRes.results,
+    jsonResolutions: jsonResolutionByTok,
     sourceAssociations,
   });
 
-  const components = extractComponents({ sections: classified, sourceAssociations });
+  resolveExtractedReferences(unifiedRes.definitions, colors, foundations, budget);
 
+  const components = extractComponents({ sections: classified, sourceAssociations });
   const guidance = extractGuidance({
     sections: classified,
     frontmatter: ast.frontmatter,
@@ -133,14 +253,15 @@ export function parseTemplateDesignMarkdown(
     sourceAssociations,
     warnings,
   });
-
   const conflicts = detectConflicts({
     cssDeclarations: cssResult.declarations,
     jsonTokens: jsonResult.tokens,
     colors,
+    typography,
     spacing: foundations.spacing,
     shapes: foundations.shapes,
     surfaces: foundations.surfaces,
+    components,
   });
 
   const cssDefs: TokenDef[] = [];
@@ -165,7 +286,7 @@ export function parseTemplateDesignMarkdown(
   });
 
   const jsonDefs: TokenDef[] = jsonResult.tokens.slice(0, 400).map((tok, idx) => {
-    const res = jsonRes.results.get(idx);
+    const res = jsonResolutionByTok.get(idx);
     return {
       name: tok.name,
       authoredValue: tok.authoredValue,
@@ -188,15 +309,8 @@ export function parseTemplateDesignMarkdown(
     .filter((c) => c.categories.includes("unclassified") && c.section.title)
     .slice(0, 100)
     .map((c) => truncate(c.section.title, 240));
-
-  const unresolvedReferences = [
-    ...cssRes.unresolvedReferences,
-    ...jsonRes.unresolvedReferences,
-  ].slice(0, 200);
-  const circularReferences = [...cssRes.circularReferences, ...jsonRes.circularReferences].slice(
-    0,
-    100,
-  );
+  const unresolvedReferences = unifiedRes.unresolvedReferences.slice(0, 200);
+  const circularReferences = unifiedRes.circularReferences.slice(0, 100);
 
   const hasCoreDesign = Boolean(colors || typography);
   const hasAnyDesign = Boolean(
@@ -262,6 +376,9 @@ export function parseTemplateDesignMarkdown(
     },
   };
 
-  const validated = templateDesignDataV2Schema.parse(candidate);
-  return { data: validated, validationState, sourceSha256: input.sha256 };
+  return {
+    data: templateDesignDataV2Schema.parse(candidate),
+    validationState,
+    sourceSha256: input.sha256,
+  };
 }

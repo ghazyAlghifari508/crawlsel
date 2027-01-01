@@ -36,7 +36,7 @@ const typeStep = z.strictObject({
   letterSpacing: value.optional(),
 });
 
-export const templateDesignDataV1Schema = z.strictObject({
+const templateDesignDataV1Schema = z.strictObject({
   schemaVersion: z.literal(1),
   visualDirection: z
     .strictObject({ summary: note, keywords: z.array(label).max(20).optional() })
@@ -79,7 +79,7 @@ export const templateDesignDataSchema = z.discriminatedUnion("schemaVersion", [
   templateDesignDataV2Schema,
 ]);
 
-export type TemplateDesignDataV1 = z.infer<typeof templateDesignDataV1Schema>;
+type TemplateDesignDataV1 = z.infer<typeof templateDesignDataV1Schema>;
 export type TemplateDesignData = z.infer<typeof templateDesignDataSchema>;
 export type PublicTemplateDesignData = TemplateDesignDataV1 | PublicTemplateDesignDataV2;
-export type { PublicTemplateDesignDataV2, TemplateDesignDataV2 } from "./design-data-v2";
+export type { TemplateDesignDataV2 } from "./design-data-v2";

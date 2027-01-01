@@ -3,7 +3,12 @@ import type { TemplateDesignDataV2 } from "~/features/templates/types/design-dat
 import type { SourceAssociation } from "~/features/templates/types/design-review";
 import { truncate, uniqueId } from "./constants";
 import type { ParsedCssDeclaration } from "./css-tokens";
-import { appendFoundationCodeTokens, classifyRadiusShape } from "./extract-foundation-tokens";
+import {
+  appendFoundationCodeTokens,
+  appendFoundationListItems,
+  classifyRadiusShape,
+  classifySurfaceRole,
+} from "./extract-foundation-tokens";
 import type { ParsedJsonToken } from "./json-tokens";
 import type { ResolvedTokenResult } from "./resolve-references";
 import type { ClassifiedSection } from "./section-classifier";
@@ -15,17 +20,6 @@ type BorderEntry = NonNullable<TemplateDesignDataV2["shapes"]>["borders"][number
 type SurfaceEntry = NonNullable<TemplateDesignDataV2["surfaces"]>["surfaces"][number];
 type ElevationEntry = NonNullable<TemplateDesignDataV2["surfaces"]>["elevation"][number];
 type LayoutEntry = NonNullable<TemplateDesignDataV2["layout"]>[number];
-
-function classifySurfaceRole(name: string, usage = ""): SurfaceEntry["role"] | undefined {
-  const text = `${name} ${usage}`.toLowerCase();
-  if (/\bcanvas\b|\bpage\s*background\b/.test(text)) return "canvas";
-  if (/\boverlay\b|\bscrim\b|\bbackdrop\b/.test(text)) return "overlay";
-  if (/\belevated\b|\braised\b|\bfloating\b|\bmodal\b/.test(text)) return "elevated";
-  if (/\bnested\b|\binset\b|\bsubtle\b/.test(text)) return "nested";
-  if (/\bboundary\b|\bdivider\b|\bborder\b/.test(text)) return "boundary";
-  if (/\bsurface\b|\bcard\b|\bpanel\b|\bbackground\b/.test(text)) return "surface";
-  return undefined;
-}
 
 export function extractFoundations(input: {
   sections: readonly ClassifiedSection[];
@@ -300,6 +294,18 @@ export function extractFoundations(input: {
         }
       }
     }
+    appendFoundationListItems({
+      entry: { section, categories },
+      spacingScale,
+      componentSpacing,
+      radii,
+      surfaces,
+      layout,
+      spacingIds,
+      radiusIds,
+      surfaceIds,
+      recordAssoc,
+    });
   }
 
   appendFoundationCodeTokens({

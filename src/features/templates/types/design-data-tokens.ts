@@ -8,8 +8,8 @@ import { z } from "zod";
 export const shortLabel = z.string().trim().min(1).max(120);
 export const tokenValue = z.string().trim().min(1).max(1_000);
 export const proseText = z.string().trim().min(1).max(4_000);
-export const codeSnippet = z.string().max(32_000);
-export const propMap = z.record(shortLabel, tokenValue);
+const codeSnippet = z.string().max(32_000);
+const propMap = z.record(shortLabel, tokenValue);
 
 export const designOverviewSchema = z.strictObject({
   name: shortLabel.optional(),
@@ -143,7 +143,7 @@ export const layoutItemSchema = z.strictObject({
   description: proseText.optional(),
 });
 
-export const componentAnatomyPartSchema = z.strictObject({
+const componentAnatomyPartSchema = z.strictObject({
   id: shortLabel,
   role: z.enum([
     "container",
@@ -164,7 +164,7 @@ export const componentAnatomyPartSchema = z.strictObject({
   properties: propMap.optional(),
 });
 
-export const componentVariantSchema = z.strictObject({
+const componentVariantSchema = z.strictObject({
   name: shortLabel,
   kind: z.enum(["base", "variant", "size", "state", "context"]),
   description: proseText.optional(),
@@ -172,7 +172,7 @@ export const componentVariantSchema = z.strictObject({
   overrides: propMap.optional(),
 });
 
-export const codeExampleSchema = z.strictObject({
+const codeExampleSchema = z.strictObject({
   language: z.string().trim().max(40),
   code: codeSnippet,
   label: shortLabel.optional(),

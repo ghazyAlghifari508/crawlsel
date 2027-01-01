@@ -10,7 +10,7 @@ import {
 } from "./constants";
 import type { AstCodeBlock } from "./markdown-ast";
 
-export interface CssReference {
+interface CssReference {
   raw: string;
   name: string;
   fallback?: string;

@@ -1,13 +1,23 @@
 import type { ReferenceIssue } from "~/features/templates/types/design-review";
-import { hasForbiddenKey, PARSER_LIMITS, truncate } from "./constants";
+import {
+  hasForbiddenKey,
+  isWithinBudget,
+  PARSER_LIMITS,
+  type ParseBudget,
+  truncate,
+} from "./constants";
 
-export type ResolutionStatus =
+type ResolutionStatus =
   "literal" | "resolved" | "missing" | "circular" | "conflict" | "invalid" | "max_depth";
 
 export interface ResolvableToken {
   name: string;
   authoredValue: string;
   reference?: string;
+  /** Optional key used to index this entry inside the shared definitions graph. */
+  definitionKey?: string;
+  /** When false, entry consumes definitions without registering itself as one. */
+  registerDefinition?: boolean;
 }
 
 export interface ResolvedTokenResult {
@@ -38,28 +48,41 @@ function normalizePointerToTokenName(pointer: string): string | null {
   return trimmed.join(".");
 }
 
-function hasAnyReference(value: string): boolean {
+export function hasTokenReference(value: string): boolean {
   return value.includes("var(") || /\{[^{}\s]+\}/.test(value) || JSON_POINTER_RE.test(value.trim());
 }
 
 /**
  * Bounded reference resolver adapted from Style Dictionary's stack-based
- * cycle detection and DTCG alias syntax. Never fabricates values for missing,
- * conflicting, invalid, or circular references.
+ * cycle detection and DTCG alias syntax. Supports unified cross-source
+ * definitions (CSS custom properties, Tailwind `@theme`, JSON DTCG, Markdown
+ * token tables) while never fabricating values for unresolved references.
  */
-export function resolveTokenReferences(tokens: readonly ResolvableToken[]): {
+export function resolveTokenReferences(
+  tokens: readonly ResolvableToken[],
+  options: { extraDefinitions?: ReadonlyMap<string, readonly string[]>; budget?: ParseBudget } = {},
+): {
   results: Map<number, ResolvedTokenResult>;
+  definitions: Map<string, string[]>;
   unresolvedReferences: ReferenceIssue[];
   circularReferences: ReferenceIssue[];
 } {
   // Group distinct authored values by token name so conflicts never silently resolve.
   const definitions = new Map<string, string[]>();
+  if (options.extraDefinitions) {
+    for (const [key, vals] of options.extraDefinitions.entries()) {
+      definitions.set(key, [...vals]);
+    }
+  }
   for (const token of tokens) {
-    const existing = definitions.get(token.name) ?? [];
+    if (token.registerDefinition === false) continue;
+    const defKey = token.definitionKey ?? token.name;
+    if (!defKey) continue;
+    const existing = definitions.get(defKey) ?? [];
     if (!existing.includes(token.authoredValue)) {
       existing.push(token.authoredValue);
     }
-    definitions.set(token.name, existing);
+    definitions.set(defKey, existing);
   }
 
   const results = new Map<number, ResolvedTokenResult>();
@@ -84,7 +107,17 @@ export function resolveTokenReferences(tokens: readonly ResolvableToken[]): {
     stack: string[],
     depth: number,
   ): { value?: string; status: ResolutionStatus; issue?: ReferenceIssue } => {
-    if (!hasAnyReference(expr)) {
+    if (options.budget && !isWithinBudget(options.budget)) {
+      return {
+        status: "max_depth",
+        issue: {
+          tokenName: truncate(ownerName, 120),
+          reference: truncate(expr, 1_000),
+          kind: "max_depth",
+        },
+      };
+    }
+    if (!hasTokenReference(expr)) {
       return { value: expr, status: depth === 0 ? "literal" : "resolved" };
     }
     if (depth >= PARSER_LIMITS.maxReferenceDepth) {
@@ -149,8 +182,6 @@ export function resolveTokenReferences(tokens: readonly ResolvableToken[]): {
     }
 
     let failure: { status: ResolutionStatus; issue: ReferenceIssue } | null = null;
-    let out = expr;
-
     const replaceToken = (rawRef: string, target: string, fallback?: string): string => {
       if (failure) return rawRef;
       if (isUnsafeRefTarget(target)) {
@@ -182,7 +213,6 @@ export function resolveTokenReferences(tokens: readonly ResolvableToken[]): {
         if (fallback !== undefined) {
           const fb = resolveExpr(ownerName, fallback.trim(), [...stack, target], depth + 1);
           if (fb.value !== undefined) {
-            // Preserve the missing reference diagnostic even when fallback exists.
             recordIssue({
               tokenName: truncate(ownerName, 120),
               reference: truncate(rawRef, 1_000),
@@ -229,13 +259,12 @@ export function resolveTokenReferences(tokens: readonly ResolvableToken[]): {
       return next.value;
     };
 
-    out = out.replace(CSS_VAR_RE, (full, name: string, fallback?: string) =>
+    let out = expr.replace(CSS_VAR_RE, (full, name: string, fallback?: string) =>
       replaceToken(full, name, fallback),
     );
     if (!failure) {
       out = out.replace(DTCG_BRACE_RE, (full, name: string) => replaceToken(full, name));
     }
-
     if (failure) {
       const f: { status: ResolutionStatus; issue: ReferenceIssue } = failure;
       return { status: f.status, issue: f.issue };
@@ -244,19 +273,17 @@ export function resolveTokenReferences(tokens: readonly ResolvableToken[]): {
   };
 
   tokens.forEach((token, index) => {
-    const startExpr = token.authoredValue;
-    const outcome = resolveExpr(token.name, startExpr, [token.name], 0);
+    if (options.budget && !isWithinBudget(options.budget)) return;
+    const ownerStack =
+      token.registerDefinition === false ? [] : [token.definitionKey ?? token.name];
+    const outcome = resolveExpr(token.name, token.authoredValue, ownerStack, 0);
     if (outcome.issue) recordIssue(outcome.issue);
     results.set(index, {
-      ...(outcome.value !== undefined && outcome.status === "resolved"
-        ? { resolvedValue: outcome.value }
-        : outcome.value !== undefined && outcome.status === "literal"
-          ? { resolvedValue: outcome.value }
-          : {}),
+      ...(outcome.value !== undefined ? { resolvedValue: outcome.value } : {}),
       status: outcome.status,
       ...(outcome.issue ? { issue: outcome.issue } : {}),
     });
   });
 
-  return { results, unresolvedReferences, circularReferences };
+  return { results, definitions, unresolvedReferences, circularReferences };
 }

@@ -201,8 +201,8 @@ export function extractColors(input: {
     const isColor =
       decl.category === "color" || Boolean(normalizeColor(resolvedVal ?? decl.authoredValue));
     if (!isColor) return;
-    // Skip ordinary non-custom component property declarations when already captured as custom tokens?
-    // Keep custom properties & explicit color declarations with selector context.
+    // Skip ordinary non-custom component declarations that merely consume a var() alias.
+    if (!decl.isCustomProperty && decl.references.length > 0) return;
     const labelName = decl.isCustomProperty
       ? decl.name.replace(/^--(?:color-|colour-)?/, "").replace(/-/g, " ")
       : `${decl.selector} ${decl.name}`;

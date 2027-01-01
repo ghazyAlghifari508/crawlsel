@@ -28,7 +28,8 @@ export function extractInlineCodes(node: Node): string[] {
   return out;
 }
 
-export function phrasingText(nodes: readonly PhrasingContent[]): string {
+export function phrasingText(nodes: readonly PhrasingContent[], depth = 0): string {
+  if (depth > PARSER_LIMITS.maxAstDepth) return "";
   const parts: string[] = [];
   for (const node of nodes) {
     if (node.type === "text" || node.type === "inlineCode") {
@@ -38,13 +39,14 @@ export function phrasingText(nodes: readonly PhrasingContent[]): string {
     } else if (node.type === "image") {
       if (node.alt) parts.push(node.alt);
     } else if ("children" in node && Array.isArray(node.children)) {
-      parts.push(phrasingText(node.children));
+      parts.push(phrasingText(node.children, depth + 1));
     }
   }
   return parts.join("").replace(/\s+/g, " ").trim();
 }
 
-export function nodePlainText(node: Node): string {
+export function nodePlainText(node: Node, depth = 0): string {
+  if (depth > PARSER_LIMITS.maxAstDepth) return "";
   if ("value" in node && typeof node.value === "string") {
     return node.type === "html" ? "" : node.value.trim();
   }
@@ -53,9 +55,9 @@ export function nodePlainText(node: Node): string {
     .map((child) => {
       if (child.type === "html") return "";
       if (child.type === "paragraph" || child.type === "heading") {
-        return phrasingText(child.children);
+        return phrasingText(child.children, depth + 1);
       }
-      return nodePlainText(child);
+      return nodePlainText(child, depth + 1);
     })
     .filter(Boolean)
     .join(" ")
@@ -83,20 +85,24 @@ export function parseFrontmatterHints(raw: string, format: "yaml" | "toml"): Fro
 export function inspectTreeBounds(
   root: Root,
   warnings: string[],
-): { nodeCount: number; maxDepth: number } {
+): { nodeCount: number; maxDepth: number; truncated: boolean; maxDepthExceeded: boolean } {
   const stack: { node: Node; depth: number }[] = [{ node: root, depth: 0 }];
   let nodeCount = 0;
   let maxDepth = 0;
+  let truncated = false;
+  let maxDepthExceeded = false;
   while (stack.length > 0) {
     const current = stack.pop();
     if (!current) break;
     nodeCount += 1;
     if (current.depth > maxDepth) maxDepth = current.depth;
     if (nodeCount > PARSER_LIMITS.maxAstNodes) {
+      truncated = true;
       addWarning(warnings, "Markdown AST exceeded node budget; trailing nodes were skipped.");
       break;
     }
     if (current.depth >= PARSER_LIMITS.maxAstDepth) {
+      maxDepthExceeded = true;
       addWarning(warnings, "Markdown AST exceeded maximum nesting depth; deep nodes were skipped.");
       continue;
     }
@@ -107,5 +113,24 @@ export function inspectTreeBounds(
       }
     }
   }
-  return { nodeCount, maxDepth };
+  return { nodeCount, maxDepth, truncated, maxDepthExceeded };
+}
+
+/** Counts subtree nodes up to a remaining budget, returning exact safe bound status. */
+export function countSubtreeNodes(node: Node, maxRemaining: number): number {
+  const stack: { n: Node; depth: number }[] = [{ n: node, depth: 0 }];
+  let count = 0;
+  while (stack.length > 0 && count <= maxRemaining) {
+    const current = stack.pop();
+    if (!current) break;
+    count += 1;
+    if (current.depth >= PARSER_LIMITS.maxAstDepth) continue;
+    if (isParent(current.n)) {
+      for (let i = current.n.children.length - 1; i >= 0; i -= 1) {
+        const child = current.n.children[i];
+        if (child) stack.push({ n: child, depth: current.depth + 1 });
+      }
+    }
+  }
+  return count;
 }

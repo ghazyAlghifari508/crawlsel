@@ -1,6 +1,7 @@
 import type { TemplateDesignDataV2 } from "~/features/templates/types/design-data-v2";
 import type { SourceAssociation } from "~/features/templates/types/design-review";
 import { truncate, uniqueId } from "./constants";
+import { applyComponentCssExamples } from "./extract-component-css";
 import type { ClassifiedSection } from "./section-classifier";
 import { cleanCellValue, findColumn } from "./table-utils";
 
@@ -278,6 +279,14 @@ export function extractComponents(input: {
         }
       }
     }
+
+    applyComponentCssExamples({
+      codeBlocks: section.codeBlocks,
+      heading: section.title,
+      assignBuckets: assignPropertyBuckets,
+      comp,
+      states,
+    });
 
     const examples = section.codeBlocks.slice(0, 12).map((block) => ({
       language: block.lang,

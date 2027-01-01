@@ -56,17 +56,21 @@ export function extractEmbeddedColors(
   return matches;
 }
 
+const SINGLE_LENGTH_RE =
+  /^-?(?:\d+(?:\.\d+)?|\.\d+)(?:px|rem|em|%|vw|vh|vmin|vmax|ch|ex|cap|lh|cqw|cqh|pt)$/i;
+
 export function isDimensionOrLength(raw: string): boolean {
   const trimmed = raw.trim();
+  if (!trimmed || isUnsafeCssValue(trimmed)) return false;
   if (trimmed === "0") return true;
-  if (
-    /^-?(?:\d+(?:\.\d+)?|\.\d+)(?:px|rem|em|%|vw|vh|vmin|vmax|ch|ex|cap|lh|cqw|cqh|pt)$/i.test(
-      trimmed,
-    )
-  ) {
-    return true;
-  }
-  return /^(?:clamp|min|max|calc)\([^;{}]+\)$/i.test(trimmed) && !isUnsafeCssValue(trimmed);
+  if (SINGLE_LENGTH_RE.test(trimmed)) return true;
+  if (/^(?:clamp|min|max|calc)\([^;{}]+\)$/i.test(trimmed)) return true;
+  const parts = trimmed.split(/\s+/);
+  return (
+    parts.length >= 2 &&
+    parts.length <= 4 &&
+    parts.every((part) => part === "0" || SINGLE_LENGTH_RE.test(part))
+  );
 }
 
 export function isReferenceToken(value: string): boolean {

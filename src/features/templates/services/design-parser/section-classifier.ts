@@ -1,7 +1,7 @@
 import { normalizeColor } from "~/features/scrape/utils/design/color-parse";
 import type { DocumentSection } from "./markdown-ast";
 
-export type SectionCategory =
+type SectionCategory =
   | "overview"
   | "colors"
   | "typography"

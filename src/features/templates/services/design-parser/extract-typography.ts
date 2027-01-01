@@ -3,6 +3,7 @@ import type { TemplateDesignDataV2 } from "~/features/templates/types/design-dat
 import type { SourceAssociation } from "~/features/templates/types/design-review";
 import { truncate, uniqueId } from "./constants";
 import type { ParsedCssDeclaration } from "./css-tokens";
+import { appendCssTypographyScale } from "./extract-typography-css";
 import type { ParsedJsonToken } from "./json-tokens";
 import type { ResolvedTokenResult } from "./resolve-references";
 import type { ClassifiedSection } from "./section-classifier";
@@ -310,7 +311,7 @@ export function extractTypography(input: {
     }
   }
 
-  // 2. CSS custom properties (--font-*, --text-*, --leading-*, --tracking-*, etc.)
+  // 2. CSS custom properties (--font-*, --text-*, --leading-*, --tracking-*, etc.) and rules.
   input.cssDeclarations.forEach((decl, index) => {
     const resolved = input.cssResolutions.get(index)?.resolvedValue ?? decl.authoredValue;
     if (
@@ -323,6 +324,14 @@ export function extractTypography(input: {
         heading: decl.heading,
       });
     }
+  });
+  const existingScaleNames = new Set(scale.map((s) => s.name.toLowerCase()));
+  appendCssTypographyScale({
+    cssDeclarations: input.cssDeclarations,
+    cssResolutions: input.cssResolutions,
+    registerFont,
+    addScale,
+    existingScaleNames,
   });
 
   // 3. JSON composite typography tokens.

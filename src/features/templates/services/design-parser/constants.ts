@@ -78,7 +78,7 @@ export function isSafeRecord<T>(value: unknown): value is Record<string, T> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-interface ParseBudget {
+export interface ParseBudget {
   startedAt: number;
   maxMs: number;
 }

@@ -6,11 +6,146 @@ import type { ParsedCssDeclaration } from "./css-tokens";
 import type { ParsedJsonToken } from "./json-tokens";
 import type { ResolvedTokenResult } from "./resolve-references";
 
+import type { ClassifiedSection } from "./section-classifier";
+import { isDimensionOrLength, isReferenceToken } from "./table-utils";
+
 type SpacingEntry = NonNullable<TemplateDesignDataV2["spacing"]>["scale"][number];
 type RadiusEntry = NonNullable<TemplateDesignDataV2["shapes"]>["radii"][number];
 type BorderEntry = NonNullable<TemplateDesignDataV2["shapes"]>["borders"][number];
+type SurfaceEntry = NonNullable<TemplateDesignDataV2["surfaces"]>["surfaces"][number];
 type ElevationEntry = NonNullable<TemplateDesignDataV2["surfaces"]>["elevation"][number];
 type LayoutEntry = NonNullable<TemplateDesignDataV2["layout"]>[number];
+
+export function classifySurfaceRole(name: string, usage = ""): SurfaceEntry["role"] | undefined {
+  const text = `${name} ${usage}`.toLowerCase();
+  if (/\bcanvas\b|\bpage\s*background\b/.test(text)) return "canvas";
+  if (/\boverlay\b|\bscrim\b|\bbackdrop\b/.test(text)) return "overlay";
+  if (/\belevated\b|\braised\b|\bfloating\b|\bmodal\b/.test(text)) return "elevated";
+  if (/\bnested\b|\binset\b|\bsubtle\b/.test(text)) return "nested";
+  if (/\bboundary\b|\bdivider\b|\bborder\b/.test(text)) return "boundary";
+  if (/\bsurface\b|\bcard\b|\bpanel\b|\bbackground\b/.test(text)) return "surface";
+  return undefined;
+}
+
+export function appendFoundationListItems(input: {
+  entry: ClassifiedSection;
+  spacingScale: SpacingEntry[];
+  componentSpacing: SpacingEntry[];
+  radii: RadiusEntry[];
+  surfaces: SurfaceEntry[];
+  layout: LayoutEntry[];
+  spacingIds: Set<string>;
+  radiusIds: Set<string>;
+  surfaceIds: Set<string>;
+  recordAssoc: (
+    entityKind: SourceAssociation["entityKind"],
+    entityId: string,
+    assoc: Omit<SourceAssociation, "entityKind" | "entityId">,
+  ) => void;
+}): void {
+  const { section, categories } = input.entry;
+  const isSpacing = categories.includes("spacing");
+  const isShapes = categories.includes("shapes");
+  const isSurfaces = categories.includes("surfaces");
+  const isLayout = categories.includes("layout");
+  const isComponent = categories.includes("components");
+  const items = section.lists.flatMap((list) => list.items);
+
+  for (const item of items) {
+    const pair = item.text.match(/^([^:]{1,80}):\s*(.+)$/);
+    if (!pair?.[1] || !pair[2]) continue;
+    const rawName = pair[1].trim();
+    const rest = pair[2].trim();
+    const [rawValue, rawUsage] = rest.split(/\s+[—–-]\s+/, 2);
+    const val = (rawValue ?? rest).trim();
+    const usage = rawUsage?.trim();
+
+    if (isSpacing && (isDimensionOrLength(val) || isReferenceToken(val))) {
+      if (input.spacingScale.length + input.componentSpacing.length >= 400) continue;
+      const isComp =
+        isComponent ||
+        /\b(?:button|card|input|cta|badge|modal|action)\b/i.test(`${rawName} ${usage ?? ""}`);
+      const id = uniqueId("space", rawName, input.spacingIds);
+      const token: SpacingEntry = {
+        id,
+        name: truncate(rawName, 120),
+        authoredValue: truncate(val, 1_000),
+        ...(isReferenceToken(val) ? { reference: truncate(val, 1_000) } : {}),
+        ...(usage ? { usage: truncate(usage, 4_000) } : {}),
+        ...(isComp ? { componentScope: truncate(usage ?? section.title ?? rawName, 120) } : {}),
+      };
+      if (isComp) input.componentSpacing.push(token);
+      else input.spacingScale.push(token);
+      input.recordAssoc("spacing", id, {
+        heading: section.title || undefined,
+        section: section.id,
+        line: item.line,
+        originalName: truncate(rawName, 200),
+        originalValue: truncate(val, 1_000),
+      });
+    } else if (
+      isShapes &&
+      input.radii.length < 120 &&
+      (isDimensionOrLength(val) || isReferenceToken(val))
+    ) {
+      const shape = classifyRadiusShape(val, `${rawName} ${usage ?? ""}`);
+      const id = uniqueId("radius", rawName, input.radiusIds);
+      input.radii.push({
+        id,
+        name: truncate(rawName, 120),
+        authoredValue: truncate(val, 1_000),
+        ...(shape ? { shape } : {}),
+        ...(isReferenceToken(val) ? { reference: truncate(val, 1_000) } : {}),
+        ...(usage ? { usage: truncate(usage, 4_000) } : {}),
+      });
+      input.recordAssoc("radius", id, {
+        heading: section.title || undefined,
+        section: section.id,
+        line: item.line,
+        originalName: truncate(rawName, 200),
+        originalValue: truncate(val, 1_000),
+      });
+    } else if (
+      isSurfaces &&
+      input.surfaces.length < 80 &&
+      /^(?:#[0-9a-f]{3,8}|(?:rgba?|hsla?|oklab|oklch|lab|lch|color)\(|var\()/i.test(val)
+    ) {
+      const role = classifySurfaceRole(rawName, usage);
+      const id = uniqueId("surface", rawName, input.surfaceIds);
+      input.surfaces.push({
+        id,
+        name: truncate(rawName, 120),
+        ...(role ? { role } : {}),
+        authoredValue: truncate(val, 1_000),
+        ...(usage ? { usage: truncate(usage, 4_000) } : {}),
+      });
+      input.recordAssoc("surface", id, {
+        heading: section.title || undefined,
+        section: section.id,
+        line: item.line,
+        originalName: truncate(rawName, 200),
+        originalValue: truncate(val, 1_000),
+      });
+    } else if (isLayout && input.layout.length < 100) {
+      const isExample = /\b(?:example|homepage|landing page|this page|demo)\b/i.test(
+        `${rawName} ${rest}`,
+      );
+      const kind: LayoutEntry["kind"] = /\bgrid|column\b/i.test(`${rawName} ${rest}`)
+        ? "grid"
+        : /\bnav\b/i.test(rawName)
+          ? "navigation"
+          : /\bcontainer|max-width|reading\b/i.test(`${rawName} ${rest}`)
+            ? "container"
+            : "rule";
+      input.layout.push({
+        name: truncate(rawName, 120),
+        kind,
+        scope: isExample ? "example" : "reusable",
+        description: truncate(rest, 4_000),
+      });
+    }
+  }
+}
 
 export function classifyRadiusShape(value: string, label: string): RadiusEntry["shape"] {
   const lower = `${value} ${label}`.toLowerCase();

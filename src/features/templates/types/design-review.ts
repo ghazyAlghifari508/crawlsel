@@ -7,7 +7,7 @@ import { designOverviewSchema, proseText, shortLabel, tokenValue } from "./desig
  * and admin services; they are stripped before public template presentation.
  */
 
-export const sourceAssociationSchema = z.strictObject({
+const sourceAssociationSchema = z.strictObject({
   entityKind: z.enum([
     "overview",
     "color",
@@ -37,14 +37,14 @@ export const sourceAssociationSchema = z.strictObject({
   originalValue: z.string().max(1_000).optional(),
 });
 
-export const parsingConflictCandidateSchema = z.strictObject({
+const parsingConflictCandidateSchema = z.strictObject({
   value: tokenValue,
   heading: z.string().max(240).optional(),
   line: z.number().int().positive().optional(),
   context: shortLabel.optional(),
 });
 
-export const parsingConflictSchema = z.strictObject({
+const parsingConflictSchema = z.strictObject({
   id: shortLabel,
   kind: z.enum([
     "color",
@@ -64,7 +64,7 @@ export const parsingConflictSchema = z.strictObject({
   resolutionStatus: z.enum(["unresolved", "admin_resolved"]).default("unresolved"),
 });
 
-export const referenceIssueSchema = z.strictObject({
+const referenceIssueSchema = z.strictObject({
   tokenName: shortLabel,
   reference: tokenValue,
   kind: z.enum(["missing", "circular", "conflict", "invalid", "max_depth"]),
@@ -81,7 +81,7 @@ export const designSourceMetadataSchema = z.strictObject({
   hadHtmlNodes: z.boolean().optional(),
 });
 
-export const parsingCoverageSchema = z.strictObject({
+const parsingCoverageSchema = z.strictObject({
   recognizedCategories: z.array(shortLabel).max(32),
   unclassifiedSections: z.array(z.string().max(240)).max(100),
 });
@@ -141,6 +141,63 @@ export const designReviewOverridesSchema = z.strictObject({
     )
     .max(100)
     .optional(),
+  spacingOverrides: z
+    .array(
+      z.strictObject({
+        targetId: shortLabel,
+        name: shortLabel.optional(),
+        usage: proseText.optional(),
+        resolvedValue: tokenValue.optional(),
+        status: z.enum(["active", "needs_review"]).default("active"),
+      }),
+    )
+    .max(100)
+    .optional(),
+  shapeOverrides: z
+    .array(
+      z.strictObject({
+        targetId: shortLabel,
+        name: shortLabel.optional(),
+        usage: proseText.optional(),
+        resolvedValue: tokenValue.optional(),
+        status: z.enum(["active", "needs_review"]).default("active"),
+      }),
+    )
+    .max(100)
+    .optional(),
+  surfaceOverrides: z
+    .array(
+      z.strictObject({
+        targetId: shortLabel,
+        name: shortLabel.optional(),
+        usage: proseText.optional(),
+        status: z.enum(["active", "needs_review"]).default("active"),
+      }),
+    )
+    .max(80)
+    .optional(),
+  elevationOverrides: z
+    .array(
+      z.strictObject({
+        targetId: shortLabel,
+        name: shortLabel.optional(),
+        usage: proseText.optional(),
+        resolvedValue: tokenValue.optional(),
+        status: z.enum(["active", "needs_review"]).default("active"),
+      }),
+    )
+    .max(60)
+    .optional(),
+  conflictResolutions: z
+    .array(
+      z.strictObject({
+        conflictId: shortLabel,
+        selectedValue: tokenValue.optional(),
+        note: proseText.optional(),
+      }),
+    )
+    .max(200)
+    .optional(),
   resolvedConflictIds: z.array(shortLabel).max(200).optional(),
   hiddenSectionKeys: z.array(shortLabel).max(20).optional(),
 });
@@ -161,8 +218,6 @@ export const designAdminReviewSchema = z.strictObject({
 export type SourceAssociation = z.infer<typeof sourceAssociationSchema>;
 export type ParsingConflict = z.infer<typeof parsingConflictSchema>;
 export type ReferenceIssue = z.infer<typeof referenceIssueSchema>;
-export type DesignSourceMetadata = z.infer<typeof designSourceMetadataSchema>;
-export type DesignParsingState = z.infer<typeof designParsingStateSchema>;
 export type DesignReviewOverrides = z.infer<typeof designReviewOverridesSchema>;
 export type DesignAdminReview = z.infer<typeof designAdminReviewSchema>;
 

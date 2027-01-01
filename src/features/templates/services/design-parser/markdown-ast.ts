@@ -3,9 +3,9 @@ import remarkFrontmatter from "remark-frontmatter";
 import remarkGfm from "remark-gfm";
 import remarkParse from "remark-parse";
 import { unified } from "unified";
-import { visit } from "unist-util-visit";
 import { safeHttpUrl } from "~/lib/safe-url";
 import {
+  countSubtreeNodes,
   extractInlineCodes,
   type FrontmatterHints,
   inspectTreeBounds,
@@ -14,11 +14,17 @@ import {
   parseFrontmatterHints,
   phrasingText,
 } from "./ast-text";
-import { addWarning, normalizeHeading, PARSER_LIMITS } from "./constants";
+import {
+  addWarning,
+  isWithinBudget,
+  normalizeHeading,
+  PARSER_LIMITS,
+  type ParseBudget,
+} from "./constants";
 
 export type { FrontmatterHints };
 
-export interface AstListItem {
+interface AstListItem {
   text: string;
   inlineCodes: string[];
   line: number;
@@ -26,7 +32,7 @@ export interface AstListItem {
   children: AstListItem[];
 }
 
-export interface AstTable {
+interface AstTable {
   headers: string[];
   rows: { cells: string[]; inlineCodes: string[][]; line: number }[];
   line: number;
@@ -41,19 +47,19 @@ export interface AstCodeBlock {
   index: number;
 }
 
-export interface AstInlineCode {
+interface AstInlineCode {
   value: string;
   contextText: string;
   line: number;
 }
 
-export interface AstLink {
+interface AstLink {
   text: string;
   url: string;
   line: number;
 }
 
-export interface AstImage {
+interface AstImage {
   alt: string;
   url: string | null;
   line: number;
@@ -168,7 +174,13 @@ function isFrontmatterNode(node: Node): node is Node & { type: "yaml" | "toml"; 
 }
 
 function recordMediaAndInline(node: Node, section: DocumentSection): void {
-  visit(node, (sub) => {
+  const stack: { n: Node; depth: number }[] = [{ n: node, depth: 0 }];
+  let visited = 0;
+  while (stack.length > 0 && visited < 1_000) {
+    const current = stack.pop();
+    if (!current) break;
+    visited += 1;
+    const sub = current.n;
     if (sub.type === "html") {
       section.htmlNodeCount += 1;
     } else if (isLinkNode(sub)) {
@@ -179,7 +191,14 @@ function recordMediaAndInline(node: Node, section: DocumentSection): void {
     } else if (isImageNode(sub) && section.images.length < 100) {
       section.images.push({ alt: sub.alt ?? "", url: safeHttpUrl(sub.url), line: lineOf(sub) });
     }
-  });
+    if (current.depth >= PARSER_LIMITS.maxAstDepth) continue;
+    if ("children" in sub && Array.isArray(sub.children)) {
+      for (let i = sub.children.length - 1; i >= 0; i -= 1) {
+        const child = sub.children[i];
+        if (child) stack.push({ n: child, depth: current.depth + 1 });
+      }
+    }
+  }
 }
 
 const processor = unified()
@@ -191,16 +210,21 @@ const processor = unified()
  * Parses Markdown into a bounded hierarchical section tree using remark/mdast.
  * Raw HTML is counted and skipped; frontmatter is kept as untrusted text.
  */
-export function parseMarkdownAst(text: string): ParsedMarkdownDocument {
+export function parseMarkdownAst(text: string, budget?: ParseBudget): ParsedMarkdownDocument {
   const warnings: string[] = [];
   const root = processor.parse(text.replace(/^\uFEFF/, ""));
-  const { nodeCount, maxDepth } = inspectTreeBounds(root, warnings);
+  const { nodeCount, maxDepth, truncated } = inspectTreeBounds(root, warnings);
+  if (budget && !isWithinBudget(budget)) {
+    addWarning(warnings, "Processing time budget exceeded during Markdown AST extraction.");
+    return { sections: [], frontmatter: null, hadHtmlNodes: false, nodeCount, maxDepth, warnings };
+  }
 
   let frontmatter: FrontmatterHints | null = null;
   let hadHtmlNodes = false;
   let tableCount = 0;
   let rowCount = 0;
   let codeBlockCount = 0;
+  let consumedNodes = 1;
 
   const sections: DocumentSection[] = [];
   const stack: DocumentSection[] = [];
@@ -219,6 +243,17 @@ export function parseMarkdownAst(text: string): ParsedMarkdownDocument {
   };
 
   for (const child of root.children) {
+    if (budget && !isWithinBudget(budget)) {
+      addWarning(warnings, "Processing time budget exceeded during Markdown AST extraction.");
+      break;
+    }
+    if (truncated) {
+      const remainingNodes = PARSER_LIMITS.maxAstNodes - consumedNodes;
+      if (remainingNodes <= 0) break;
+      const subtreeSize = countSubtreeNodes(child, remainingNodes);
+      if (subtreeSize > remainingNodes) break;
+      consumedNodes += subtreeSize;
+    }
     if (isFrontmatterNode(child)) {
       if (!frontmatter) {
         frontmatter = parseFrontmatterHints(child.value, child.type);
