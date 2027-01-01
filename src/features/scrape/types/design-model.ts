@@ -192,6 +192,8 @@ export interface DesignView {
 }
 
 export interface DesignTokenModel {
+  /** Validated design-only contract; capture provenance remains in visual evidence. */
+  language?: import("./design-language").DesignLanguage;
   views?: DesignView[];
   comparisons?: DesignComparison[];
   settings?: DesignSettings;

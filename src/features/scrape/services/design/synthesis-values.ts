@@ -152,7 +152,7 @@ export function buildEvidenceVocabulary(payload: string): EvidenceVocabulary {
     for (const match of text.matchAll(COLOR_LITERAL)) vocabulary.colors.add(colorKey(match[0]));
     for (const match of text.replace(COLOR_LITERAL, "").matchAll(LENGTH_LITERAL))
       vocabulary.lengths.add(lengthKey(match[0]));
-    if (key === "family" || key === "stack")
+    if (key === "family" || key === "stack" || key === "font-family")
       for (const family of text.split(",")) vocabulary.families.add(familyKey(family));
     if (key === "role" || key === "name" || key === "roles" || key === "elementRoles")
       for (const word of text.toLowerCase().split(/\W+/)) vocabulary.descriptors.add(word);

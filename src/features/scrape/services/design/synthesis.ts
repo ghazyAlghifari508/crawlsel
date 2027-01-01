@@ -3,6 +3,7 @@ import type { RenderDesignMdOptions } from "~/features/scrape/utils/design/md-re
 import { AiClientError } from "~/lib/ai/client";
 import { extractJson, looksTruncatedJson } from "~/lib/json-extract";
 import { findUnsupportedClaims } from "./synthesis-claims";
+import { validateContextualSynthesis } from "./synthesis-contextual";
 import {
   type DesignSynthesis,
   designSynthesisSchema,
@@ -50,7 +51,7 @@ export function validateSynthesis(
   synthesis: DesignSynthesis,
   evidence: SynthesisEvidence,
 ): SynthesisValidationIssue[] {
-  const issues: SynthesisValidationIssue[] = [];
+  const issues: SynthesisValidationIssue[] = validateContextualSynthesis(synthesis, evidence);
   const { counts } = evidence.vocabulary;
   for (const [patternIndex, pattern] of synthesis.componentPatterns.entries()) {
     for (const reference of pattern.references) {

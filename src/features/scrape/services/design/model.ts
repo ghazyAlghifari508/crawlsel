@@ -29,6 +29,7 @@ import {
   parsePx,
 } from "~/features/scrape/utils/design/normalize-typography";
 import { compareCaptures } from "./capture-comparison";
+import { assembleLanguage, buildScopedLanguage } from "./design-language";
 import { deriveModelGuidelines } from "./model-guidance";
 import {
   deriveObservedComponents,
@@ -237,7 +238,7 @@ export function buildDesignModel(
       "Theme could not be established from the measured canvas background, so it is reported as unknown rather than estimated.",
     );
 
-  return {
+  const model: DesignTokenModel = {
     views:
       views.length > 1
         ? views.map((view, index) => ({
@@ -302,4 +303,11 @@ export function buildDesignModel(
       shadowObservations: elevation.reduce((total, token) => total + token.frequency, 0),
     },
   };
+  if (views.some((view) => view.version === 2)) {
+    const scoped = model.views?.flatMap((view) => view.model.language?.views ?? []) ?? [
+      buildScopedLanguage(views[0] ?? evidence, model),
+    ];
+    if (scoped.length === views.length) model.language = assembleLanguage(scoped, model);
+  }
+  return model;
 }

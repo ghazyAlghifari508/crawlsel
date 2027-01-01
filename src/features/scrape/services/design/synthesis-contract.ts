@@ -1,4 +1,8 @@
 import { z } from "zod";
+import {
+  familyInterpretationSchema,
+  semanticBindingSchema,
+} from "~/features/scrape/types/design-language";
 
 // Evidence-grounded AI synthesis.
 //
@@ -87,6 +91,15 @@ function synthesisResponseMaxChars(): number {
     layoutPrinciples: Array.from({ length: L.principles }, () => text(L.principle)),
     implementationGuidance: Array.from({ length: L.guidanceItems }, () => text(L.guidance)),
     limitations: Array.from({ length: L.limitations }, () => text(L.limitation)),
+    semanticBindings: Array.from({ length: 20 }, () => ({
+      alias: text(80),
+      role: "secondary-action",
+    })),
+    families: Array.from({ length: 12 }, () => ({
+      family: text(80),
+      variant: text(80),
+      description: text(400),
+    })),
   }).length;
 }
 
@@ -118,6 +131,14 @@ export const designSynthesisSchema = z.strictObject({
     SYNTHESIS_LIMITS.guidanceItems,
   ),
   limitations: list(boundedText(SYNTHESIS_LIMITS.limitation), SYNTHESIS_LIMITS.limitations),
+  semanticBindings: list(semanticBindingSchema, 20),
+  families: list(
+    familyInterpretationSchema.extend({
+      description: boundedText(400),
+      variant: z.preprocess((value) => value ?? null, z.string().min(1).max(80).nullable()),
+    }),
+    12,
+  ),
 });
 
 export type DesignSynthesis = z.infer<typeof designSynthesisSchema>;
@@ -152,10 +173,12 @@ export function buildSynthesisInstruction(depth: "standard" | "detailed" = "stan
           'Cover visual hierarchy from the type roles, the colour system by measured role, spacing and radius patterns, and component treatments, and state uncertainty in "limitations".',
         ]
       : []),
-    "Return one JSON object with exactly these keys:",
+    "When contextual evidence is included, use semanticBindings for defensible roles linked to existing aliases. Roles may be primary-action, secondary-action, primary-text, secondary-text, muted-text, accent, surface or border. Omit ambiguity.",
+    "Use families for component-family or variant interpretations, with family and optional variant identifiers from the contextual component inventory. Explain anatomy and reusable visual construction from that family's evidence.",
+    "Return one JSON object with these keys (use empty arrays for semanticBindings or families when unsupported):",
     '{"essence":string,"overview":string,"identityNarrative":string,',
     '"componentPatterns":[{"name":string,"description":string,"references":[{"kind":"color"|"typography"|"typeface"|"spacing"|"radius","index":number}]}],',
-    '"layoutPrinciples":[string],"implementationGuidance":[string],"limitations":[string]}',
+    '"layoutPrinciples":[string],"implementationGuidance":[string],"limitations":[string],"semanticBindings":[{"alias":string,"role":string}],"families":[{"family":string,"variant":string|null,"description":string}]}',
     `Maximum characters: essence ${L.essence}; overview and identityNarrative ${L.overview}; pattern name ${L.patternName}; pattern description ${L.patternDescription}; each list string ${L.principle}.`,
     `Maximum entries: componentPatterns ${L.patterns}; layoutPrinciples ${L.principles}; implementationGuidance ${L.guidanceItems}; limitations ${L.limitations}; references per pattern ${L.references}.`,
     "Use an empty array when the evidence supports nothing for a list. No prose outside the JSON.",

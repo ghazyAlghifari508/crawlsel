@@ -57,7 +57,8 @@ describe("synthesis contract and payload", () => {
     expect(payload.typography[0]).toHaveProperty("index", 0);
     expect(payload.spacing[0]).toHaveProperty("index", 0);
     expect(payload.radii[0]).toHaveProperty("index", 0);
-    expect(payload.sourceUrl).toBe("https://acme.example/pricing");
+    expect(payload.sourceUrl).toBeUndefined();
+    expect(serialized).not.toContain("https://acme.example/pricing");
     expect(serialized).not.toContain("Pricing that scales with your team");
     expect(serialized).not.toContain("Every plan includes");
     expect(serialized).not.toContain("--color-primary");

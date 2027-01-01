@@ -1,4 +1,5 @@
 import { type VisualEvidence, visualEvidenceSchema } from "~/features/scrape/types/design-evidence";
+import { designLanguageSchema } from "~/features/scrape/types/design-language";
 import type { DesignTokenModel } from "~/features/scrape/types/design-model";
 import {
   AI_SYNTHESIS_TOTAL_TIMEOUT_MS,
@@ -183,10 +184,42 @@ export async function generateDesignMdFromModel(
     budgetController.abort();
   }
 
-  // All or nothing: a document that states it holds measurements only must not
-  // carry AI narrative from the captures that happened to succeed.
+  const language = model.language
+    ? designLanguageSchema.safeParse({
+        ...model.language,
+        views: model.language.views.map((view, index) => {
+          const synthesis = outcomes[index]?.outcome.synthesis;
+          return synthesis
+            ? {
+                ...view,
+                interpretation: {
+                  essence: synthesis.essence,
+                  overview: synthesis.overview,
+                  identity: synthesis.identityNarrative,
+                  principles: synthesis.layoutPrinciples,
+                  recommendations: synthesis.implementationGuidance,
+                  componentPatterns: synthesis.componentPatterns.map(({ name, description }) => ({
+                    name,
+                    description,
+                  })),
+                  semanticBindings: synthesis.semanticBindings,
+                  families: synthesis.families?.map(({ variant, ...family }) => ({
+                    ...family,
+                    ...(variant ? { variant } : {}),
+                  })),
+                },
+              }
+            : view;
+        }),
+      })
+    : undefined;
+  if (language && !language.success) return measurementOnly(model, "unsupported_claim");
+  const enrichedModel = language?.success ? { ...model, language: language.data } : model;
+
+  // The legacy document keeps its measurement-only status if any view failed.
+  // Independently validated scope interpretations remain in the canonical model.
   const failed = outcomes.find(({ outcome }) => outcome.status === "unavailable")?.outcome;
-  if (failed) return measurementOnly(model, failed.cause ?? "provider", failed.detail);
+  if (failed) return measurementOnly(enrichedModel, failed.cause ?? "provider", failed.detail);
 
   const [first] = outcomes;
   let renderOptions: RenderDesignMdOptions = first?.outcome.synthesis
@@ -213,5 +246,9 @@ export async function generateDesignMdFromModel(
     options.log?.("enriched document rejected", { code: issue.code, detail: issue.detail });
     return measurementOnly(model, "invalid_document");
   }
-  return { document, enrichment: { status: "applied" }, model };
+  return {
+    document,
+    enrichment: { status: "applied" },
+    model: enrichedModel,
+  };
 }

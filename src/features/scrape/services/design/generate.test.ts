@@ -204,10 +204,7 @@ describe("deterministic generation and optional AI enrichment", () => {
   });
 
   it("does not retry permanent provider failures", async () => {
-    for (const [kind, cause] of [
-      ["authentication", "authentication"],
-      ["unsupported-output", "unsupported_output"],
-    ] as const) {
+    for (const [kind, cause] of [["authentication", "authentication"]] as const) {
       const chat = vi.fn<AiChatCompletion>(async () => {
         throw new AiClientError(kind);
       });
@@ -215,6 +212,27 @@ describe("deterministic generation and optional AI enrichment", () => {
       expect(chat).toHaveBeenCalledTimes(1);
       expect(result.enrichment).toMatchObject({ status: "unavailable", cause });
     }
+  });
+
+  it("switches a rejected native schema to locally validated JSON text once", async () => {
+    const chat = vi.fn<AiChatCompletion>(async (_config, request) => {
+      if (request.schema) throw new AiClientError("unsupported-output");
+      return {
+        text: responseFromPayload(JSON.parse(request.messages[0]?.content ?? "{}")),
+        finishReason: "stop",
+      };
+    });
+    const result = await generateDesignMd(FIXTURE, { aiConfig: configured, chat });
+    expect(chat).toHaveBeenCalledTimes(2);
+    expect(chat.mock.calls[0]?.[1].schema).toBeDefined();
+    expect(chat.mock.calls[1]?.[1].schema).toBeUndefined();
+    expect(result.enrichment.status).toBe("applied");
+    const rejected = vi.fn<AiChatCompletion>(async () => {
+      throw new AiClientError("unsupported-output");
+    });
+    const failed = await generateDesignMd(FIXTURE, { aiConfig: configured, chat: rejected });
+    expect(rejected).toHaveBeenCalledTimes(2);
+    expect(failed.enrichment).toMatchObject({ status: "unavailable", cause: "unsupported_output" });
   });
 
   it("retries a rate limit once within the fixed attempt ceiling", async () => {

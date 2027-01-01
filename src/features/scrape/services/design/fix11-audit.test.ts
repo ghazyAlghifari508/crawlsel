@@ -60,7 +60,38 @@ describe("FIX-11 offline pipeline evaluation", () => {
           try {
             const page = await context.newPage();
             await page.setContent(source);
+            const captureStarted = performance.now();
             const { visualEvidence } = await collectVisualEvidence(page, DESIGN_EVIDENCE_LIMITS);
+            if (name === "marketing" && width === 1000) {
+              const screenshot = await page.screenshot({
+                type: "jpeg",
+                quality: 70,
+                timeout: 5000,
+              });
+              expect(screenshot.byteLength).toBeGreaterThan(0);
+              expect(screenshot.byteLength).toBeLessThan(500_000);
+              expect(
+                visualEvidence.elements.some(
+                  (element) =>
+                    element.role === "media" && element.context && element.context.x >= 0,
+                ),
+              ).toBe(true);
+              console.info(
+                JSON.stringify({
+                  localVisualBytes: screenshot.byteLength,
+                  viewport: visualEvidence.viewport,
+                }),
+              );
+            }
+            console.info(
+              JSON.stringify({
+                fixture: name,
+                width,
+                captureMs: Math.round(performance.now() - captureStarted),
+                elements: visualEvidence.elements.length,
+                evidenceBytes: Buffer.byteLength(JSON.stringify(visualEvidence)),
+              }),
+            );
             expect(visualEvidence.elements.some((element) => element.role === "h1")).toBe(true);
             views.push(visualEvidence);
             if (name === "editorial") {
@@ -99,6 +130,64 @@ describe("FIX-11 offline pipeline evaluation", () => {
         const first = views[0];
         if (!first) throw new Error("No capture");
         const model = prepareDesignModel(first);
+        const language = model.language?.views[0];
+        expect(language).toBeDefined();
+        if (!language) throw new Error("Canonical view missing");
+        if (name === "editorial")
+          expect(
+            model.typography.some(
+              (entry) =>
+                entry.role === "Caption" &&
+                entry.fontSize === "13px" &&
+                entry.fontStyle === "italic",
+            ),
+          ).toBe(true);
+        if (name === "dense") {
+          expect(
+            language.components.some(
+              (family) =>
+                family.role === "tab" &&
+                family.variants.some((variant) =>
+                  variant.states.some((state) => state["aria-selected"] === "true"),
+                ),
+            ),
+          ).toBe(true);
+          expect(language.components.some((family) => family.role === "card")).toBe(true);
+          expect(
+            language.components
+              .find((family) => family.role === "cta")
+              ?.variants.some((variant) =>
+                variant.parts.some((part) =>
+                  part.declarations?.some(
+                    (declaration) =>
+                      (declaration.state === "hover" &&
+                        declaration.properties["background-color"] === "rgb(170, 85, 0)") ||
+                      (declaration.state === "hover" &&
+                        declaration.properties["background-color"] === "#aa5500"),
+                  ),
+                ),
+              ),
+          ).toBe(true);
+          const ink = language.paints.find((paint) => paint.value === "#24364a");
+          expect(ink?.roles).toEqual(expect.arrayContaining(["text", "action-fill", "border"]));
+          expect(
+            language.aliases.filter((alias) => alias.paint === ink?.id).map((alias) => alias.role),
+          ).toEqual(expect.arrayContaining(["text", "action-fill", "border"]));
+        }
+        if (name === "marketing") {
+          const action = language.components.find((family) => family.role === "cta")?.variants[0];
+          expect(
+            action?.parts.some(
+              (part) => part.role === "leading-icon" && part.dimensions.width === 20,
+            ),
+          ).toBe(true);
+          expect(action?.parts.some((part) => part.role === "label" && part.typography)).toBe(true);
+          expect(
+            language.paints.some(
+              (paint) => paint.alpha > 0 && paint.alpha < 1 && paint.roles.includes("action-fill"),
+            ),
+          ).toBe(true);
+        }
         const evidence = buildSynthesisEvidence(model);
         const response = {
           essence: "A coherent visual system.",
@@ -116,6 +205,17 @@ describe("FIX-11 offline pipeline evaluation", () => {
         );
         expect(accepted.status).toBe("applied");
         expect(rejected.cause).toBe("unknown_value");
+        const border = language.aliases.find((alias) => alias.role === "border");
+        if (border)
+          expect(
+            parseSynthesisResponse(
+              JSON.stringify({
+                ...response,
+                semanticBindings: [{ alias: border.id, role: "primary-action" }],
+              }),
+              evidence,
+            ).cause,
+          ).toBe("unsupported_claim");
         const generated = await generateDesignMd(first, { aiConfig: unconfigured });
         expect(generated.enrichment.cause).toBe("unconfigured");
         expect(validateDesignMd(generated.document)).toEqual([]);
@@ -129,6 +229,9 @@ describe("FIX-11 offline pipeline evaluation", () => {
           chat: async () => ({ text: JSON.stringify(response), finishReason: "stop" }),
         });
         expect(synthesized.enrichment.status).toBe("applied");
+        expect(synthesized.model.language?.views[0]?.interpretation?.identity).toBe(
+          response.identityNarrative,
+        );
         expect(validateDesignMd(synthesized.document)).toEqual([]);
         const merged = mergeDesignEvidence(views, {
           viewport: views.length > 1 ? "both" : "desktop",
@@ -138,6 +241,12 @@ describe("FIX-11 offline pipeline evaluation", () => {
           codeReference: "both",
         });
         const combined = prepareDesignModel(merged);
+        if (name === "dense")
+          expect(
+            combined.language?.responsive.some(
+              (change) => change.property === "grid-template-columns",
+            ),
+          ).toBe(true);
         const tokens = tokenEntries(model);
         console.info(
           JSON.stringify({
@@ -165,6 +274,8 @@ describe("FIX-11 offline pipeline evaluation", () => {
               property,
             })),
             payloadChars: evidence.payload.length,
+            evidenceChars: JSON.stringify(first).length,
+            canonicalChars: JSON.stringify(model.language).length,
             validation: { accepted: accepted.status, rejected: rejected.cause },
             mockEnrichment: synthesized.enrichment.status,
             mockModelUnchanged:

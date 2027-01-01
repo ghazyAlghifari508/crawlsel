@@ -79,6 +79,7 @@ export async function runSynthesis(
   const instructions = buildSynthesisInstruction(model.settings?.depth ?? "standard");
   const base: AiChatRequest["messages"] = [{ role: "user", content: evidence.payload }];
   let messages = base;
+  let nativeSchema = true;
   let lastOutcome = failure("provider");
   for (let attempt = 1; attempt <= AI_SYNTHESIS_MAX_ATTEMPTS; attempt += 1) {
     if (context.externalSignal?.aborted) throw new ExtractionError("JOB_TIMEOUT");
@@ -88,7 +89,7 @@ export async function runSynthesis(
       context.log?.("design synthesis attempt", {
         model: context.config.model,
         adapter: "@ai-sdk/openai responses",
-        outputStrategy: "json_schema",
+        outputStrategy: nativeSchema ? "json_schema" : "validated_json_text",
         attempt,
         repair: messages !== base,
         durationMs: Date.now() - startedAt,
@@ -99,7 +100,7 @@ export async function runSynthesis(
       const response = await context.chat(context.config, {
         instructions,
         messages,
-        schema: designSynthesisSchema,
+        ...(nativeSchema ? { schema: designSynthesisSchema } : {}),
         signal: context.signal,
         maxOutputTokens: synthesisMaxOutputTokens(),
       });
@@ -139,6 +140,13 @@ export async function runSynthesis(
         ...(error instanceof AiClientError ? { statusCode: error.statusCode } : {}),
       });
       lastOutcome = failure(cause);
+      // A router can reject native schema while accepting JSON text. Change the
+      // request once; the same local schema and evidence checks remain mandatory.
+      if (cause === "unsupported_output" && nativeSchema && attempt < AI_SYNTHESIS_MAX_ATTEMPTS) {
+        nativeSchema = false;
+        messages = base;
+        continue;
+      }
       if (!(error instanceof AiClientError && error.retryable) || cause === "timeout")
         return lastOutcome;
       if (attempt === AI_SYNTHESIS_MAX_ATTEMPTS) break;

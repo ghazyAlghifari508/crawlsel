@@ -104,6 +104,25 @@ export function buildSynthesisPayload(model: DesignTokenModel): string {
     DESIGN_SYNTHESIS_MAX_OBSERVED_COMPONENTS,
   ).map(componentEntry);
   const viewport = { width: px(model.viewport.width), height: px(model.viewport.height) };
+  const scoped = model.language?.views[0];
+  const contextual = scoped
+    ? {
+        paints: scoped.paints.slice(0, 100),
+        aliases: scoped.aliases.filter((alias) =>
+          scoped.paints.slice(0, 100).some((paint) => paint.id === alias.paint),
+        ),
+        typography: scoped.typography.slice(0, 50),
+        components: scoped.components.slice(0, 12).map((family) => ({
+          ...family,
+          variants: family.variants
+            .slice(0, 4)
+            .map((variant) => ({ ...variant, parts: variant.parts.slice(0, 8) })),
+        })),
+        layouts: scoped.layouts.slice(0, 8),
+        media: scoped.media.slice(0, 8),
+        motion: scoped.motion.slice(0, 8),
+      }
+    : undefined;
   const payload = {
     analysisScope: [
       model.settings?.focus === "visual-tokens"
@@ -113,7 +132,7 @@ export function buildSynthesisPayload(model: DesignTokenModel): string {
           : "Analyze visual tokens and observed components.",
       model.settings?.depth === "detailed" ? "Depth detailed." : "Depth standard.",
     ].join(" "),
-    sourceUrl: model.sourceUrl,
+    contextual,
     viewport,
     theme: model.theme,
     baseUnit: Number.isFinite(model.baseUnitPx) ? px(model.baseUnitPx) : null,
@@ -135,6 +154,7 @@ export function buildSynthesisPayload(model: DesignTokenModel): string {
   // Entries are popped from the end, so the remaining indices stay valid.
   const trimmable = [
     payload.observations,
+    ...(contextual ? [contextual.motion, contextual.media, contextual.layouts] : []),
     payload.components,
     payload.elevation,
     payload.surfaces,
@@ -146,6 +166,9 @@ export function buildSynthesisPayload(model: DesignTokenModel): string {
     payload.typefaces,
     payload.typography,
     payload.colors,
+    ...(contextual
+      ? [contextual.components, contextual.aliases, contextual.typography, contextual.paints]
+      : []),
   ];
   for (const entries of trimmable) {
     while (serialized.length > DESIGN_SYNTHESIS_PAYLOAD_MAX_CHARS && entries.length) {
