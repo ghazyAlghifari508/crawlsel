@@ -1,6 +1,7 @@
 import { and, eq, isNull, sql } from "drizzle-orm";
 import type { Database } from "~/db/index.server";
 import { type ScrapeDocumentRow, scrapeDocuments, scrapes } from "~/db/schema";
+import { type DesignLanguage, designLanguageSchema } from "~/features/scrape/types/design-language";
 import { ExtractionError } from "~/lib/errors";
 import { type ScrapeJobClaim, scrapeClaimPredicate } from "./jobs/lease";
 
@@ -11,6 +12,7 @@ export interface SaveScrapeDocumentInput {
   userId: string;
   designMd: string;
   modelVersion?: number;
+  designLanguage?: DesignLanguage;
   claim?: ScrapeJobClaim;
 }
 
@@ -36,6 +38,12 @@ export async function appendScrapeDocumentVersion(
       "DESIGN.md document exceeds the allowed size limit.",
     );
   }
+  const language = input.designLanguage ? designLanguageSchema.parse(input.designLanguage) : null;
+  if (language && Buffer.byteLength(JSON.stringify(language), "utf8") > 2_000_000)
+    throw new ExtractionError(
+      "ARTIFACT_TOO_LARGE",
+      "Canonical design representation exceeds the allowed size limit.",
+    );
   const [versionRow] = await executor
     .select({ version: sql<number>`coalesce(max(${scrapeDocuments.version}), 0)` })
     .from(scrapeDocuments)
@@ -49,6 +57,7 @@ export async function appendScrapeDocumentVersion(
       version: nextVersion,
       designMd: input.designMd,
       modelVersion: input.modelVersion ?? null,
+      designLanguage: language,
     })
     .returning();
   if (!document) {
@@ -78,7 +87,7 @@ export async function saveScrapeDocument(
           eq(scrapes.userId, input.userId),
           isNull(scrapes.deletedAt),
         );
-    if (input.claim && input.claim.userId !== input.userId) {
+    if (input.claim && (input.claim.userId !== input.userId || input.claim.id !== input.scrapeId)) {
       throw new ExtractionError("STORAGE_FAILED", "Job lease is no longer valid.", {
         failureReason: "lease-lost",
       });

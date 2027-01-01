@@ -11,6 +11,7 @@ import {
   unique,
   uniqueIndex,
 } from "drizzle-orm/pg-core";
+import type { DesignLanguage } from "~/features/scrape/types/design-language";
 import type { ScrapeRequest } from "~/features/scrape/types/request";
 import type { ACTIVE_SCRAPE_STATUSES } from "~/features/scrape/types/status";
 import { SCRAPE_MODES, SCRAPE_STATUSES } from "~/features/scrape/types/status";
@@ -201,6 +202,7 @@ export const scrapeDocuments = pgTable(
     version: integer("version").notNull(),
     designMd: text("design_md").notNull(),
     modelVersion: integer("model_version"),
+    designLanguage: jsonb("design_language").$type<DesignLanguage>(),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   },
   (table) => [

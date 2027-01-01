@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ScrapeMetadata } from "~/db/schema";
+import { buildDesignModel } from "~/features/scrape/services/design/model";
 import type { ScrapeDetail } from "~/features/scrape/services/read/detail";
 import { buildFixtureModel, FIXTURE } from "~/features/scrape/tests/design-fixture";
 import type { ValidatedVisualEvidence } from "~/features/scrape/types/design-evidence";
@@ -135,6 +136,34 @@ describe("DesignResultView", () => {
       />,
     );
     expect(tokensTab.getAttribute("aria-selected")).toBe("true");
+  });
+
+  it("reads persisted canonical tokens without exposing raw browser evidence", () => {
+    const evidence: ValidatedVisualEvidence = {
+      ...FIXTURE,
+      version: 2,
+      elements: FIXTURE.elements.map((element, index) => ({
+        ...element,
+        context: { nodeId: index + 1, tag: "div", x: 0, y: 0, states: {} },
+      })),
+    };
+    const language = buildDesignModel(evidence).language;
+    if (!language) throw new Error("Expected canonical language");
+    const paint = language.views[0]?.paints[0];
+    if (!paint) throw new Error("Expected a paint token");
+    render(
+      <DesignResultView
+        detail={makeDetail({
+          visualEvidence: null,
+          document: { designLanguage: language },
+          metadata: { hasDesignEvidence: true },
+        })}
+      />,
+    );
+    expect(screen.getByRole("button", { name: "Retry AI analysis" })).toBeDefined();
+    fireEvent.click(screen.getByRole("tab", { name: "Design tokens" }));
+    expect(screen.getByRole("heading", { name: "Colors" })).toBeDefined();
+    expect(screen.getAllByText(paint.value).length).toBeGreaterThan(0);
   });
 
   it("handles missing or mismatched evidence without fabricating tokens", () => {

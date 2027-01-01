@@ -203,6 +203,7 @@ export function createDesignExtractionHandler(
         userId: scrape.userId,
         designMd: generated.document,
         modelVersion: generated.model.version,
+        designLanguage: generated.model.language,
         claim,
       });
       abortCheck(signal);

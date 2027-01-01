@@ -38,7 +38,7 @@ export function BordersSurfacesSection({
                   borderStyle !== undefined &&
                   isSafeColor(border.color);
                 const meta = [
-                  labels.elementsCount(border.frequency),
+                  border.frequency > 0 ? labels.elementsCount(border.frequency) : null,
                   border.roles.length > 0 ? border.roles.join(", ") : null,
                 ].filter((part): part is string => Boolean(part));
 
@@ -77,7 +77,7 @@ export function BordersSurfacesSection({
             <div className="token-surface-list">
               {surfaces.map((surface) => {
                 const meta = [
-                  labels.elementsCount(surface.frequency),
+                  surface.frequency > 0 ? labels.elementsCount(surface.frequency) : null,
                   surface.roles.length > 0 ? surface.roles.join(", ") : null,
                 ].filter((part): part is string => Boolean(part));
 
@@ -128,7 +128,7 @@ export function ElevationSection({ elevation }: { elevation: readonly ModelEleva
           {elevation.map((token) => {
             const safeShadow = isSafeBoxShadow(token.value);
             const meta = [
-              labels.elementsCount(token.frequency),
+              token.frequency > 0 ? labels.elementsCount(token.frequency) : null,
               token.roles.length > 0 ? token.roles.join(", ") : null,
             ].filter((part): part is string => Boolean(part));
 

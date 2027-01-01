@@ -38,6 +38,13 @@ export interface ScrapeMetadata {
   iframesInlined?: number;
   iframesSkipped?: number;
   visualEvidence?: ValidatedVisualEvidence;
+  hasDesignEvidence?: boolean;
+  designCaptureContexts?: {
+    width: number;
+    height: number;
+    colorScheme: string;
+    sourceUrl: string;
+  }[];
   designSettings?: DesignSettings;
   htmlArtifactId?: string;
   previewHtmlArtifactId?: string;

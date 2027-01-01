@@ -30,7 +30,7 @@ function SpacingGroupBlock({ group }: { group: TokenSpacingGroup }) {
           const isScalarPositive = Number.isFinite(px) && px > 0;
           const widthPct = isScalarPositive ? Math.max(2, Math.min(100, (px / scaleMax) * 100)) : 0;
           const meta = [
-            labels.elementsCount(token.frequency),
+            token.frequency > 0 ? labels.elementsCount(token.frequency) : null,
             token.roles.length > 0 ? token.roles.join(", ") : null,
           ].filter((part): part is string => Boolean(part));
 
@@ -145,7 +145,7 @@ export function RadiusSection({ radii }: { radii: readonly ModelRadiusToken[] })
                     : undefined;
             const meta = [
               shapeLabel,
-              labels.elementsCount(token.frequency),
+              token.frequency > 0 ? labels.elementsCount(token.frequency) : null,
               token.roles.length > 0 ? token.roles.join(", ") : null,
             ].filter((part): part is string => Boolean(part));
 

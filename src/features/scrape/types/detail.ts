@@ -7,6 +7,7 @@ import {
   SCRAPE_MODES,
   SCRAPE_STATUSES,
 } from "~/features/scrape/types/status";
+import { designLanguageSchema } from "./design-language";
 
 export const SCRAPE_POLL_INTERVAL_MS = 1500;
 
@@ -73,6 +74,7 @@ const scrapeStatusSnapshotSchema = z.object({
       version: z.number().int().positive(),
       modelVersion: z.number().int().nullable(),
       designMd: z.string().min(1),
+      designLanguage: designLanguageSchema.nullable().optional(),
       createdAt: z.string(),
     })
     .nullable()

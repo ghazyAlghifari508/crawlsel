@@ -7,6 +7,7 @@ import type { ScrapeDetail } from "~/features/scrape/services/read/detail";
 import type { DesignTokenModel } from "~/features/scrape/types/design-model";
 import { enrichmentRetryResponseSchema } from "~/features/scrape/types/design-result";
 import { DESIGN_ENRICHMENT_MAX_ATTEMPTS } from "~/features/scrape/types/limits";
+import { projectDesignLanguage } from "~/features/scrape/utils/design/language-tokens";
 import { designModelFromEvidence } from "~/features/scrape/utils/design/md-inspector";
 import { displaySiteName } from "~/features/scrape/utils/design/site-name";
 import { DocumentSurface } from "../../shared/document-surface";
@@ -43,8 +44,10 @@ export function DesignResultView({
 }) {
   const designMd = detail.document?.designMd ?? "";
   const visualEvidence = detail.metadata.visualEvidence;
+  const language = detail.document?.designLanguage;
   const labels = copy.designResult;
   const [activeTab, setActiveTab] = useState<ResultTab>("design");
+  const [tokensVisited, setTokensVisited] = useState(false);
   const [agentOpen, setAgentOpen] = useState(false);
   const [retryingEnrichment, setRetryingEnrichment] = useState(false);
   const [retryNotice, setRetryNotice] = useState<string | null>(null);
@@ -52,8 +55,26 @@ export function DesignResultView({
   const tokensPanelId = "design-result-tokens-panel";
 
   const designModel = useMemo(
-    () => resolveDesignModel(visualEvidence, designMd),
-    [designMd, visualEvidence],
+    () =>
+      designMd && !tokensVisited
+        ? null
+        : language
+          ? projectDesignLanguage(
+              language,
+              detail.title ?? "Website Style Reference",
+              detail.metadata.designSettings,
+              detail.metadata.designCaptureContexts,
+            )
+          : resolveDesignModel(visualEvidence, designMd),
+    [
+      designMd,
+      tokensVisited,
+      visualEvidence,
+      language,
+      detail.title,
+      detail.metadata.designSettings,
+      detail.metadata.designCaptureContexts,
+    ],
   );
 
   const enrichment = detail.metadata.aiEnrichment;
@@ -69,7 +90,7 @@ export function DesignResultView({
     enrichment === "unavailable" &&
     enrichmentAttempts < DESIGN_ENRICHMENT_MAX_ATTEMPTS &&
     !enrichmentLeaseActive &&
-    visualEvidence !== undefined &&
+    (visualEvidence !== undefined || detail.metadata.hasDesignEvidence === true) &&
     detail.document !== null;
 
   useEffect(() => {
@@ -137,7 +158,10 @@ export function DesignResultView({
           { value: "design", label: labels.designTab },
           { value: "tokens", label: labels.tokensTab },
         ]}
-        onChange={setActiveTab}
+        onChange={(tab) => {
+          setActiveTab(tab);
+          if (tab === "tokens") setTokensVisited(true);
+        }}
         label={labels.primaryTabListLabel}
         panelId={panelFor}
       />
@@ -204,7 +228,7 @@ export function DesignResultView({
         hidden={activeTab !== "tokens"}
         className="design-result__panel"
       >
-        <DesignTokensView model={designModel} />
+        {tokensVisited ? <DesignTokensView model={designModel} /> : null}
       </div>
 
       {designMd ? (

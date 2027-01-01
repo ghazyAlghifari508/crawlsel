@@ -1,0 +1,1 @@
+ALTER TABLE "scrape_documents" ADD COLUMN "design_language" jsonb;

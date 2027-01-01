@@ -131,8 +131,9 @@ function TreatmentBlock({
     <div className="token-component__treatment">
       <p className="token-component__treatment-label">
         {treatment.label}
-        {labels.contextSeparator}
-        {labels.samplesCount(treatment.samples)}
+        {treatment.samples > 0
+          ? `${labels.contextSeparator}${labels.samplesCount(treatment.samples)}`
+          : null}
       </p>
       {hasVisualStyle ? (
         <div
@@ -175,8 +176,9 @@ export function ComponentsSection({ components }: { components: readonly ModelCo
                 <h3 className="token-component__name">{component.name}</h3>
                 <span className="token-component__meta">
                   {labels.components.roleInferred}
-                  {labels.contextSeparator}
-                  {labels.elementsCount(component.frequency)}
+                  {component.frequency > 0
+                    ? `${labels.contextSeparator}${labels.elementsCount(component.frequency)}`
+                    : null}
                 </span>
               </div>
               {component.sharedCharacteristics.length > 0 ? (

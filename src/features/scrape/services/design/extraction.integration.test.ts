@@ -209,6 +209,12 @@ describe("Generate DESIGN.md end to end with local Chromium", () => {
       scrapeId: submitted.id,
       userId,
     });
+    expect(detail.document?.designLanguage?.views).toHaveLength(4);
+    expect(detail.metadata.visualEvidence).toBeUndefined();
+    expect(detail.metadata.hasDesignEvidence).toBe(true);
+    expect(
+      detail.document?.designLanguage?.views[0]?.components.some((family) => family.role === "cta"),
+    ).toBe(true);
     const document = detail.document?.designMd ?? "";
     expect(document).toContain("# Crawlsel Design E2E - Style Reference");
     expect(validateDesignMd(document)).toEqual([]);

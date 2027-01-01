@@ -146,7 +146,6 @@ async function persistOutcome(
           ? Math.max(0, (claim.scrape.metadata.aiEnrichmentAttempts ?? 1) - 1)
           : (claim.scrape.metadata.aiEnrichmentAttempts ?? 1),
       aiEnrichmentUpdatedAt: finalizedAt.toISOString(),
-      ...(generated ? { designModelVersion: generated.model.version } : {}),
     };
     if (enrichment.detail) nextMetadata.aiEnrichmentDetail = enrichment.detail;
     else delete nextMetadata.aiEnrichmentDetail;
@@ -161,8 +160,10 @@ async function persistOutcome(
         userId: input.userId,
         designMd: generated.document,
         modelVersion: generated.model.version,
+        designLanguage: generated.model.language,
       });
       nextMetadata.designDocumentVersion = document.version;
+      nextMetadata.designModelVersion = generated.model.version;
     }
     await tx
       .update(scrapes)

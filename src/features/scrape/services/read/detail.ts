@@ -9,6 +9,7 @@ import {
   scrapes,
 } from "~/db/schema";
 import type { CrawlScopeInfo } from "~/features/scrape/types/crawl";
+import { type DesignLanguage, designLanguageSchema } from "~/features/scrape/types/design-language";
 import type { ScrapeImageDetail, ScrapeStatusSnapshot } from "~/features/scrape/types/detail";
 import { scrapeRequestSchema } from "~/features/scrape/types/request";
 import type { ScrapeMode } from "~/features/scrape/types/status";
@@ -30,6 +31,7 @@ interface ScrapeDetailDocument {
   version: number;
   modelVersion: number | null;
   designMd: string;
+  designLanguage?: DesignLanguage | null;
   createdAt: string;
 }
 
@@ -115,6 +117,7 @@ export async function readScrapeDetail(
         version: scrapeDocuments.version,
         modelVersion: scrapeDocuments.modelVersion,
         designMd: scrapeDocuments.designMd,
+        designLanguage: scrapeDocuments.designLanguage,
         createdAt: scrapeDocuments.createdAt,
       })
       .from(scrapeDocuments)
@@ -164,8 +167,25 @@ export async function readScrapeDetail(
       : Promise.resolve([]),
   ]);
   const { request: _storedRequest, ...rowFields } = row;
+  const latest = documents[0];
+  const language = designLanguageSchema.safeParse(latest?.designLanguage);
+  const metadata = { ...row.metadata };
+  if (language.success || metadata.visualEvidence?.version === 2) {
+    metadata.hasDesignEvidence = metadata.visualEvidence !== undefined;
+    if (metadata.visualEvidence)
+      metadata.designCaptureContexts = [
+        metadata.visualEvidence,
+        ...(metadata.visualEvidence.additionalViews ?? []),
+      ].map((view) => ({
+        ...view.viewport,
+        colorScheme: view.colorScheme ?? "auto",
+        sourceUrl: view.sourceUrl,
+      }));
+    delete metadata.visualEvidence;
+  }
   return {
     ...rowFields,
+    metadata,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
     crawlScope,
@@ -185,8 +205,12 @@ export async function readScrapeDetail(
           height: image.height,
         }),
     ),
-    document: documents[0]
-      ? { ...documents[0], createdAt: documents[0].createdAt.toISOString() }
+    document: latest
+      ? {
+          ...latest,
+          designLanguage: language.success ? language.data : null,
+          createdAt: latest.createdAt.toISOString(),
+        }
       : null,
   };
 }

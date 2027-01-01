@@ -2,7 +2,11 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import { scrapeDocuments, scrapes } from "~/db/schema";
 import { retryDesignSynthesis } from "~/features/scrape/services/design/enrichment-retry";
-import type { GeneratedDesignMd } from "~/features/scrape/services/design/generate";
+import {
+  type GeneratedDesignMd,
+  generateDesignMd,
+  prepareDesignModel,
+} from "~/features/scrape/services/design/generate";
 import { saveScrapeDocument } from "~/features/scrape/services/documents";
 import { buildFixtureModel, FIXTURE } from "~/features/scrape/tests/design-fixture";
 import { createQueueTestFixture } from "~/features/scrape/tests/queue-fixture";
@@ -54,11 +58,15 @@ async function createCompletedDesignJob(input: {
     })
     .returning();
   if (!row) throw new Error("Expected scrape row");
+  const model = input.evidence?.version === 2 ? prepareDesignModel(input.evidence) : MODEL;
   await saveScrapeDocument(connection.db, {
     scrapeId: row.id,
     userId: input.userId,
-    designMd: BASE_DOCUMENT,
+    designMd: model.language
+      ? renderDesignMd(model, { enrichmentUnavailable: true })
+      : BASE_DOCUMENT,
     modelVersion: 2,
+    designLanguage: model.language,
   });
   return { id: row.id, userId: input.userId };
 }
@@ -136,6 +144,65 @@ describe("AI-only enrichment retry", () => {
     expect(replay.status).toBe("replay");
     expect(replay.document?.version).toBe(2);
     expect(strangerGenerate).not.toHaveBeenCalled();
+  });
+
+  it("preserves and publishes canonical models with their respective document revisions", async () => {
+    const userId = await owner();
+    const evidence: ValidatedVisualEvidence = {
+      ...FIXTURE,
+      version: 2,
+      elements: FIXTURE.elements.map((element, index) => ({
+        ...element,
+        context: { nodeId: index + 1, tag: "div", x: 0, y: 0, states: {} },
+      })),
+    };
+    const job = await createCompletedDesignJob({ userId, evidence });
+    const before = (await readState(job.id)).documents[0];
+    expect(before?.designLanguage?.views).toHaveLength(1);
+    const failed = await retryDesignSynthesis(connection.db, {
+      scrapeId: job.id,
+      userId,
+      generate: async ({ evidence }) =>
+        generateDesignMd(evidence, {
+          aiConfig: { configured: false, reason: "missing-model", baseUrl: null, model: "" },
+        }),
+    });
+    expect(failed.status).toBe("unavailable");
+    expect((await readState(job.id)).documents).toEqual([before]);
+    const applied = await retryDesignSynthesis(connection.db, {
+      scrapeId: job.id,
+      userId,
+      generate: async ({ evidence }) =>
+        generateDesignMd(evidence, {
+          aiConfig: {
+            configured: true,
+            baseUrl: "http://localhost/v1",
+            apiKey: "fixture",
+            model: "fixture",
+          },
+          chat: async () => ({
+            finishReason: "stop",
+            text: JSON.stringify({
+              essence: "A coherent visual system.",
+              overview: "Use a clear hierarchy.",
+              identityNarrative: "Pair text styles with deliberate spacing.",
+              componentPatterns: [],
+              layoutPrinciples: [],
+              implementationGuidance: [],
+              limitations: [],
+            }),
+          }),
+        }),
+    });
+    expect(applied.status).toBe("applied");
+    const state = await readState(job.id);
+    expect(state.documents).toHaveLength(2);
+    expect(state.documents.find((document) => document.version === 1)).toEqual(before);
+    expect(
+      state.documents.find((document) => document.version === 2)?.designLanguage?.views[0]
+        ?.interpretation?.identity,
+    ).toBe("Pair text styles with deliberate spacing.");
+    expect(state.row.metadata.designDocumentVersion).toBe(2);
   });
 
   it("preserves the last valid document on unavailable output and persists failure details", async () => {
