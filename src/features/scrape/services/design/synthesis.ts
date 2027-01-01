@@ -1,15 +1,10 @@
-import type { DesignTokenModel } from "~/features/scrape/types/design-model";
+﻿import type { DesignTokenModel } from "~/features/scrape/types/design-model";
 import type { DesignVisualCapture } from "~/features/scrape/types/design-visual";
-import type { RenderDesignMdOptions } from "~/features/scrape/utils/design/md-render";
 import { AiClientError } from "~/lib/ai/client";
 import { extractJson, looksTruncatedJson } from "~/lib/json-extract";
 import { findUnsupportedClaims } from "./synthesis-claims";
 import { validateContextualSynthesis } from "./synthesis-contextual";
-import {
-  type DesignSynthesis,
-  designSynthesisSchema,
-  type EvidenceReference,
-} from "./synthesis-contract";
+import { type DesignSynthesis, designSynthesisSchema } from "./synthesis-contract";
 import { buildSynthesisPayload } from "./synthesis-payload";
 import {
   buildEvidenceVocabulary,
@@ -105,50 +100,6 @@ export function validateSynthesis(
       issues.push({ code: "unsupported-claim", path, detail });
   }
   return issues;
-}
-
-/** Maps validated synthesis onto the pure renderer options. */
-export function synthesisToRenderOptions(
-  synthesis: DesignSynthesis,
-  model: DesignTokenModel,
-): RenderDesignMdOptions {
-  const describe = (reference: EvidenceReference): string => {
-    switch (reference.kind) {
-      case "color": {
-        const color = model.colors[reference.index];
-        return color ? `color ${color.value} (${color.role})` : "color";
-      }
-      case "typography": {
-        const entry = model.typography[reference.index];
-        return entry ? `type ${entry.role} ${entry.fontSize}/${entry.fontWeight}` : "type";
-      }
-      case "typeface": {
-        const typeface = model.typefaces[reference.index];
-        return typeface ? `typeface ${typeface.family}` : "typeface";
-      }
-      case "spacing": {
-        const token = model.spacing[reference.index];
-        return token ? `spacing ${token.value} for ${token.purpose}` : "spacing";
-      }
-      default: {
-        const token = model.radii[reference.index];
-        return token ? `radius ${token.value} for ${token.purpose}` : "radius";
-      }
-    }
-  };
-  return {
-    essence: synthesis.essence,
-    overview: synthesis.overview,
-    identityNarrative: synthesis.identityNarrative,
-    componentPatterns: synthesis.componentPatterns.map((pattern) => ({
-      name: pattern.name,
-      description: pattern.description,
-      evidence: pattern.references.map(describe).join("; "),
-    })),
-    layoutPrinciples: synthesis.layoutPrinciples,
-    implementationGuidance: synthesis.implementationGuidance,
-    limitations: synthesis.limitations,
-  };
 }
 
 export type SynthesisCause =

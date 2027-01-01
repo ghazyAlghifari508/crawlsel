@@ -1,4 +1,4 @@
-import http from "node:http";
+﻿import http from "node:http";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { ResourceFetcher } from "~/features/scrape/services/capture/guard-context";
 import { capturePage } from "~/features/scrape/services/capture/session";
@@ -12,8 +12,9 @@ import { submitScrapeJob } from "~/features/scrape/services/workspace/submit";
 import { createHtmlWorkerFixture, waitFor } from "~/features/scrape/tests/html-worker-fixture";
 import { parseVisualEvidence } from "~/features/scrape/types/design-evidence";
 import { parseScrapeHistorySearch } from "~/features/scrape/types/history";
-import { inspectorFromEvidence } from "~/features/scrape/utils/design/md-inspector";
-import { validateDesignMd } from "~/features/scrape/utils/design/md-render";
+import { projectDesignLanguage } from "~/features/scrape/utils/design/language-tokens";
+import { inspectorFromModel } from "~/features/scrape/utils/design/md-inspector";
+import { validatePublicDesignMd as validateDesignMd } from "~/features/scrape/utils/design/public-document";
 import {
   designThemeOptions,
   designViewportOptions,
@@ -197,7 +198,7 @@ describe("Generate DESIGN.md end to end with local Chromium", () => {
       true,
     );
     expect(row.metadata).toMatchObject({
-      designModelVersion: 2,
+      designModelVersion: 3,
       designDocumentVersion: 1,
       aiEnrichment: "unavailable",
       aiEnrichmentCause: "unconfigured",
@@ -218,8 +219,8 @@ describe("Generate DESIGN.md end to end with local Chromium", () => {
     const document = detail.document?.designMd ?? "";
     expect(document).toContain("# Crawlsel Design E2E - Style Reference");
     expect(validateDesignMd(document)).toEqual([]);
-    expect(document).toContain("Responsive Differences");
-    expect(document).toContain("Theme Differences");
+    expect(document).toContain("Responsive Design");
+    expect(document).toMatch(/light|dark/i);
     expect(document).toContain("#155eef");
     expect(document).toContain("8px");
     expect(document).toContain("16px");
@@ -234,7 +235,11 @@ describe("Generate DESIGN.md end to end with local Chromium", () => {
     expect(designThemeOptions(model, "mobile")).toEqual(["light", "dark"]);
     expect(model.comparisons?.some((entry) => entry.kind === "responsive")).toBe(true);
     expect(model.comparisons?.some((entry) => entry.kind === "theme")).toBe(true);
-    const inspector = inspectorFromEvidence(storedEvidence, document);
+    const language = detail.document?.designLanguage;
+    if (!language) throw new Error("Expected persisted canonical design language");
+    const projected = projectDesignLanguage(language, detail.title ?? "Fixture");
+    if (!projected) throw new Error("Expected token projection");
+    const inspector = inspectorFromModel(projected, "observed");
     expect(inspector?.verification).toBe("observed");
     expect(inspector?.colors.length).toBeGreaterThan(0);
     expect(inspector?.radii.some((token) => token.value === "8px")).toBe(true);

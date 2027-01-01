@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+﻿import { eq } from "drizzle-orm";
 import { scrapeDocuments, scrapes } from "~/db/schema";
 import {
   type GeneratedDesignMd,
@@ -71,7 +71,7 @@ export function generated(
   document: string,
   enrichment: GeneratedDesignMd["enrichment"],
 ): GeneratedDesignMd {
-  return { document, enrichment, model: MODEL };
+  return { document, documentModelVersion: 2, enrichment, model: MODEL };
 }
 
 export async function readState(scrapeId: string) {

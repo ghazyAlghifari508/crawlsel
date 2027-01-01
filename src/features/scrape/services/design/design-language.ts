@@ -1,4 +1,4 @@
-import type {
+﻿import type {
   VisualElementEvidence,
   VisualEvidence,
 } from "~/features/scrape/types/design-evidence";
@@ -174,7 +174,8 @@ export function buildScopedLanguage(
   const layouts = elements
     .filter(
       (element) =>
-        /(grid|flex)/.test(element.properties.display ?? "") &&
+        (/(grid|flex)/.test(element.properties.display ?? "") ||
+          (element.properties["max-width"] && element.properties["max-width"] !== "none")) &&
         !["cta", "nav-link", "tab"].includes(element.role),
     )
     .slice(0, 40)

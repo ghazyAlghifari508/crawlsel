@@ -1,11 +1,16 @@
-import { eq } from "drizzle-orm";
+﻿import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { scrapeDocuments, scrapes } from "~/db/schema";
 import { saveScrapeDocument } from "~/features/scrape/services/documents";
 import { claimScrapeJob } from "~/features/scrape/services/jobs/claim";
 import { createScrapeJob } from "~/features/scrape/services/jobs/create";
 import type { ScrapeJobClaim } from "~/features/scrape/services/jobs/lease";
+import { buildFixtureModel } from "~/features/scrape/tests/design-fixture";
 import { createQueueTestFixture, htmlRequest } from "~/features/scrape/tests/queue-fixture";
+import {
+  PUBLIC_DESIGN_DOCUMENT_VERSION,
+  renderPublicDesignMd,
+} from "~/features/scrape/utils/design/public-document";
 
 const { connection, owner } = createQueueTestFixture();
 
@@ -56,5 +61,33 @@ describe("versioned design documents", () => {
         claim: staleClaim,
       }),
     ).rejects.toMatchObject({ code: "STORAGE_FAILED", failureReason: "lease-lost" });
+  });
+  it("rejects a mismatched public document and keeps the prior revision intact", async () => {
+    const userId = await owner();
+    const job = await createScrapeJob(connection.db, { userId, request: htmlRequest() });
+    const model = buildFixtureModel();
+    const language = model.language;
+    if (!language) throw new Error("Missing canonical language");
+    const designMd = renderPublicDesignMd(model);
+    const input = {
+      scrapeId: job.id,
+      userId,
+      modelVersion: PUBLIC_DESIGN_DOCUMENT_VERSION,
+      designLanguage: language,
+    };
+    const original = await saveScrapeDocument(connection.db, { ...input, designMd });
+    await expect(
+      saveScrapeDocument(connection.db, {
+        ...input,
+        designMd: designMd.replace(/(--color-[\w-]+): [^;]+;/, "$1: #123456;"),
+      }),
+    ).rejects.toMatchObject({ code: "STORAGE_FAILED" });
+    const rows = await connection.db
+      .select()
+      .from(scrapeDocuments)
+      .where(eq(scrapeDocuments.scrapeId, job.id));
+    expect(rows).toEqual([original]);
+    expect(rows[0]?.designMd).toBe(designMd);
+    expect(rows[0]?.designLanguage).toEqual(language);
   });
 });

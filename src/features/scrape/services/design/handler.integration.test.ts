@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+﻿import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { scrapeDocuments } from "~/db/schema";
 import type {
@@ -22,12 +22,12 @@ import {
   createHtmlWorkerFixture,
   waitFor,
 } from "~/features/scrape/tests/html-worker-fixture";
-import { parseVisualEvidence } from "~/features/scrape/types/design-evidence";
 import { parseScrapeStatusResponse } from "~/features/scrape/types/detail";
 import { parseScrapeHistorySearch } from "~/features/scrape/types/history";
 import { describeScrapeModes } from "~/features/scrape/types/modes";
-import { inspectorFromEvidence } from "~/features/scrape/utils/design/md-inspector";
-import { validateDesignMd } from "~/features/scrape/utils/design/md-render";
+import { projectDesignLanguage } from "~/features/scrape/utils/design/language-tokens";
+import { inspectorFromModel } from "~/features/scrape/utils/design/md-inspector";
+import { validatePublicDesignMd as validateDesignMd } from "~/features/scrape/utils/design/public-document";
 import { ExtractionError } from "~/lib/errors";
 
 const fixture = createHtmlWorkerFixture();
@@ -187,7 +187,7 @@ describe("Generate DESIGN.md worker lifecycle", () => {
       progress: 100,
       viewport: { width: 1440, height: 900 },
       captureMode: "design-browser",
-      designModelVersion: 2,
+      designModelVersion: 3,
       designDocumentVersion: 1,
       aiEnrichment: "unavailable",
       aiEnrichmentCause: "unconfigured",
@@ -220,16 +220,20 @@ describe("Generate DESIGN.md worker lifecycle", () => {
 
     const detail = await readScrapeDetail(connection.db, { scrapeId: jobId, userId });
     expect(detail.document?.designMd).toContain("# Acme Design Fixture - Style Reference");
-    expect(detail.document?.designMd).toContain("This document combines 4 captures.");
+    expect(detail.document?.designLanguage?.views).toHaveLength(4);
+    expect(detail.document?.designMd).not.toContain("This document combines 4 captures.");
     expect(detail.document?.designMd).not.toContain("## Component Specifications");
     expect(detail.document?.designMd).toContain(":root {");
-    expect(detail.document?.designMd).not.toContain("@theme {");
-    expect(detail.document?.modelVersion).toBe(2);
+    expect(detail.document?.designMd).not.toContain("@theme");
+    expect(detail.document?.modelVersion).toBe(3);
     expect(validateDesignMd(detail.document?.designMd ?? "")).toEqual([]);
-    const evidence = parseVisualEvidence(detail.metadata.visualEvidence);
-    expect(evidence).not.toBeNull();
-    if (!evidence) throw new Error("Expected stored evidence");
-    const inspector = inspectorFromEvidence(evidence, detail.document?.designMd ?? "");
+    const language = detail.document?.designLanguage;
+    if (!language) throw new Error("Expected persisted canonical design language");
+    const projected = projectDesignLanguage(language, "Acme");
+    if (!projected) throw new Error("Expected token projection");
+    const inspector = inspectorFromModel(projected, "observed");
+    expect(detail.metadata.visualEvidence).toBeUndefined();
+    expect(detail.metadata.hasDesignEvidence).toBe(true);
     expect(inspector?.verification).toBe("observed");
     expect(inspector?.colors.length).toBeGreaterThan(0);
     const parsedSnapshot = parseScrapeStatusResponse({ scrape: detail });

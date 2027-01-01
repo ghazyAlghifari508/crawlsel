@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+﻿import { describe, expect, it } from "vitest";
 import { buildFixtureModel, FIXTURE } from "~/features/scrape/tests/design-fixture";
 import {
   DESIGN_SYNTHESIS_DETAIL_MAX_CHARS,
@@ -14,7 +14,6 @@ import {
   enrichmentDetailForCause,
   parseSynthesisResponse,
   synthesisMaxOutputTokens,
-  synthesisToRenderOptions,
   validateSynthesis,
 } from "./synthesis";
 import { buildSynthesisPayload } from "./synthesis-payload";
@@ -269,7 +268,7 @@ describe("evidence-constrained synthesis validation", () => {
     ).toEqual([]);
   });
 
-  it("maps validated synthesis onto renderer options with evidence labels", () => {
+  it("preserves evidence references for validated component interpretation", () => {
     const parsed = designSynthesisSchema.parse(
       synthesis({
         componentPatterns: [
@@ -281,8 +280,11 @@ describe("evidence-constrained synthesis validation", () => {
         ],
       }),
     );
-    const options = synthesisToRenderOptions(parsed, model);
-    expect(options.componentPatterns?.[0]?.evidence).toContain(model.colors[0]?.value ?? "");
+    const accepted = parseSynthesisResponse(JSON.stringify(parsed), evidence);
+    expect(accepted.status).toBe("applied");
+    expect(accepted.synthesis?.componentPatterns[0]?.references).toEqual([
+      { kind: "color", index: 0 },
+    ]);
   });
 });
 

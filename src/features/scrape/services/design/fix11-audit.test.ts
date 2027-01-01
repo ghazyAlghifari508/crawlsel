@@ -1,8 +1,9 @@
-import { describe, expect, it } from "vitest";
+﻿import { describe, expect, it } from "vitest";
 import { captureDesignVisual } from "~/features/scrape/services/capture/design-visual";
 import { collectVisualEvidence } from "~/features/scrape/services/capture/evidence";
 import { LocalChromiumProvider } from "~/features/scrape/services/capture/local-provider";
 import { designIntelligenceFixtures } from "~/features/scrape/tests/design-intelligence-fixtures";
+import { evaluatePublicArtifact } from "~/features/scrape/tests/fix13-evaluation";
 import { DESIGN_EVIDENCE_LIMITS } from "~/features/scrape/types/design-evidence";
 import {
   DESIGN_VISUAL_MAX_BYTES,
@@ -11,7 +12,7 @@ import {
 import { projectDesignLanguage } from "~/features/scrape/utils/design/language-tokens";
 import { tokenEntries } from "~/features/scrape/utils/design/md-css";
 import { designModelFromEvidence } from "~/features/scrape/utils/design/md-inspector";
-import { validateDesignMd } from "~/features/scrape/utils/design/md-render";
+import { validatePublicDesignMd as validateDesignMd } from "~/features/scrape/utils/design/public-document";
 import { AiClientError } from "~/lib/ai/client";
 import { mergeDesignEvidence } from "./capture-plan";
 import { generateDesignMd, prepareDesignModel } from "./generate";
@@ -332,6 +333,17 @@ describe("FIX-11 offline pipeline evaluation", () => {
           codeReference: "both",
         });
         const combined = prepareDesignModel(merged);
+        const documentStarted = performance.now();
+        const finalArtifact = await generateDesignMd(merged, {
+          aiConfig: unconfigured,
+          title: `Fixture ${name}`,
+        });
+        await evaluatePublicArtifact(
+          name,
+          finalArtifact,
+          performance.now() - documentStarted,
+          browser,
+        );
         if (name === "dense")
           expect(
             combined.language?.responsive.some(

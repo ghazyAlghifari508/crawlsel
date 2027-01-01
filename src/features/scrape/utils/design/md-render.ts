@@ -1,4 +1,4 @@
-import { partitionDesignViews } from "~/features/scrape/services/design/shared-context";
+﻿import { partitionDesignViews } from "~/features/scrape/services/design/shared-context";
 import type { DesignTokenModel } from "~/features/scrape/types/design-model";
 import { MODEL_VERSION } from "~/features/scrape/types/design-model";
 import { scopedDeclarations } from "./md-css-scopes";
@@ -10,9 +10,8 @@ import { renderMergedComponentSections } from "./md-render-merged-components";
 import { renderIdentitySection, renderOverviewSection } from "./md-render-overview";
 import { renderTokenSections } from "./md-render-tokens";
 
-// Renders the canonical DESIGN.md from the validated structured model. Both the
-// document and the Style Inspector read the same model, so they cannot disagree,
-// and the renderer never invents a value the model does not contain.
+// Archived v2 document generator retained to produce historical compatibility test fixtures.
+// Active extraction and retry use public-document.ts.
 
 export interface RenderDesignMdOptions {
   viewOptions?: Record<number, RenderDesignMdOptions>;

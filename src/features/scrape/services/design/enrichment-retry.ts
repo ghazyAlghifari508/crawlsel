@@ -1,4 +1,4 @@
-import { and, desc, eq, isNull } from "drizzle-orm";
+﻿import { and, desc, eq, isNull } from "drizzle-orm";
 import type { Database } from "~/db/index.server";
 import {
   type ScrapeDocumentRow,
@@ -159,11 +159,11 @@ async function persistOutcome(
         scrapeId: input.scrapeId,
         userId: input.userId,
         designMd: generated.document,
-        modelVersion: generated.model.version,
+        modelVersion: generated.documentModelVersion,
         designLanguage: generated.model.language,
       });
       nextMetadata.designDocumentVersion = document.version;
-      nextMetadata.designModelVersion = generated.model.version;
+      nextMetadata.designModelVersion = generated.documentModelVersion;
     }
     await tx
       .update(scrapes)

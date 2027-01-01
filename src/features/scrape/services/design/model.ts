@@ -1,4 +1,4 @@
-import type { VisualEvidence } from "~/features/scrape/types/design-evidence";
+﻿import type { VisualEvidence } from "~/features/scrape/types/design-evidence";
 import {
   type DesignTokenModel,
   MODEL_VERSION,
@@ -303,11 +303,9 @@ export function buildDesignModel(
       shadowObservations: elevation.reduce((total, token) => total + token.frequency, 0),
     },
   };
-  if (views.some((view) => view.version === 2)) {
-    const scoped = model.views?.flatMap((view) => view.model.language?.views ?? []) ?? [
-      buildScopedLanguage(views[0] ?? evidence, model),
-    ];
-    if (scoped.length === views.length) model.language = assembleLanguage(scoped, model);
-  }
+  const scoped = model.views?.flatMap((view) => view.model.language?.views ?? []) ?? [
+    buildScopedLanguage(views[0] ?? evidence, model),
+  ];
+  model.language = assembleLanguage(scoped, model);
   return model;
 }

@@ -1,4 +1,4 @@
-import type { VisualElementEvidence } from "~/features/scrape/types/design-evidence";
+﻿import type { VisualElementEvidence } from "~/features/scrape/types/design-evidence";
 import type { DesignPart, ScopedDesignLanguage } from "~/features/scrape/types/design-language";
 import { radiusShape } from "~/features/scrape/utils/design/radius-geometry";
 import {
@@ -60,6 +60,11 @@ export function buildComponents(
         element.height,
       );
       const styles = selectStyles(element, [...LAYOUT_PROPERTIES, ...OTHER_PROPERTIES]);
+      if (element.role === "svg") {
+        for (const property of ["fill", "stroke"]) {
+          if (element.properties[property] === "none") styles[property] = "none";
+        }
+      }
       parts.push({
         id,
         ...(parent ? { parent } : {}),

@@ -1,7 +1,7 @@
-import { describe, expect, it, vi } from "vitest";
+﻿import { describe, expect, it, vi } from "vitest";
 import { FIXTURE } from "~/features/scrape/tests/design-fixture";
 import type { VisualEvidence } from "~/features/scrape/types/design-evidence";
-import { validateDesignMd } from "~/features/scrape/utils/design/md-render";
+import { validatePublicDesignMd as validateDesignMd } from "~/features/scrape/utils/design/public-document";
 import type { AiChatCompletion, AiChatRequest } from "~/lib/ai/client";
 import { AiClientError } from "~/lib/ai/client";
 import type { AiConfig } from "~/lib/ai/config";
@@ -102,8 +102,8 @@ describe("deterministic generation and optional AI enrichment", () => {
     expect(result.enrichment.detail).toMatch(/not configured/i);
     expect(validateDesignMd(result.document)).toEqual([]);
     expect(result.document).toContain("# Acme - Style Reference");
-    expect(result.document).toContain("### Colors & Semantic Roles");
-    expect(result.document).toMatch(/AI analysis was not completed/i);
+    expect(result.document).toContain("## Color System");
+    expect(result.document).not.toMatch(/AI analysis was not completed/i);
     expect(result.document).not.toContain("not configured");
     expect(result.model.colors.length).toBeGreaterThan(0);
   });
@@ -121,9 +121,9 @@ describe("deterministic generation and optional AI enrichment", () => {
     expect(requests[0]?.schema).toBeDefined();
     expect(requests[0]?.maxOutputTokens).toBeGreaterThan(0);
     expect(requests[0]?.messages[0]?.content).not.toContain("Pricing that scales with your team");
-    expect(result.document).toContain("AI synthesis applied");
+    expect(result.document).not.toContain("AI synthesis applied");
     expect(result.document).toContain("## Visual Identity");
-    expect(result.document).toContain("(AI inference)");
+    expect(result.document).not.toContain("(AI inference)");
     expect(validateDesignMd(result.document)).toEqual([]);
   });
 
@@ -137,7 +137,7 @@ describe("deterministic generation and optional AI enrichment", () => {
       chat: invalidSchema,
     });
     expect(schemaResult.enrichment).toMatchObject({ status: "unavailable", cause: "schema" });
-    expect(schemaResult.document).not.toContain("## Visual Identity");
+    expect(schemaResult.model.language?.views[0]?.interpretation).toBeUndefined();
 
     const claimChat = vi.fn<AiChatCompletion>(async (_config, request) => {
       const payload = JSON.parse(request.messages[0]?.content ?? "{}");
@@ -178,7 +178,7 @@ describe("deterministic generation and optional AI enrichment", () => {
       status: "unavailable",
       cause: "invalid_json",
     });
-    expect(result.document).toContain("### Colors & Semantic Roles");
+    expect(result.document).toContain("## Color System");
   });
 
   it("asks once for a repair with the validation feedback and accepts the fix", async () => {
@@ -332,11 +332,8 @@ describe("deterministic generation and optional AI enrichment", () => {
     expect(JSON.parse(requests[0]?.messages[0]?.content ?? "{}").viewport.width).toBe("1440px");
     expect(JSON.parse(requests[1]?.messages[0]?.content ?? "{}").viewport.width).toBe("390px");
     expect(applied.enrichment).toEqual({ status: "applied" });
-    expect(applied.document).toContain("Action button (AI inference)");
-    // AI limitations from every capture stay labelled as inference.
-    expect(applied.document).toContain(
-      "- AI inference (Capture 1), AI inference (Capture 2): Interaction states were not measured.",
-    );
+    expect(applied.document).toContain("## Component Specifications");
+    expect(applied.document).not.toContain("Interaction states were not measured.");
 
     const partialFailure: AiChatCompletion = async (_config, request) => {
       const payload = JSON.parse(request.messages[0]?.content ?? "{}");
@@ -348,7 +345,7 @@ describe("deterministic generation and optional AI enrichment", () => {
       chat: partialFailure,
     });
     expect(degraded.enrichment).toMatchObject({ status: "unavailable", cause: "invalid_json" });
-    expect(degraded.document).toMatch(/AI analysis was not completed/i);
+    expect(degraded.document).not.toMatch(/AI analysis was not completed/i);
     expect(degraded.document).not.toContain("(AI inference)");
     expect(degraded.document).not.toContain("AI synthesis applied");
     expect(validateDesignMd(degraded.document)).toEqual([]);

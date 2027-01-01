@@ -1,4 +1,4 @@
-import { type VisualEvidence, visualEvidenceSchema } from "~/features/scrape/types/design-evidence";
+﻿import { type VisualEvidence, visualEvidenceSchema } from "~/features/scrape/types/design-evidence";
 import { designLanguageSchema } from "~/features/scrape/types/design-language";
 import type { DesignTokenModel } from "~/features/scrape/types/design-model";
 import type { DesignVisualCapture } from "~/features/scrape/types/design-visual";
@@ -7,20 +7,15 @@ import {
   DESIGN_SYNTHESIS_DETAIL_MAX_CHARS,
 } from "~/features/scrape/types/limits";
 import {
-  type RenderDesignMdOptions,
-  renderDesignMd,
-  validateDesignMd,
-} from "~/features/scrape/utils/design/md-render";
+  PUBLIC_DESIGN_DOCUMENT_VERSION,
+  renderPublicDesignMd,
+  validatePublicDesignMd,
+} from "~/features/scrape/utils/design/public-document";
 import { type AiChatCompletion, completeAiChat } from "~/lib/ai/client";
 import { type AiConfig, resolveAiConfig } from "~/lib/ai/config";
 import { ExtractionError } from "~/lib/errors";
 import { buildDesignModel } from "./model";
-import {
-  enrichmentDetailForCause,
-  type SynthesisCause,
-  type SynthesisOutcome,
-  synthesisToRenderOptions,
-} from "./synthesis";
+import { enrichmentDetailForCause, type SynthesisCause, type SynthesisOutcome } from "./synthesis";
 import { runSynthesis, type SynthesisLog } from "./synthesis-run";
 
 export interface DesignMdEnrichment {
@@ -81,6 +76,7 @@ export function prepareDesignModel(
 
 export interface GeneratedDesignMd {
   document: string;
+  documentModelVersion: number;
   enrichment: DesignMdEnrichment;
   /** The validated model both renderers read. */
   model: DesignTokenModel;
@@ -95,8 +91,8 @@ function unavailable(cause: SynthesisCause, detail?: string): DesignMdEnrichment
 }
 
 function deterministicDocument(model: DesignTokenModel): string {
-  const document = renderDesignMd(model, { enrichmentUnavailable: true });
-  const issue = validateDesignMd(document)[0];
+  const document = renderPublicDesignMd(model);
+  const issue = validatePublicDesignMd(document, model)[0];
   if (issue) {
     throw new ExtractionError(
       "UNEXPECTED_ERROR",
@@ -111,7 +107,12 @@ function measurementOnly(
   cause: SynthesisCause,
   detail?: string,
 ): GeneratedDesignMd {
-  return { document: deterministicDocument(model), enrichment: unavailable(cause, detail), model };
+  return {
+    document: deterministicDocument(model),
+    documentModelVersion: PUBLIC_DESIGN_DOCUMENT_VERSION,
+    enrichment: unavailable(cause, detail),
+    model,
+  };
 }
 
 /**
@@ -225,38 +226,20 @@ export async function generateDesignMdFromModel(
   if (language && !language.success) return measurementOnly(model, "unsupported_claim");
   const enrichedModel = language?.success ? { ...model, language: language.data } : model;
 
-  // The legacy document keeps its measurement-only status if any view failed.
+  // The result reports partial semantic enrichment through its application state.
   // Independently validated scope interpretations remain in the canonical model.
   const failed = outcomes.find(({ outcome }) => outcome.status === "unavailable")?.outcome;
   if (failed) return measurementOnly(enrichedModel, failed.cause ?? "provider", failed.detail);
 
-  const [first] = outcomes;
-  let renderOptions: RenderDesignMdOptions = first?.outcome.synthesis
-    ? synthesisToRenderOptions(first.outcome.synthesis, first.model)
-    : {};
-  if (views.length > 0) {
-    // Each capture's limitations are listed once through viewOptions; repeating
-    // the first capture's in the shared options would drop their AI label.
-    const { limitations: _scoped, ...shared } = renderOptions;
-    renderOptions = {
-      ...shared,
-      viewOptions: Object.fromEntries(
-        outcomes.map(({ id, model: scoped, outcome }) => [
-          id,
-          outcome.synthesis ? synthesisToRenderOptions(outcome.synthesis, scoped) : {},
-        ]),
-      ),
-    };
-  }
-
-  const document = renderDesignMd(model, renderOptions);
-  const issue = validateDesignMd(document)[0];
+  const document = renderPublicDesignMd(enrichedModel);
+  const issue = validatePublicDesignMd(document, enrichedModel)[0];
   if (issue) {
     options.log?.("enriched document rejected", { code: issue.code, detail: issue.detail });
     return measurementOnly(model, "invalid_document");
   }
   return {
     document,
+    documentModelVersion: PUBLIC_DESIGN_DOCUMENT_VERSION,
     enrichment: { status: "applied" },
     model: enrichedModel,
   };

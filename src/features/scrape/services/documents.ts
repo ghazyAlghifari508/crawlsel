@@ -1,7 +1,11 @@
-import { and, eq, isNull, sql } from "drizzle-orm";
+﻿import { and, eq, isNull, sql } from "drizzle-orm";
 import type { Database } from "~/db/index.server";
 import { type ScrapeDocumentRow, scrapeDocuments, scrapes } from "~/db/schema";
 import { type DesignLanguage, designLanguageSchema } from "~/features/scrape/types/design-language";
+import {
+  PUBLIC_DESIGN_DOCUMENT_VERSION,
+  validatePublicDesignMd,
+} from "~/features/scrape/utils/design/public-document";
 import { ExtractionError } from "~/lib/errors";
 import { type ScrapeJobClaim, scrapeClaimPredicate } from "./jobs/lease";
 
@@ -44,6 +48,11 @@ export async function appendScrapeDocumentVersion(
       "ARTIFACT_TOO_LARGE",
       "Canonical design representation exceeds the allowed size limit.",
     );
+  if (
+    input.modelVersion === PUBLIC_DESIGN_DOCUMENT_VERSION &&
+    (!language || validatePublicDesignMd(input.designMd, undefined, language).length)
+  )
+    throw new ExtractionError("STORAGE_FAILED", "Invalid canonical DESIGN.md artifact.");
   const [versionRow] = await executor
     .select({ version: sql<number>`coalesce(max(${scrapeDocuments.version}), 0)` })
     .from(scrapeDocuments)

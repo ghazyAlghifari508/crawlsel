@@ -1,4 +1,4 @@
-import type { Browser } from "playwright";
+﻿import type { Browser } from "playwright";
 import type { ScrapeMetadata } from "~/db/schema";
 import type {
   CaptureSessionOptions,
@@ -204,7 +204,7 @@ export function createDesignExtractionHandler(
             ? { aiEnrichmentDetail: generated.enrichment.detail }
             : {}),
           ...(generated.enrichment.cause ? { aiEnrichmentCause: generated.enrichment.cause } : {}),
-          designModelVersion: generated.model.version,
+          designModelVersion: generated.documentModelVersion,
         },
       });
       abortCheck(signal);
@@ -213,14 +213,14 @@ export function createDesignExtractionHandler(
         scrapeId: scrape.id,
         userId: scrape.userId,
         designMd: generated.document,
-        modelVersion: generated.model.version,
+        modelVersion: generated.documentModelVersion,
         designLanguage: generated.model.language,
         claim,
       });
       abortCheck(signal);
       const completed = await updater.complete({
         designDocumentVersion: document.version,
-        designModelVersion: generated.model.version,
+        designModelVersion: generated.documentModelVersion,
         aiEnrichment: generated.enrichment.status,
         ...(generated.enrichment.detail ? { aiEnrichmentDetail: generated.enrichment.detail } : {}),
         ...(generated.enrichment.cause ? { aiEnrichmentCause: generated.enrichment.cause } : {}),

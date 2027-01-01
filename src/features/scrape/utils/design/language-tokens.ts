@@ -6,6 +6,12 @@ import {
   type ModelComponent,
   type ModelTypeEntry,
 } from "~/features/scrape/types/design-model";
+import {
+  buildDocumentTokenRegistries,
+  buildImplementationTokens,
+  type ImplementationTokens,
+  semanticColorRole,
+} from "./implementation-tokens";
 import type { PaletteGroupKey } from "./normalize-color";
 import { classifyTypeRole, normalizeTypefaces, parsePx } from "./normalize-typography";
 
@@ -23,19 +29,20 @@ function colorGroup(role: string): PaletteGroupKey {
   return "neutral";
 }
 
-function colorsFor(view: ScopedDesignLanguage): ModelColorToken[] {
+function colorsFor(view: ScopedDesignLanguage, registry: ImplementationTokens): ModelColorToken[] {
   return view.aliases.flatMap((alias) => {
     const paint = view.paints.find((paint) => paint.id === alias.paint);
-    if (!paint) return [];
+    const token = registry.colorNames.get(alias.id);
+    if (!paint || !token) return [];
     const interpreted = view.interpretation?.semanticBindings?.find(
       (binding) => binding.alias === alias.id,
     );
-    const role = interpreted?.role ?? alias.role;
+    const role = semanticColorRole(view, alias);
     return [
       {
         name: titleCase(role),
         value: paint.value,
-        token: "",
+        token,
         role: titleCase(role),
         roleClass: "unknown",
         group: colorGroup(role),
@@ -43,7 +50,7 @@ function colorsFor(view: ScopedDesignLanguage): ModelColorToken[] {
         rationale: "",
         confidence: interpreted ? "inferred" : "observed",
         userAgentDefault: false,
-        variableNames: [],
+        variableNames: [token],
         selectors: [],
       },
     ];
@@ -122,8 +129,12 @@ function componentsFor(view: ScopedDesignLanguage): ModelComponent[] {
   }));
 }
 
-function projectView(view: ScopedDesignLanguage, title: string): DesignTokenModel {
-  const colors = colorsFor(view);
+function projectView(
+  view: ScopedDesignLanguage,
+  title: string,
+  registry = buildImplementationTokens(view),
+): DesignTokenModel {
+  const colors = colorsFor(view, registry);
   const typography = typographyFor(view);
   const typefaces = normalizeTypefaces(
     typography.map((entry) => ({ ...entry, selectors: [] })),
@@ -203,8 +214,10 @@ export function projectDesignLanguage(
 ): DesignTokenModel | null {
   const first = language.views[0];
   if (!first) return null;
+  const registries = buildDocumentTokenRegistries(language);
   const model = {
-    ...projectView(first, title),
+    ...projectView(first, title, registries.views[0]),
+    language,
     settings,
     capturedViews:
       capturedViews ??
@@ -212,7 +225,7 @@ export function projectDesignLanguage(
   };
   if (language.views.length === 1) return model;
   const views = language.views.map((view, index) => {
-    const scoped = projectView(view, title);
+    const scoped = projectView(view, title, registries.views[index]);
     return {
       id: index + 1,
       label: `${view.viewport.width}x${view.viewport.height}`,

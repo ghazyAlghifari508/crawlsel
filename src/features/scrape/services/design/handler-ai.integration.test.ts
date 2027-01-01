@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+﻿import { describe, expect, it } from "vitest";
 import type {
   CaptureSessionOptions,
   CaptureSessionResult,
@@ -13,7 +13,7 @@ import {
   createHtmlWorkerFixture,
   waitFor,
 } from "~/features/scrape/tests/html-worker-fixture";
-import { validateDesignMd } from "~/features/scrape/utils/design/md-render";
+import { validatePublicDesignMd as validateDesignMd } from "~/features/scrape/utils/design/public-document";
 import { type AiChatCompletion, AiClientError } from "~/lib/ai/client";
 import type { AiConfig } from "~/lib/ai/config";
 
@@ -125,16 +125,16 @@ describe("Generate DESIGN.md AI integration in the worker lifecycle", () => {
     expect(row.metadata).toMatchObject({
       stage: "completed",
       aiEnrichment: "applied",
-      designModelVersion: 2,
+      designModelVersion: 3,
       designDocumentVersion: 1,
     });
     expect(row.metadata.aiEnrichmentDetail).toBeUndefined();
     expect(row.metadata.aiEnrichmentCause).toBeUndefined();
     const detail = await readScrapeDetail(connection.db, { scrapeId: jobId, userId });
     const document = detail.document?.designMd ?? "";
-    expect(document).toContain("AI synthesis applied");
+    expect(document).not.toContain("AI synthesis applied");
     expect(document).toContain("## Visual Identity");
-    expect(document).toContain("(AI inference)");
+    expect(document).not.toContain("(AI inference)");
     expect(validateDesignMd(document)).toEqual([]);
   }, 30_000);
 
@@ -177,8 +177,8 @@ describe("Generate DESIGN.md AI integration in the worker lifecycle", () => {
     expect(serialized).not.toContain("upstream 500");
     const detail = await readScrapeDetail(connection.db, { scrapeId: submitted.id, userId });
     const document = detail.document?.designMd ?? "";
-    expect(document).toMatch(/AI analysis was not completed/i);
-    expect(document).not.toContain("## Visual Identity");
+    expect(document).not.toMatch(/AI analysis was not completed/i);
+    expect(document).toContain("## Color System");
     expect(document).not.toContain("secret-key");
     expect(validateDesignMd(document)).toEqual([]);
   }, 30_000);
