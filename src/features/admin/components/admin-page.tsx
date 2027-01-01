@@ -1,6 +1,7 @@
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { type ReactNode, useEffect, useId, useRef } from "react";
 import { Notice } from "~/features/scrape/components/shared/notice";
+import { buildPaginationItems } from "~/lib/pagination";
 
 export function AdminPage({ children }: { children: ReactNode }) {
   return <div className="admin-page">{children}</div>;
@@ -138,23 +139,6 @@ export function ReceiptEmptyIllustration() {
       <rect x="23" y="39" width="10" height="2.5" rx="1.25" fill="var(--color-border-strong)" />
     </svg>
   );
-}
-
-export function buildPaginationItems(
-  current: number,
-  pageCount: number,
-): Array<number | "ellipsis-start" | "ellipsis-end"> {
-  if (pageCount <= 5) {
-    return Array.from({ length: pageCount }, (_, i) => i + 1);
-  }
-  const items: Array<number | "ellipsis-start" | "ellipsis-end"> = [1];
-  const start = Math.max(2, current - 1);
-  const end = Math.min(pageCount - 1, current + 1);
-  if (start > 2) items.push("ellipsis-start");
-  for (let i = start; i <= end; i++) items.push(i);
-  if (end < pageCount - 1) items.push("ellipsis-end");
-  items.push(pageCount);
-  return items;
 }
 
 export function AdminPagination({

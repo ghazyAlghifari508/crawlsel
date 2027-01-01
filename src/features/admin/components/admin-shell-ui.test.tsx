@@ -13,9 +13,9 @@ import { afterEach, describe, expect, it } from "vitest";
 import { SidebarProvider } from "~/components/ui/knowns/blocks/sidebar/sidebar";
 import { adminAccountInitials } from "~/features/admin/components/admin-format";
 import { resolveAdminBreadcrumbs } from "~/features/admin/components/admin-header";
-import { buildPaginationItems } from "~/features/admin/components/admin-page";
 import { AdminForbiddenView, AdminShell } from "~/features/admin/components/admin-shell";
 import { AdminSidebar, resolveAdminActiveNav } from "~/features/admin/components/admin-sidebar";
+import { buildPaginationItems } from "~/lib/pagination";
 
 afterEach(() => {
   cleanup();

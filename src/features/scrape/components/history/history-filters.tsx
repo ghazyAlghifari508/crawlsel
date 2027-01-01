@@ -1,8 +1,9 @@
 import { MagnifyingGlassIcon } from "@phosphor-icons/react";
+import { useSearchDraft } from "~/components/ui/use-search-draft";
 import { copy } from "~/config/copy";
-import { useSearchDraft } from "~/features/scrape/hooks/use-selection-draft";
 import {
   parseScrapeHistorySearch,
+  SCRAPE_HISTORY_SEARCH_DEBOUNCE_MS,
   SCRAPE_HISTORY_SORTS,
   SCRAPE_HISTORY_STATUS_GROUPS,
   type ScrapeHistorySearch,
@@ -38,8 +39,10 @@ export function HistoryFilters({
   onChange: (next: ScrapeHistorySearch) => void;
   disabled?: boolean;
 }) {
-  const [draft, setDraft] = useSearchDraft(search.q, (q) =>
-    onChange(parseScrapeHistorySearch({ ...search, q, page: 1 })),
+  const [draft, setDraft] = useSearchDraft(
+    search.q,
+    (q) => onChange(parseScrapeHistorySearch({ ...search, q, page: 1 })),
+    SCRAPE_HISTORY_SEARCH_DEBOUNCE_MS,
   );
 
   return (

@@ -1,13 +1,14 @@
 import { useEffect, useState } from "react";
-import { SCRAPE_HISTORY_SEARCH_DEBOUNCE_MS } from "~/features/scrape/types/history";
 
 /**
  * The URL search is the source of truth; the input keeps a local draft and
  * commits after a debounce so typing does not rewrite the route per keystroke.
+ * Callers commit an unchanged value as a no-op to avoid re-arming the timer.
  */
 export function useSearchDraft(
   committed: string,
   onCommit: (next: string) => void,
+  delayMs = 300,
 ): readonly [string, (next: string) => void] {
   const [draft, setDraft] = useState(committed);
 
@@ -17,9 +18,9 @@ export function useSearchDraft(
 
   useEffect(() => {
     if (draft === committed) return;
-    const timer = setTimeout(() => onCommit(draft), SCRAPE_HISTORY_SEARCH_DEBOUNCE_MS);
+    const timer = setTimeout(() => onCommit(draft), delayMs);
     return () => clearTimeout(timer);
-  }, [draft, committed, onCommit]);
+  }, [draft, committed, onCommit, delayMs]);
 
   return [draft, setDraft] as const;
 }
