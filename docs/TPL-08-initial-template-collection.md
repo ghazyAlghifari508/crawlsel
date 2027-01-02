@@ -220,7 +220,7 @@ What *was* verified visually and deterministically is the content itself: every 
 
 ## 29. Remaining content requirements
 
-- 2 more DESIGN.md templates and 2 more HTML templates to reach the 12-template target with 2 rights-blocked candidates excluded from publication.
+- 2 more publishable DESIGN.md templates to reach 6 publishable DESIGN.md: both rights-blocked drafts are DESIGN.md, so 4 of 6 DESIGN.md are currently publishable while all 6 HTML drafts are.
 - Missing categories if the two blocked drafts stay blocked: `ecommerce` and `editorial` lose their DESIGN.md coverage.
 - Kedai Lereng has no HTML template counterpart.
 
@@ -245,10 +245,10 @@ What *was* verified visually and deterministically is the content itself: every 
 
 ## 32. Atomic commit hashes
 
-See the commits created for this phase:
+- `4e55a98` — `docs(templates): prepare initial collection manifest`
+- `49bdcd5` — `docs(templates): document collection readiness and verification`
 
-- `docs(templates): prepare initial collection manifest`
-- `docs(templates): document collection readiness and verification`
+Both committed on `main` and pushed to `origin` (remote HEAD `49bdcd54f2f1c0a80f8692a068751a60004d96ab`).
 
 ## 37. Required collection summary
 
