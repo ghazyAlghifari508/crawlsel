@@ -5,6 +5,7 @@ import {
   ChevronDown,
   CreditCard,
   LayoutDashboard,
+  LayoutTemplate,
   LoaderCircle,
   LogOut,
   Users,
@@ -58,9 +59,16 @@ const ADMIN_NAV_ITEMS: SidebarNode[] = [
     href: "/admin/jobs",
     icon: <Activity size={SIDEBAR_ICON_SIZE} strokeWidth={1.75} aria-hidden="true" />,
   },
+  {
+    id: "templates",
+    label: "Templates",
+    href: "/admin/templates",
+    icon: <LayoutTemplate size={SIDEBAR_ICON_SIZE} strokeWidth={1.75} aria-hidden="true" />,
+  },
 ];
 
-type AdminNavHref = "/admin" | "/admin/users" | "/admin/payments" | "/admin/jobs";
+type AdminNavHref =
+  "/admin" | "/admin/users" | "/admin/payments" | "/admin/jobs" | "/admin/templates";
 
 interface AdminSidebarLinkProps {
   href: string;
@@ -80,7 +88,8 @@ function isAdminNavHref(href: string): href is AdminNavHref {
     href === "/admin" ||
     href === "/admin/users" ||
     href === "/admin/payments" ||
-    href === "/admin/jobs"
+    href === "/admin/jobs" ||
+    href === "/admin/templates"
   );
 }
 
@@ -89,11 +98,14 @@ function AdminSidebarLink({ href, ...props }: AdminSidebarLinkProps) {
   return <a href={href} {...props} />;
 }
 
-/** Route-derived active admin nav item, keeping Users active on nested detail routes. */
+/** Route-derived active admin nav item, keeping Users and Templates active on nested routes. */
 export function resolveAdminActiveNav(pathname: string): string {
   if (pathname === "/admin/users" || pathname.startsWith("/admin/users/")) return "users";
   if (pathname === "/admin/payments" || pathname.startsWith("/admin/payments/")) return "payments";
   if (pathname === "/admin/jobs" || pathname.startsWith("/admin/jobs/")) return "jobs";
+  if (pathname === "/admin/templates" || pathname.startsWith("/admin/templates/")) {
+    return "templates";
+  }
   return "overview";
 }
 

@@ -29,6 +29,8 @@ import { Route as PublicInspirationIndexRouteImport } from './routes/_public.ins
 import { Route as PublicInspirationSlugRouteImport } from './routes/_public.inspiration.$slug'
 import { Route as PublicTemplatesIndexRouteImport } from './routes/_public.templates.index'
 import { Route as PublicTemplatesSlugRouteImport } from './routes/_public.templates.$slug'
+import { Route as AdminTemplatesIndexRouteImport } from './routes/admin/templates.index'
+import { Route as AdminTemplatesNewRouteImport } from './routes/admin/templates.new'
 import { Route as AdminUsersIndexRouteImport } from './routes/admin/users.index'
 import { Route as AdminUsersUserIdRouteImport } from './routes/admin/users.$userId'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
@@ -37,6 +39,9 @@ import { Route as ApiScrapeIndexRouteImport } from './routes/api/scrape/index'
 import { Route as ApiScrapeIdRouteImport } from './routes/api/scrape/$id'
 import { Route as ApiTemplatesIndexRouteImport } from './routes/api/templates/index'
 import { Route as ApiTemplatesSlugRouteImport } from './routes/api/templates/$slug'
+import { Route as AdminTemplatesTemplateIdEditRouteImport } from './routes/admin/templates.$templateId.edit'
+import { Route as AdminTemplatesTemplateIdPreviewRouteImport } from './routes/admin/templates.$templateId.preview'
+import { Route as AdminTemplatesTemplateIdReviewRouteImport } from './routes/admin/templates.$templateId.review'
 import { Route as ApiAdminTemplatesIndexRouteImport } from './routes/api/admin/templates/index'
 import { Route as ApiAdminTemplatesTemplateIdRouteImport } from './routes/api/admin/templates/$templateId'
 import { Route as ApiPaymentsMidtransWebhookRouteImport } from './routes/api/payments/midtrans/webhook'
@@ -49,12 +54,15 @@ import { Route as ApiTemplatesSlugPreviewRouteImport } from './routes/api/templa
 import { Route as ApiTemplatesSlugThumbnailRouteImport } from './routes/api/templates/$slug.thumbnail'
 import { Route as ApiAdminPaymentsOrderIdReconcileRouteImport } from './routes/api/admin/payments/$orderId.reconcile'
 import { Route as ApiAdminTemplatesTemplateIdArtifactsRouteImport } from './routes/api/admin/templates/$templateId.artifacts'
+import { Route as ApiAdminTemplatesTemplateIdDesignReviewRouteImport } from './routes/api/admin/templates/$templateId.design-review'
+import { Route as ApiAdminTemplatesTemplateIdHtmlEntryRouteImport } from './routes/api/admin/templates/$templateId.html-entry'
 import { Route as ApiAdminTemplatesTemplateIdStatusRouteImport } from './routes/api/admin/templates/$templateId.status'
 import { Route as ApiAdminUsersUserIdCreditsRouteImport } from './routes/api/admin/users/$userId.credits'
 import { Route as ApiPaymentsOrdersOrderIdSyncRouteImport } from './routes/api/payments/orders/$orderId.sync'
 import { Route as ApiScrapeIdArtifactArtifactIdRouteImport } from './routes/api/scrape/$id.artifact.$artifactId'
 import { Route as ApiScrapeIdPagePageIdRouteImport } from './routes/api/scrape/$id.page.$pageId'
 import { Route as ApiTemplatesSlugArtifactsArtifactIdRouteImport } from './routes/api/templates/$slug.artifacts.$artifactId'
+import { Route as ApiAdminTemplatesTemplateIdArtifactsRemoveRouteImport } from './routes/api/admin/templates/$templateId.artifacts.remove'
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
@@ -154,6 +162,16 @@ const PublicTemplatesSlugRoute = PublicTemplatesSlugRouteImport.update({
   path: '/templates/$slug',
   getParentRoute: () => PublicRoute,
 } as any)
+const AdminTemplatesIndexRoute = AdminTemplatesIndexRouteImport.update({
+  id: '/templates/',
+  path: '/templates/',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminTemplatesNewRoute = AdminTemplatesNewRouteImport.update({
+  id: '/templates/new',
+  path: '/templates/new',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminUsersIndexRoute = AdminUsersIndexRouteImport.update({
   id: '/users/',
   path: '/users/',
@@ -194,6 +212,24 @@ const ApiTemplatesSlugRoute = ApiTemplatesSlugRouteImport.update({
   path: '/api/templates/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminTemplatesTemplateIdEditRoute =
+  AdminTemplatesTemplateIdEditRouteImport.update({
+    id: '/templates/$templateId/edit',
+    path: '/templates/$templateId/edit',
+    getParentRoute: () => AdminRoute,
+  } as any)
+const AdminTemplatesTemplateIdPreviewRoute =
+  AdminTemplatesTemplateIdPreviewRouteImport.update({
+    id: '/templates/$templateId/preview',
+    path: '/templates/$templateId/preview',
+    getParentRoute: () => AdminRoute,
+  } as any)
+const AdminTemplatesTemplateIdReviewRoute =
+  AdminTemplatesTemplateIdReviewRouteImport.update({
+    id: '/templates/$templateId/review',
+    path: '/templates/$templateId/review',
+    getParentRoute: () => AdminRoute,
+  } as any)
 const ApiAdminTemplatesIndexRoute = ApiAdminTemplatesIndexRouteImport.update({
   id: '/api/admin/templates/',
   path: '/api/admin/templates/',
@@ -259,6 +295,18 @@ const ApiAdminTemplatesTemplateIdArtifactsRoute =
     path: '/artifacts',
     getParentRoute: () => ApiAdminTemplatesTemplateIdRoute,
   } as any)
+const ApiAdminTemplatesTemplateIdDesignReviewRoute =
+  ApiAdminTemplatesTemplateIdDesignReviewRouteImport.update({
+    id: '/design-review',
+    path: '/design-review',
+    getParentRoute: () => ApiAdminTemplatesTemplateIdRoute,
+  } as any)
+const ApiAdminTemplatesTemplateIdHtmlEntryRoute =
+  ApiAdminTemplatesTemplateIdHtmlEntryRouteImport.update({
+    id: '/html-entry',
+    path: '/html-entry',
+    getParentRoute: () => ApiAdminTemplatesTemplateIdRoute,
+  } as any)
 const ApiAdminTemplatesTemplateIdStatusRoute =
   ApiAdminTemplatesTemplateIdStatusRouteImport.update({
     id: '/status',
@@ -294,6 +342,12 @@ const ApiTemplatesSlugArtifactsArtifactIdRoute =
     path: '/artifacts/$artifactId',
     getParentRoute: () => ApiTemplatesSlugRoute,
   } as any)
+const ApiAdminTemplatesTemplateIdArtifactsRemoveRoute =
+  ApiAdminTemplatesTemplateIdArtifactsRemoveRouteImport.update({
+    id: '/remove',
+    path: '/remove',
+    getParentRoute: () => ApiAdminTemplatesTemplateIdArtifactsRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof PublicIndexRoute
@@ -311,6 +365,7 @@ export interface FileRoutesByFullPath {
   '/scrape/history': typeof AppScrapeHistoryRoute
   '/inspiration/$slug': typeof PublicInspirationSlugRoute
   '/templates/$slug': typeof PublicTemplatesSlugRoute
+  '/admin/templates/new': typeof AdminTemplatesNewRoute
   '/admin/users/$userId': typeof AdminUsersUserIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/payments/checkout': typeof ApiPaymentsCheckoutRoute
@@ -319,9 +374,13 @@ export interface FileRoutesByFullPath {
   '/scrape/': typeof AppScrapeIndexRoute
   '/inspiration/': typeof PublicInspirationIndexRoute
   '/templates/': typeof PublicTemplatesIndexRoute
+  '/admin/templates/': typeof AdminTemplatesIndexRoute
   '/admin/users/': typeof AdminUsersIndexRoute
   '/api/scrape/': typeof ApiScrapeIndexRoute
   '/api/templates/': typeof ApiTemplatesIndexRoute
+  '/admin/templates/$templateId/edit': typeof AdminTemplatesTemplateIdEditRoute
+  '/admin/templates/$templateId/preview': typeof AdminTemplatesTemplateIdPreviewRoute
+  '/admin/templates/$templateId/review': typeof AdminTemplatesTemplateIdReviewRoute
   '/api/admin/templates/$templateId': typeof ApiAdminTemplatesTemplateIdRouteWithChildren
   '/api/payments/midtrans/webhook': typeof ApiPaymentsMidtransWebhookRoute
   '/api/scrape/$id/enrich': typeof ApiScrapeIdEnrichRoute
@@ -333,13 +392,16 @@ export interface FileRoutesByFullPath {
   '/api/templates/$slug/thumbnail': typeof ApiTemplatesSlugThumbnailRoute
   '/api/admin/templates/': typeof ApiAdminTemplatesIndexRoute
   '/api/admin/payments/$orderId/reconcile': typeof ApiAdminPaymentsOrderIdReconcileRoute
-  '/api/admin/templates/$templateId/artifacts': typeof ApiAdminTemplatesTemplateIdArtifactsRoute
+  '/api/admin/templates/$templateId/artifacts': typeof ApiAdminTemplatesTemplateIdArtifactsRouteWithChildren
+  '/api/admin/templates/$templateId/design-review': typeof ApiAdminTemplatesTemplateIdDesignReviewRoute
+  '/api/admin/templates/$templateId/html-entry': typeof ApiAdminTemplatesTemplateIdHtmlEntryRoute
   '/api/admin/templates/$templateId/status': typeof ApiAdminTemplatesTemplateIdStatusRoute
   '/api/admin/users/$userId/credits': typeof ApiAdminUsersUserIdCreditsRoute
   '/api/payments/orders/$orderId/sync': typeof ApiPaymentsOrdersOrderIdSyncRoute
   '/api/scrape/$id/artifact/$artifactId': typeof ApiScrapeIdArtifactArtifactIdRoute
   '/api/scrape/$id/page/$pageId': typeof ApiScrapeIdPagePageIdRoute
   '/api/templates/$slug/artifacts/$artifactId': typeof ApiTemplatesSlugArtifactsArtifactIdRoute
+  '/api/admin/templates/$templateId/artifacts/remove': typeof ApiAdminTemplatesTemplateIdArtifactsRemoveRoute
 }
 export interface FileRoutesByTo {
   '/': typeof PublicIndexRoute
@@ -356,6 +418,7 @@ export interface FileRoutesByTo {
   '/scrape/history': typeof AppScrapeHistoryRoute
   '/inspiration/$slug': typeof PublicInspirationSlugRoute
   '/templates/$slug': typeof PublicTemplatesSlugRoute
+  '/admin/templates/new': typeof AdminTemplatesNewRoute
   '/admin/users/$userId': typeof AdminUsersUserIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/payments/checkout': typeof ApiPaymentsCheckoutRoute
@@ -364,9 +427,13 @@ export interface FileRoutesByTo {
   '/scrape': typeof AppScrapeIndexRoute
   '/inspiration': typeof PublicInspirationIndexRoute
   '/templates': typeof PublicTemplatesIndexRoute
+  '/admin/templates': typeof AdminTemplatesIndexRoute
   '/admin/users': typeof AdminUsersIndexRoute
   '/api/scrape': typeof ApiScrapeIndexRoute
   '/api/templates': typeof ApiTemplatesIndexRoute
+  '/admin/templates/$templateId/edit': typeof AdminTemplatesTemplateIdEditRoute
+  '/admin/templates/$templateId/preview': typeof AdminTemplatesTemplateIdPreviewRoute
+  '/admin/templates/$templateId/review': typeof AdminTemplatesTemplateIdReviewRoute
   '/api/admin/templates/$templateId': typeof ApiAdminTemplatesTemplateIdRouteWithChildren
   '/api/payments/midtrans/webhook': typeof ApiPaymentsMidtransWebhookRoute
   '/api/scrape/$id/enrich': typeof ApiScrapeIdEnrichRoute
@@ -378,13 +445,16 @@ export interface FileRoutesByTo {
   '/api/templates/$slug/thumbnail': typeof ApiTemplatesSlugThumbnailRoute
   '/api/admin/templates': typeof ApiAdminTemplatesIndexRoute
   '/api/admin/payments/$orderId/reconcile': typeof ApiAdminPaymentsOrderIdReconcileRoute
-  '/api/admin/templates/$templateId/artifacts': typeof ApiAdminTemplatesTemplateIdArtifactsRoute
+  '/api/admin/templates/$templateId/artifacts': typeof ApiAdminTemplatesTemplateIdArtifactsRouteWithChildren
+  '/api/admin/templates/$templateId/design-review': typeof ApiAdminTemplatesTemplateIdDesignReviewRoute
+  '/api/admin/templates/$templateId/html-entry': typeof ApiAdminTemplatesTemplateIdHtmlEntryRoute
   '/api/admin/templates/$templateId/status': typeof ApiAdminTemplatesTemplateIdStatusRoute
   '/api/admin/users/$userId/credits': typeof ApiAdminUsersUserIdCreditsRoute
   '/api/payments/orders/$orderId/sync': typeof ApiPaymentsOrdersOrderIdSyncRoute
   '/api/scrape/$id/artifact/$artifactId': typeof ApiScrapeIdArtifactArtifactIdRoute
   '/api/scrape/$id/page/$pageId': typeof ApiScrapeIdPagePageIdRoute
   '/api/templates/$slug/artifacts/$artifactId': typeof ApiTemplatesSlugArtifactsArtifactIdRoute
+  '/api/admin/templates/$templateId/artifacts/remove': typeof ApiAdminTemplatesTemplateIdArtifactsRemoveRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -405,6 +475,7 @@ export interface FileRoutesById {
   '/_app/scrape/history': typeof AppScrapeHistoryRoute
   '/_public/inspiration/$slug': typeof PublicInspirationSlugRoute
   '/_public/templates/$slug': typeof PublicTemplatesSlugRoute
+  '/admin/templates/new': typeof AdminTemplatesNewRoute
   '/admin/users/$userId': typeof AdminUsersUserIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/payments/checkout': typeof ApiPaymentsCheckoutRoute
@@ -413,9 +484,13 @@ export interface FileRoutesById {
   '/_app/scrape/': typeof AppScrapeIndexRoute
   '/_public/inspiration/': typeof PublicInspirationIndexRoute
   '/_public/templates/': typeof PublicTemplatesIndexRoute
+  '/admin/templates/': typeof AdminTemplatesIndexRoute
   '/admin/users/': typeof AdminUsersIndexRoute
   '/api/scrape/': typeof ApiScrapeIndexRoute
   '/api/templates/': typeof ApiTemplatesIndexRoute
+  '/admin/templates/$templateId/edit': typeof AdminTemplatesTemplateIdEditRoute
+  '/admin/templates/$templateId/preview': typeof AdminTemplatesTemplateIdPreviewRoute
+  '/admin/templates/$templateId/review': typeof AdminTemplatesTemplateIdReviewRoute
   '/api/admin/templates/$templateId': typeof ApiAdminTemplatesTemplateIdRouteWithChildren
   '/api/payments/midtrans/webhook': typeof ApiPaymentsMidtransWebhookRoute
   '/api/scrape/$id/enrich': typeof ApiScrapeIdEnrichRoute
@@ -427,13 +502,16 @@ export interface FileRoutesById {
   '/api/templates/$slug/thumbnail': typeof ApiTemplatesSlugThumbnailRoute
   '/api/admin/templates/': typeof ApiAdminTemplatesIndexRoute
   '/api/admin/payments/$orderId/reconcile': typeof ApiAdminPaymentsOrderIdReconcileRoute
-  '/api/admin/templates/$templateId/artifacts': typeof ApiAdminTemplatesTemplateIdArtifactsRoute
+  '/api/admin/templates/$templateId/artifacts': typeof ApiAdminTemplatesTemplateIdArtifactsRouteWithChildren
+  '/api/admin/templates/$templateId/design-review': typeof ApiAdminTemplatesTemplateIdDesignReviewRoute
+  '/api/admin/templates/$templateId/html-entry': typeof ApiAdminTemplatesTemplateIdHtmlEntryRoute
   '/api/admin/templates/$templateId/status': typeof ApiAdminTemplatesTemplateIdStatusRoute
   '/api/admin/users/$userId/credits': typeof ApiAdminUsersUserIdCreditsRoute
   '/api/payments/orders/$orderId/sync': typeof ApiPaymentsOrdersOrderIdSyncRoute
   '/api/scrape/$id/artifact/$artifactId': typeof ApiScrapeIdArtifactArtifactIdRoute
   '/api/scrape/$id/page/$pageId': typeof ApiScrapeIdPagePageIdRoute
   '/api/templates/$slug/artifacts/$artifactId': typeof ApiTemplatesSlugArtifactsArtifactIdRoute
+  '/api/admin/templates/$templateId/artifacts/remove': typeof ApiAdminTemplatesTemplateIdArtifactsRemoveRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -453,6 +531,7 @@ export interface FileRouteTypes {
     | '/scrape/history'
     | '/inspiration/$slug'
     | '/templates/$slug'
+    | '/admin/templates/new'
     | '/admin/users/$userId'
     | '/api/auth/$'
     | '/api/payments/checkout'
@@ -461,9 +540,13 @@ export interface FileRouteTypes {
     | '/scrape/'
     | '/inspiration/'
     | '/templates/'
+    | '/admin/templates/'
     | '/admin/users/'
     | '/api/scrape/'
     | '/api/templates/'
+    | '/admin/templates/$templateId/edit'
+    | '/admin/templates/$templateId/preview'
+    | '/admin/templates/$templateId/review'
     | '/api/admin/templates/$templateId'
     | '/api/payments/midtrans/webhook'
     | '/api/scrape/$id/enrich'
@@ -476,12 +559,15 @@ export interface FileRouteTypes {
     | '/api/admin/templates/'
     | '/api/admin/payments/$orderId/reconcile'
     | '/api/admin/templates/$templateId/artifacts'
+    | '/api/admin/templates/$templateId/design-review'
+    | '/api/admin/templates/$templateId/html-entry'
     | '/api/admin/templates/$templateId/status'
     | '/api/admin/users/$userId/credits'
     | '/api/payments/orders/$orderId/sync'
     | '/api/scrape/$id/artifact/$artifactId'
     | '/api/scrape/$id/page/$pageId'
     | '/api/templates/$slug/artifacts/$artifactId'
+    | '/api/admin/templates/$templateId/artifacts/remove'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -498,6 +584,7 @@ export interface FileRouteTypes {
     | '/scrape/history'
     | '/inspiration/$slug'
     | '/templates/$slug'
+    | '/admin/templates/new'
     | '/admin/users/$userId'
     | '/api/auth/$'
     | '/api/payments/checkout'
@@ -506,9 +593,13 @@ export interface FileRouteTypes {
     | '/scrape'
     | '/inspiration'
     | '/templates'
+    | '/admin/templates'
     | '/admin/users'
     | '/api/scrape'
     | '/api/templates'
+    | '/admin/templates/$templateId/edit'
+    | '/admin/templates/$templateId/preview'
+    | '/admin/templates/$templateId/review'
     | '/api/admin/templates/$templateId'
     | '/api/payments/midtrans/webhook'
     | '/api/scrape/$id/enrich'
@@ -521,12 +612,15 @@ export interface FileRouteTypes {
     | '/api/admin/templates'
     | '/api/admin/payments/$orderId/reconcile'
     | '/api/admin/templates/$templateId/artifacts'
+    | '/api/admin/templates/$templateId/design-review'
+    | '/api/admin/templates/$templateId/html-entry'
     | '/api/admin/templates/$templateId/status'
     | '/api/admin/users/$userId/credits'
     | '/api/payments/orders/$orderId/sync'
     | '/api/scrape/$id/artifact/$artifactId'
     | '/api/scrape/$id/page/$pageId'
     | '/api/templates/$slug/artifacts/$artifactId'
+    | '/api/admin/templates/$templateId/artifacts/remove'
   id:
     | '__root__'
     | '/_app'
@@ -546,6 +640,7 @@ export interface FileRouteTypes {
     | '/_app/scrape/history'
     | '/_public/inspiration/$slug'
     | '/_public/templates/$slug'
+    | '/admin/templates/new'
     | '/admin/users/$userId'
     | '/api/auth/$'
     | '/api/payments/checkout'
@@ -554,9 +649,13 @@ export interface FileRouteTypes {
     | '/_app/scrape/'
     | '/_public/inspiration/'
     | '/_public/templates/'
+    | '/admin/templates/'
     | '/admin/users/'
     | '/api/scrape/'
     | '/api/templates/'
+    | '/admin/templates/$templateId/edit'
+    | '/admin/templates/$templateId/preview'
+    | '/admin/templates/$templateId/review'
     | '/api/admin/templates/$templateId'
     | '/api/payments/midtrans/webhook'
     | '/api/scrape/$id/enrich'
@@ -569,12 +668,15 @@ export interface FileRouteTypes {
     | '/api/admin/templates/'
     | '/api/admin/payments/$orderId/reconcile'
     | '/api/admin/templates/$templateId/artifacts'
+    | '/api/admin/templates/$templateId/design-review'
+    | '/api/admin/templates/$templateId/html-entry'
     | '/api/admin/templates/$templateId/status'
     | '/api/admin/users/$userId/credits'
     | '/api/payments/orders/$orderId/sync'
     | '/api/scrape/$id/artifact/$artifactId'
     | '/api/scrape/$id/page/$pageId'
     | '/api/templates/$slug/artifacts/$artifactId'
+    | '/api/admin/templates/$templateId/artifacts/remove'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -739,6 +841,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PublicTemplatesSlugRouteImport
       parentRoute: typeof PublicRoute
     }
+    '/admin/templates/': {
+      id: '/admin/templates/'
+      path: '/templates'
+      fullPath: '/admin/templates/'
+      preLoaderRoute: typeof AdminTemplatesIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/templates/new': {
+      id: '/admin/templates/new'
+      path: '/templates/new'
+      fullPath: '/admin/templates/new'
+      preLoaderRoute: typeof AdminTemplatesNewRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/users/': {
       id: '/admin/users/'
       path: '/users'
@@ -794,6 +910,27 @@ declare module '@tanstack/react-router' {
       fullPath: '/api/templates/$slug'
       preLoaderRoute: typeof ApiTemplatesSlugRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/admin/templates/$templateId/edit': {
+      id: '/admin/templates/$templateId/edit'
+      path: '/templates/$templateId/edit'
+      fullPath: '/admin/templates/$templateId/edit'
+      preLoaderRoute: typeof AdminTemplatesTemplateIdEditRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/templates/$templateId/preview': {
+      id: '/admin/templates/$templateId/preview'
+      path: '/templates/$templateId/preview'
+      fullPath: '/admin/templates/$templateId/preview'
+      preLoaderRoute: typeof AdminTemplatesTemplateIdPreviewRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/templates/$templateId/review': {
+      id: '/admin/templates/$templateId/review'
+      path: '/templates/$templateId/review'
+      fullPath: '/admin/templates/$templateId/review'
+      preLoaderRoute: typeof AdminTemplatesTemplateIdReviewRouteImport
+      parentRoute: typeof AdminRoute
     }
     '/api/admin/templates/': {
       id: '/api/admin/templates/'
@@ -879,6 +1016,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAdminTemplatesTemplateIdArtifactsRouteImport
       parentRoute: typeof ApiAdminTemplatesTemplateIdRoute
     }
+    '/api/admin/templates/$templateId/design-review': {
+      id: '/api/admin/templates/$templateId/design-review'
+      path: '/design-review'
+      fullPath: '/api/admin/templates/$templateId/design-review'
+      preLoaderRoute: typeof ApiAdminTemplatesTemplateIdDesignReviewRouteImport
+      parentRoute: typeof ApiAdminTemplatesTemplateIdRoute
+    }
+    '/api/admin/templates/$templateId/html-entry': {
+      id: '/api/admin/templates/$templateId/html-entry'
+      path: '/html-entry'
+      fullPath: '/api/admin/templates/$templateId/html-entry'
+      preLoaderRoute: typeof ApiAdminTemplatesTemplateIdHtmlEntryRouteImport
+      parentRoute: typeof ApiAdminTemplatesTemplateIdRoute
+    }
     '/api/admin/templates/$templateId/status': {
       id: '/api/admin/templates/$templateId/status'
       path: '/status'
@@ -920,6 +1071,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/api/templates/$slug/artifacts/$artifactId'
       preLoaderRoute: typeof ApiTemplatesSlugArtifactsArtifactIdRouteImport
       parentRoute: typeof ApiTemplatesSlugRoute
+    }
+    '/api/admin/templates/$templateId/artifacts/remove': {
+      id: '/api/admin/templates/$templateId/artifacts/remove'
+      path: '/remove'
+      fullPath: '/api/admin/templates/$templateId/artifacts/remove'
+      preLoaderRoute: typeof ApiAdminTemplatesTemplateIdArtifactsRemoveRouteImport
+      parentRoute: typeof ApiAdminTemplatesTemplateIdArtifactsRoute
     }
   }
 }
@@ -969,16 +1127,26 @@ interface AdminRouteChildren {
   AdminJobsRoute: typeof AdminJobsRoute
   AdminPaymentsRoute: typeof AdminPaymentsRoute
   AdminIndexRoute: typeof AdminIndexRoute
+  AdminTemplatesNewRoute: typeof AdminTemplatesNewRoute
   AdminUsersUserIdRoute: typeof AdminUsersUserIdRoute
+  AdminTemplatesIndexRoute: typeof AdminTemplatesIndexRoute
   AdminUsersIndexRoute: typeof AdminUsersIndexRoute
+  AdminTemplatesTemplateIdEditRoute: typeof AdminTemplatesTemplateIdEditRoute
+  AdminTemplatesTemplateIdPreviewRoute: typeof AdminTemplatesTemplateIdPreviewRoute
+  AdminTemplatesTemplateIdReviewRoute: typeof AdminTemplatesTemplateIdReviewRoute
 }
 
 const AdminRouteChildren: AdminRouteChildren = {
   AdminJobsRoute: AdminJobsRoute,
   AdminPaymentsRoute: AdminPaymentsRoute,
   AdminIndexRoute: AdminIndexRoute,
+  AdminTemplatesNewRoute: AdminTemplatesNewRoute,
   AdminUsersUserIdRoute: AdminUsersUserIdRoute,
+  AdminTemplatesIndexRoute: AdminTemplatesIndexRoute,
   AdminUsersIndexRoute: AdminUsersIndexRoute,
+  AdminTemplatesTemplateIdEditRoute: AdminTemplatesTemplateIdEditRoute,
+  AdminTemplatesTemplateIdPreviewRoute: AdminTemplatesTemplateIdPreviewRoute,
+  AdminTemplatesTemplateIdReviewRoute: AdminTemplatesTemplateIdReviewRoute,
 }
 
 const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
@@ -1023,15 +1191,36 @@ const ApiTemplatesSlugRouteChildren: ApiTemplatesSlugRouteChildren = {
 const ApiTemplatesSlugRouteWithChildren =
   ApiTemplatesSlugRoute._addFileChildren(ApiTemplatesSlugRouteChildren)
 
+interface ApiAdminTemplatesTemplateIdArtifactsRouteChildren {
+  ApiAdminTemplatesTemplateIdArtifactsRemoveRoute: typeof ApiAdminTemplatesTemplateIdArtifactsRemoveRoute
+}
+
+const ApiAdminTemplatesTemplateIdArtifactsRouteChildren: ApiAdminTemplatesTemplateIdArtifactsRouteChildren =
+  {
+    ApiAdminTemplatesTemplateIdArtifactsRemoveRoute:
+      ApiAdminTemplatesTemplateIdArtifactsRemoveRoute,
+  }
+
+const ApiAdminTemplatesTemplateIdArtifactsRouteWithChildren =
+  ApiAdminTemplatesTemplateIdArtifactsRoute._addFileChildren(
+    ApiAdminTemplatesTemplateIdArtifactsRouteChildren,
+  )
+
 interface ApiAdminTemplatesTemplateIdRouteChildren {
-  ApiAdminTemplatesTemplateIdArtifactsRoute: typeof ApiAdminTemplatesTemplateIdArtifactsRoute
+  ApiAdminTemplatesTemplateIdArtifactsRoute: typeof ApiAdminTemplatesTemplateIdArtifactsRouteWithChildren
+  ApiAdminTemplatesTemplateIdDesignReviewRoute: typeof ApiAdminTemplatesTemplateIdDesignReviewRoute
+  ApiAdminTemplatesTemplateIdHtmlEntryRoute: typeof ApiAdminTemplatesTemplateIdHtmlEntryRoute
   ApiAdminTemplatesTemplateIdStatusRoute: typeof ApiAdminTemplatesTemplateIdStatusRoute
 }
 
 const ApiAdminTemplatesTemplateIdRouteChildren: ApiAdminTemplatesTemplateIdRouteChildren =
   {
     ApiAdminTemplatesTemplateIdArtifactsRoute:
-      ApiAdminTemplatesTemplateIdArtifactsRoute,
+      ApiAdminTemplatesTemplateIdArtifactsRouteWithChildren,
+    ApiAdminTemplatesTemplateIdDesignReviewRoute:
+      ApiAdminTemplatesTemplateIdDesignReviewRoute,
+    ApiAdminTemplatesTemplateIdHtmlEntryRoute:
+      ApiAdminTemplatesTemplateIdHtmlEntryRoute,
     ApiAdminTemplatesTemplateIdStatusRoute:
       ApiAdminTemplatesTemplateIdStatusRoute,
   }

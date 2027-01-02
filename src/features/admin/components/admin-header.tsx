@@ -5,7 +5,7 @@ import { SidebarTrigger } from "~/components/ui/knowns/blocks/sidebar/sidebar";
 
 export interface AdminBreadcrumb {
   label: string;
-  to?: "/admin" | "/admin/users" | "/admin/payments" | "/admin/jobs";
+  to?: "/admin" | "/admin/users" | "/admin/payments" | "/admin/jobs" | "/admin/templates";
 }
 
 export function resolveAdminBreadcrumbs(pathname: string): AdminBreadcrumb[] {
@@ -24,6 +24,37 @@ export function resolveAdminBreadcrumbs(pathname: string): AdminBreadcrumb[] {
   }
   if (pathname === "/admin/jobs" || pathname.startsWith("/admin/jobs/")) {
     return [{ label: "Admin", to: "/admin" }, { label: "Extraction jobs" }];
+  }
+  if (pathname === "/admin/templates" || pathname === "/admin/templates/") {
+    return [{ label: "Admin", to: "/admin" }, { label: "Templates" }];
+  }
+  if (pathname === "/admin/templates/new" || pathname === "/admin/templates/new/") {
+    return [
+      { label: "Admin", to: "/admin" },
+      { label: "Templates", to: "/admin/templates" },
+      { label: "New template" },
+    ];
+  }
+  if (pathname.startsWith("/admin/templates/") && pathname.endsWith("/review")) {
+    return [
+      { label: "Admin", to: "/admin" },
+      { label: "Templates", to: "/admin/templates" },
+      { label: "Review design" },
+    ];
+  }
+  if (pathname.startsWith("/admin/templates/") && pathname.endsWith("/preview")) {
+    return [
+      { label: "Admin", to: "/admin" },
+      { label: "Templates", to: "/admin/templates" },
+      { label: "Preview" },
+    ];
+  }
+  if (pathname.startsWith("/admin/templates/")) {
+    return [
+      { label: "Admin", to: "/admin" },
+      { label: "Templates", to: "/admin/templates" },
+      { label: "Edit template" },
+    ];
   }
   return [{ label: "Admin", to: "/admin" }, { label: "Overview" }];
 }

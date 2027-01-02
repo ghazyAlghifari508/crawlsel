@@ -48,6 +48,11 @@ function renderShellRouter(ui: ReactNode, initialEntry = "/admin") {
     }),
     createRoute({
       getParentRoute: () => rootRoute,
+      path: "/admin/templates",
+      component: () => <>{ui}</>,
+    }),
+    createRoute({
+      getParentRoute: () => rootRoute,
       path: "/settings",
       component: () => <div>Settings</div>,
     }),
@@ -71,6 +76,9 @@ describe("admin shell helpers", () => {
     expect(resolveAdminActiveNav("/admin/users/user-123")).toBe("users");
     expect(resolveAdminActiveNav("/admin/payments")).toBe("payments");
     expect(resolveAdminActiveNav("/admin/jobs")).toBe("jobs");
+    expect(resolveAdminActiveNav("/admin/templates")).toBe("templates");
+    expect(resolveAdminActiveNav("/admin/templates/new")).toBe("templates");
+    expect(resolveAdminActiveNav("/admin/templates/t-1/edit")).toBe("templates");
   });
 
   it("builds accurate breadcrumbs for top-level and nested admin routes", () => {
@@ -90,6 +98,30 @@ describe("admin shell helpers", () => {
     expect(resolveAdminBreadcrumbs("/admin/jobs")).toEqual([
       { label: "Admin", to: "/admin" },
       { label: "Extraction jobs" },
+    ]);
+    expect(resolveAdminBreadcrumbs("/admin/templates")).toEqual([
+      { label: "Admin", to: "/admin" },
+      { label: "Templates" },
+    ]);
+    expect(resolveAdminBreadcrumbs("/admin/templates/new")).toEqual([
+      { label: "Admin", to: "/admin" },
+      { label: "Templates", to: "/admin/templates" },
+      { label: "New template" },
+    ]);
+    expect(resolveAdminBreadcrumbs("/admin/templates/t-1/edit")).toEqual([
+      { label: "Admin", to: "/admin" },
+      { label: "Templates", to: "/admin/templates" },
+      { label: "Edit template" },
+    ]);
+    expect(resolveAdminBreadcrumbs("/admin/templates/t-1/review")).toEqual([
+      { label: "Admin", to: "/admin" },
+      { label: "Templates", to: "/admin/templates" },
+      { label: "Review design" },
+    ]);
+    expect(resolveAdminBreadcrumbs("/admin/templates/t-1/preview")).toEqual([
+      { label: "Admin", to: "/admin" },
+      { label: "Templates", to: "/admin/templates" },
+      { label: "Preview" },
     ]);
   });
 
@@ -137,6 +169,9 @@ describe("AdminShell and forbidden boundary", () => {
     );
     expect(adminNav.getByRole("link", { name: "Extraction jobs" }).getAttribute("href")).toBe(
       "/admin/jobs",
+    );
+    expect(adminNav.getByRole("link", { name: "Templates" }).getAttribute("href")).toBe(
+      "/admin/templates",
     );
     expect(screen.getByRole("link", { name: "Back to workspace" }).getAttribute("href")).toBe(
       "/scrape",
@@ -192,6 +227,9 @@ describe("AdminShell and forbidden boundary", () => {
     );
     expect(adminNav.getByRole("link", { name: "Extraction jobs" }).getAttribute("aria-label")).toBe(
       "Extraction jobs",
+    );
+    expect(adminNav.getByRole("link", { name: "Templates" }).getAttribute("aria-label")).toBe(
+      "Templates",
     );
     expect(screen.getByRole("link", { name: "Back to workspace" }).getAttribute("aria-label")).toBe(
       "Back to workspace",
