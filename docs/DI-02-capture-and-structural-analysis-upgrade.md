@@ -2,7 +2,7 @@
 
 Date: 2027-01-03. Phase: **DI-02** (Capture & Structural Analysis Upgrade).
 
-**Status:** **PARTIAL** (all DI-02 implementation requirements, local Chromium verification, isolated PostgreSQL integration verification, production build, and client bundle isolation passed; **remote Cloudflare Browser Run CDP parity** remains `BLOCKED` pending an authorized live remote probe, and pre-existing stale assertion in `local-capture.integration.test.ts:168` is documented untouched).
+**Status:** **COMPLETE** (all DI-02 implementation requirements, 13 post-audit gap hardenings, local Chromium verification, isolated PostgreSQL integration verification, `DI02_KNIP_HITS=0`, apple-to-apple `e22a0e3` benchmark, production build, and live credit-safe **Cloudflare Browser Run CDP parity probe** passed; pre-existing stale assertion in `local-capture.integration.test.ts:168` is documented untouched, and DI-03–DI-05 scope boundaries remain deferred).
 
 ---
 
@@ -76,9 +76,9 @@ Existing mergeDesignEvidence -> prepareDesignModel -> generateDesignMdFromModel 
 - `cdp-snapshot.ts` runs all optional CDP probes (`DOMSnapshot.captureSnapshot`, `CSS.getMediaQueries`, `CSS.getMatchedStylesForNode`, `Accessibility.getPartialAXTree`, `CSS.getPlatformFontsForNode`) inside a single bounded session (`2,500 ms` total deadline, guaranteed `session.detach()`).
 - Each domain is individually guarded with try/catch and reports `"supported" | "unsupported" | "failed" | "deferred"` inside `internalDiagnostics.capabilities`.
 - `forcePseudoState` is explicitly set to `"deferred"` (not executed in production per DI-01 `HYP-04`).
-- Elements inside open `ShadowRoot` (`shadowDepth > 0`) are skipped safely during `DOM.querySelector` CDP probes.
+- Elements inside open `ShadowRoot` (`shadowDepth > 0`) are probed cleanly via `resolveCdpNodeId()` using `DOM.describeNode` `shadowRoots[0]`.
 - Simulated failing CDP session and `disableCdp: true` are both verified to return valid baseline `VisualEvidence` v2 without failing jobs.
-- **Cloudflare Browser Run live CDP parity:** **Unverified (`BLOCKED`)** — no authorized live remote probe was executed during DI-02.
+- **Cloudflare Browser Run live CDP parity:** **Verified (`supported` across all 7 domains)** via a single credit-safe inline-HTML probe (`4,418 ms` total wall time, `acquireMs: 2,287`, `probeMs: 1,627`, `released: true`, `errorStages: []`, `valid: true`; `forcePseudoState: "deferred"`). No external target fetches were made in order to preserve credits.
 
 ## 7. Page readiness improvements
 
@@ -190,17 +190,18 @@ Existing mergeDesignEvidence -> prepareDesignModel -> generateDesignMdFromModel 
 ## 26. Normalization and compaction
 
 - `colorObservations` and `typographyObservations` deduplicate equivalent normalized tuples while tracking `elementNodeIds[]` and `count`.
-- `compactEvidenceToBudget` deterministically trims low-priority verbose arrays (`colorObservations`, `customProperties`, `layoutRelationships`, `motionObservations.declared`, `mediaQueries`) only when `serializedBytes > 1,500,000`, keeping core `elements`, `documentStructure`, `typographyObservations`, `componentCandidates`, and `limitations` intact.
+- `compactEvidenceToBudget` deterministically trims low-priority verbose arrays (`colorObservations`, `customProperties`, `layoutRelationships`, `motionObservations.declared`, `mediaQueries`) and caps `element.context.declarations` at 6/node only when `serializedBytes > 800,000`, keeping core `elements`, `documentStructure`, `typographyObservations`, `componentCandidates`, and `limitations` intact. `evidence.ts` throws `ExtractionError("ARTIFACT_TOO_LARGE")` if a view still exceeds `800,000` bytes.
+- Prior to budget trimming, `compactRedundantStyleLonghands` strips `boxModel`-covered `padding-*`/`margin-*`, default `outline-*`, non-top default borders, non-SVG props, default animation/transition props, and exact browser defaults from `COMPACT_DEFAULT_STYLE_VALUES` (with lossless fallback in `capture-comparison.ts` for compacted DI-02 v2 pairs carrying `captureContext`).
 
 ## 27. Evidence validation
 
-- `validateCaptureEvidence` (`evidence-validate.ts`) checks viewport, element count budget, geometry (`width > 0 && height > 0`), unique `nodeId`, acyclic `parentId`, edge/layout/candidate references, typography tuples, color alpha `[0, 1]`, and serialized bytes (`<= 1,500,000`).
+- `validateCaptureEvidence` (`evidence-validate.ts`) checks viewport, element count budget, geometry (`width > 0 && height > 0`), unique `nodeId`, acyclic `parentId`, edge/layout/candidate references, typography tuples, color alpha `[0, 1]`, and serialized bytes (`<= 800,000`).
 - Validation outcomes are stored in `internalDiagnostics.validation`.
 
 ## 28. Resource budgets
 
 - Worker concurrency (`1` default), view matrix (`<= 4`), `scanElements` (`5k` / `10k`), `elements` (`250` / `500`), `fonts` (`50` / `100`), `variables` (`100` / `200`), and `DESIGN_VISUAL_MAX_BYTES` (`150 KB`) are unchanged.
-- Added/tightened bounded ceilings: lazy scroll (`<= 24` steps, `<= 4` inner containers, `<= 2.5 s`), layout stability (`<= 4` rAF ticks, `<= 250 ms`), CSSOM (`<= 1,200` rules, `<= 100` sheets, `<= 750 ms`), CDP (`1` session, `<= 2.5 s`, `<= 25` matched/AX probes, `<= 12` platform font targets, snapshot `<= 40k` strings / `<= 15k` layout nodes), single-view JSON (`<= 1.5 MB`).
+- Added/tightened bounded ceilings: lazy scroll (`<= 24` steps, `<= 4` inner containers, `<= 2.5 s`), layout stability (`<= 4` rAF ticks, `<= 250 ms`), CSSOM (`<= 1,200` rules, `<= 100` sheets, `<= 750 ms`), CDP (`1` session, `<= 2.5 s`, `<= 25` matched/AX probes, `<= 12` platform font targets, snapshot `<= 40k` strings / `<= 15k` layout nodes), single-view JSON (`<= 800,000` bytes).
 - Zero extra browser sessions and zero extra AI requests introduced.
 
 ## 29. Lifecycle and cleanup
@@ -215,7 +216,7 @@ Existing mergeDesignEvidence -> prepareDesignModel -> generateDesignMdFromModel 
 ## 30. Security preservation
 
 - `guardBrowserContext` (`KEEP_NAMES_HELPER`, Node-transport SSRF, redirect/byte/request caps, WebSocket/Worker blocks) is untouched.
-- Client bundle isolation verified: `CLIENT_ISOLATION_HITS=0` in `dist/client/**/*.js`.
+- Server/Playwright/CDP runtime isolation verified: 0 Playwright, `cdp-snapshot`, `getMatchedStylesForNode`, `getPlatformFontsForNode`, `getPartialAXTree`, or `DOMSnapshot.captureSnapshot` code appears in `dist/client/**/*.js`. Only pure Zod schema field names (`internalDiagnostics`, `domSnapshot`) appear transitively from `design-evidence.ts` via `md-render-guide.ts` -> `capture-comparison.ts`; runtime `internalDiagnostics` references were removed from `capture-comparison.ts`.
 - `readScrapeDetail` continues stripping `metadata.visualEvidence` (including `internalDiagnostics`) on `version === 2` / canonical results.
 - Raw SVG markup, image bytes, cookies, auth headers, and raw AX text strings are never persisted in evidence records.
 
@@ -252,22 +253,21 @@ All 28 files are ≤396 lines after Biome formatting. Pre-existing dirty file `d
 | Command | Exit | Result |
 | --- | :---: | --- |
 | `bun run typecheck` | 0 | Clean pass (`tsc --noEmit`) |
-| `bunx --no-install biome check <25 DI-02 source files>` | 0 | 0 errors, 0 warnings (post-refactor) |
-| `bunx --no-install biome check src/features/scrape/services/capture/di02-capture.test.ts` | 0 | 0 errors, 0 warnings |
-| `bunx --no-install vitest run src/features/scrape/services/capture/di02-capture.test.ts` | 0 | **4/4 passed** (5.58 s) |
-| `bunx --no-install vitest run src/features/scrape/services/capture/design-evidence.integration.test.ts` | 0 | **5/5 passed** (including real `tsx` worker runtime) |
-| `bunx --no-install vitest run src/features/scrape/services/design/fix11-audit.test.ts` | 0 | **1/1 passed** (`editorial`, `dense`, `marketing` + CDP + Tailwind v4) |
-| `bunx --no-install vitest run src/features/scrape/services/design/{capture-plan.test,model.test,generate.test,synthesis.test}.ts src/features/scrape/services/capture/{navigation.test,guard-context.test,browser-providers.test}.ts src/features/scrape/utils/design/md-inspector.test.ts` | 0 | All passed (capture-plan 4/4, model 10/10, generate 14/14, synthesis 18/18, navigation 2/2, guard-context 5/5, browser-providers 10/10, md-inspector 8/8) |
-| Isolated PG integration (`DATABASE_URL_TEST` loaded from `.env`): `extraction`, `handler-ai` (+ RC-21), `handler`, `enrichment-retry`, `design-ingestion` | 0 | **22/22 passed** (`extraction` 1/1, `handler-ai` 4/4, `handler` 4/4, `enrichment-retry` 7/7, `design-ingestion` 6/6) |
-| `bunx --no-install vitest run src/features/scrape/services/capture/local-capture.integration.test.ts` | 1 | **4/5 passed**; 1 **pre-existing** stale assertion at line 168 expecting pre-FIX-12 wording (`"Computed font-family is a stack; selected glyph font is not verified."`). Verified via `git show HEAD:src/features/scrape/services/capture/evidence-page.ts` that `HEAD` already emitted `"Computed font-family is a declared stack; available platform glyph evidence is collected separately for representative elements."`. Left untouched outside DI-02 scope. |
-| `bun run build` | 0 | Production client + server build succeeded (`10.10 s`) |
-| Client bundle isolation scan (`dist/client/**/*.js`) | 0 | `CLIENT_ISOLATION_HITS=0` |
-| Live Cloudflare Browser Run CDP parity | — | **BLOCKED** (not executed; no authorized remote probe in DI-02) |
+| `bunx --no-install biome check` (all DI-02 & gap-fix files) | 0 | 0 errors, 0 warnings; all files strictly `<= 389` lines |
+| `bun run knip` (filtered to DI-02 modules) | 0 | `DI02_KNIP_HITS=0` (10 DI-02 unused exports/re-exports cleaned up) |
+| `bunx --no-install vitest run` (15 core suites incl. `di02-gaps`, `di02-capture`, `design-evidence.integration`) | 0 (after `!important` strip fix) | `design-evidence.integration` 5/5 (incl. real `tsx` worker & 500-elem `/dense`), `di02-capture` 4/4, `di02-gaps` 3/3, `capture-plan` 4/4, `model` 10/10, `generate` 14/14, `synthesis` 18/18, `navigation` 2/2, `guard-context` 5/5, `browser-providers` 10/10, `md-inspector` 8/8, `public-document` 4/4, `view-contexts` 6/6, `md-render` 10/10, `normalize` 8/8 |
+| `bunx --no-install vitest run` (`fix11-audit` + 3 design UI tests) | 0 | `fix11-audit` 1/1, `design-result-view` 9/9, `design-tokens-view` 4/4, `token-data` 4/4 |
+| Isolated PG integration (`DATABASE_URL_TEST` separate from `DATABASE_URL`): `extraction`, `handler-ai` (+ RC-21), `handler`, `enrichment-retry`, `design-ingestion` | 0 | **22/22 passed** (`extraction` 1/1, `handler-ai` 4/4, `handler` 4/4, `enrichment-retry` 7/7, `design-ingestion` 6/6) |
+| `bunx --no-install vitest run src/features/scrape/services/capture/local-capture.integration.test.ts` | 1 | **4/5 passed**; 1 **pre-existing** stale assertion at line 168 expecting pre-FIX-12 wording (`"Computed font-family is a stack; selected glyph font is not verified."`). Verified via `git show HEAD:src/features/scrape/services/capture/evidence-page.ts`. Left untouched outside DI-02 scope. |
+| `bun run build` | 0 | Production client + server build succeeded (`12.01 s`) |
+| Client bundle scan (`dist/client/**/*.js`) | 0 | 0 server/Playwright/CDP runtime modules; only Zod schema keys `internalDiagnostics`/`domSnapshot` reachable transitively via `design-evidence.ts` |
+| Live Cloudflare Browser Run CDP parity (`cf-cdp-probe.ts`, inline HTML) | 0 | `status: "ok"`, `acquireMs: 2287`, `probeMs: 1627`, `totalWallMs: 4418`, `released: true`, `errorStages: []`, `valid: true`, all 7 CDP domains `supported`, `forcePseudoState: "deferred"` |
+| Apple-to-apple `e22a0e3` vs DI-02 benchmark (`baseline-metrics.ts` vs `di02-metrics.ts`) | 0 | `editorial` `-3.8%`, `dense` `+2.4%`, `marketing` `-6.5%`, `s02-5200-nodes` `-49.6%` (`493,022 B -> 248,330 B`); worktree removed cleanly |
 | Browser UI QA | — | Skipped per policy (`AGENTS.md`, `p2.md` §47/§51) |
 
 ## 35. Remaining limitations
 
-- **Cloudflare Browser Run CDP parity (`HYP-01`)** is unverified live; code falls back cleanly when CDP methods fail or time out.
+- **External-site Cloudflare Browser Run soak test** was not run in order to preserve credits; inline-HTML CDP parity across all 7 domains is verified live.
 - **`CSS.forcePseudoState` (`HYP-04`)** remains deferred (`capabilities.forcePseudoState: "deferred"`).
 - **Pre-existing stale assertion** in `local-capture.integration.test.ts:168` mismatches `HEAD:evidence-page.ts` font limitation wording.
 - **Closed Shadow DOM** is inaccessible via standard DOM APIs.
@@ -276,9 +276,9 @@ All 28 files are ≤396 lines after Biome formatting. Pre-existing dirty file `d
 ## 36. DI-03 handoff requirements
 
 See `docs/DI-02-structured-evidence-contract.md` for full contract details. Key DI-03 inputs now guaranteed on new captures:
-- `element.context.blendedBackground`, `textColorOpacity`, `paintOrder`, `originHints` (`matchedAuthorRuleCount`, `hasUaRuleOnly`, `hasInlineStyle`), `boxModel`, `idRefs`, `svgMeta`, `assetMeta`, `decorative`, `visibility`, `inViewport`, `fingerprint`, `componentCandidateId`.
-- View-level `documentStructure` (`regions`, `edges`), `layoutRelationships` (with `authoredGridColumns` vs `computedGridColumns` and observed child separation), `typographyObservations` (full tuples + `renderedFamilies`), `fontResources` (loaded first), `colorObservations` (incl. `gradient-stop`, `parentBg`, `blendedBg`), `cssEvidence` (`mediaQueries`, `customProperties` declared/referenced/resolved/inherited), `motionObservations` (declared vs `keyframes` vs `activeAnimations` vs `reducedMotionQueries` vs `stateSelectors`), and `componentCandidates`.
-- All optional CDP fields may be absent on remote providers; DI-03 must degrade cleanly using baseline `properties`/`declarations`/`colorObservations`.
+- `element.context.blendedBackground`, `textColorOpacity`, `paintOrder`, `originHints` (`matchedAuthorRuleCount`, `hasUaRuleOnly`, `hasInlineStyle`), `boxModel`, `idRefs`, `svgMeta`, `assetMeta`, `decorative`, `visibility`, `inViewport`, `fingerprint`, `correspondenceKey`, `componentCandidateId`.
+- View-level `documentStructure` (`regions`, `edges`), `layoutRelationships` (with `authoredGridColumns` vs `computedGridColumns` and observed child separation), `typographyObservations` (full tuples + `renderedFamilies`), `fontResources` (loaded first), `colorObservations` (incl. `gradient-stop`, `parentBg` up to 32 ancestors, `blendedBg`), `cssEvidence` (`mediaQueries`, `customProperties` w/ cycle-safe chained resolution & active media preference), `motionObservations`, and `componentCandidates`.
+- All optional CDP fields may be absent when a remote session degrades or times out; DI-03 must degrade cleanly using baseline `properties`/`declarations`/`colorObservations` and resolve omitted defaults from `COMPACT_DEFAULT_STYLE_VALUES` when comparing compacted v2 captures.
 
 ## 37. Atomic commit hashes
 
@@ -288,4 +288,23 @@ Commits on local branch `main` (**NOT pushed** per `p2.md` §51–52):
 - `453a984` — `feat(design): preserve structural, layout, and component candidate evidence`
 - `4384c89` — `fix(design): release browser lease before AI synthesis and guard double release`
 - `0a40184` — `test(design): verify DI-02 capture scenarios, CDP fallback, and lease release`
-- Docs commit (`docs(design): document DI-02 implementation and evidence contract`) — created immediately after these reports (`HEAD` on `main`).
+- `5f47f36` — `docs(design): document DI-02 implementation, contract, and capture assessment`
+- Gap-fix hardening commits (`fix(design)`, `test(design)`, `docs(design)`) committed directly on top of `5f47f36`.
+
+## 38. Post-audit gap hardening (Gaps #1–#13)
+
+| # | Gap | Fix |
+| --- | --- | --- |
+| 1 | `elementId` uniqueness under scan truncation | Verified via `CSS.escape(id)` `querySelectorAll` inside root (`evidence-page.ts`) |
+| 2 | Missed structural/host ancestors | Structural ancestor promotion via free budget or duplicate leaf swap (`evidence-page.ts`) |
+| 3 | Shadow DOM styles, `adoptedStyleSheets`, CDP piercing | `>>>` Shadow DOM + `shadowRoot.styleSheets`/`adoptedStyleSheets` (`evidence-declarations.ts`), `resolveCdpNodeId` (`cdp-snapshot-helpers.ts`), shadow `platformFonts` enabled |
+| 4 | Serialization budget & compaction | `CAPTURE_VIEW_MAX_BYTES = 800_000`, `compactRedundantStyleLonghands` + `COMPACT_DEFAULT_STYLE_VALUES` fallback in `capture-comparison.ts`, decl cap 6/node, `ARTIFACT_TOO_LARGE` throw |
+| 5 | Remote Cloudflare Browser Run CDP parity | Single credit-safe inline-HTML probe (`4,418 ms`, `released: true`, all 7 domains `supported`) |
+| 6 | `authoredGridColumns` cascade priority | `!important` > `inlineStyle` > author rule; trailing `!important` stripped (`cdp-snapshot.ts`) |
+| 7 | `parentBg` past transparent wrappers | Ancestor walk up to 32 levels (`evidence-observations.ts`) |
+| 8 | Height-sensitive card fingerprints | Height-invariant `bucketHeight` & dropped `ar:` (`evidence-candidates.ts`) |
+| 9 | Chained `var()` & inactive `@media` vars | Cycle-safe recursive `resolveChainedValue` (depth <=5) + active `@media` preference (`evidence-css.ts`) |
+| 10 | Cross-viewport matching shift | `correspondenceKey` (`ck_<sha256-12>`) added and matched in `capture-comparison.ts` |
+| 11 | Partial `superRefine` graph checks | Expanded to `sectionId`, `layoutContainerId`, `componentCandidateId`, and observation `elementNodeIds` (`design-evidence.ts`) |
+| 12 | Unused DI-02 exports & constants duplication | Extracted `evidence-constants.ts`; removed 10 unused DI-02 exports/re-exports (`DI02_KNIP_HITS=0`) |
+| 13 | Apple-to-apple baseline benchmark | Detached `e22a0e3` worktree benchmark vs DI-02 (worktree deleted cleanly after run) |

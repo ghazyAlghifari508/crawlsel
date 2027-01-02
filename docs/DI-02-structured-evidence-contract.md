@@ -13,14 +13,15 @@ Source of truth:
 | --- | --- |
 | `services/capture/navigation.ts` | Navigation, HTTP/disconnect/abort classification, bounded inner-scroll + `MutationObserver` lazy-load preparation |
 | `services/capture/visual-readiness.ts` | Bounded stylesheet/font/image readiness, lazy-img restore, layout stabilization check |
-| `services/capture/evidence-page.ts` | Self-contained in-page DOM/open-Shadow-DOM traversal, visibility/a11y/decorative-icon filter, role heuristic, representative sampling, computed styles |
+| `services/capture/evidence-constants.ts` | Authoritative shared `RawEvidence` type, `CAPTURE_STYLE_PROPERTIES`, `DECLARATION_PROPERTIES`, `SELECTOR_ROLES`, `STRUCTURAL_ROLES`, and `COMPACT_DEFAULT_STYLE_VALUES` |
+| `services/capture/evidence-page.ts` | Self-contained in-page DOM/open-Shadow-DOM traversal, unique `CSS.escape(id)` `elementId` check, visibility/a11y/decorative-icon filter, structural ancestor promotion, `body`-first `canvas` sort, representative sampling, computed styles |
 | `services/capture/evidence-page-meta.ts` | Self-contained in-page runtime metadata (prioritized `document.fonts`, `document.getAnimations()`), ARIA `idRefs`, `states`, `variables`, `pseudo`, `svgMeta`, `assetMeta` |
-| `services/capture/evidence-derive.ts` | Pure Node derivation of `boxModel`, `inViewport`, `visibility`, `sectionId`, `layoutContainerId` |
-| `services/capture/evidence-declarations.ts` | Bounded CSSOM walker (grouped/compound state selectors, `@media`, `@keyframes`, `prefers-reduced-motion`, custom property declarations, `origin`, `atRuleType`) |
-| `services/capture/cdp-snapshot.ts` + `cdp-snapshot-helpers.ts` + `platform-fonts.ts` | Single capability-gated CDP session (`DOMSnapshot.captureSnapshot`, `CSS.getMediaQueries`, bounded `CSS.getMatchedStylesForNode`, `Accessibility.getPartialAXTree`, shared `CSS.getPlatformFontsForNode`) |
-| `services/capture/evidence-structure.ts` + `evidence-candidates.ts` | `documentStructure` (`regions`, `edges`), `layoutRelationships` (declared vs observed separation, authored vs computed grid tracks), `computeStructuralFingerprint`, `componentCandidates` |
-| `services/capture/evidence-observations.ts` + `evidence-css.ts` | Compact deduplicated `colorObservations` (`colorjs.io` + `css-tree` gradient stops), full-tuple `typographyObservations`, `cssEvidence` (`var()` custom property graphs + merged media queries), `motionObservations` |
-| `services/capture/evidence-validate.ts` | Structural/value/reference/budget validation (`<= 1,500,000` bytes/view), deterministic compaction fallback, `classifyCaptureFailureCategory` |
+| `services/capture/evidence-derive.ts` | Pure Node derivation of `boxModel`, `inViewport`, `visibility`, `sectionId`, `layoutContainerId`, cross-viewport `correspondenceKey`, and `compactRedundantStyleLonghands` |
+| `services/capture/evidence-declarations.ts` | Bounded CSSOM walker (light DOM + open `ShadowRoot` `>>>` targets + `adoptedStyleSheets`, `:host` root scope, grouped/compound state selectors, `@media`, `@keyframes`, `prefers-reduced-motion`, custom property declarations, `origin`, `atRuleType`) |
+| `services/capture/cdp-snapshot.ts` + `cdp-snapshot-helpers.ts` + `platform-fonts.ts` | Single capability-gated CDP session with `resolveCdpNodeId` open-Shadow-DOM piercing (`DOMSnapshot.captureSnapshot`, `CSS.getMediaQueries`, bounded `CSS.getMatchedStylesForNode` w/ `!important` > inline > author `authoredGridColumns` stripped of `!important`, `Accessibility.getPartialAXTree`, shared `CSS.getPlatformFontsForNode`) |
+| `services/capture/evidence-structure.ts` + `evidence-candidates.ts` | `documentStructure` (`regions`, `edges`), `layoutRelationships` (declared vs observed separation, authored vs computed grid tracks), height-invariant `computeStructuralFingerprint` (no `ar:`), `componentCandidates` |
+| `services/capture/evidence-observations.ts` + `evidence-css.ts` | Compact deduplicated `colorObservations` (`colorjs.io`, `css-tree` gradient stops, 32-level `nearestOpaqueParentBg`), full-tuple `typographyObservations`, `cssEvidence` (cycle-safe depth-<=5 `resolveChainedValue` + active `@media` preference + merged media queries), `motionObservations` |
+| `services/capture/evidence-validate.ts` | Structural/value/reference/budget validation (`<= 800,000` bytes/view), deterministic compaction fallback (incl. declaration cap 6/node), `classifyCaptureFailureCategory` |
 | `services/capture/design-visual.ts` | Screenshot prep (`animations: "disabled"`, `caret: "hide"`, masked sensitive inputs), `attachVisualEvidenceMeta`, `captureDesignSessionEvidence` |
 | `services/capture/evidence.ts` | Capture coordinator orchestrating all stages and running `compactEvidenceToBudget` + `parseVisualEvidence` |
 
@@ -30,7 +31,8 @@ Source of truth:
 - **`context.documentOrder`:** 0-based DOM traversal index.
 - **`context.sectionId`:** Nearest enclosing semantic landmark `nodeId` (`header`, `nav`, `main`, `section`, `article`, `aside`, `footer`).
 - **`context.layoutContainerId`:** Nearest enclosing `flex`/`grid` ancestor `nodeId`.
-- **`context.fingerprint`:** `fp_<sha256-16>` derived from structural/visual buckets (never text, generated class names, DOM index, or raw HTML).
+- **`context.fingerprint`:** `fp_<sha256-16>` derived from structural/visual buckets with height-invariant `bucketHeight` (`<=4` xs-line, `<=24` icon, else `block`) and without `ar:` (never text, generated class names, DOM index, or raw HTML).
+- **`context.correspondenceKey`:** `ck_<sha256-12>` computed from unique `elementId` or `role|tag|semanticRole|stableText` (independent of viewport coordinates/size) used by `compareCaptures` after unique `stableId` and before selector fallback.
 - **`context.componentCandidateId`:** Links sampled element to `view.componentCandidates[].id` (`cand-1`, `cand-2`, ...).
 - **`documentStructure.edges`:** Typed edges (`parent-child`, `label-for`, `aria-controls`, `aria-labelledby`, `aria-describedby`, `aria-owns`) verified against `nodeId` set.
 - **Shadow DOM selector:** Light DOM uses standard CSS `:nth-child()` paths; Shadow DOM elements separate shadow boundaries with ` >>> `.
@@ -72,20 +74,20 @@ Each view in `[evidence, ...(evidence.additionalViews ?? [])]` retains independe
 
 | Capability Key | Local Chromium | Remote (Cloudflare Browser Run) | Fallback When Unavailable |
 | --- | :---: | :---: | --- |
-| `cdpSession` | `supported` (verified) | Unverified (`BLOCKED`) | Baseline `page.evaluate` + CSSOM only |
-| `domSnapshot` | `supported` (verified) | Unverified (`BLOCKED`) | `blendedBackground`/`textColorOpacity`/`paintOrder` omitted |
-| `mediaQueries` | `supported` (verified) | Unverified (`BLOCKED`) | Same-origin CSSOM `@media` rules retained |
-| `matchedStyles` | `supported` (verified) | Unverified (`BLOCKED`) | CSSOM author/inline `declarations` retained; `originHints` partial |
-| `platformFonts` | `supported` (verified) | Unverified (`BLOCKED`) | Declared `font-family` stack + `fontResources` retained |
-| `accessibility` | `supported` (verified) | Unverified (`BLOCKED`) | DOM `role` + `aria-*` attributes retained |
-| `animations` | `supported` (verified) | Standard DOM API | Empty `activeAnimations` if API absent |
+| `cdpSession` | `supported` (verified) | `supported` (verified, inline HTML probe `4.4 s`) | Baseline `page.evaluate` + CSSOM only |
+| `domSnapshot` | `supported` (verified) | `supported` (verified, `blendedBgNodes: 2`) | `blendedBackground`/`textColorOpacity`/`paintOrder` omitted |
+| `mediaQueries` | `supported` (verified) | `supported` (verified, `mediaQueries: 1`) | Same-origin CSSOM `@media` rules retained |
+| `matchedStyles` | `supported` (verified) | `supported` (verified, `authoredGridLayouts: 1`) | CSSOM author/inline `declarations` retained; `originHints` partial |
+| `platformFonts` | `supported` (verified) | `supported` (verified, `platformFontNodes: 2`) | Declared `font-family` stack + `fontResources` retained |
+| `accessibility` | `supported` (verified) | `supported` (verified, `axNodes: 6`) | DOM `role` + `aria-*` attributes retained |
+| `animations` | `supported` (verified) | `supported` (verified) | Empty `activeAnimations` if API absent |
 | `forcePseudoState` | `deferred` | `deferred` | Not executed (per DI-01 `HYP-04`) |
 
 ## 8. Compatibility requirements
 
 - `visualEvidenceSchema` uses `z.strictObject(...)` with every DI-02 field `.optional()`. Legacy `version: 1` and pre-DI-02 `version: 2` records parse cleanly with no migration.
 - `element.variables` preserves its legacy contract (painted color custom properties only, expanded across all 4 border sides + SVG `fill`/`stroke` + `outline-color`). Non-color and unused CSS variables live exclusively in `cssEvidence.customProperties`.
-- `parseVisualEvidence` enforces graph integrity (`nodeId` uniqueness, acyclic `parentId`, valid `edges`/`layoutRelationships`/`componentCandidates`).
+- `parseVisualEvidence` enforces graph integrity (`nodeId` uniqueness, acyclic `parentId`, valid `edges`, `layoutRelationships`, `componentCandidates`, `sectionId`, `layoutContainerId`, `componentCandidateId`, `colorObservations[].elementNodeIds`, `typographyObservations[].elementNodeIds`, and `motionObservations.declared[].elementNodeIds`).
 
 ## 9. Downstream consumer expectations (DI-03+)
 
