@@ -38,6 +38,8 @@ export interface WorkerLoopOptions {
   maxAttempts?: number;
   maintenanceIntervalMs?: number;
   onMaintenanceTick?: () => Promise<void>;
+  /** Invoked after a claimed job commits a terminal state (`completed` or `failed`). */
+  onJobSettled?: (jobId: string, status: "completed" | "failed") => Promise<void>;
 }
 
 interface WorkerLoopStats {
@@ -130,10 +132,16 @@ export function startWorkerLoop(options: WorkerLoopOptions): WorkerLoopHandle {
       const status = updater.status();
       if (status === "completed") {
         stats.completed += 1;
+        await options.onJobSettled?.(claim.id, "completed").catch((error: unknown) => {
+          logger.warn("post-job settlement hook failed", { jobId: claim.id, error });
+        });
         return;
       }
       if (status === "failed") {
         stats.failed += 1;
+        await options.onJobSettled?.(claim.id, "failed").catch((error: unknown) => {
+          logger.warn("post-job settlement hook failed", { jobId: claim.id, error });
+        });
         return;
       }
       throw new ExtractionError(
@@ -185,6 +193,9 @@ export function startWorkerLoop(options: WorkerLoopOptions): WorkerLoopHandle {
       }
       stats.failed += 1;
       logger.warn("job failed", { jobId: claim.id, code });
+      await options.onJobSettled?.(claim.id, "failed").catch((hookError: unknown) => {
+        logger.warn("post-job settlement hook failed", { jobId: claim.id, error: hookError });
+      });
     } finally {
       clearInterval(heartbeat);
       clearTimeout(timeout);

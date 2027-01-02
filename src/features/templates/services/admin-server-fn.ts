@@ -13,6 +13,10 @@ import {
   getAdminTemplatePreviewDetail,
   getTemplateForAdmin,
 } from "~/features/templates/services/admin-workspace";
+import {
+  getTemplateCreationIntentDetail,
+  listActiveTemplateCreationIntents,
+} from "~/features/templates/services/creation-queries";
 import { TemplateError } from "~/features/templates/services/errors";
 import { PUBLICATION_VALIDATORS } from "~/features/templates/services/publication";
 import {
@@ -20,6 +24,10 @@ import {
   type AdminTemplatePage,
   adminListQuerySchema,
 } from "~/features/templates/types/admin";
+import type {
+  TemplateCreationIntentDetail,
+  TemplateCreationIntentSummary,
+} from "~/features/templates/types/creation";
 import type { TemplateDetail } from "~/features/templates/types/detail";
 import { createArtifactStore, resolveArtifactStoreConfig } from "~/lib/storage/create-store";
 
@@ -92,3 +100,23 @@ export const loadAdminTemplatePreview = createServerFn({ method: "GET" })
       }
     },
   );
+
+export const loadAdminActiveTemplateCreations = createServerFn({ method: "GET" })
+  .middleware([adminOnly])
+  .handler(async (): Promise<TemplateCreationIntentSummary[]> => {
+    const { deps, viewer } = await buildDeps();
+    return listActiveTemplateCreationIntents(deps.db, viewer);
+  });
+
+export const loadAdminTemplateCreationIntent = createServerFn({ method: "GET" })
+  .middleware([adminOnly])
+  .validator((raw: unknown) => templateIdSchema.parse(raw))
+  .handler(async ({ data }): Promise<TemplateCreationIntentDetail | null> => {
+    const { deps, viewer } = await buildDeps();
+    try {
+      return await getTemplateCreationIntentDetail(deps.db, viewer, data);
+    } catch (error) {
+      if (error instanceof TemplateError && error.code === "NOT_FOUND") return null;
+      throw error;
+    }
+  });

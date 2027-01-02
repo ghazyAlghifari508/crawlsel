@@ -16,6 +16,10 @@ import {
 } from "~/features/scrape/services/capture/provider-factory";
 import type { ExtractionHandlerRegistry } from "~/features/scrape/services/jobs/handlers";
 import { createProductionHandlerRegistry } from "~/features/scrape/services/server/production-registry";
+import {
+  processTemplateCreationForScrape,
+  reconcileTemplateCreationIntents,
+} from "~/features/templates/services/creation-worker";
 import { createLogger, type Logger } from "~/lib/logger";
 import type { ArtifactStore } from "~/lib/storage/artifact-store";
 import { createArtifactStore, resolveArtifactStoreConfig } from "~/lib/storage/create-store";
@@ -48,6 +52,7 @@ export interface WorkerRuntimeDependencies {
   capabilitySecret: string;
   midtransConfig: MidtransConfig;
   midtransClient: MidtransClient;
+  adminEmails: string;
 }
 
 function createWorkerRuntimeDependencies(
@@ -83,6 +88,7 @@ function createWorkerRuntimeDependencies(
     capabilitySecret: resolveArtifactCapabilitySecret(env),
     midtransConfig,
     midtransClient: createMidtransClient(midtransConfig),
+    adminEmails: env.ADMIN_EMAILS,
   };
 }
 
@@ -94,6 +100,8 @@ export function startWorker(
     jobTimeoutMs?: number;
   },
 ): WorkerLoopHandle {
+  const templateDeps = { db: dependencies.db, store: dependencies.artifacts };
+  const adminEnv = { ADMIN_EMAILS: dependencies.adminEmails };
   return startWorkerLoop({
     db: dependencies.db,
     registry: dependencies.registry,
@@ -101,12 +109,16 @@ export function startWorker(
     acquireBrowser: () => dependencies.provider.acquire(),
     logger: dependencies.logger,
     signal: options.signal,
+    onJobSettled: async (jobId) => {
+      await processTemplateCreationForScrape(templateDeps, jobId, adminEnv);
+    },
     onMaintenanceTick: async () => {
       await reconcileDueBillingPeriods(dependencies.db);
       await reconcilePendingPayments(dependencies.db, {
         midtransConfig: dependencies.midtransConfig,
         midtransClient: dependencies.midtransClient,
       });
+      await reconcileTemplateCreationIntents(templateDeps, adminEnv);
     },
     ...(options.concurrency === undefined ? {} : { concurrency: options.concurrency }),
     ...(options.jobTimeoutMs === undefined ? {} : { jobTimeoutMs: options.jobTimeoutMs }),
