@@ -90,6 +90,8 @@
 @import "./admin.css";
 @import "./admin-tables.css";
 @import "./admin-detail.css";
+@import "./admin-templates.css";
+@import "./admin-template-editor.css";
 
 @layer base {
   :root {
