@@ -9,6 +9,19 @@ import { createLogger } from "~/lib/logger";
 
 const logger = createLogger({ bindings: { area: "template-creation-worker" } });
 
+/** Records that the initiating account lost administrator permission. */
+async function failAdminRequired(deps: TemplateStorageDeps, intentId: string): Promise<void> {
+  await deps.db
+    .update(templateCreationIntents)
+    .set({
+      status: "ingestion_failed",
+      failureCode: "ADMIN_REQUIRED",
+      failureMessage: "The initiating account no longer has administrator permission.",
+      updatedAt: new Date(),
+    })
+    .where(eq(templateCreationIntents.id, intentId));
+}
+
 /**
  * Worker hook invoked after an extraction job settles. Acts only when an
  * `extract` creation intent exists for that job; never alters ordinary scrapes.
@@ -82,15 +95,7 @@ export async function processTemplateCreationForScrape(
 
   const stillAdmin = await isAdminIdentity(deps.db, intent.createdBy, env);
   if (!stillAdmin) {
-    await deps.db
-      .update(templateCreationIntents)
-      .set({
-        status: "ingestion_failed",
-        failureCode: "ADMIN_REQUIRED",
-        failureMessage: "The initiating account no longer has administrator permission.",
-        updatedAt: new Date(),
-      })
-      .where(eq(templateCreationIntents.id, intent.id));
+    await failAdminRequired(deps, intent.id);
     return;
   }
 
@@ -112,6 +117,7 @@ export async function reconcileTemplateCreationIntents(
       id: templateCreationIntents.id,
       scrapeId: templateCreationIntents.scrapeId,
       source: templateCreationIntents.source,
+      createdBy: templateCreationIntents.createdBy,
     })
     .from(templateCreationIntents)
     .leftJoin(scrapes, eq(scrapes.id, templateCreationIntents.scrapeId))
@@ -137,6 +143,9 @@ export async function reconcileTemplateCreationIntents(
     try {
       if (row.source === "extract" && row.scrapeId) {
         await processTemplateCreationForScrape(deps, row.scrapeId, env);
+      } else if (!row.createdBy || !(await isAdminIdentity(deps.db, row.createdBy, env))) {
+        // A demoted or removed account must never resume draft creation.
+        await failAdminRequired(deps, row.id);
       } else {
         await ingestTemplateCreationIntent(deps, row.id, null);
       }
