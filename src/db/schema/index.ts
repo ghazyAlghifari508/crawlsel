@@ -74,9 +74,12 @@ export type {
 } from "./scrape-records";
 export {
   type InsertTemplateArtifactRow,
+  type InsertTemplateCreationIntentRow,
   type InsertTemplateRow,
   type TemplateArtifactRow,
+  type TemplateCreationIntentRow,
   type TemplateRow,
   templateArtifacts,
+  templateCreationIntents,
   templates,
 } from "./templates";

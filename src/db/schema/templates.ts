@@ -1,9 +1,20 @@
 import { sql } from "drizzle-orm";
-import { check, index, integer, pgTable, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
+import {
+  boolean,
+  check,
+  index,
+  integer,
+  pgTable,
+  text,
+  timestamp,
+  uniqueIndex,
+} from "drizzle-orm/pg-core";
 import {
   TEMPLATE_ARTIFACT_KINDS,
   TEMPLATE_ARTIFACT_STATUSES,
   TEMPLATE_CATEGORIES,
+  TEMPLATE_CREATION_INTENT_STATUSES,
+  TEMPLATE_CREATION_SOURCES,
   TEMPLATE_REDISTRIBUTION,
   TEMPLATE_STATUSES,
   TEMPLATE_TYPES,
@@ -142,7 +153,75 @@ export const templateArtifacts = pgTable(
   ],
 );
 
+export const templateCreationIntents = pgTable(
+  "template_creation_intents",
+  {
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    createdBy: text("created_by").references(() => users.id, { onDelete: "set null" }),
+    source: text("source", { enum: TEMPLATE_CREATION_SOURCES }).notNull(),
+    templateType: text("template_type", { enum: TEMPLATE_TYPES }).notNull(),
+    sourceUrl: text("source_url").notNull(),
+    sourceHostname: text("source_hostname").notNull(),
+    /** Extraction job linked as source or triggered for this intent. */
+    scrapeId: text("scrape_id").references(() => scrapes.id, { onDelete: "set null" }),
+    /** Draft created or resumed by this intent; never auto-published. */
+    templateId: text("template_id").references(() => templates.id, { onDelete: "set null" }),
+    status: text("status", { enum: TEMPLATE_CREATION_INTENT_STATUSES })
+      .notNull()
+      .default("awaiting_extraction"),
+    rightsConfirmed: boolean("rights_confirmed").notNull().default(false),
+    rightsConfirmedAt: timestamp("rights_confirmed_at", { withTimezone: true }),
+    idempotencyKey: text("idempotency_key").notNull(),
+    ingestionToken: text("ingestion_token"),
+    ingestionLeaseExpiresAt: timestamp("ingestion_lease_expires_at", { withTimezone: true }),
+    ingestionAttempts: integer("ingestion_attempts").notNull().default(0),
+    failureCode: text("failure_code"),
+    failureMessage: text("failure_message"),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .defaultNow()
+      .$onUpdate(() => new Date())
+      .notNull(),
+    completedAt: timestamp("completed_at", { withTimezone: true }),
+  },
+  (table) => [
+    uniqueIndex("template_creation_intents_creator_idem_unique").on(
+      table.createdBy,
+      table.idempotencyKey,
+    ),
+    // At most one extract-from-URL intent per extraction job; separate explicit
+    // import intents may intentionally create distinct drafts from one scrape.
+    uniqueIndex("template_creation_intents_extract_scrape_unique")
+      .on(table.scrapeId)
+      .where(sql`${table.scrapeId} IS NOT NULL AND ${table.source} = 'extract'`),
+    index("template_creation_intents_active_idx").on(
+      table.status,
+      table.ingestionLeaseExpiresAt,
+      table.createdAt,
+    ),
+    index("template_creation_intents_creator_created_idx").on(table.createdBy, table.createdAt),
+    check("template_creation_intents_source_check", sql`${table.source} IN ('import', 'extract')`),
+    check(
+      "template_creation_intents_type_check",
+      sql`${table.templateType} IN ('design_md', 'html')`,
+    ),
+    check(
+      "template_creation_intents_status_check",
+      sql`${table.status} IN ('awaiting_extraction', 'ready_to_ingest', 'ingesting', 'completed', 'extraction_failed', 'ingestion_failed')`,
+    ),
+    check("template_creation_intents_attempts_check", sql`${table.ingestionAttempts} >= 0`),
+    check(
+      "template_creation_intents_idempotency_check",
+      sql`char_length(${table.idempotencyKey}) BETWEEN 16 AND 100`,
+    ),
+  ],
+);
+
 export type TemplateRow = typeof templates.$inferSelect;
 export type InsertTemplateRow = typeof templates.$inferInsert;
 export type TemplateArtifactRow = typeof templateArtifacts.$inferSelect;
 export type InsertTemplateArtifactRow = typeof templateArtifacts.$inferInsert;
+export type TemplateCreationIntentRow = typeof templateCreationIntents.$inferSelect;
+export type InsertTemplateCreationIntentRow = typeof templateCreationIntents.$inferInsert;

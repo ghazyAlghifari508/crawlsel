@@ -6,6 +6,19 @@
 export const TEMPLATE_TYPES = ["design_md", "html"] as const;
 export type TemplateType = (typeof TEMPLATE_TYPES)[number];
 
+export const TEMPLATE_CREATION_SOURCES = ["import", "extract"] as const;
+export type TemplateCreationSource = (typeof TEMPLATE_CREATION_SOURCES)[number];
+
+export const TEMPLATE_CREATION_INTENT_STATUSES = [
+  "awaiting_extraction",
+  "ready_to_ingest",
+  "ingesting",
+  "completed",
+  "extraction_failed",
+  "ingestion_failed",
+] as const;
+export type TemplateCreationIntentStatus = (typeof TEMPLATE_CREATION_INTENT_STATUSES)[number];
+
 export const TEMPLATE_STATUSES = ["draft", "published", "unpublished"] as const;
 export type TemplateStatus = (typeof TEMPLATE_STATUSES)[number];
 

@@ -43,6 +43,13 @@
       "when": 1798772024154,
       "tag": "0005_design_language",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798868024767,
+      "tag": "0006_template_creation_intents",
+      "breakpoints": true
     }
   ]
 }
