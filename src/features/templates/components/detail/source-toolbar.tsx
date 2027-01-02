@@ -21,6 +21,10 @@ export interface SourceToolbarProps {
   /** Complete original DESIGN.md, or null when only the downloadable artifact exists. */
   markdown: string | null;
   downloadUrl: string | null;
+  kind?: "html";
+  promptOverride?: string;
+  readOriginal?: () => Promise<string | null>;
+  downloadable?: { url: string; fileName: string; label: string };
 }
 
 interface ToolbarState {
@@ -41,8 +45,15 @@ export function TemplateSourceToolbar({
   fileName,
   markdown,
   downloadUrl,
+  kind,
+  promptOverride,
+  readOriginal,
+  downloadable,
 }: SourceToolbarProps) {
   const labels = templatesCopy.detail;
+  const sourceLabel = kind === "html" ? "Copy HTML" : labels.copyDesign;
+  const downloadLabel = downloadable?.label ?? labels.download;
+  const resourceUrl = downloadable?.url ?? downloadUrl;
   const [state, setState] = useState<ToolbarState>({
     mode: "design_md",
     copied: false,
@@ -61,11 +72,11 @@ export function TemplateSourceToolbar({
   );
 
   const prompt = useMemo(
-    () => buildTemplateCopyPrompt({ templateName, fileName, designMd: markdown }),
-    [templateName, fileName, markdown],
+    () => promptOverride ?? buildTemplateCopyPrompt({ templateName, fileName, designMd: markdown }),
+    [templateName, fileName, markdown, promptOverride],
   );
 
-  const primaryLabel = state.mode === "design_md" ? labels.copyDesign : labels.copyPrompt;
+  const primaryLabel = state.mode === "design_md" ? sourceLabel : labels.copyPrompt;
   const buttonLabel = state.copied ? labels.copied : primaryLabel;
   const canCopy =
     state.mode === "prompt"
@@ -73,10 +84,11 @@ export function TemplateSourceToolbar({
       : markdown !== null && markdown.length > 0
         ? true
         : downloadUrl !== null;
-  const canDownload = downloadUrl !== null;
+  const canDownload = resourceUrl !== null;
 
   /** A source above the inline limit is fetched whole, never copied truncated. */
   async function readSource(): Promise<string | null> {
+    if (readOriginal) return readOriginal();
     if (markdown !== null) return markdown;
     if (!downloadUrl) return null;
     try {
@@ -119,10 +131,10 @@ export function TemplateSourceToolbar({
     if (!canDownload || state.busy) return;
     setState((current) => ({ ...current, busy: true, error: null, status: null }));
     try {
-      const response = await fetch(downloadUrl, { credentials: "same-origin" });
+      const response = await fetch(resourceUrl, { credentials: "same-origin" });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const blob = await response.blob();
-      downloadBlobFile(fileName, blob);
+      downloadBlobFile(downloadable?.fileName ?? fileName, blob);
       setState((current) => ({ ...current, busy: false }));
     } catch {
       setState((current) => ({
@@ -141,7 +153,7 @@ export function TemplateSourceToolbar({
   const items: MenuItem[] = [
     {
       id: "design_md",
-      label: labels.copyDesign,
+      label: sourceLabel,
       icon: <FileTextIcon size={15} aria-hidden="true" />,
       kind: "radio",
       checked: state.mode === "design_md",
@@ -156,7 +168,12 @@ export function TemplateSourceToolbar({
   ];
 
   const chevron = (
-    <button type="button" className="tpl-split-btn__chevron" aria-label={labels.copyModeLabel}>
+    <button
+      type="button"
+      className="tpl-split-btn__chevron"
+      aria-label={labels.copyModeLabel}
+      disabled={state.busy}
+    >
       {menuOpen ? (
         <CaretUpIcon size={13} weight="bold" aria-hidden="true" />
       ) : (
@@ -166,11 +183,17 @@ export function TemplateSourceToolbar({
   );
 
   return (
-    <div className="tpl-source-toolbar" role="toolbar" aria-label={labels.sourceToolbarLabel}>
-      <div className="tpl-source-toolbar__identity">
-        <FileTextIcon size={15} weight="regular" aria-hidden="true" />
-        <span className="tpl-source-toolbar__file">{labels.sourceTab}</span>
-      </div>
+    <div
+      className={kind === "html" ? "tpl-html-actions" : "tpl-source-toolbar"}
+      role="toolbar"
+      aria-label={kind === "html" ? "HTML actions" : labels.sourceToolbarLabel}
+    >
+      {kind !== "html" && (
+        <div className="tpl-source-toolbar__identity">
+          <FileTextIcon size={15} weight="regular" aria-hidden="true" />
+          <span className="tpl-source-toolbar__file">{labels.sourceTab}</span>
+        </div>
+      )}
 
       <div className="tpl-source-toolbar__actions">
         <div className="tpl-split-btn">
@@ -205,15 +228,16 @@ export function TemplateSourceToolbar({
           />
         </div>
 
-        <Tooltip content={labels.download} side="bottom">
+        <Tooltip content={downloadLabel} side="bottom">
           <button
             type="button"
-            className="tpl-icon-btn"
+            className={kind === "html" ? "button-secondary tpl-html-download" : "tpl-icon-btn"}
             onClick={() => void handleDownload()}
             disabled={!canDownload || state.busy}
-            aria-label={labels.download}
+            aria-label={downloadLabel}
           >
             <DownloadSimpleIcon size={16} weight="regular" aria-hidden="true" />
+            {kind === "html" && <span>{downloadLabel}</span>}
           </button>
         </Tooltip>
       </div>

@@ -7,11 +7,12 @@ import {
   TemplateDetailPending,
 } from "~/features/templates/components/detail/detail-states";
 import { TemplateDetailView } from "~/features/templates/components/detail/detail-view";
+import { HtmlTemplateDetail } from "~/features/templates/components/detail/html-detail";
 import { loadTemplateDetail } from "~/features/templates/services/server-fn";
 
 /**
- * Authenticated DESIGN.md template detail under the public layout: shared
- * navigation at the top, no workspace sidebar, and no duplicate detail route.
+ * Authenticated template detail under the public layout: type-specific
+ * presentation and navigation with no workspace sidebar or duplicate route.
  * `beforeLoad` redirects guests with the full location preserved as `next`;
  * the loader still resolves the viewer on the server so protected content is
  * never rendered or serialized before authorization succeeds.
@@ -64,5 +65,9 @@ function TemplateDetailPage() {
   const { detail } = Route.useLoaderData();
   // Keyed by identity so copy mode, source windowing and scroll offsets reset
   // when navigating between related templates.
-  return <TemplateDetailView key={detail.id} detail={detail} />;
+  return detail.type === "html" ? (
+    <HtmlTemplateDetail key={`${detail.id}:${detail.updatedAt}`} detail={detail} />
+  ) : (
+    <TemplateDetailView key={detail.id} detail={detail} />
+  );
 }
