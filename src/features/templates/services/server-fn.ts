@@ -5,10 +5,13 @@ import { getDb } from "~/db/index.server";
 import { getRequestSession } from "~/features/auth/request.server";
 import { resolveTemplateViewer } from "~/features/templates/services/access";
 import { listCatalog } from "~/features/templates/services/catalog";
-import { getTemplateEntry, type TemplateEntry } from "~/features/templates/services/entry";
+import { getTemplateDetail } from "~/features/templates/services/detail";
 import { TemplateError } from "~/features/templates/services/errors";
-import { type CatalogPage, parseCatalogQueryObject } from "~/features/templates/types/catalog";
+import type { CatalogPage } from "~/features/templates/types/catalog";
+import { parseCatalogQueryObject } from "~/features/templates/types/catalog";
+import type { TemplateDetail } from "~/features/templates/types/detail";
 import { AuthenticationError } from "~/lib/errors";
+import { createArtifactStore, resolveArtifactStoreConfig } from "~/lib/storage/create-store";
 
 /** Published catalog page. Guests get the same explicit public projection. */
 export const loadTemplateCatalog = createServerFn({ method: "GET" })
@@ -16,22 +19,29 @@ export const loadTemplateCatalog = createServerFn({ method: "GET" })
   .handler(async ({ data }): Promise<CatalogPage> => listCatalog(getDb(), data));
 
 /**
- * Expected outcomes travel as values: a server-function error loses its class
- * across the wire, so the browser could not tell "not found" from "signed out".
+ * Authenticated detail payload for the TPL-04 detail route. Authorization is
+ * resolved on the server before any source, presentation or media is returned;
+ * failures map to expected outcomes so the route can redirect or 404 cleanly.
  */
-export type TemplateEntryLoad =
-  { kind: "ready"; entry: TemplateEntry } | { kind: "missing" } | { kind: "unauthenticated" };
+export type TemplateDetailLoad =
+  { kind: "ready"; detail: TemplateDetail } | { kind: "missing" } | { kind: "unauthenticated" };
 
-const entryInputSchema = z.strictObject({ slug: z.string().min(1).max(200) });
+const detailInputSchema = z.strictObject({ slug: z.string().min(1).max(200) });
 
-export const loadTemplateEntry = createServerFn({ method: "GET" })
-  .validator((raw: unknown) => entryInputSchema.parse(raw))
-  .handler(async ({ data }): Promise<TemplateEntryLoad> => {
+export const loadTemplateDetail = createServerFn({ method: "GET" })
+  .validator((raw: unknown) => detailInputSchema.parse(raw))
+  .handler(async ({ data }): Promise<TemplateDetailLoad> => {
     try {
+      const env = getServerEnv();
       const db = getDb();
-      const viewer = await resolveTemplateViewer(db, await getRequestSession(), getServerEnv());
+      const viewer = await resolveTemplateViewer(db, await getRequestSession(), env);
       if (viewer.kind === "guest") return { kind: "unauthenticated" };
-      return { kind: "ready", entry: await getTemplateEntry(db, viewer, data.slug) };
+      const detail = await getTemplateDetail(
+        { db, store: createArtifactStore(resolveArtifactStoreConfig(env)) },
+        viewer,
+        data.slug,
+      );
+      return { kind: "ready", detail };
     } catch (error) {
       if (error instanceof AuthenticationError) return { kind: "unauthenticated" };
       if (error instanceof TemplateError && error.code === "NOT_FOUND") return { kind: "missing" };
