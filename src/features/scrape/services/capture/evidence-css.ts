@@ -11,7 +11,7 @@ import type {
 
 type CssEvidence = NonNullable<ValidatedVisualEvidence["cssEvidence"]>;
 
-export function extractVarReferences(value: string): string[] {
+function extractVarReferences(value: string): string[] {
   if (!value.includes("var(")) return [];
   const refs = new Set<string>();
   try {
@@ -57,14 +57,36 @@ export function extractGradientColorStops(backgroundImage: string): string[] {
   return stops;
 }
 
+function resolveChainedValue(
+  raw: string,
+  lookup: Map<string, string>,
+  seen: Set<string>,
+  depth = 0,
+): string {
+  if (!raw.includes("var(") || depth > 5) return raw;
+  return raw.replace(
+    /var\(\s*(--[\w-]+)(?:\s*,\s*([^)]+))?\s*\)/g,
+    (match, name: string, fallback?: string) => {
+      if (seen.has(name)) return fallback?.trim() || match;
+      const next = lookup.get(name);
+      if (!next) return fallback?.trim() || match;
+      const branch = new Set(seen);
+      branch.add(name);
+      return resolveChainedValue(next, lookup, branch, depth + 1);
+    },
+  );
+}
+
 /**
  * Links CSS custom property declarations to `var()` references in matched
- * rules and resolved computed element usages without promoting them to public
- * design tokens (DI-03).
+ * rules and resolved computed element usages (resolving active `@media`
+ * overrides and chained `var()` references safely) without promoting them to
+ * public design tokens (DI-03).
  */
 export function buildCustomPropertiesEvidence(
   elements: VisualElementEvidence[],
   cssom: CollectedStyleDeclarationsResult,
+  activeMediaConditions: ReadonlySet<string> = new Set(),
 ): CssEvidence["customProperties"] {
   const varRefsByName = new Map<string, Set<string>>();
   for (const declGroup of cssom.elements) {
@@ -90,13 +112,41 @@ export function buildCustomPropertiesEvidence(
       usageByVar.set(name, current);
     }
   }
+  // Prefer active media overrides over base root declarations when resolving chains.
+  const declaredLookup = new Map<string, string>();
+  const ordered = [...cssom.customProperties].sort((a, b) => {
+    const rank = (entry: CollectedCustomPropertyDeclaration) =>
+      entry.condition && activeMediaConditions.has(entry.condition)
+        ? 2
+        : entry.scope === "root"
+          ? 1
+          : 0;
+    return rank(a) - rank(b);
+  });
+  for (const decl of ordered) {
+    if (decl.condition && !activeMediaConditions.has(decl.condition)) continue;
+    declaredLookup.set(decl.name, decl.declaredValue);
+  }
+  for (const decl of cssom.customProperties) {
+    for (const refName of extractVarReferences(decl.declaredValue)) {
+      const set = varRefsByName.get(refName) ?? new Set<string>();
+      set.add(decl.name.slice(0, 80));
+      varRefsByName.set(refName, set);
+    }
+  }
   return (cssom.customProperties satisfies CollectedCustomPropertyDeclaration[])
     .slice(0, 200)
     .map((decl) => {
       const refProps = [...(varRefsByName.get(decl.name) ?? [])].slice(0, 16);
       const usage = usageByVar.get(decl.name);
+      const activeMatch =
+        !decl.condition || activeMediaConditions.has(decl.condition)
+          ? resolveChainedValue(decl.declaredValue, declaredLookup, new Set([decl.name]))
+          : decl.declaredValue;
       const resolvedValue =
-        usage?.resolved ?? (normalizeColor(decl.declaredValue)?.css.slice(0, 500) || undefined);
+        usage?.resolved ??
+        (normalizeColor(activeMatch)?.css.slice(0, 500) ||
+          (activeMatch !== decl.declaredValue ? activeMatch.slice(0, 500) : undefined));
       return {
         name: decl.name,
         declaredValue: decl.declaredValue,

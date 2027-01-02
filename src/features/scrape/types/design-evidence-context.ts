@@ -2,15 +2,8 @@ import { z } from "zod";
 
 export {
   type CaptureFailureCategory,
-  type CdpCapabilities,
-  type CdpCapabilityStatus,
-  captureFailureCategorySchema,
-  cdpCapabilitiesSchema,
-  cdpCapabilityStatusSchema,
-  type InternalCaptureDiagnostics,
   internalDiagnosticsSchema,
   type ReadinessReport,
-  readinessReportSchema,
 } from "./design-evidence-diagnostics";
 
 const boundedText = (max = 500) => z.string().max(max);
@@ -89,7 +82,7 @@ export const captureContextSchema = z.strictObject({
   captureDurationMs: z.number().nonnegative().optional(),
 });
 
-export const structureEdgeRelationSchema = z.enum([
+const structureEdgeRelationSchema = z.enum([
   "parent-child",
   "aria-controls",
   "aria-labelledby",

@@ -2,10 +2,9 @@ import { z } from "zod";
 
 const boundedText = (max = 500) => z.string().max(max);
 
-export const cdpCapabilityStatusSchema = z.enum(["supported", "unsupported", "failed", "deferred"]);
-export type CdpCapabilityStatus = z.infer<typeof cdpCapabilityStatusSchema>;
+const cdpCapabilityStatusSchema = z.enum(["supported", "unsupported", "failed", "deferred"]);
 
-export const cdpCapabilitiesSchema = z.strictObject({
+const cdpCapabilitiesSchema = z.strictObject({
   cdpSession: cdpCapabilityStatusSchema,
   domSnapshot: cdpCapabilityStatusSchema,
   mediaQueries: cdpCapabilityStatusSchema,
@@ -17,7 +16,7 @@ export const cdpCapabilitiesSchema = z.strictObject({
 });
 export type CdpCapabilities = z.infer<typeof cdpCapabilitiesSchema>;
 
-export const readinessReportSchema = z.strictObject({
+const readinessReportSchema = z.strictObject({
   domContentLoaded: z.boolean(),
   networkIdleTimedOut: z.boolean(),
   lazyScrollSteps: z.number().int().nonnegative(),
@@ -31,7 +30,7 @@ export const readinessReportSchema = z.strictObject({
 });
 export type ReadinessReport = z.infer<typeof readinessReportSchema>;
 
-export const captureFailureCategorySchema = z.enum([
+const captureFailureCategorySchema = z.enum([
   "navigation-failure",
   "website-unavailable",
   "website-access-restricted",
@@ -87,4 +86,3 @@ export const internalDiagnosticsSchema = z.strictObject({
     )
     .max(20),
 });
-export type InternalCaptureDiagnostics = z.infer<typeof internalDiagnosticsSchema>;

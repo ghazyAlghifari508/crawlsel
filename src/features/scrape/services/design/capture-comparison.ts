@@ -1,5 +1,6 @@
 import type { VisualEvidence } from "~/features/scrape/types/design-evidence";
 import type { DesignComparison } from "~/features/scrape/types/design-model";
+import { COMPACT_DEFAULT_STYLE_VALUES } from "../capture/evidence-constants";
 
 export const SEMANTIC_PROPERTIES: Record<string, string> = {
   "background-color": "Background",
@@ -83,11 +84,23 @@ export function compareCaptures(views: VisualEvidence[]): DesignComparison[] {
           right.elements.filter((entry) => entry.elementId === element.elementId).length === 1
             ? element.elementId
             : undefined;
+        const corrKey = element.context?.correspondenceKey;
+        const stableCorr =
+          !stableId &&
+          corrKey &&
+          left.elements.filter((entry) => entry.context?.correspondenceKey === corrKey).length ===
+            1 &&
+          right.elements.filter((entry) => entry.context?.correspondenceKey === corrKey).length ===
+            1
+            ? corrKey
+            : undefined;
         const matches = right.elements.filter(
           (candidate) =>
             (stableId
               ? candidate.elementId === stableId
-              : candidate.selector === element.selector) &&
+              : stableCorr
+                ? candidate.context?.correspondenceKey === stableCorr
+                : candidate.selector === element.selector) &&
             candidate.role === element.role &&
             (element.role !== "input" ||
               !!element.text.trim() ||
@@ -97,9 +110,17 @@ export function compareCaptures(views: VisualEvidence[]): DesignComparison[] {
         if (matches.length !== 1) continue;
         const match = matches[0];
         if (!match) continue;
+        const compactedPair =
+          left.version === 2 &&
+          right.version === 2 &&
+          Boolean(left.captureContext && right.captureContext);
         for (const property of Object.keys(SEMANTIC_PROPERTIES)) {
-          const a = element.properties[property]?.trim();
-          const b = match.properties[property]?.trim();
+          const rawA = element.properties[property]?.trim();
+          const rawB = match.properties[property]?.trim();
+          if (!rawA && !rawB) continue;
+          const fallback = compactedPair ? COMPACT_DEFAULT_STYLE_VALUES[property] : undefined;
+          const a = rawA ?? fallback;
+          const b = rawB ?? fallback;
           if (!a || !b || a === b) continue;
           const entry: DesignComparison = {
             kind,

@@ -1,5 +1,7 @@
+import { createHash } from "node:crypto";
 import type { VisualElementEvidence } from "~/features/scrape/types/design-evidence";
 import type { VisibilityClassification } from "~/features/scrape/types/design-evidence-context";
+import { COMPACT_DEFAULT_STYLE_VALUES } from "./evidence-constants";
 
 const SECTION_ROLES = new Set(["header", "nav", "main", "section", "article", "aside", "footer"]);
 const INTERACTIVE_ROLES = new Set([
@@ -118,5 +120,83 @@ export function deriveElementContextMetadata(
     }
     if (sectionId !== undefined) ctx.sectionId = sectionId;
     if (layoutContainerId !== undefined) ctx.layoutContainerId = layoutContainerId;
+
+    // Cross-viewport correspondence key (p2.md §27): independent of viewport coords/size.
+    const stableText = (element.directText?.trim() || element.text.trim())
+      .replace(/\s+/g, " ")
+      .slice(0, 60)
+      .toLowerCase();
+    const corrInput = element.elementId
+      ? `id:${element.elementId}`
+      : `${element.role}|${ctx.tag}|${ctx.semanticRole ?? ""}|${stableText}`;
+    ctx.correspondenceKey = `ck_${createHash("sha256").update(corrInput).digest("hex").slice(0, 12)}`;
+  }
+}
+
+/**
+ * Strips longhands already captured losslessly in `context.boxModel` and
+ * browser-default no-op computed values to curb multi-view JSONB size.
+ * Call only AFTER `keepPaintVariables`, `buildStructuralAnalysis`, and `buildCompactObservations`.
+ */
+export function compactRedundantStyleLonghands(elements: VisualElementEvidence[]): void {
+  const redundantBoxKeys = [
+    "padding-top",
+    "padding-right",
+    "padding-bottom",
+    "padding-left",
+    "margin-top",
+    "margin-right",
+    "margin-bottom",
+    "margin-left",
+  ];
+  const nonTopBorderSides = ["right", "bottom", "left"] as const;
+  const svgOnlyKeys = ["fill", "stroke", "stroke-width", "stroke-linecap", "stroke-linejoin"];
+  const animationKeys = [
+    "animation-name",
+    "animation-duration",
+    "animation-timing-function",
+    "animation-delay",
+    "animation-iteration-count",
+  ];
+  const transitionKeys = [
+    "transition-property",
+    "transition-duration",
+    "transition-timing-function",
+    "transition-delay",
+  ];
+  for (const element of elements) {
+    const props = element.properties;
+    if (element.context?.boxModel) {
+      for (const key of redundantBoxKeys) delete props[key];
+    }
+    if (props["outline-style"] === "none" || props["outline-width"] === "0px") {
+      delete props["outline-color"];
+      delete props["outline-width"];
+      delete props["outline-style"];
+    }
+    for (const side of nonTopBorderSides) {
+      const style = props[`border-${side}-style`];
+      const width = props[`border-${side}-width`];
+      if (style === "none" || style === "hidden" || width === "0px") {
+        delete props[`border-${side}-color`];
+        delete props[`border-${side}-width`];
+        delete props[`border-${side}-style`];
+      }
+    }
+    if (element.role !== "svg") {
+      for (const key of svgOnlyKeys) delete props[key];
+    }
+    if (props["animation-name"] === "none") {
+      for (const key of animationKeys) delete props[key];
+    }
+    if (
+      (props["transition-duration"] === "0s" || !props["transition-duration"]) &&
+      (props["transition-delay"] === "0s" || !props["transition-delay"])
+    ) {
+      for (const key of transitionKeys) delete props[key];
+    }
+    for (const [key, defaultValue] of Object.entries(COMPACT_DEFAULT_STYLE_VALUES)) {
+      if (props[key] === defaultValue) delete props[key];
+    }
   }
 }

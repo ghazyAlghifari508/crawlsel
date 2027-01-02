@@ -11,7 +11,7 @@ export interface CollectedCustomPropertyDeclaration {
   condition?: string;
 }
 
-export interface CollectedKeyframe {
+interface CollectedKeyframe {
   name: string;
   steps: string[];
   properties: string[];
@@ -31,88 +31,45 @@ export interface CollectedStyleDeclarationsResult {
 }
 
 /**
- * Bounded CSSOM observations inspired by GrapesJS `CssRule` metadata
- * (`mediaText`, `state`, `atRuleType`, `origin`). Kept self-contained for
- * Playwright serialization; avoid nested named function declarations (`tsx`
- * `keepNames` compatibility).
+ * Bounded CSSOM observations supporting light DOM, `document.adoptedStyleSheets`,
+ * and open `ShadowRoot` stylesheets (`>>>` selectors). Self-contained for
+ * Playwright serialization; helpers stay on object literals (`tsx` `keepNames`).
  */
-export function collectStyleDeclarations(
-  elements: { nodeId: number; selector: string }[],
-): CollectedStyleDeclarationsResult {
+export function collectStyleDeclarations({
+  elements,
+  properties,
+}: {
+  elements: { nodeId: number; selector: string }[];
+  properties: string[];
+}): CollectedStyleDeclarationsResult {
+  const resolveTarget = {
+    find(selector: string): { element: Element; scope: Document | ShadowRoot } | null {
+      try {
+        const parts = selector.split(" >>> ");
+        let scope: Document | ShadowRoot = document;
+        let found: Element | null = null;
+        for (let i = 0; i < parts.length; i += 1) {
+          const part = parts[i];
+          if (!part) return null;
+          found = scope.querySelector(part);
+          if (!found) return null;
+          if (i < parts.length - 1) {
+            if (!found.shadowRoot) return null;
+            scope = found.shadowRoot;
+          }
+        }
+        return found ? { element: found, scope } : null;
+      } catch {
+        return null;
+      }
+    },
+  };
   const targets = elements.flatMap(({ nodeId, selector }) => {
-    try {
-      const element = document.querySelector(selector);
-      const declarations: Declaration[] = [];
-      return element ? [{ nodeId, element, declarations }] : [];
-    } catch {
-      return [];
-    }
+    const resolved = resolveTarget.find(selector);
+    if (!resolved) return [];
+    const declarations: Declaration[] = [];
+    return [{ nodeId, element: resolved.element, scope: resolved.scope, declarations }];
   });
-  const properties = [
-    "width",
-    "height",
-    "min-width",
-    "min-height",
-    "max-width",
-    "max-height",
-    "display",
-    "position",
-    "overflow",
-    "aspect-ratio",
-    "grid-template-columns",
-    "flex-direction",
-    "flex-wrap",
-    "align-items",
-    "justify-content",
-    "gap",
-    "row-gap",
-    "column-gap",
-    "padding",
-    "margin",
-    "z-index",
-    "font-family",
-    "font-size",
-    "font-weight",
-    "font-style",
-    "line-height",
-    "letter-spacing",
-    "text-transform",
-    "background-color",
-    "background-image",
-    "color",
-    "border-color",
-    "border-top-width",
-    "border-top-style",
-    "border-top-color",
-    "border-right-width",
-    "border-right-style",
-    "border-right-color",
-    "border-bottom-width",
-    "border-bottom-style",
-    "border-bottom-color",
-    "border-left-width",
-    "border-left-style",
-    "border-left-color",
-    "border-radius",
-    "box-shadow",
-    "opacity",
-    "backdrop-filter",
-    "transform",
-    "outline",
-    "transition",
-    "transition-property",
-    "transition-duration",
-    "transition-timing-function",
-    "animation",
-    "animation-name",
-    "animation-duration",
-    "animation-timing-function",
-    "fill",
-    "stroke",
-    "stroke-width",
-    "object-fit",
-    "object-position",
-  ];
   const maxRules = 1200;
   const maxSheets = 100;
   const maxDeclarations = 24;
@@ -159,13 +116,12 @@ export function collectStyleDeclarations(
       const state = stateMatch?.[1] ?? attrMatch?.[1];
       if (!state) return { base: selector };
       if (stateSelectorSet.size < 60) stateSelectorSet.add(selector.slice(0, 300));
-      let base = selector;
-      if (stateMatch) {
-        base = base.replace(
-          /:(hover|focus-visible|focus-within|focus|active|disabled|checked)\b/g,
-          "",
-        );
-      }
+      let base = stateMatch
+        ? selector.replace(
+            /:(hover|focus-visible|focus-within|focus|active|disabled|checked)\b/g,
+            "",
+          )
+        : selector;
       base = base
         .replace(/:not\(\s*\)/g, "")
         .replace(/\s+/g, " ")
@@ -180,7 +136,7 @@ export function collectStyleDeclarations(
     ): void {
       if (customPropsMap.size >= 200) return;
       const isRootScope =
-        !condition && /(?:^|,)\s*(?::root|html|body)\s*(?:,|$)/.test(selectorText);
+        !condition && /(?:^|,)\s*(?::root|:host|html|body)\s*(?:,|$)/.test(selectorText);
       const scope: "root" | "element" | "media" = condition
         ? "media"
         : isRootScope
@@ -228,12 +184,14 @@ export function collectStyleDeclarations(
     },
     visit(
       rules: CSSRuleList,
+      scope: Document | ShadowRoot,
       condition?: string,
       active?: boolean,
       atRuleType?: "media" | "supports" | "container" | "layer",
       depth = 0,
     ): void {
       if (depth > 4) return;
+      const scopeTargets = targets.filter((t) => t.scope === scope);
       for (const rule of rules) {
         if (visitedRules >= maxRules || performance.now() > deadline) {
           truncated = true;
@@ -254,10 +212,17 @@ export function collectStyleDeclarations(
           if (/prefers-reduced-motion/i.test(query) && reducedMotionSet.size < 20) {
             reducedMotionSet.add(query.slice(0, 300));
           }
-          collector.visit(rule.cssRules, combined, queryActive, "media", depth + 1);
+          collector.visit(rule.cssRules, scope, combined, queryActive, "media", depth + 1);
         } else if (rule instanceof CSSSupportsRule) {
           if (CSS.supports(rule.conditionText)) {
-            collector.visit(rule.cssRules, condition, active, atRuleType ?? "supports", depth + 1);
+            collector.visit(
+              rule.cssRules,
+              scope,
+              condition,
+              active,
+              atRuleType ?? "supports",
+              depth + 1,
+            );
           }
         } else if (typeof CSSKeyframesRule !== "undefined" && rule instanceof CSSKeyframesRule) {
           const name = rule.name.slice(0, 160);
@@ -278,12 +243,12 @@ export function collectStyleDeclarations(
           const rawSelector = rule.selectorText;
           if (rawSelector.length > 800) continue;
           collector.recordCustomProperties(rawSelector, rule.style, condition);
-          const selectors = collector.splitSelectors(rawSelector);
-          const extracted = selectors
+          const extracted = collector
+            .splitSelectors(rawSelector)
             .map((sel) => collector.extractState(sel))
             .filter((item): item is { base: string; state?: string } => item !== null);
-          if (!extracted.length) continue;
-          for (const target of targets) {
+          if (!extracted.length || !scopeTargets.length) continue;
+          for (const target of scopeTargets) {
             if (performance.now() > deadline) {
               truncated = true;
               return;
@@ -315,7 +280,30 @@ export function collectStyleDeclarations(
               : typeof CSSLayerBlockRule !== "undefined" && rule instanceof CSSLayerBlockRule
                 ? "layer"
                 : atRuleType;
-          collector.visit(rule.cssRules, condition, active, nextType, depth + 1);
+          collector.visit(rule.cssRules, scope, condition, active, nextType, depth + 1);
+        }
+      }
+    },
+    visitScope(scope: Document | ShadowRoot): void {
+      const adopted =
+        "adoptedStyleSheets" in scope && scope.adoptedStyleSheets
+          ? Array.from(scope.adoptedStyleSheets)
+          : [];
+      for (const sheet of [...Array.from(scope.styleSheets), ...adopted]) {
+        if (
+          visitedSheets >= maxSheets ||
+          visitedRules >= maxRules ||
+          performance.now() > deadline
+        ) {
+          truncated = true;
+          break;
+        }
+        if (sheet.disabled) continue;
+        visitedSheets += 1;
+        try {
+          collector.visit(sheet.cssRules, scope);
+        } catch {
+          crossOriginSheetsSkipped += 1;
         }
       }
     },
@@ -326,18 +314,14 @@ export function collectStyleDeclarations(
       collector.record(target, target.element.style, "inline");
     }
   }
-  for (const sheet of Array.from(document.styleSheets).slice(0, maxSheets)) {
-    if (visitedRules >= maxRules || performance.now() > deadline) {
+  const scopes = new Set<Document | ShadowRoot>([document]);
+  for (const target of targets) scopes.add(target.scope);
+  for (const scope of scopes) {
+    if (visitedSheets >= maxSheets || visitedRules >= maxRules || performance.now() > deadline) {
       truncated = true;
       break;
     }
-    if (sheet.disabled) continue;
-    visitedSheets += 1;
-    try {
-      collector.visit(sheet.cssRules);
-    } catch {
-      crossOriginSheetsSkipped += 1;
-    }
+    collector.visitScope(scope);
   }
 
   return {

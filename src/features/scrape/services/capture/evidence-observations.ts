@@ -64,6 +64,20 @@ export function buildCompactObservations(input: {
     if (element.context) byNodeId.set(element.context.nodeId, element);
   }
 
+  const nearestOpaqueParentBg = (element: VisualElementEvidence): string | undefined => {
+    let cursorId = element.context?.parentId;
+    for (let depth = 0; cursorId !== undefined && depth < 32; depth += 1) {
+      const ancestor = byNodeId.get(cursorId);
+      if (!ancestor) break;
+      const bg = ancestor.properties["background-color"]?.trim();
+      if (bg) {
+        const parsed = normalizeColor(bg);
+        if (parsed && !parsed.isNoOp) return bg.slice(0, 300);
+      }
+      cursorId = ancestor.context?.parentId;
+    }
+    return undefined;
+  };
   let colorObsRaw = 0;
   const colorMap = new Map<string, ColorObservation>();
   const addColor = (
@@ -76,17 +90,9 @@ export function buildCompactObservations(input: {
     const normalized = normalizeColor(raw);
     if (!normalized || normalized.isNoOp) return;
     colorObsRaw += 1;
-    const parentBg =
-      ctx.parentId !== undefined
-        ? byNodeId.get(ctx.parentId)?.properties["background-color"]?.slice(0, 300)
-        : undefined;
+    const parentBg = nearestOpaqueParentBg(element);
     const blendedBg = ctx.blendedBackground?.slice(0, 300);
-    const key = [
-      normalized.key,
-      category,
-      parentBg && parentBg !== "rgba(0, 0, 0, 0)" ? parentBg : "",
-      blendedBg ?? "",
-    ].join("|");
+    const key = [normalized.key, category, parentBg ?? "", blendedBg ?? ""].join("|");
     const existing = colorMap.get(key);
     if (existing) {
       existing.count += 1;
@@ -101,7 +107,7 @@ export function buildCompactObservations(input: {
       alpha: Math.max(0, Math.min(1, normalized.a)),
       inSrgbGamut: normalized.inSrgbGamut,
       propertyCategory: category,
-      ...(parentBg && parentBg !== "rgba(0, 0, 0, 0)" ? { parentBg } : {}),
+      ...(parentBg ? { parentBg } : {}),
       ...(blendedBg ? { blendedBg } : {}),
       viewportKey: vpKey,
       themeContext: colorScheme,
@@ -192,13 +198,16 @@ export function buildCompactObservations(input: {
     });
   }
 
-  const customProperties = buildCustomPropertiesEvidence(elements, cssom);
   const mergedMedia = new Map<string, CssEvidence["mediaQueries"][number]>();
   for (const entry of [...cssom.mediaQueries, ...cdpMediaQueries]) {
     if (mergedMedia.size >= 80) break;
     const key = `${entry.condition}|${entry.active}`;
     if (!mergedMedia.has(key)) mergedMedia.set(key, entry);
   }
+  const activeMediaConditions = new Set(
+    [...mergedMedia.values()].filter((m) => m.active).map((m) => m.condition),
+  );
+  const customProperties = buildCustomPropertiesEvidence(elements, cssom, activeMediaConditions);
 
   const motionMap = new Map<string, MotionObservations["declared"][number]>();
   for (const element of elements) {

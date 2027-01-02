@@ -1,10 +1,11 @@
 import type { CDPSession, Page } from "playwright";
 import type { VisualElementEvidence } from "~/features/scrape/types/design-evidence";
-import type { CdpCapabilities } from "~/features/scrape/types/design-evidence-context";
+import type { CdpCapabilities } from "~/features/scrape/types/design-evidence-diagnostics";
 import {
   defaultCdpCapabilities,
   extractAxMeta,
   indexDomSnapshot,
+  resolveCdpNodeId,
   type SnapshotLookupEntry,
   sanitizeCdpError,
   selectRepresentativeElements,
@@ -13,7 +14,7 @@ import { collectPlatformFonts } from "./platform-fonts";
 
 type PlatformFonts = NonNullable<NonNullable<VisualElementEvidence["context"]>["platformFonts"]>;
 
-export interface CdpElementEnrichment {
+interface CdpElementEnrichment {
   blendedBackground?: string;
   textColorOpacity?: number;
   paintOrder?: number;
@@ -128,9 +129,7 @@ export async function collectCdpEvidence(
 
       for (const element of representatives) {
         if (expired || !element.context) break;
-        const { nodeId: cdpNodeId } = await session
-          .send("DOM.querySelector", { nodeId: root.nodeId, selector: element.selector })
-          .catch(() => ({ nodeId: 0 }));
+        const cdpNodeId = await resolveCdpNodeId(session, root.nodeId, element.selector);
         if (!cdpNodeId || expired) continue;
         const target = getOrCreate(elementsByNodeId, element.context.nodeId);
 
@@ -161,22 +160,44 @@ export async function collectCdpEvidence(
             let authorCount = 0;
             let uaCount = 0;
             let authoredGridColumns: string | undefined;
+            let gridPriority = -1;
+            const considerGrid = (
+              props: Array<{
+                name: string;
+                value: string;
+                disabled?: boolean;
+                important?: boolean;
+              }>,
+              basePriority: number,
+            ) => {
+              for (const prop of props) {
+                if (
+                  prop.name !== "grid-template-columns" ||
+                  !prop.value ||
+                  prop.disabled ||
+                  prop.value.length > 500
+                ) {
+                  continue;
+                }
+                const isImportant = Boolean(prop.important) || /!important\s*$/i.test(prop.value);
+                const priority = basePriority + (isImportant ? 10 : 0);
+                const cleaned = prop.value.replace(/\s*!important\s*$/i, "").trim();
+                if (cleaned && priority >= gridPriority) {
+                  gridPriority = priority;
+                  authoredGridColumns = cleaned;
+                }
+              }
+            };
             for (const ruleMatch of matched.matchedCSSRules ?? []) {
               if (ruleMatch.rule.origin === "regular") {
                 authorCount += 1;
-                for (const prop of ruleMatch.rule.style.cssProperties) {
-                  if (
-                    prop.name === "grid-template-columns" &&
-                    prop.value &&
-                    !prop.disabled &&
-                    prop.value.length <= 500
-                  ) {
-                    authoredGridColumns = prop.value.trim();
-                  }
-                }
+                considerGrid(ruleMatch.rule.style.cssProperties, 1);
               } else if (ruleMatch.rule.origin === "user-agent") {
                 uaCount += 1;
               }
+            }
+            if (matched.inlineStyle) {
+              considerGrid(matched.inlineStyle.cssProperties, 2);
             }
             target.matchedAuthorRuleCount = authorCount;
             if (authorCount === 0 && uaCount > 0 && !element.context.originHints?.hasInlineStyle) {

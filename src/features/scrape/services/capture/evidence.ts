@@ -13,95 +13,26 @@ import { ExtractionError } from "~/lib/errors";
 
 import { collectCdpEvidence } from "./cdp-snapshot";
 import {
+  CAPTURE_STYLE_PROPERTIES,
+  DECLARATION_PROPERTIES,
+  type RawEvidence,
+  SELECTOR_ROLES,
+  STRUCTURAL_ROLES,
+} from "./evidence-constants";
+import {
   type CollectedStyleDeclarationsResult,
   collectStyleDeclarations,
 } from "./evidence-declarations";
-import { deriveElementContextMetadata } from "./evidence-derive";
+import { compactRedundantStyleLonghands, deriveElementContextMetadata } from "./evidence-derive";
 import { buildCompactObservations } from "./evidence-observations";
-import { collectEvidenceInPage, type RawEvidence } from "./evidence-page";
+import { collectEvidenceInPage } from "./evidence-page";
 import { collectElementExtrasInPage, collectPageRuntimeMeta } from "./evidence-page-meta";
 import { buildStructuralAnalysis } from "./evidence-structure";
-import { classifyCaptureFailureCategory, compactEvidenceToBudget } from "./evidence-validate";
-
-export const CAPTURE_STYLE_PROPERTIES = [
-  "background-color",
-  "background-image",
-  "color",
-  "border-top-color",
-  "border-top-width",
-  "border-top-style",
-  ...["right", "bottom", "left"].flatMap((side) =>
-    ["color", "width", "style"].map((property) => `border-${side}-${property}`),
-  ),
-  "outline-color",
-  "outline-width",
-  "outline-style",
-  "z-index",
-  "font-feature-settings",
-  "font-variation-settings",
-  "min-width",
-  "min-height",
-  "max-height",
-  "box-sizing",
-  "overflow",
-  "position",
-  "flex-wrap",
-  "flex-grow",
-  "flex-shrink",
-  "flex-basis",
-  "align-self",
-  "order",
-  "row-gap",
-  "column-gap",
-  "object-position",
-  "stroke-linecap",
-  "stroke-linejoin",
-  "animation-delay",
-  "animation-iteration-count",
-  "transition-delay",
-  "font-family",
-  "font-size",
-  "font-weight",
-  "line-height",
-  "letter-spacing",
-  "font-style",
-  "text-transform",
-  "padding",
-  "padding-top",
-  "padding-right",
-  "padding-bottom",
-  "padding-left",
-  "margin",
-  "margin-top",
-  "margin-right",
-  "margin-bottom",
-  "margin-left",
-  "gap",
-  "border-radius",
-  "box-shadow",
-  "max-width",
-  "display",
-  "grid-template-columns",
-  "flex-direction",
-  "justify-content",
-  "align-items",
-  "text-align",
-  "opacity",
-  "backdrop-filter",
-  "text-shadow",
-  "object-fit",
-  "aspect-ratio",
-  "fill",
-  "stroke",
-  "stroke-width",
-  "transition-property",
-  "transition-duration",
-  "transition-timing-function",
-  "animation-name",
-  "animation-duration",
-  "animation-timing-function",
-  "transform",
-];
+import {
+  CAPTURE_VIEW_MAX_BYTES,
+  classifyCaptureFailureCategory,
+  compactEvidenceToBudget,
+} from "./evidence-validate";
 
 export interface CollectedEvidence {
   visualEvidence: ValidatedVisualEvidence;
@@ -185,6 +116,8 @@ export async function collectVisualEvidence(
   const raw = await page.evaluate(collectEvidenceInPage, {
     limits,
     properties: CAPTURE_STYLE_PROPERTIES,
+    selectorRoles: SELECTOR_ROLES,
+    structuralRoleList: STRUCTURAL_ROLES,
   });
   const runtimeMeta = await page.evaluate(collectPageRuntimeMeta, { limits });
   const extras = await page
@@ -217,14 +150,12 @@ export async function collectVisualEvidence(
   deriveElementContextMetadata(raw.elements, raw.viewport);
 
   const cssom = await page
-    .evaluate(
-      collectStyleDeclarations,
-      raw.elements.flatMap((element) =>
-        element.context && (element.context.shadowDepth ?? 0) === 0
-          ? [{ selector: element.selector, nodeId: element.context.nodeId }]
-          : [],
+    .evaluate(collectStyleDeclarations, {
+      elements: raw.elements.flatMap((element) =>
+        element.context ? [{ selector: element.selector, nodeId: element.context.nodeId }] : [],
       ),
-    )
+      properties: DECLARATION_PROPERTIES,
+    })
     .catch((error: unknown) => {
       diagErrors.push({
         stage: "cssom",
@@ -296,6 +227,8 @@ export async function collectVisualEvidence(
     cdpMediaQueries: cdp.mediaQueries,
     activeAnimations: runtimeMeta.activeAnimations,
   });
+  // Safe after `keepPaintVariables` and `buildCompactObservations` read all sides & outlines.
+  compactRedundantStyleLonghands(raw.elements);
 
   const readiness: ReadinessReport = {
     domContentLoaded: options.readiness?.domContentLoaded ?? true,
@@ -310,6 +243,17 @@ export async function collectVisualEvidence(
     readinessDurationMs: options.readiness?.readinessDurationMs ?? 0,
   };
 
+  const limitations = [
+    "Only selected viewport sizes are measured; intermediate widths and interaction states are not verified.",
+    "Computed font-family is a declared stack; available platform glyph evidence is collected separately for representative elements.",
+    "Generated before/after pseudo-element styles are sampled; third-party overlays are not verified.",
+    "Motion properties describe computed declarations; playback, interaction states and visual asset style are not established.",
+    ...(raw.truncated
+      ? [
+          "Only the sampled portion of the DOM was measured; content beyond the sampling limit may contain styles this document does not describe.",
+        ]
+      : []),
+  ];
   const candidate: Record<string, unknown> & Partial<ValidatedVisualEvidence> = {
     version: 2,
     sourceUrl: page.url(),
@@ -318,7 +262,7 @@ export async function collectVisualEvidence(
     colorScheme,
     elements: raw.elements,
     fonts: runtimeMeta.fonts,
-    limitations: raw.limitations,
+    limitations,
     captureContext: {
       requestedViewport: raw.viewport,
       requestedColorScheme: colorScheme,
@@ -339,11 +283,22 @@ export async function collectVisualEvidence(
   };
 
   const validation = compactEvidenceToBudget(candidate, limits);
+  if (validation.serializedBytes > CAPTURE_VIEW_MAX_BYTES) {
+    throw new ExtractionError(
+      "ARTIFACT_TOO_LARGE",
+      "Structured capture evidence exceeded the allowed size budget.",
+      { failureReason: "artifact-too-large" },
+    );
+  }
   candidate.internalDiagnostics = {
     schemaVersion: 2,
     sampling: {
       ...raw.sampling,
       sampledElements: raw.elements.length,
+      representedRoles: [...new Set(raw.elements.map((el) => el.role))].slice(0, 60),
+      offscreenRetained: raw.elements.filter((el) => el.context?.inViewport === false).length,
+      decorativeIconsRetained: raw.elements.filter((el) => el.context?.decorative === true).length,
+      shadowElementsSampled: raw.elements.filter((el) => (el.context?.shadowDepth ?? 0) > 0).length,
       truncated: raw.truncated,
     },
     compaction: {

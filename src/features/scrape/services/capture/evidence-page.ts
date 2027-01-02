@@ -2,48 +2,29 @@ import type {
   DesignEvidenceLimits,
   ValidatedVisualEvidence,
 } from "~/features/scrape/types/design-evidence";
-
-export interface RawEvidence {
-  viewport: { width: number; height: number };
-  elements: ValidatedVisualEvidence["elements"];
-  limitations: string[];
-  truncated: boolean;
-  sampling: {
-    scannedElements: number;
-    candidateElements: number;
-    totalRoleGroups: number;
-    representedRoles: string[];
-    uniqueTreatmentCount: number;
-    repeatedSkipped: number;
-    hiddenSkipped: number;
-    a11yOnlyCount: number;
-    offscreenRetained: number;
-    decorativeIconsRetained: number;
-    shadowElementsSampled: number;
-  };
-}
+import type { RawEvidence } from "./evidence-constants";
 
 /**
  * Runs inside the rendered page. Self-contained for Playwright serialization;
- * must not close over module scope or declare nested named functions (`tsx`
- * `keepNames` compatibility).
+ * helpers live on object literals so `tsx` `keepNames` does not emit `__name`.
  */
 export function collectEvidenceInPage({
   limits,
   properties,
+  selectorRoles,
+  structuralRoleList,
 }: {
   limits: DesignEvidenceLimits;
   properties: string[];
+  selectorRoles: Array<[string, string]>;
+  structuralRoleList: string[];
 }): RawEvidence {
   const candidates: Element[] = [];
   const shadowDepthByEl = new Map<Element, number>();
   const hostByShadow = new Map<ShadowRoot, Element>();
-  const idCounts = new Map<string, number>();
   const docOrderByEl = new Map<Element, number>();
   let scanned = 0;
 
-  // Open ShadowRoot traversal adapted from Playwright `collectRoots` (Apache-2.0).
-  // Helpers live on an object literal so esbuild/tsx `keepNames` does not emit `__name(...)`.
   const h = {
     collectRoot(root: Document | ShadowRoot, depth: number) {
       if (depth > 6 || scanned >= limits.scanElements) return;
@@ -63,7 +44,6 @@ export function collectEvidenceInPage({
         candidates.push(node);
         shadowDepthByEl.set(node, depth);
         docOrderByEl.set(node, scanned);
-        if (node.id) idCounts.set(node.id, (idCounts.get(node.id) ?? 0) + 1);
         if (node.shadowRoot) {
           hostByShadow.set(node.shadowRoot, node);
           h.collectRoot(node.shadowRoot, depth + 1);
@@ -104,33 +84,46 @@ export function collectEvidenceInPage({
           (s.stroke && s.stroke !== "none" && !h.isTransparent(s.stroke)),
       );
     },
+    isUniqueIdInRoot(el: Element, id: string): boolean {
+      if (!id || id.length > limits.valueChars) return false;
+      try {
+        const rootNode: Node = el.getRootNode();
+        const scope: ParentNode =
+          rootNode instanceof ShadowRoot || rootNode instanceof Document ? rootNode : document;
+        return scope.querySelectorAll(`[id="${CSS.escape(id)}"]`).length === 1;
+      } catch {
+        return false;
+      }
+    },
+    isVisible(el: Element): { ok: boolean; decorative: boolean; a11y: boolean } {
+      const s = getComputedStyle(el);
+      const r = el.getBoundingClientRect();
+      const ariaHiddenHost = el.closest("[aria-hidden='true']");
+      const decorative = Boolean(ariaHiddenHost) && h.isDecorativeIcon(el, r);
+      if (
+        !r.width ||
+        !r.height ||
+        s.visibility !== "visible" ||
+        s.display === "none" ||
+        Number(s.opacity) === 0 ||
+        el.closest("[hidden],[inert]") ||
+        (ariaHiddenHost && !decorative)
+      )
+        return { ok: false, decorative: false, a11y: false };
+      if (h.isA11yOnly(el, s, r)) return { ok: false, decorative: false, a11y: true };
+      let anc = h.parentOf(el);
+      while (anc) {
+        const ps = getComputedStyle(anc);
+        if (Number(ps.opacity) === 0 || ps.visibility !== "visible")
+          return { ok: false, decorative: false, a11y: false };
+        anc = h.parentOf(anc);
+      }
+      return { ok: true, decorative, a11y: false };
+    },
   };
   h.collectRoot(document, 0);
-  const selectorRoles: Array<[string, string]> = [
-    ["[role='tab']", "tab"],
-    [
-      "[role='checkbox'],[role='radio'],[role='switch'],input[type='checkbox'],input[type='radio']",
-      "selection",
-    ],
-    ["button,[role='button']", "cta"],
-    ["input,textarea", "input"],
-    ["select,[role='combobox']", "select"],
-    ["dialog,[role='dialog']", "dialog"],
-    ["table,[role='table'],[role='grid']", "table"],
-    ["[role='tooltip']", "tooltip"],
-    ["[role='menu'],[role='menubar']", "menu"],
-    ["[role='menuitem'],[role='menuitemcheckbox'],[role='menuitemradio']", "menu-item"],
-    ["[role='tablist']", "tab-list"],
-    ["[role='tabpanel']", "tab-panel"],
-    ["figure,picture,video,canvas", "media"],
-    ["small,figcaption,caption", "caption"],
-    ["code,pre", "code"],
-    ["label", "label"],
-    ["ul,ol,[role='list']", "list"],
-    ["li,[role='listitem']", "list-item"],
-    ["[role='navigation']", "nav"],
-    ["[role='status']", "status"],
-  ];
+
+  const structuralRoles = new Set(structuralRoleList);
   const rolesHelp = {
     roleOf(el: Element): string {
       const tag = el.tagName.toLowerCase();
@@ -248,94 +241,109 @@ export function collectEvidenceInPage({
   let repeatedSkipped = 0;
   let hiddenSkipped = 0;
   let a11yOnlyCount = 0;
-  let offscreenRetained = 0;
-  let decorativeIconsRetained = 0;
-  let shadowElementsSampled = 0;
-  const elements: ValidatedVisualEvidence["elements"] = [];
-  const sampled = new Map<Element, ValidatedVisualEvidence["elements"][number]>();
-
+  const chosen: Element[] = [];
+  const chosenSet = new Set<Element>();
+  const decorativeMap = new Map<Element, boolean>();
   for (const element of ordered) {
-    if (elements.length >= limits.elements) {
+    if (chosen.length >= limits.elements) {
       repeatedSkipped += 1;
       continue;
     }
-    const style = getComputedStyle(element);
-    const rect = element.getBoundingClientRect();
-    const ariaHiddenHost = element.closest("[aria-hidden='true']");
-    const decorativeIcon = Boolean(ariaHiddenHost) && h.isDecorativeIcon(element, rect);
-    if (
-      !rect.width ||
-      !rect.height ||
-      style.visibility !== "visible" ||
-      style.display === "none" ||
-      Number(style.opacity) === 0 ||
-      element.closest("[hidden],[inert]") ||
-      (ariaHiddenHost && !decorativeIcon)
-    ) {
-      hiddenSkipped += 1;
+    const vis = h.isVisible(element);
+    if (!vis.ok) {
+      if (vis.a11y) a11yOnlyCount += 1;
+      else hiddenSkipped += 1;
       continue;
     }
-    if (h.isA11yOnly(element, style, rect)) {
-      a11yOnlyCount += 1;
-      continue;
-    }
-    let ancestor = h.parentOf(element);
-    let hidden = false;
-    while (ancestor) {
-      const ps = getComputedStyle(ancestor);
-      if (Number(ps.opacity) === 0 || ps.visibility !== "visible") {
-        hidden = true;
-        break;
+    chosen.push(element);
+    chosenSet.add(element);
+    decorativeMap.set(element, vis.decorative);
+  }
+
+  // Structural ancestor promotion (p2.md §10): retain missed structural/host
+  // ancestors by filling free budget or swapping repeated leaf duplicates.
+  const roleCounts = new Map<string, number>();
+  for (const el of chosen) {
+    const r = roles.get(el) ?? "element";
+    roleCounts.set(r, (roleCounts.get(r) ?? 0) + 1);
+  }
+  const promoted = new Set<Element>();
+  const promo = {
+    add(anc: Element, role: string, replaceIdx = -1) {
+      if (replaceIdx >= 0) {
+        const removed = chosen[replaceIdx];
+        if (removed) {
+          const rr = roles.get(removed) ?? "element";
+          roleCounts.set(rr, (roleCounts.get(rr) ?? 1) - 1);
+          chosenSet.delete(removed);
+        }
+        chosen[replaceIdx] = anc;
+      } else chosen.push(anc);
+      chosenSet.add(anc);
+      promoted.add(anc);
+      roleCounts.set(role, (roleCounts.get(role) ?? 0) + 1);
+    },
+  };
+  for (const el of [...chosen]) {
+    for (let anc = h.parentOf(el); anc; anc = h.parentOf(anc)) {
+      const r = roles.get(anc) ?? "element";
+      if (
+        chosenSet.has(anc) ||
+        !nodeIds.has(anc) ||
+        (!structuralRoles.has(r) && !anc.shadowRoot) ||
+        !h.isVisible(anc).ok
+      )
+        continue;
+      if (chosen.length < limits.elements) promo.add(anc, r);
+      else {
+        const swapIdx = [...chosen].findLastIndex((c) => {
+          const cr = roles.get(c) ?? "element";
+          return (
+            !structuralRoles.has(cr) &&
+            cr !== "canvas" &&
+            !c.shadowRoot &&
+            (roleCounts.get(cr) ?? 0) >= 3 &&
+            !promoted.has(c)
+          );
+        });
+        if (swapIdx >= 0) promo.add(anc, r, swapIdx);
       }
-      ancestor = h.parentOf(ancestor);
     }
-    if (hidden) {
-      hiddenSkipped += 1;
-      continue;
-    }
+  }
+  chosen.sort(
+    (a, b) =>
+      Number(b.tagName.toLowerCase() === "body") - Number(a.tagName.toLowerCase() === "body") ||
+      (nodeIds.get(a) ?? 0) - (nodeIds.get(b) ?? 0),
+  );
+
+  const elements: ValidatedVisualEvidence["elements"] = [];
+  const sampled = new Map<Element, ValidatedVisualEvidence["elements"][number]>();
+  for (const element of chosen) {
     const nodeId = nodeIds.get(element);
     if (nodeId === undefined) continue;
+    const style = getComputedStyle(element);
+    const rect = element.getBoundingClientRect();
     const shadowDepth = shadowDepthByEl.get(element) ?? 0;
-    if (shadowDepth > 0) shadowElementsSampled += 1;
-    if (decorativeIcon) decorativeIconsRetained += 1;
-    if (
-      rect.bottom <= 0 ||
-      rect.right <= 0 ||
-      rect.top >= window.innerHeight ||
-      rect.left >= window.innerWidth
-    ) {
-      offscreenRetained += 1;
-    }
-
+    const decorativeIcon = decorativeMap.get(element) === true;
     const values: Record<string, string> = {};
     for (const prop of properties)
       values[prop] = style.getPropertyValue(prop).trim().slice(0, limits.valueChars);
-    const directText = Array.from(element.childNodes)
-      .filter((n) => n.nodeType === Node.TEXT_NODE)
+    const hasTextNode = Array.from(element.childNodes).filter((n) => n.nodeType === Node.TEXT_NODE);
+    const directText = hasTextNode
       .map((n) => n.textContent ?? "")
       .join("")
       .replace(/\s+/g, " ")
       .slice(0, 120);
-    let text: string;
-    if (element instanceof HTMLElement) {
-      // biome-ignore lint/performance/useDomNodeTextContent: innerText reflects rendered text and excludes script/hidden descendants.
-      const rendered = element.innerText ?? "";
-      text = rendered.replace(/\s+/g, " ").slice(0, 120);
-    } else {
-      text = (element.textContent ?? "").replace(/\s+/g, " ").slice(0, 120);
-    }
+    // biome-ignore lint/performance/useDomNodeTextContent: innerText reflects rendered text and excludes script/hidden descendants.
+    const rawText = element instanceof HTMLElement ? element.innerText : element.textContent;
+    const text = (rawText ?? "").replace(/\s+/g, " ").slice(0, 120);
     const elementId = element.getAttribute("id");
     const observation: ValidatedVisualEvidence["elements"][number] = {
       selector: rolesHelp.buildSelector(element),
       role: roles.get(element) ?? "element",
       text,
       directText,
-      ...(elementId &&
-      elementId.length <= limits.valueChars &&
-      scanned < limits.scanElements &&
-      idCounts.get(elementId) === 1
-        ? { elementId }
-        : {}),
+      ...(elementId && h.isUniqueIdInRoot(element, elementId) ? { elementId } : {}),
       context: {
         nodeId,
         tag: element.tagName.toLowerCase(),
@@ -367,30 +375,15 @@ export function collectEvidenceInPage({
   return {
     viewport: { width: window.innerWidth, height: window.innerHeight },
     elements,
-    limitations: [
-      "Only selected viewport sizes are measured; intermediate widths and interaction states are not verified.",
-      "Computed font-family is a declared stack; available platform glyph evidence is collected separately for representative elements.",
-      "Generated before/after pseudo-element styles are sampled; third-party overlays are not verified.",
-      "Motion properties describe computed declarations; playback, interaction states and visual asset style are not established.",
-      ...(truncated
-        ? [
-            "Only the sampled portion of the DOM was measured; content beyond the sampling limit may contain styles this document does not describe.",
-          ]
-        : []),
-    ],
     truncated,
     sampling: {
       scannedElements: scanned,
       candidateElements: candidates.length,
       totalRoleGroups: groups.size,
-      representedRoles: [...new Set(elements.map((el) => el.role))].slice(0, 60),
       uniqueTreatmentCount,
       repeatedSkipped,
       hiddenSkipped,
       a11yOnlyCount,
-      offscreenRetained,
-      decorativeIconsRetained,
-      shadowElementsSampled,
     },
   };
 }

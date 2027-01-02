@@ -98,6 +98,7 @@ const elementContextSchema = z.strictObject({
   assetMeta: assetMetaSchema.optional(),
   originHints: originHintsSchema.optional(),
   fingerprint: z.string().max(160).optional(),
+  correspondenceKey: z.string().max(80).optional(),
   componentCandidateId: z.string().max(80).optional(),
 });
 
@@ -192,6 +193,38 @@ export const visualEvidenceSchema = visualViewSchema
             break;
           }
         }
+      }
+      const candidateIds = new Set((view.componentCandidates ?? []).map((c) => c.id));
+      for (const element of view.elements) {
+        const elCtx = element.context;
+        if (!elCtx) continue;
+        if (elCtx.sectionId !== undefined && !ids.has(elCtx.sectionId)) {
+          ctx.addIssue({ code: "custom", message: "Invalid sectionId reference" });
+          break;
+        }
+        if (elCtx.layoutContainerId !== undefined && !ids.has(elCtx.layoutContainerId)) {
+          ctx.addIssue({ code: "custom", message: "Invalid layoutContainerId reference" });
+          break;
+        }
+        if (elCtx.componentCandidateId && !candidateIds.has(elCtx.componentCandidateId)) {
+          ctx.addIssue({ code: "custom", message: "Invalid componentCandidateId reference" });
+          break;
+        }
+      }
+      if (view.colorObservations?.some((obs) => obs.elementNodeIds.some((id) => !ids.has(id)))) {
+        ctx.addIssue({ code: "custom", message: "Invalid colorObservation node reference" });
+      }
+      if (
+        view.typographyObservations?.some((obs) => obs.elementNodeIds.some((id) => !ids.has(id)))
+      ) {
+        ctx.addIssue({ code: "custom", message: "Invalid typographyObservation node reference" });
+      }
+      if (
+        view.motionObservations?.declared.some((obs) =>
+          obs.elementNodeIds.some((id) => !ids.has(id)),
+        )
+      ) {
+        ctx.addIssue({ code: "custom", message: "Invalid motionObservation node reference" });
       }
       if (view.componentCandidates) {
         for (const candidate of view.componentCandidates) {

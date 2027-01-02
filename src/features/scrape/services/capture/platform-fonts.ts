@@ -1,5 +1,6 @@
 ﻿import type { CDPSession, Page } from "playwright";
 import type { VisualElementEvidence } from "~/features/scrape/types/design-evidence";
+import { resolveCdpNodeId } from "./cdp-snapshot-helpers";
 
 type PlatformFonts = NonNullable<NonNullable<VisualElementEvidence["context"]>["platformFonts"]>;
 
@@ -52,13 +53,11 @@ export function selectPlatformFontTargets(
   for (const element of ranked) {
     const stack = element.properties["font-family"];
     const hasText = Boolean(element.directText?.trim() || element.text.trim());
-    const inShadow = (element.context?.shadowDepth ?? 0) > 0;
     if (
       stack &&
       element.role !== "canvas" &&
       !NON_TEXT_CONTAINER_ROLES.has(element.role) &&
       hasText &&
-      !inShadow &&
       element.context &&
       !targets.has(stack)
     ) {
@@ -86,9 +85,7 @@ export async function collectPlatformFonts(
   ) => {
     for (const element of targets) {
       if (expired() || !element.context) break;
-      const { nodeId } = await session
-        .send("DOM.querySelector", { nodeId: rootNodeId, selector: element.selector })
-        .catch(() => ({ nodeId: 0 }));
+      const nodeId = await resolveCdpNodeId(session, rootNodeId, element.selector);
       if (!nodeId || expired()) continue;
       const response = await session
         .send("CSS.getPlatformFontsForNode", { nodeId })

@@ -20,7 +20,7 @@ export interface NavigationOptions {
   scrollForLazyContent?: boolean;
 }
 
-export interface LazyScrollSummary {
+interface LazyScrollSummary {
   lazyScrollSteps: number;
   innerScrollContainersScrolled: number;
   mutationWaitMs: number;

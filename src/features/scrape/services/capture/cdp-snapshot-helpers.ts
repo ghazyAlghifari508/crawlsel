@@ -1,5 +1,6 @@
+import type { CDPSession } from "playwright";
 import type { VisualElementEvidence } from "~/features/scrape/types/design-evidence";
-import type { CdpCapabilities } from "~/features/scrape/types/design-evidence-context";
+import type { CdpCapabilities } from "~/features/scrape/types/design-evidence-diagnostics";
 
 export interface SnapshotLookupEntry {
   blendedBackground?: string;
@@ -7,7 +8,7 @@ export interface SnapshotLookupEntry {
   paintOrder?: number;
 }
 
-export const MAX_REPRESENTATIVE_NODES = 25;
+const MAX_REPRESENTATIVE_NODES = 25;
 const MAX_SNAPSHOT_STRINGS = 40_000;
 const MAX_SNAPSHOT_LAYOUT_NODES = 15_000;
 
@@ -47,13 +48,40 @@ export function sanitizeCdpError(error: unknown): string {
   return message.replace(/\s+/g, " ").trim().slice(0, 200);
 }
 
+/**
+ * Resolves standard CSS selectors and open Shadow DOM `>>>` paths inside CDP
+ * using `DOM.describeNode` `shadowRoots` when supported by the browser provider.
+ */
+export async function resolveCdpNodeId(
+  session: CDPSession,
+  rootNodeId: number,
+  selector: string,
+): Promise<number> {
+  const parts = selector.split(" >>> ");
+  let scopeNodeId = rootNodeId;
+  for (let i = 0; i < parts.length; i += 1) {
+    const part = parts[i];
+    if (!part) return 0;
+    const { nodeId } = await session
+      .send("DOM.querySelector", { nodeId: scopeNodeId, selector: part })
+      .catch(() => ({ nodeId: 0 }));
+    if (!nodeId) return 0;
+    if (i === parts.length - 1) return nodeId;
+    const described = await session.send("DOM.describeNode", { nodeId }).catch(() => undefined);
+    const shadowRoot = described?.node.shadowRoots?.[0];
+    if (!shadowRoot?.nodeId) return 0;
+    scopeNodeId = shadowRoot.nodeId;
+  }
+  return 0;
+}
+
 export function selectRepresentativeElements(
   elements: VisualElementEvidence[],
 ): VisualElementEvidence[] {
   const picked = new Map<number, VisualElementEvidence>();
   const seenRoles = new Set<string>();
   for (const element of elements) {
-    if (!element.context || (element.context.shadowDepth ?? 0) > 0) continue;
+    if (!element.context) continue;
     if (REPRESENTATIVE_ROLES.has(element.role) && !seenRoles.has(element.role)) {
       seenRoles.add(element.role);
       picked.set(element.context.nodeId, element);
@@ -61,7 +89,7 @@ export function selectRepresentativeElements(
     if (picked.size >= MAX_REPRESENTATIVE_NODES) return [...picked.values()];
   }
   for (const element of elements) {
-    if (!element.context || (element.context.shadowDepth ?? 0) > 0) continue;
+    if (!element.context) continue;
     if (!picked.has(element.context.nodeId)) picked.set(element.context.nodeId, element);
     if (picked.size >= MAX_REPRESENTATIVE_NODES) break;
   }

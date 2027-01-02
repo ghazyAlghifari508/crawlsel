@@ -63,9 +63,16 @@ function diffStyleKeys(a: VisualElementEvidence, b: VisualElementEvidence): stri
   return keys.filter((key) => (a.properties[key] ?? "") !== (b.properties[key] ?? ""));
 }
 
+function bucketHeight(value: number): string {
+  if (value <= 4) return "xs-line";
+  if (value <= 24) return "icon";
+  return "block";
+}
+
 /**
  * Computes a deterministic structural fingerprint independent of exact text,
- * generated class names, DOM position, or raw HTML equality.
+ * generated class names, DOM position, text-wrapping height variations, or raw
+ * HTML equality.
  */
 export function computeStructuralFingerprint(
   element: VisualElementEvidence,
@@ -82,7 +89,6 @@ export function computeStructuralFingerprint(
   });
   const bg = props["background-color"] ?? "";
   const hasBg = Boolean(bg) && bg !== "transparent" && !/^rgba\([^)]*,\s*0(?:\.0+)?\)$/.test(bg);
-  const aspect = element.height > 0 ? Math.round((element.width / element.height) * 2) / 2 : 0;
   const parts = [
     element.role,
     element.context?.tag ?? "",
@@ -93,8 +99,7 @@ export function computeStructuralFingerprint(
     hasBorder ? "border" : "noborder",
     hasPositiveValue(radius) ? "rounded" : "square",
     props["box-shadow"] && props["box-shadow"] !== "none" ? "shadow" : "flat",
-    `${bucketDim(element.width)}x${bucketDim(element.height)}`,
-    `ar:${Math.min(aspect, 10)}`,
+    `${bucketDim(element.width)}x${bucketHeight(element.height)}`,
     `children:${childRoles.slice(0, 16).join(",")}`,
   ];
   return `fp_${createHash("sha256").update(parts.join("|")).digest("hex").slice(0, 16)}`;

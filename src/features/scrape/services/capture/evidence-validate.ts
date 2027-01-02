@@ -5,7 +5,7 @@ import type {
 import type { CaptureFailureCategory } from "~/features/scrape/types/design-evidence-context";
 import { ExtractionError } from "~/lib/errors";
 
-export const CAPTURE_VIEW_MAX_BYTES = 1_500_000;
+export const CAPTURE_VIEW_MAX_BYTES = 800_000;
 
 export interface CaptureEvidenceValidationResult {
   valid: boolean;
@@ -171,6 +171,16 @@ export function compactEvidenceToBudget(
         ),
       };
       return true;
+    },
+    () => {
+      let trimmed = false;
+      for (const element of view.elements ?? []) {
+        if (element.context?.declarations && element.context.declarations.length > 6) {
+          element.context.declarations = element.context.declarations.slice(0, 6);
+          trimmed = true;
+        }
+      }
+      return trimmed;
     },
   ];
   for (let round = 0; round < 6 && check.serializedBytes > CAPTURE_VIEW_MAX_BYTES; round += 1) {
