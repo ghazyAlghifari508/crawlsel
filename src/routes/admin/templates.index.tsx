@@ -1,7 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { parseAdminPageParam } from "~/features/admin/components/admin-shell-context";
 import { AdminTemplatesView } from "~/features/templates/components/admin/admin-templates-view";
-import { loadAdminTemplates } from "~/features/templates/services/admin-server-fn";
+import {
+  loadAdminActiveTemplateCreations,
+  loadAdminTemplates,
+} from "~/features/templates/services/admin-server-fn";
 import {
   TEMPLATE_CATEGORIES,
   TEMPLATE_STATUSES,
@@ -43,18 +46,23 @@ export const Route = createFileRoute("/admin/templates/")({
   loaderDeps: ({ search }) => search,
   loader: async ({ context, deps }) => {
     if (context.adminAccess.status !== "allowed") return null;
-    return loadAdminTemplates({ data: { ...deps, pageSize: 10 } });
+    const [page, activeCreations] = await Promise.all([
+      loadAdminTemplates({ data: { ...deps, pageSize: 10 } }),
+      loadAdminActiveTemplateCreations(),
+    ]);
+    return { page, activeCreations };
   },
   component: AdminTemplatesPage,
 });
 
 function AdminTemplatesPage() {
   const search = Route.useSearch();
-  const data = Route.useLoaderData();
-  if (!data) return null;
+  const loaded = Route.useLoaderData();
+  if (!loaded) return null;
   return (
     <AdminTemplatesView
-      data={data}
+      data={loaded.page}
+      activeCreations={loaded.activeCreations}
       initialType={search.type}
       initialStatus={search.status}
       initialCategory={search.category}

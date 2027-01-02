@@ -42,8 +42,10 @@ import { Route as ApiTemplatesSlugRouteImport } from './routes/api/templates/$sl
 import { Route as AdminTemplatesTemplateIdEditRouteImport } from './routes/admin/templates.$templateId.edit'
 import { Route as AdminTemplatesTemplateIdPreviewRouteImport } from './routes/admin/templates.$templateId.preview'
 import { Route as AdminTemplatesTemplateIdReviewRouteImport } from './routes/admin/templates.$templateId.review'
+import { Route as AdminTemplatesCreatingIntentIdRouteImport } from './routes/admin/templates.creating.$intentId'
 import { Route as ApiAdminTemplatesIndexRouteImport } from './routes/api/admin/templates/index'
 import { Route as ApiAdminTemplatesTemplateIdRouteImport } from './routes/api/admin/templates/$templateId'
+import { Route as ApiAdminTemplatesExtractionsRouteImport } from './routes/api/admin/templates/extractions'
 import { Route as ApiPaymentsMidtransWebhookRouteImport } from './routes/api/payments/midtrans/webhook'
 import { Route as ApiScrapeIdEnrichRouteImport } from './routes/api/scrape/$id.enrich'
 import { Route as ApiScrapeIdPagesRouteImport } from './routes/api/scrape/$id.pages'
@@ -57,12 +59,20 @@ import { Route as ApiAdminTemplatesTemplateIdArtifactsRouteImport } from './rout
 import { Route as ApiAdminTemplatesTemplateIdDesignReviewRouteImport } from './routes/api/admin/templates/$templateId.design-review'
 import { Route as ApiAdminTemplatesTemplateIdHtmlEntryRouteImport } from './routes/api/admin/templates/$templateId.html-entry'
 import { Route as ApiAdminTemplatesTemplateIdStatusRouteImport } from './routes/api/admin/templates/$templateId.status'
+import { Route as ApiAdminTemplatesCreationExtractRouteImport } from './routes/api/admin/templates/creation/extract'
+import { Route as ApiAdminTemplatesCreationImportRouteImport } from './routes/api/admin/templates/creation/import'
+import { Route as ApiAdminTemplatesCreationIntentsRouteImport } from './routes/api/admin/templates/creation/intents'
+import { Route as ApiAdminTemplatesCreationMetaRouteImport } from './routes/api/admin/templates/creation/meta'
+import { Route as ApiAdminTemplatesExtractionsScrapeIdRouteImport } from './routes/api/admin/templates/extractions.$scrapeId'
 import { Route as ApiAdminUsersUserIdCreditsRouteImport } from './routes/api/admin/users/$userId.credits'
 import { Route as ApiPaymentsOrdersOrderIdSyncRouteImport } from './routes/api/payments/orders/$orderId.sync'
 import { Route as ApiScrapeIdArtifactArtifactIdRouteImport } from './routes/api/scrape/$id.artifact.$artifactId'
 import { Route as ApiScrapeIdPagePageIdRouteImport } from './routes/api/scrape/$id.page.$pageId'
 import { Route as ApiTemplatesSlugArtifactsArtifactIdRouteImport } from './routes/api/templates/$slug.artifacts.$artifactId'
 import { Route as ApiAdminTemplatesTemplateIdArtifactsRemoveRouteImport } from './routes/api/admin/templates/$templateId.artifacts.remove'
+import { Route as ApiAdminTemplatesCreationIntentsIntentIdRouteImport } from './routes/api/admin/templates/creation/intents.$intentId'
+import { Route as ApiAdminTemplatesCreationIntentsIntentIdRetryExtractionRouteImport } from './routes/api/admin/templates/creation/intents.$intentId.retry-extraction'
+import { Route as ApiAdminTemplatesCreationIntentsIntentIdRetryIngestionRouteImport } from './routes/api/admin/templates/creation/intents.$intentId.retry-ingestion'
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
@@ -230,6 +240,12 @@ const AdminTemplatesTemplateIdReviewRoute =
     path: '/templates/$templateId/review',
     getParentRoute: () => AdminRoute,
   } as any)
+const AdminTemplatesCreatingIntentIdRoute =
+  AdminTemplatesCreatingIntentIdRouteImport.update({
+    id: '/templates/creating/$intentId',
+    path: '/templates/creating/$intentId',
+    getParentRoute: () => AdminRoute,
+  } as any)
 const ApiAdminTemplatesIndexRoute = ApiAdminTemplatesIndexRouteImport.update({
   id: '/api/admin/templates/',
   path: '/api/admin/templates/',
@@ -239,6 +255,12 @@ const ApiAdminTemplatesTemplateIdRoute =
   ApiAdminTemplatesTemplateIdRouteImport.update({
     id: '/api/admin/templates/$templateId',
     path: '/api/admin/templates/$templateId',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiAdminTemplatesExtractionsRoute =
+  ApiAdminTemplatesExtractionsRouteImport.update({
+    id: '/api/admin/templates/extractions',
+    path: '/api/admin/templates/extractions',
     getParentRoute: () => rootRouteImport,
   } as any)
 const ApiPaymentsMidtransWebhookRoute =
@@ -313,6 +335,36 @@ const ApiAdminTemplatesTemplateIdStatusRoute =
     path: '/status',
     getParentRoute: () => ApiAdminTemplatesTemplateIdRoute,
   } as any)
+const ApiAdminTemplatesCreationExtractRoute =
+  ApiAdminTemplatesCreationExtractRouteImport.update({
+    id: '/api/admin/templates/creation/extract',
+    path: '/api/admin/templates/creation/extract',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiAdminTemplatesCreationImportRoute =
+  ApiAdminTemplatesCreationImportRouteImport.update({
+    id: '/api/admin/templates/creation/import',
+    path: '/api/admin/templates/creation/import',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiAdminTemplatesCreationIntentsRoute =
+  ApiAdminTemplatesCreationIntentsRouteImport.update({
+    id: '/api/admin/templates/creation/intents',
+    path: '/api/admin/templates/creation/intents',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiAdminTemplatesCreationMetaRoute =
+  ApiAdminTemplatesCreationMetaRouteImport.update({
+    id: '/api/admin/templates/creation/meta',
+    path: '/api/admin/templates/creation/meta',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiAdminTemplatesExtractionsScrapeIdRoute =
+  ApiAdminTemplatesExtractionsScrapeIdRouteImport.update({
+    id: '/$scrapeId',
+    path: '/$scrapeId',
+    getParentRoute: () => ApiAdminTemplatesExtractionsRoute,
+  } as any)
 const ApiAdminUsersUserIdCreditsRoute =
   ApiAdminUsersUserIdCreditsRouteImport.update({
     id: '/api/admin/users/$userId/credits',
@@ -348,6 +400,24 @@ const ApiAdminTemplatesTemplateIdArtifactsRemoveRoute =
     path: '/remove',
     getParentRoute: () => ApiAdminTemplatesTemplateIdArtifactsRoute,
   } as any)
+const ApiAdminTemplatesCreationIntentsIntentIdRoute =
+  ApiAdminTemplatesCreationIntentsIntentIdRouteImport.update({
+    id: '/$intentId',
+    path: '/$intentId',
+    getParentRoute: () => ApiAdminTemplatesCreationIntentsRoute,
+  } as any)
+const ApiAdminTemplatesCreationIntentsIntentIdRetryExtractionRoute =
+  ApiAdminTemplatesCreationIntentsIntentIdRetryExtractionRouteImport.update({
+    id: '/retry-extraction',
+    path: '/retry-extraction',
+    getParentRoute: () => ApiAdminTemplatesCreationIntentsIntentIdRoute,
+  } as any)
+const ApiAdminTemplatesCreationIntentsIntentIdRetryIngestionRoute =
+  ApiAdminTemplatesCreationIntentsIntentIdRetryIngestionRouteImport.update({
+    id: '/retry-ingestion',
+    path: '/retry-ingestion',
+    getParentRoute: () => ApiAdminTemplatesCreationIntentsIntentIdRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof PublicIndexRoute
@@ -381,7 +451,9 @@ export interface FileRoutesByFullPath {
   '/admin/templates/$templateId/edit': typeof AdminTemplatesTemplateIdEditRoute
   '/admin/templates/$templateId/preview': typeof AdminTemplatesTemplateIdPreviewRoute
   '/admin/templates/$templateId/review': typeof AdminTemplatesTemplateIdReviewRoute
+  '/admin/templates/creating/$intentId': typeof AdminTemplatesCreatingIntentIdRoute
   '/api/admin/templates/$templateId': typeof ApiAdminTemplatesTemplateIdRouteWithChildren
+  '/api/admin/templates/extractions': typeof ApiAdminTemplatesExtractionsRouteWithChildren
   '/api/payments/midtrans/webhook': typeof ApiPaymentsMidtransWebhookRoute
   '/api/scrape/$id/enrich': typeof ApiScrapeIdEnrichRoute
   '/api/scrape/$id/pages': typeof ApiScrapeIdPagesRoute
@@ -396,12 +468,20 @@ export interface FileRoutesByFullPath {
   '/api/admin/templates/$templateId/design-review': typeof ApiAdminTemplatesTemplateIdDesignReviewRoute
   '/api/admin/templates/$templateId/html-entry': typeof ApiAdminTemplatesTemplateIdHtmlEntryRoute
   '/api/admin/templates/$templateId/status': typeof ApiAdminTemplatesTemplateIdStatusRoute
+  '/api/admin/templates/creation/extract': typeof ApiAdminTemplatesCreationExtractRoute
+  '/api/admin/templates/creation/import': typeof ApiAdminTemplatesCreationImportRoute
+  '/api/admin/templates/creation/intents': typeof ApiAdminTemplatesCreationIntentsRouteWithChildren
+  '/api/admin/templates/creation/meta': typeof ApiAdminTemplatesCreationMetaRoute
+  '/api/admin/templates/extractions/$scrapeId': typeof ApiAdminTemplatesExtractionsScrapeIdRoute
   '/api/admin/users/$userId/credits': typeof ApiAdminUsersUserIdCreditsRoute
   '/api/payments/orders/$orderId/sync': typeof ApiPaymentsOrdersOrderIdSyncRoute
   '/api/scrape/$id/artifact/$artifactId': typeof ApiScrapeIdArtifactArtifactIdRoute
   '/api/scrape/$id/page/$pageId': typeof ApiScrapeIdPagePageIdRoute
   '/api/templates/$slug/artifacts/$artifactId': typeof ApiTemplatesSlugArtifactsArtifactIdRoute
   '/api/admin/templates/$templateId/artifacts/remove': typeof ApiAdminTemplatesTemplateIdArtifactsRemoveRoute
+  '/api/admin/templates/creation/intents/$intentId': typeof ApiAdminTemplatesCreationIntentsIntentIdRouteWithChildren
+  '/api/admin/templates/creation/intents/$intentId/retry-extraction': typeof ApiAdminTemplatesCreationIntentsIntentIdRetryExtractionRoute
+  '/api/admin/templates/creation/intents/$intentId/retry-ingestion': typeof ApiAdminTemplatesCreationIntentsIntentIdRetryIngestionRoute
 }
 export interface FileRoutesByTo {
   '/': typeof PublicIndexRoute
@@ -434,7 +514,9 @@ export interface FileRoutesByTo {
   '/admin/templates/$templateId/edit': typeof AdminTemplatesTemplateIdEditRoute
   '/admin/templates/$templateId/preview': typeof AdminTemplatesTemplateIdPreviewRoute
   '/admin/templates/$templateId/review': typeof AdminTemplatesTemplateIdReviewRoute
+  '/admin/templates/creating/$intentId': typeof AdminTemplatesCreatingIntentIdRoute
   '/api/admin/templates/$templateId': typeof ApiAdminTemplatesTemplateIdRouteWithChildren
+  '/api/admin/templates/extractions': typeof ApiAdminTemplatesExtractionsRouteWithChildren
   '/api/payments/midtrans/webhook': typeof ApiPaymentsMidtransWebhookRoute
   '/api/scrape/$id/enrich': typeof ApiScrapeIdEnrichRoute
   '/api/scrape/$id/pages': typeof ApiScrapeIdPagesRoute
@@ -449,12 +531,20 @@ export interface FileRoutesByTo {
   '/api/admin/templates/$templateId/design-review': typeof ApiAdminTemplatesTemplateIdDesignReviewRoute
   '/api/admin/templates/$templateId/html-entry': typeof ApiAdminTemplatesTemplateIdHtmlEntryRoute
   '/api/admin/templates/$templateId/status': typeof ApiAdminTemplatesTemplateIdStatusRoute
+  '/api/admin/templates/creation/extract': typeof ApiAdminTemplatesCreationExtractRoute
+  '/api/admin/templates/creation/import': typeof ApiAdminTemplatesCreationImportRoute
+  '/api/admin/templates/creation/intents': typeof ApiAdminTemplatesCreationIntentsRouteWithChildren
+  '/api/admin/templates/creation/meta': typeof ApiAdminTemplatesCreationMetaRoute
+  '/api/admin/templates/extractions/$scrapeId': typeof ApiAdminTemplatesExtractionsScrapeIdRoute
   '/api/admin/users/$userId/credits': typeof ApiAdminUsersUserIdCreditsRoute
   '/api/payments/orders/$orderId/sync': typeof ApiPaymentsOrdersOrderIdSyncRoute
   '/api/scrape/$id/artifact/$artifactId': typeof ApiScrapeIdArtifactArtifactIdRoute
   '/api/scrape/$id/page/$pageId': typeof ApiScrapeIdPagePageIdRoute
   '/api/templates/$slug/artifacts/$artifactId': typeof ApiTemplatesSlugArtifactsArtifactIdRoute
   '/api/admin/templates/$templateId/artifacts/remove': typeof ApiAdminTemplatesTemplateIdArtifactsRemoveRoute
+  '/api/admin/templates/creation/intents/$intentId': typeof ApiAdminTemplatesCreationIntentsIntentIdRouteWithChildren
+  '/api/admin/templates/creation/intents/$intentId/retry-extraction': typeof ApiAdminTemplatesCreationIntentsIntentIdRetryExtractionRoute
+  '/api/admin/templates/creation/intents/$intentId/retry-ingestion': typeof ApiAdminTemplatesCreationIntentsIntentIdRetryIngestionRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -491,7 +581,9 @@ export interface FileRoutesById {
   '/admin/templates/$templateId/edit': typeof AdminTemplatesTemplateIdEditRoute
   '/admin/templates/$templateId/preview': typeof AdminTemplatesTemplateIdPreviewRoute
   '/admin/templates/$templateId/review': typeof AdminTemplatesTemplateIdReviewRoute
+  '/admin/templates/creating/$intentId': typeof AdminTemplatesCreatingIntentIdRoute
   '/api/admin/templates/$templateId': typeof ApiAdminTemplatesTemplateIdRouteWithChildren
+  '/api/admin/templates/extractions': typeof ApiAdminTemplatesExtractionsRouteWithChildren
   '/api/payments/midtrans/webhook': typeof ApiPaymentsMidtransWebhookRoute
   '/api/scrape/$id/enrich': typeof ApiScrapeIdEnrichRoute
   '/api/scrape/$id/pages': typeof ApiScrapeIdPagesRoute
@@ -506,12 +598,20 @@ export interface FileRoutesById {
   '/api/admin/templates/$templateId/design-review': typeof ApiAdminTemplatesTemplateIdDesignReviewRoute
   '/api/admin/templates/$templateId/html-entry': typeof ApiAdminTemplatesTemplateIdHtmlEntryRoute
   '/api/admin/templates/$templateId/status': typeof ApiAdminTemplatesTemplateIdStatusRoute
+  '/api/admin/templates/creation/extract': typeof ApiAdminTemplatesCreationExtractRoute
+  '/api/admin/templates/creation/import': typeof ApiAdminTemplatesCreationImportRoute
+  '/api/admin/templates/creation/intents': typeof ApiAdminTemplatesCreationIntentsRouteWithChildren
+  '/api/admin/templates/creation/meta': typeof ApiAdminTemplatesCreationMetaRoute
+  '/api/admin/templates/extractions/$scrapeId': typeof ApiAdminTemplatesExtractionsScrapeIdRoute
   '/api/admin/users/$userId/credits': typeof ApiAdminUsersUserIdCreditsRoute
   '/api/payments/orders/$orderId/sync': typeof ApiPaymentsOrdersOrderIdSyncRoute
   '/api/scrape/$id/artifact/$artifactId': typeof ApiScrapeIdArtifactArtifactIdRoute
   '/api/scrape/$id/page/$pageId': typeof ApiScrapeIdPagePageIdRoute
   '/api/templates/$slug/artifacts/$artifactId': typeof ApiTemplatesSlugArtifactsArtifactIdRoute
   '/api/admin/templates/$templateId/artifacts/remove': typeof ApiAdminTemplatesTemplateIdArtifactsRemoveRoute
+  '/api/admin/templates/creation/intents/$intentId': typeof ApiAdminTemplatesCreationIntentsIntentIdRouteWithChildren
+  '/api/admin/templates/creation/intents/$intentId/retry-extraction': typeof ApiAdminTemplatesCreationIntentsIntentIdRetryExtractionRoute
+  '/api/admin/templates/creation/intents/$intentId/retry-ingestion': typeof ApiAdminTemplatesCreationIntentsIntentIdRetryIngestionRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -547,7 +647,9 @@ export interface FileRouteTypes {
     | '/admin/templates/$templateId/edit'
     | '/admin/templates/$templateId/preview'
     | '/admin/templates/$templateId/review'
+    | '/admin/templates/creating/$intentId'
     | '/api/admin/templates/$templateId'
+    | '/api/admin/templates/extractions'
     | '/api/payments/midtrans/webhook'
     | '/api/scrape/$id/enrich'
     | '/api/scrape/$id/pages'
@@ -562,12 +664,20 @@ export interface FileRouteTypes {
     | '/api/admin/templates/$templateId/design-review'
     | '/api/admin/templates/$templateId/html-entry'
     | '/api/admin/templates/$templateId/status'
+    | '/api/admin/templates/creation/extract'
+    | '/api/admin/templates/creation/import'
+    | '/api/admin/templates/creation/intents'
+    | '/api/admin/templates/creation/meta'
+    | '/api/admin/templates/extractions/$scrapeId'
     | '/api/admin/users/$userId/credits'
     | '/api/payments/orders/$orderId/sync'
     | '/api/scrape/$id/artifact/$artifactId'
     | '/api/scrape/$id/page/$pageId'
     | '/api/templates/$slug/artifacts/$artifactId'
     | '/api/admin/templates/$templateId/artifacts/remove'
+    | '/api/admin/templates/creation/intents/$intentId'
+    | '/api/admin/templates/creation/intents/$intentId/retry-extraction'
+    | '/api/admin/templates/creation/intents/$intentId/retry-ingestion'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -600,7 +710,9 @@ export interface FileRouteTypes {
     | '/admin/templates/$templateId/edit'
     | '/admin/templates/$templateId/preview'
     | '/admin/templates/$templateId/review'
+    | '/admin/templates/creating/$intentId'
     | '/api/admin/templates/$templateId'
+    | '/api/admin/templates/extractions'
     | '/api/payments/midtrans/webhook'
     | '/api/scrape/$id/enrich'
     | '/api/scrape/$id/pages'
@@ -615,12 +727,20 @@ export interface FileRouteTypes {
     | '/api/admin/templates/$templateId/design-review'
     | '/api/admin/templates/$templateId/html-entry'
     | '/api/admin/templates/$templateId/status'
+    | '/api/admin/templates/creation/extract'
+    | '/api/admin/templates/creation/import'
+    | '/api/admin/templates/creation/intents'
+    | '/api/admin/templates/creation/meta'
+    | '/api/admin/templates/extractions/$scrapeId'
     | '/api/admin/users/$userId/credits'
     | '/api/payments/orders/$orderId/sync'
     | '/api/scrape/$id/artifact/$artifactId'
     | '/api/scrape/$id/page/$pageId'
     | '/api/templates/$slug/artifacts/$artifactId'
     | '/api/admin/templates/$templateId/artifacts/remove'
+    | '/api/admin/templates/creation/intents/$intentId'
+    | '/api/admin/templates/creation/intents/$intentId/retry-extraction'
+    | '/api/admin/templates/creation/intents/$intentId/retry-ingestion'
   id:
     | '__root__'
     | '/_app'
@@ -656,7 +776,9 @@ export interface FileRouteTypes {
     | '/admin/templates/$templateId/edit'
     | '/admin/templates/$templateId/preview'
     | '/admin/templates/$templateId/review'
+    | '/admin/templates/creating/$intentId'
     | '/api/admin/templates/$templateId'
+    | '/api/admin/templates/extractions'
     | '/api/payments/midtrans/webhook'
     | '/api/scrape/$id/enrich'
     | '/api/scrape/$id/pages'
@@ -671,12 +793,20 @@ export interface FileRouteTypes {
     | '/api/admin/templates/$templateId/design-review'
     | '/api/admin/templates/$templateId/html-entry'
     | '/api/admin/templates/$templateId/status'
+    | '/api/admin/templates/creation/extract'
+    | '/api/admin/templates/creation/import'
+    | '/api/admin/templates/creation/intents'
+    | '/api/admin/templates/creation/meta'
+    | '/api/admin/templates/extractions/$scrapeId'
     | '/api/admin/users/$userId/credits'
     | '/api/payments/orders/$orderId/sync'
     | '/api/scrape/$id/artifact/$artifactId'
     | '/api/scrape/$id/page/$pageId'
     | '/api/templates/$slug/artifacts/$artifactId'
     | '/api/admin/templates/$templateId/artifacts/remove'
+    | '/api/admin/templates/creation/intents/$intentId'
+    | '/api/admin/templates/creation/intents/$intentId/retry-extraction'
+    | '/api/admin/templates/creation/intents/$intentId/retry-ingestion'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -692,9 +822,14 @@ export interface RootRouteChildren {
   ApiScrapeIndexRoute: typeof ApiScrapeIndexRoute
   ApiTemplatesIndexRoute: typeof ApiTemplatesIndexRoute
   ApiAdminTemplatesTemplateIdRoute: typeof ApiAdminTemplatesTemplateIdRouteWithChildren
+  ApiAdminTemplatesExtractionsRoute: typeof ApiAdminTemplatesExtractionsRouteWithChildren
   ApiPaymentsMidtransWebhookRoute: typeof ApiPaymentsMidtransWebhookRoute
   ApiAdminTemplatesIndexRoute: typeof ApiAdminTemplatesIndexRoute
   ApiAdminPaymentsOrderIdReconcileRoute: typeof ApiAdminPaymentsOrderIdReconcileRoute
+  ApiAdminTemplatesCreationExtractRoute: typeof ApiAdminTemplatesCreationExtractRoute
+  ApiAdminTemplatesCreationImportRoute: typeof ApiAdminTemplatesCreationImportRoute
+  ApiAdminTemplatesCreationIntentsRoute: typeof ApiAdminTemplatesCreationIntentsRouteWithChildren
+  ApiAdminTemplatesCreationMetaRoute: typeof ApiAdminTemplatesCreationMetaRoute
   ApiAdminUsersUserIdCreditsRoute: typeof ApiAdminUsersUserIdCreditsRoute
   ApiPaymentsOrdersOrderIdSyncRoute: typeof ApiPaymentsOrdersOrderIdSyncRoute
 }
@@ -932,6 +1067,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminTemplatesTemplateIdReviewRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/templates/creating/$intentId': {
+      id: '/admin/templates/creating/$intentId'
+      path: '/templates/creating/$intentId'
+      fullPath: '/admin/templates/creating/$intentId'
+      preLoaderRoute: typeof AdminTemplatesCreatingIntentIdRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/api/admin/templates/': {
       id: '/api/admin/templates/'
       path: '/api/admin/templates'
@@ -944,6 +1086,13 @@ declare module '@tanstack/react-router' {
       path: '/api/admin/templates/$templateId'
       fullPath: '/api/admin/templates/$templateId'
       preLoaderRoute: typeof ApiAdminTemplatesTemplateIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/admin/templates/extractions': {
+      id: '/api/admin/templates/extractions'
+      path: '/api/admin/templates/extractions'
+      fullPath: '/api/admin/templates/extractions'
+      preLoaderRoute: typeof ApiAdminTemplatesExtractionsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/payments/midtrans/webhook': {
@@ -1037,6 +1186,41 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAdminTemplatesTemplateIdStatusRouteImport
       parentRoute: typeof ApiAdminTemplatesTemplateIdRoute
     }
+    '/api/admin/templates/creation/extract': {
+      id: '/api/admin/templates/creation/extract'
+      path: '/api/admin/templates/creation/extract'
+      fullPath: '/api/admin/templates/creation/extract'
+      preLoaderRoute: typeof ApiAdminTemplatesCreationExtractRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/admin/templates/creation/import': {
+      id: '/api/admin/templates/creation/import'
+      path: '/api/admin/templates/creation/import'
+      fullPath: '/api/admin/templates/creation/import'
+      preLoaderRoute: typeof ApiAdminTemplatesCreationImportRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/admin/templates/creation/intents': {
+      id: '/api/admin/templates/creation/intents'
+      path: '/api/admin/templates/creation/intents'
+      fullPath: '/api/admin/templates/creation/intents'
+      preLoaderRoute: typeof ApiAdminTemplatesCreationIntentsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/admin/templates/creation/meta': {
+      id: '/api/admin/templates/creation/meta'
+      path: '/api/admin/templates/creation/meta'
+      fullPath: '/api/admin/templates/creation/meta'
+      preLoaderRoute: typeof ApiAdminTemplatesCreationMetaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/admin/templates/extractions/$scrapeId': {
+      id: '/api/admin/templates/extractions/$scrapeId'
+      path: '/$scrapeId'
+      fullPath: '/api/admin/templates/extractions/$scrapeId'
+      preLoaderRoute: typeof ApiAdminTemplatesExtractionsScrapeIdRouteImport
+      parentRoute: typeof ApiAdminTemplatesExtractionsRoute
+    }
     '/api/admin/users/$userId/credits': {
       id: '/api/admin/users/$userId/credits'
       path: '/api/admin/users/$userId/credits'
@@ -1078,6 +1262,27 @@ declare module '@tanstack/react-router' {
       fullPath: '/api/admin/templates/$templateId/artifacts/remove'
       preLoaderRoute: typeof ApiAdminTemplatesTemplateIdArtifactsRemoveRouteImport
       parentRoute: typeof ApiAdminTemplatesTemplateIdArtifactsRoute
+    }
+    '/api/admin/templates/creation/intents/$intentId': {
+      id: '/api/admin/templates/creation/intents/$intentId'
+      path: '/$intentId'
+      fullPath: '/api/admin/templates/creation/intents/$intentId'
+      preLoaderRoute: typeof ApiAdminTemplatesCreationIntentsIntentIdRouteImport
+      parentRoute: typeof ApiAdminTemplatesCreationIntentsRoute
+    }
+    '/api/admin/templates/creation/intents/$intentId/retry-extraction': {
+      id: '/api/admin/templates/creation/intents/$intentId/retry-extraction'
+      path: '/retry-extraction'
+      fullPath: '/api/admin/templates/creation/intents/$intentId/retry-extraction'
+      preLoaderRoute: typeof ApiAdminTemplatesCreationIntentsIntentIdRetryExtractionRouteImport
+      parentRoute: typeof ApiAdminTemplatesCreationIntentsIntentIdRoute
+    }
+    '/api/admin/templates/creation/intents/$intentId/retry-ingestion': {
+      id: '/api/admin/templates/creation/intents/$intentId/retry-ingestion'
+      path: '/retry-ingestion'
+      fullPath: '/api/admin/templates/creation/intents/$intentId/retry-ingestion'
+      preLoaderRoute: typeof ApiAdminTemplatesCreationIntentsIntentIdRetryIngestionRouteImport
+      parentRoute: typeof ApiAdminTemplatesCreationIntentsIntentIdRoute
     }
   }
 }
@@ -1134,6 +1339,7 @@ interface AdminRouteChildren {
   AdminTemplatesTemplateIdEditRoute: typeof AdminTemplatesTemplateIdEditRoute
   AdminTemplatesTemplateIdPreviewRoute: typeof AdminTemplatesTemplateIdPreviewRoute
   AdminTemplatesTemplateIdReviewRoute: typeof AdminTemplatesTemplateIdReviewRoute
+  AdminTemplatesCreatingIntentIdRoute: typeof AdminTemplatesCreatingIntentIdRoute
 }
 
 const AdminRouteChildren: AdminRouteChildren = {
@@ -1147,6 +1353,7 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminTemplatesTemplateIdEditRoute: AdminTemplatesTemplateIdEditRoute,
   AdminTemplatesTemplateIdPreviewRoute: AdminTemplatesTemplateIdPreviewRoute,
   AdminTemplatesTemplateIdReviewRoute: AdminTemplatesTemplateIdReviewRoute,
+  AdminTemplatesCreatingIntentIdRoute: AdminTemplatesCreatingIntentIdRoute,
 }
 
 const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
@@ -1230,6 +1437,54 @@ const ApiAdminTemplatesTemplateIdRouteWithChildren =
     ApiAdminTemplatesTemplateIdRouteChildren,
   )
 
+interface ApiAdminTemplatesExtractionsRouteChildren {
+  ApiAdminTemplatesExtractionsScrapeIdRoute: typeof ApiAdminTemplatesExtractionsScrapeIdRoute
+}
+
+const ApiAdminTemplatesExtractionsRouteChildren: ApiAdminTemplatesExtractionsRouteChildren =
+  {
+    ApiAdminTemplatesExtractionsScrapeIdRoute:
+      ApiAdminTemplatesExtractionsScrapeIdRoute,
+  }
+
+const ApiAdminTemplatesExtractionsRouteWithChildren =
+  ApiAdminTemplatesExtractionsRoute._addFileChildren(
+    ApiAdminTemplatesExtractionsRouteChildren,
+  )
+
+interface ApiAdminTemplatesCreationIntentsIntentIdRouteChildren {
+  ApiAdminTemplatesCreationIntentsIntentIdRetryExtractionRoute: typeof ApiAdminTemplatesCreationIntentsIntentIdRetryExtractionRoute
+  ApiAdminTemplatesCreationIntentsIntentIdRetryIngestionRoute: typeof ApiAdminTemplatesCreationIntentsIntentIdRetryIngestionRoute
+}
+
+const ApiAdminTemplatesCreationIntentsIntentIdRouteChildren: ApiAdminTemplatesCreationIntentsIntentIdRouteChildren =
+  {
+    ApiAdminTemplatesCreationIntentsIntentIdRetryExtractionRoute:
+      ApiAdminTemplatesCreationIntentsIntentIdRetryExtractionRoute,
+    ApiAdminTemplatesCreationIntentsIntentIdRetryIngestionRoute:
+      ApiAdminTemplatesCreationIntentsIntentIdRetryIngestionRoute,
+  }
+
+const ApiAdminTemplatesCreationIntentsIntentIdRouteWithChildren =
+  ApiAdminTemplatesCreationIntentsIntentIdRoute._addFileChildren(
+    ApiAdminTemplatesCreationIntentsIntentIdRouteChildren,
+  )
+
+interface ApiAdminTemplatesCreationIntentsRouteChildren {
+  ApiAdminTemplatesCreationIntentsIntentIdRoute: typeof ApiAdminTemplatesCreationIntentsIntentIdRouteWithChildren
+}
+
+const ApiAdminTemplatesCreationIntentsRouteChildren: ApiAdminTemplatesCreationIntentsRouteChildren =
+  {
+    ApiAdminTemplatesCreationIntentsIntentIdRoute:
+      ApiAdminTemplatesCreationIntentsIntentIdRouteWithChildren,
+  }
+
+const ApiAdminTemplatesCreationIntentsRouteWithChildren =
+  ApiAdminTemplatesCreationIntentsRoute._addFileChildren(
+    ApiAdminTemplatesCreationIntentsRouteChildren,
+  )
+
 const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
   PublicRoute: PublicRouteWithChildren,
@@ -1244,9 +1499,16 @@ const rootRouteChildren: RootRouteChildren = {
   ApiTemplatesIndexRoute: ApiTemplatesIndexRoute,
   ApiAdminTemplatesTemplateIdRoute:
     ApiAdminTemplatesTemplateIdRouteWithChildren,
+  ApiAdminTemplatesExtractionsRoute:
+    ApiAdminTemplatesExtractionsRouteWithChildren,
   ApiPaymentsMidtransWebhookRoute: ApiPaymentsMidtransWebhookRoute,
   ApiAdminTemplatesIndexRoute: ApiAdminTemplatesIndexRoute,
   ApiAdminPaymentsOrderIdReconcileRoute: ApiAdminPaymentsOrderIdReconcileRoute,
+  ApiAdminTemplatesCreationExtractRoute: ApiAdminTemplatesCreationExtractRoute,
+  ApiAdminTemplatesCreationImportRoute: ApiAdminTemplatesCreationImportRoute,
+  ApiAdminTemplatesCreationIntentsRoute:
+    ApiAdminTemplatesCreationIntentsRouteWithChildren,
+  ApiAdminTemplatesCreationMetaRoute: ApiAdminTemplatesCreationMetaRoute,
   ApiAdminUsersUserIdCreditsRoute: ApiAdminUsersUserIdCreditsRoute,
   ApiPaymentsOrdersOrderIdSyncRoute: ApiPaymentsOrdersOrderIdSyncRoute,
 }

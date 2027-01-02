@@ -92,6 +92,7 @@
 @import "./admin-detail.css";
 @import "./admin-templates.css";
 @import "./admin-template-editor.css";
+@import "./admin-template-creation.css";
 
 @layer base {
   :root {

@@ -98,6 +98,13 @@ export function TemplateEditor({
         </Notice>
       ) : null}
 
+      {template?.sourceScrapeId && template.status === "draft" ? (
+        <Notice tone="info">
+          Created from an authorized extraction. Review the imported resources, metadata, and
+          licensing rights before publishing.
+        </Notice>
+      ) : null}
+
       <div className="admin-tpl-editor-grid">
         <div className="admin-tpl-editor-main">
           <TemplateGeneralSection

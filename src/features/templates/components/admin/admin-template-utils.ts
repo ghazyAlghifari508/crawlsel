@@ -1,10 +1,12 @@
 import type { PublicationIssue } from "~/features/templates/services/errors";
-import {
-  TEMPLATE_LIMITS,
-  type TemplateArtifactKind,
-  type TemplateStatus,
-  type TemplateType,
+import { slugifyTemplateName } from "~/features/templates/types/slug";
+import type {
+  TemplateArtifactKind,
+  TemplateStatus,
+  TemplateType,
 } from "~/features/templates/types/template";
+
+export { slugifyTemplateName };
 
 export const TEMPLATE_STATUS_LABELS: Record<TemplateStatus, string> = {
   draft: "Draft",
@@ -25,18 +27,6 @@ export const COMMON_SPDX_LICENSES = [
   "LicenseRef-Proprietary",
   "LicenseRef-Custom-Permission",
 ] as const;
-
-/** Derives a safe initial slug from a template name without exceeding schema limits. */
-export function slugifyTemplateName(name: string): string {
-  return name
-    .normalize("NFKD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, TEMPLATE_LIMITS.slugChars)
-    .replace(/-+$/g, "");
-}
 
 export function formatByteSize(bytes: number): string {
   if (!Number.isFinite(bytes) || bytes < 0) return "0 B";

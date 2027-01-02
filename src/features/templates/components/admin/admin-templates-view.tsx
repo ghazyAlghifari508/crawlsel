@@ -11,6 +11,7 @@ import { Notice } from "~/features/scrape/components/shared/notice";
 import { TYPE_LABELS, templateCategoryLabel } from "~/features/templates/components/labels";
 import type { PublicationIssue } from "~/features/templates/services/errors";
 import type { AdminTemplate, AdminTemplatePage } from "~/features/templates/types/admin";
+import type { TemplateCreationIntentSummary } from "~/features/templates/types/creation";
 import {
   TEMPLATE_CATEGORIES,
   TEMPLATE_STATUSES,
@@ -19,6 +20,7 @@ import {
   type TemplateStatus,
   type TemplateType,
 } from "~/features/templates/types/template";
+import { ActiveCreationsSection } from "./active-creations-section";
 import { apiChangeTemplateStatus, TemplateAdminApiError } from "./admin-template-api";
 import { TEMPLATE_STATUS_LABELS } from "./admin-template-utils";
 import { AdminTemplatesTable } from "./admin-templates-table";
@@ -34,12 +36,14 @@ type LifecycleTarget = { action: TemplateLifecycleActionType; template: AdminTem
 
 export function AdminTemplatesView({
   data,
+  activeCreations = [],
   initialType,
   initialStatus,
   initialCategory,
   initialSearch,
 }: {
   data: AdminTemplatePage;
+  activeCreations?: readonly TemplateCreationIntentSummary[];
   initialType?: TemplateType;
   initialStatus?: TemplateStatus;
   initialCategory?: TemplateCategory;
@@ -270,6 +274,8 @@ export function AdminTemplatesView({
         ) : null}
       </AdminFilterToolbar>
 
+      <ActiveCreationsSection items={activeCreations} />
+
       <AdminTemplatesTable
         data={data}
         loading={loading}
@@ -306,6 +312,27 @@ export function AdminTemplatesView({
         onSelect={(type) => {
           setTypeDialogOpen(false);
           void navigate({ to: "/admin/templates/new", search: { type } });
+        }}
+        onImported={(templateId, intentId, completed) => {
+          setTypeDialogOpen(false);
+          if (completed && templateId) {
+            void navigate({
+              to: "/admin/templates/$templateId/edit",
+              params: { templateId },
+            });
+            return;
+          }
+          void navigate({
+            to: "/admin/templates/creating/$intentId",
+            params: { intentId },
+          });
+        }}
+        onExtractionStarted={(intentId) => {
+          setTypeDialogOpen(false);
+          void navigate({
+            to: "/admin/templates/creating/$intentId",
+            params: { intentId },
+          });
         }}
       />
       <PublishTemplateDialog

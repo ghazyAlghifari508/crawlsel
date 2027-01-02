@@ -35,6 +35,13 @@ export function resolveAdminBreadcrumbs(pathname: string): AdminBreadcrumb[] {
       { label: "New template" },
     ];
   }
+  if (pathname.startsWith("/admin/templates/creating/")) {
+    return [
+      { label: "Admin", to: "/admin" },
+      { label: "Templates", to: "/admin/templates" },
+      { label: "Creating template" },
+    ];
+  }
   if (pathname.startsWith("/admin/templates/") && pathname.endsWith("/review")) {
     return [
       { label: "Admin", to: "/admin" },
