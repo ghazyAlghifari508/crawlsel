@@ -243,7 +243,7 @@ export function HtmlSourcePanel({
             Previous lines
           </button>
           <output>
-            Lines {(offset + 1).toLocaleString("en-US")}â€“{lastLine.toLocaleString("en-US")}
+            Lines {(offset + 1).toLocaleString("en-US")}–{lastLine.toLocaleString("en-US")}
           </output>
           <button
             type="button"

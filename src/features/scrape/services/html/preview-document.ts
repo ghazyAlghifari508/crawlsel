@@ -17,7 +17,7 @@ function capturedColorScheme(scheme: "light" | "dark"): string {
   return scheme === "light" ? "(min-width:0px)" : "(min-width:999999px)";
 }
 
-/** Splits `layer(â€¦) supports(â€¦) media` and nests the imported CSS accordingly. */
+/** Splits `layer(…) supports(…) media` and nests the imported CSS accordingly. */
 export function wrapCssImport(css: string, condition: string): string {
   let rest = condition;
   let layer: string | null = null;

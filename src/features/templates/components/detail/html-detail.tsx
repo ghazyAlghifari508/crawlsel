@@ -14,6 +14,7 @@ import { BrandLogo } from "~/components/brand/brand-logo";
 import { Tooltip } from "~/components/ui/knowns/tooltip";
 import { HtmlSourcePanel } from "~/features/scrape/components/results/html/html-source-panel";
 import type { TemplateDetail } from "~/features/templates/types/detail";
+import { safeHttpUrl } from "~/lib/safe-url";
 import { TemplateCatalogItem } from "../catalog-item";
 import { templateCategoryLabel } from "../labels";
 import { buildHtmlCopyPrompt } from "./html-prompt";
@@ -32,7 +33,7 @@ const DEVICE_CONTROLS = [
 function PreviewStatus({ loading, retry }: { loading: boolean; retry?: () => void }) {
   return (
     <div className="tpl-html-preview-state" role={loading ? "status" : "alert"}>
-      <p>{loading ? "Loading website previewÃ¢â‚¬Â¦" : "Website preview is unavailable."}</p>
+      <p>{loading ? "Loading website preview…" : "Website preview is unavailable."}</p>
       {!loading && retry && (
         <button type="button" className="button-secondary button--small" onClick={retry}>
           Retry preview
@@ -50,6 +51,9 @@ function InfoPanel({
   readOriginal: () => Promise<string | null>;
 }) {
   const download = detail.package ?? detail.source;
+  const originalUrl = safeHttpUrl(detail.originalUrl);
+  const authorUrl = safeHttpUrl(detail.author?.url);
+  const sourceHost = originalUrl ? new URL(originalUrl).hostname : detail.originalUrl;
   return (
     <aside className="tpl-html-info" aria-label="Template information">
       <h1>{detail.name}</h1>
@@ -110,10 +114,14 @@ function InfoPanel({
           <div>
             <dt>Source</dt>
             <dd>
-              <a href={detail.originalUrl} target="_blank" rel="noopener noreferrer">
-                {new URL(detail.originalUrl).hostname}
-                <ArrowSquareOutIcon size={13} aria-hidden="true" />
-              </a>
+              {originalUrl ? (
+                <a href={originalUrl} target="_blank" rel="noopener noreferrer">
+                  {sourceHost}
+                  <ArrowSquareOutIcon size={13} aria-hidden="true" />
+                </a>
+              ) : (
+                <span>{detail.originalUrl}</span>
+              )}
             </dd>
           </div>
         )}
@@ -121,8 +129,8 @@ function InfoPanel({
           <div>
             <dt>Author</dt>
             <dd>
-              {detail.author.url ? (
-                <a href={detail.author.url} target="_blank" rel="noopener noreferrer">
+              {authorUrl ? (
+                <a href={authorUrl} target="_blank" rel="noopener noreferrer">
                   {detail.author.name}
                 </a>
               ) : (
