@@ -1,10 +1,5 @@
 import type { Browser, BrowserContext, Page } from "playwright";
-import {
-  DESIGN_DETAILED_EVIDENCE_LIMITS,
-  DESIGN_EVIDENCE_LIMITS,
-  type DesignEvidenceLimits,
-  type ValidatedVisualEvidence,
-} from "~/features/scrape/types/design-evidence";
+import type { ValidatedVisualEvidence } from "~/features/scrape/types/design-evidence";
 import type { DesignVisualCapture } from "~/features/scrape/types/design-visual";
 import {
   SCRAPE_ARTIFACT_LIMITS,
@@ -20,8 +15,7 @@ import {
 } from "~/features/scrape/utils/html-capture-assessment";
 import type { ImageSkipCounts, RenderedImage } from "~/features/scrape/utils/images/candidates";
 import { ExtractionError } from "~/lib/errors";
-import { captureDesignVisual } from "./design-visual";
-import { collectVisualEvidence } from "./evidence";
+import { captureDesignSessionEvidence } from "./design-visual";
 import {
   type GuardedContextOptions,
   type GuardedContextStats,
@@ -37,7 +31,7 @@ import {
   recordResource,
   resourceKey,
 } from "./resources";
-import { settleVisualResources } from "./visual-readiness";
+import { settleVisualResources, type VisualReadinessSummary } from "./visual-readiness";
 
 const MAX_DOM_BYTES = SCRAPE_ARTIFACT_LIMITS.html;
 
@@ -50,6 +44,7 @@ export interface CaptureSessionOptions {
   guard?: Omit<GuardedContextOptions, "signal">;
   screenshot?: boolean;
   evidence?: "standard" | "detailed";
+  provider?: "local" | "cloudflare" | "unknown";
   designVisual?: boolean;
   scrollForLazyContent?: boolean;
   /** Serialize live CSSOM, canvas and form state before reading the DOM. */
@@ -89,10 +84,6 @@ export interface CaptureSessionResult {
   stats: GuardedContextStats;
   viewport: { width: number; height: number };
   durationMs: number;
-}
-
-function evidenceLimitsFor(detailed: boolean): DesignEvidenceLimits {
-  return detailed ? DESIGN_DETAILED_EVIDENCE_LIMITS : DESIGN_EVIDENCE_LIMITS;
 }
 
 function abortCheck(signal?: AbortSignal): void {
@@ -234,8 +225,9 @@ async function assembleCapture(
   startedAt: number,
   resources: CapturedResources | null,
 ): Promise<CaptureSessionResult> {
+  let readinessSummary: VisualReadinessSummary | undefined;
   if (options.preview || options.collectImages || options.evidence) {
-    await settleVisualResources(
+    readinessSummary = await settleVisualResources(
       page,
       SCRAPE_PREVIEW_LIMITS.settleTimeoutMs,
       options.evidence && !options.preview && !options.collectImages ? 100 : undefined,
@@ -291,21 +283,25 @@ async function assembleCapture(
     : undefined;
   const images = discoveredImages?.images;
   const imageDiscoverySkipped = discoveredImages?.skipped;
-  const evidence = options.evidence
-    ? (
-        await collectVisualEvidence(
-          page,
-          evidenceLimitsFor(options.evidence === "detailed"),
+  const designResult = options.evidence
+    ? await captureDesignSessionEvidence(page, {
+        depth: options.evidence,
+        colorScheme:
           options.colorScheme === "light" || options.colorScheme === "dark"
             ? options.colorScheme
             : "auto",
-        )
-      ).visualEvidence
+        ...(options.provider ? { provider: options.provider } : {}),
+        ...(options.designVisual === undefined ? {} : { designVisual: options.designVisual }),
+        readiness: {
+          domContentLoaded: true,
+          networkIdleTimedOut: navigation.resourceLoadTimedOut,
+          ...(navigation.scrollSummary ?? {}),
+          ...(readinessSummary ?? {}),
+        },
+      })
     : undefined;
-  const designVisual =
-    options.designVisual && evidence
-      ? await captureDesignVisual(page, evidence).catch(() => undefined)
-      : undefined;
+  const evidence = designResult?.evidence;
+  const designVisual = designResult?.designVisual;
   abortCheck(options.signal);
   let screenshot: { body: Buffer; height: number } | undefined;
   if (options.screenshot) {

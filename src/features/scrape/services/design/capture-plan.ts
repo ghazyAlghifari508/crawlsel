@@ -54,8 +54,19 @@ export function buildDesignCapturePlan(settings: DesignSettings): DesignCaptureV
 const THEME_CAPTURE_LIMITATION =
   "Theme capture sets only the browser prefers-color-scheme preference. Site theme controls, cookies and stored preferences are not changed; a requested scheme does not prove site support.";
 
+// Non-positional signature so sampling-order shifts between captures never
+// report false style differences between light and dark preferences (RC-09).
 function comparableStyles(view: ValidatedVisualEvidence): string {
-  return JSON.stringify(view.elements.map((element) => element.properties));
+  const entries = view.elements.map((element) => {
+    const identity = `${element.role}|${element.elementId ?? ""}|${element.text.trim()}|${element.selector}`;
+    const sortedProps = Object.entries(element.properties)
+      .sort(([left], [right]) => left.localeCompare(right))
+      .map(([name, value]) => `${name}:${value}`)
+      .join(";");
+    return `${identity}=>${sortedProps}`;
+  });
+  entries.sort();
+  return JSON.stringify(entries);
 }
 
 /**

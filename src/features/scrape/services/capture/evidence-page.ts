@@ -6,20 +6,27 @@ import type {
 export interface RawEvidence {
   viewport: { width: number; height: number };
   elements: ValidatedVisualEvidence["elements"];
-  fonts: ValidatedVisualEvidence["fonts"];
   limitations: string[];
   truncated: boolean;
+  sampling: {
+    scannedElements: number;
+    candidateElements: number;
+    totalRoleGroups: number;
+    representedRoles: string[];
+    uniqueTreatmentCount: number;
+    repeatedSkipped: number;
+    hiddenSkipped: number;
+    a11yOnlyCount: number;
+    offscreenRetained: number;
+    decorativeIconsRetained: number;
+    shadowElementsSampled: number;
+  };
 }
 
-type CollectedFont = ValidatedVisualEvidence["fonts"][number];
-
 /**
- * Runs inside the rendered page. Kept self-contained because Playwright
- * serializes the function source; it must not close over module scope.
- *
- * This is the audited visual evidence sampler: it skips hidden/inert elements,
- * samples a bounded set of visible elements, and reads only computed values
- * that the design model can trace back to the rendered interface.
+ * Runs inside the rendered page. Self-contained for Playwright serialization;
+ * must not close over module scope or declare nested named functions (`tsx`
+ * `keepNames` compatibility).
  */
 export function collectEvidenceInPage({
   limits,
@@ -29,105 +36,183 @@ export function collectEvidenceInPage({
   properties: string[];
 }): RawEvidence {
   const candidates: Element[] = [];
+  const shadowDepthByEl = new Map<Element, number>();
+  const hostByShadow = new Map<ShadowRoot, Element>();
   const idCounts = new Map<string, number>();
-  if (document.documentElement) candidates.push(document.documentElement);
-
+  const docOrderByEl = new Map<Element, number>();
   let scanned = 0;
-  const walker = document.createTreeWalker(document.documentElement, NodeFilter.SHOW_ELEMENT);
-  while (walker.nextNode() && scanned < limits.scanElements) {
-    scanned += 1;
-    const node = walker.currentNode;
-    if (node instanceof Element) {
-      candidates.push(node);
-      if (node.id) idCounts.set(node.id, (idCounts.get(node.id) ?? 0) + 1);
-    }
-  }
 
-  // Semantic elements are sampled first so the bounded element budget keeps
-  // the structures readers care about even on very large documents.
-  const rolesByEvidence = {
-    roleOf(element: Element): string {
-      const tag = element.tagName.toLowerCase();
-      if (element.matches("[role='tab']")) return "tab";
-      if (
-        element.matches(
-          "[role='checkbox'], [role='radio'], [role='switch'], input[type='checkbox'], input[type='radio']",
-        )
-      )
-        return "selection";
-      if (element.matches("button, [role='button']")) return "cta";
+  // Open ShadowRoot traversal adapted from Playwright `collectRoots` (Apache-2.0).
+  // Helpers live on an object literal so esbuild/tsx `keepNames` does not emit `__name(...)`.
+  const h = {
+    collectRoot(root: Document | ShadowRoot, depth: number) {
+      if (depth > 6 || scanned >= limits.scanElements) return;
+      if (root instanceof Document && root.documentElement) {
+        candidates.push(root.documentElement);
+        shadowDepthByEl.set(root.documentElement, 0);
+        docOrderByEl.set(root.documentElement, 0);
+      }
+      const walker = document.createTreeWalker(
+        root instanceof Document ? root.documentElement : root,
+        NodeFilter.SHOW_ELEMENT,
+      );
+      while (walker.nextNode() && scanned < limits.scanElements) {
+        scanned += 1;
+        const node = walker.currentNode;
+        if (!(node instanceof Element)) continue;
+        candidates.push(node);
+        shadowDepthByEl.set(node, depth);
+        docOrderByEl.set(node, scanned);
+        if (node.id) idCounts.set(node.id, (idCounts.get(node.id) ?? 0) + 1);
+        if (node.shadowRoot) {
+          hostByShadow.set(node.shadowRoot, node);
+          h.collectRoot(node.shadowRoot, depth + 1);
+        }
+      }
+    },
+    parentOf(el: Element): Element | null {
+      if (el.parentElement) return el.parentElement;
+      const rootNode: Node = el.getRootNode();
+      return rootNode instanceof ShadowRoot ? (hostByShadow.get(rootNode) ?? null) : null;
+    },
+    isTransparent(v: string) {
+      return (
+        !v ||
+        v === "transparent" ||
+        /^rgba\([^)]*,\s*0(?:\.0+)?\)$/.test(v) ||
+        /\/\s*0(?:\.0+)?\s*\)$/.test(v)
+      );
+    },
+    isA11yOnly(el: Element, s: CSSStyleDeclaration, r: DOMRect) {
+      const clip = s.clip.replace(/\s+/g, "");
+      const clipped =
+        clip === "rect(0px,0px,0px,0px)" || s.clipPath.replace(/\s+/g, "").includes("inset(50%)");
+      const onePx =
+        r.width <= 1.5 &&
+        r.height <= 1.5 &&
+        s.overflow === "hidden" &&
+        (s.position === "absolute" || s.position === "fixed");
+      return (clipped || onePx) && Boolean(el.textContent?.trim());
+    },
+    isDecorativeIcon(el: Element, r: DOMRect): boolean {
+      if (el.tagName.toLowerCase() !== "svg" || !r.width || !r.height) return false;
+      const control = el.closest("button,[role='button'],[role='tab'],a,[role='menuitem']");
+      if (!control || control.closest("[aria-hidden='true']")) return false;
+      const s = getComputedStyle(el);
+      return Boolean(
+        (s.fill && s.fill !== "none" && !h.isTransparent(s.fill)) ||
+          (s.stroke && s.stroke !== "none" && !h.isTransparent(s.stroke)),
+      );
+    },
+  };
+  h.collectRoot(document, 0);
+  const selectorRoles: Array<[string, string]> = [
+    ["[role='tab']", "tab"],
+    [
+      "[role='checkbox'],[role='radio'],[role='switch'],input[type='checkbox'],input[type='radio']",
+      "selection",
+    ],
+    ["button,[role='button']", "cta"],
+    ["input,textarea", "input"],
+    ["select,[role='combobox']", "select"],
+    ["dialog,[role='dialog']", "dialog"],
+    ["table,[role='table'],[role='grid']", "table"],
+    ["[role='tooltip']", "tooltip"],
+    ["[role='menu'],[role='menubar']", "menu"],
+    ["[role='menuitem'],[role='menuitemcheckbox'],[role='menuitemradio']", "menu-item"],
+    ["[role='tablist']", "tab-list"],
+    ["[role='tabpanel']", "tab-panel"],
+    ["figure,picture,video,canvas", "media"],
+    ["small,figcaption,caption", "caption"],
+    ["code,pre", "code"],
+    ["label", "label"],
+    ["ul,ol,[role='list']", "list"],
+    ["li,[role='listitem']", "list-item"],
+    ["[role='navigation']", "nav"],
+    ["[role='status']", "status"],
+  ];
+  const rolesHelp = {
+    roleOf(el: Element): string {
+      const tag = el.tagName.toLowerCase();
+      for (const [sel, role] of selectorRoles) if (el.matches(sel)) return role;
       if (tag === "a") {
-        const style = getComputedStyle(element);
+        const s = getComputedStyle(el);
         if (
-          style.display.includes("flex") &&
-          (parseFloat(style.paddingTop) > 0 || parseFloat(style.paddingLeft) > 0)
+          s.display.includes("flex") &&
+          (Number.parseFloat(s.paddingTop) > 0 || Number.parseFloat(s.paddingLeft) > 0)
         )
           return "cta";
-        return element.closest("nav, [role='navigation']") ? "nav-link" : "a";
+        return el.closest("nav,[role='navigation']") ? "nav-link" : "a";
       }
-      if (element.matches("input, textarea")) return "input";
-      if (element.matches("select, [role='combobox']")) return "select";
-      if (element.matches("dialog, [role='dialog']")) return "dialog";
-      if (element.matches("table, [role='table'], [role='grid']")) return "table";
-      if (element.matches("[role='tooltip']")) return "tooltip";
-      if (element.matches("[role='menu'], [role='menubar']")) return "menu";
-      if (element.matches("[role='menuitem'], [role='menuitemcheckbox'], [role='menuitemradio']"))
-        return "menu-item";
-      if (element.matches("[role='tablist']")) return "tab-list";
-      if (element.matches("[role='tabpanel']")) return "tab-panel";
-      if (element.matches("figure, picture, video, canvas")) return "media";
-      if (element.matches("small, figcaption, caption")) return "caption";
-      if (element.matches("code, pre")) return "code";
-      if (element.matches("label")) return "label";
-      if (element.matches("ul, ol, [role='list']")) return "list";
-      if (element.matches("li, [role='listitem']")) return "list-item";
-      if (element.matches("[role='navigation']")) return "nav";
-      if (element.matches("[role='status']")) return "status";
-      if (element.matches("svg") && !element.parentElement?.closest("svg")) return "svg";
+      if (tag === "svg" && !el.parentElement?.closest("svg")) return "svg";
       if (tag === "img") return "img";
-      if (tag === "span" && element.parentElement?.closest("button, [role='button'], [role='tab']"))
+      if (tag === "span" && el.parentElement?.closest("button,[role='button'],[role='tab']"))
         return "label";
       if (/^h[1-6]$/.test(tag)) return tag;
       if (tag === "body" || tag === "html") return "canvas";
       if (tag === "p") return "body";
       if (
-        element.children.length >= 2 &&
-        element.children.length <= 20 &&
+        el.children.length >= 2 &&
+        el.children.length <= 20 &&
         /^(div|article|li|section)$/.test(tag)
       ) {
-        const style = getComputedStyle(element);
-        const hasBoundary =
-          parseFloat(style.borderTopWidth) > 0 ||
-          parseFloat(style.borderRadius) > 0 ||
-          style.boxShadow !== "none" ||
-          style.backgroundColor !== "rgba(0, 0, 0, 0)";
-        const contentSelector = "h1,h2,h3,h4,h5,h6,[role='heading'],img,figure";
-        const hasContent = Array.from(element.children).some(
-          (child) =>
-            child.matches(contentSelector) ||
-            Array.from(child.children)
-              .slice(0, 12)
-              .some((grandchild) => grandchild.matches(contentSelector)),
+        const s = getComputedStyle(el);
+        const hasBorder = ["top", "right", "bottom", "left"].some(
+          (side) =>
+            Number.parseFloat(s.getPropertyValue(`border-${side}-width`)) > 0 &&
+            !["none", "hidden"].includes(s.getPropertyValue(`border-${side}-style`)),
         );
-        if (
-          hasBoundary &&
-          hasContent &&
-          (parseFloat(style.paddingTop) > 0 || parseFloat(style.paddingLeft) > 0)
-        )
-          return "card";
-        if (/(flex|grid)/.test(style.display)) return "layout";
+        const hasPadding = ["top", "right", "bottom", "left"].some(
+          (side) => Number.parseFloat(s.getPropertyValue(`padding-${side}`)) > 0,
+        );
+        const hasRadius = (s.borderRadius.match(/-?\d*\.?\d+/g) ?? []).some(
+          (n) => Number.parseFloat(n) > 0,
+        );
+        const hasBoundary =
+          hasBorder || hasRadius || s.boxShadow !== "none" || !h.isTransparent(s.backgroundColor);
+        const contentSel = "h1,h2,h3,h4,h5,h6,[role='heading'],img,figure";
+        const hasContent = Array.from(el.children).some(
+          (c) =>
+            c.matches(contentSel) ||
+            Array.from(c.children)
+              .slice(0, 12)
+              .some((gc) => gc.matches(contentSel)),
+        );
+        if (hasBoundary && hasContent && hasPadding) return "card";
+        if (/(flex|grid)/.test(s.display)) return "layout";
       }
-      if (element.matches("header, main, section, article, footer, nav, aside")) return tag;
-      return "element";
+      return el.matches("header,main,section,article,footer,nav,aside") ? tag : "element";
+    },
+    buildSelector(element: Element): string {
+      const segments: string[] = [];
+      let current: Element | null = element;
+      while (current && segments.join(" > ").length < limits.selectorChars - 100) {
+        const siblings = current.parentElement
+          ? Array.from(current.parentElement.children)
+          : [current];
+        segments.unshift(
+          `${current.tagName.toLowerCase()}:nth-child(${siblings.indexOf(current) + 1})`,
+        );
+        if (!current.parentElement) {
+          const rootNode: Node = current.getRootNode();
+          const host: Element | undefined =
+            rootNode instanceof ShadowRoot ? hostByShadow.get(rootNode) : undefined;
+          if (!host) break;
+          segments.unshift(">>>");
+          current = host;
+          continue;
+        }
+        current = current.parentElement;
+      }
+      return segments.join(" > ").replace(/\s*>\s*>>>\s*>\s*/g, " >>> ");
     },
   };
-  // Reserve early sampling opportunities for each semantic class; repeated
-  // links or paragraphs must not exhaust the budget before inputs and media.
+
   const groups = new Map<string, Element[]>();
   const roles = new Map<Element, string>();
   const nodeIds = new Map(candidates.map((node, index) => [node, index + 1]));
   for (const candidate of candidates) {
-    const role = rolesByEvidence.roleOf(candidate);
+    const role = rolesHelp.roleOf(candidate);
     roles.set(candidate, role);
     const group = groups.get(role) ?? [];
     group.push(candidate);
@@ -136,107 +221,98 @@ export function collectEvidenceInPage({
   groups
     .get("canvas")
     ?.sort(
-      (left, right) =>
-        Number(right.tagName.toLowerCase() === "body") -
-        Number(left.tagName.toLowerCase() === "body"),
+      (a, b) =>
+        Number(b.tagName.toLowerCase() === "body") - Number(a.tagName.toLowerCase() === "body"),
     );
-  // Keep representative treatments ahead of duplicate instances, including lower-page regions.
+
+  let uniqueTreatmentCount = 0;
   for (const [role, group] of groups) {
     const unique = new Map<string, Element>();
     const repeats: Element[] = [];
     for (const node of group) {
-      const style = getComputedStyle(node);
-      const key = [
-        node.tagName,
-        style.display,
-        style.color,
-        style.backgroundColor,
-        style.fontFamily,
-        style.fontSize,
-        style.fontWeight,
-        style.padding,
-        style.gap,
-        style.borderRadius,
-        style.borderTopWidth,
-        style.boxShadow,
-        node.getAttribute("aria-selected"),
-        node.hasAttribute("disabled"),
-      ].join("|");
+      const s = getComputedStyle(node);
+      const key = `${node.tagName}|${s.display}|${s.color}|${s.backgroundColor}|${s.backgroundImage !== "none" ? 1 : 0}|${s.fontFamily}|${s.fontSize}|${s.fontWeight}|${s.fontStyle}|${s.textTransform}|${s.padding}|${s.gap}|${s.flexDirection}|${s.gridTemplateColumns}|${s.borderRadius}|${s.borderTopWidth}|${s.borderRightWidth}|${s.borderBottomWidth}|${s.borderLeftWidth}|${s.borderTopStyle}|${s.boxShadow}|${node.getAttribute("aria-selected")}|${node.getAttribute("aria-expanded")}|${node.getAttribute("aria-checked")}|${node.getAttribute("aria-current")}|${node.hasAttribute("disabled")}|${node.getAttribute("aria-hidden")}`;
       if (unique.has(key)) repeats.push(node);
       else unique.set(key, node);
     }
+    uniqueTreatmentCount += unique.size;
     groups.set(role, [...unique.values(), ...repeats]);
   }
   const semantic = [...groups.values()];
   const ordered: Element[] = [];
-  const largestGroup = Math.max(0, ...semantic.map((group) => group.length));
-  for (let index = 0; index < largestGroup; index++)
-    for (const group of semantic) {
-      const candidate = group[index];
-      if (candidate) ordered.push(candidate);
-    }
+  const maxGroup = Math.max(0, ...semantic.map((g) => g.length));
+  for (let i = 0; i < maxGroup; i += 1) {
+    for (const group of semantic) if (group[i]) ordered.push(group[i]);
+  }
 
+  let repeatedSkipped = 0;
+  let hiddenSkipped = 0;
+  let a11yOnlyCount = 0;
+  let offscreenRetained = 0;
+  let decorativeIconsRetained = 0;
+  let shadowElementsSampled = 0;
   const elements: ValidatedVisualEvidence["elements"] = [];
   const sampled = new Map<Element, ValidatedVisualEvidence["elements"][number]>();
+
   for (const element of ordered) {
-    if (elements.length >= limits.elements) break;
+    if (elements.length >= limits.elements) {
+      repeatedSkipped += 1;
+      continue;
+    }
     const style = getComputedStyle(element);
     const rect = element.getBoundingClientRect();
+    const ariaHiddenHost = element.closest("[aria-hidden='true']");
+    const decorativeIcon = Boolean(ariaHiddenHost) && h.isDecorativeIcon(element, rect);
     if (
       !rect.width ||
       !rect.height ||
       style.visibility !== "visible" ||
       style.display === "none" ||
       Number(style.opacity) === 0 ||
-      element.closest("[hidden], [inert], [aria-hidden='true']")
-    )
+      element.closest("[hidden],[inert]") ||
+      (ariaHiddenHost && !decorativeIcon)
+    ) {
+      hiddenSkipped += 1;
       continue;
-    let ancestor = element.parentElement;
+    }
+    if (h.isA11yOnly(element, style, rect)) {
+      a11yOnlyCount += 1;
+      continue;
+    }
+    let ancestor = h.parentOf(element);
     let hidden = false;
     while (ancestor) {
-      const parentStyle = getComputedStyle(ancestor);
-      if (Number(parentStyle.opacity) === 0 || parentStyle.visibility !== "visible") {
+      const ps = getComputedStyle(ancestor);
+      if (Number(ps.opacity) === 0 || ps.visibility !== "visible") {
         hidden = true;
         break;
       }
-      ancestor = ancestor.parentElement;
+      ancestor = h.parentOf(ancestor);
     }
-    if (hidden) continue;
-
-    const role = roles.get(element) ?? "element";
+    if (hidden) {
+      hiddenSkipped += 1;
+      continue;
+    }
+    const nodeId = nodeIds.get(element);
+    if (nodeId === undefined) continue;
+    const shadowDepth = shadowDepthByEl.get(element) ?? 0;
+    if (shadowDepth > 0) shadowElementsSampled += 1;
+    if (decorativeIcon) decorativeIconsRetained += 1;
+    if (
+      rect.bottom <= 0 ||
+      rect.right <= 0 ||
+      rect.top >= window.innerHeight ||
+      rect.left >= window.innerWidth
+    ) {
+      offscreenRetained += 1;
+    }
 
     const values: Record<string, string> = {};
-    for (const property of properties) {
-      values[property] = style.getPropertyValue(property).trim().slice(0, limits.valueChars);
-    }
-
-    // Only colour-valued custom properties are evidence (they name a painted
-    // colour); the Node side keeps those matching this element's paint.
-    const variables: Record<string, string> = {};
-    let variableCount = 0;
-    for (let index = 0; index < style.length && variableCount < limits.variables; index += 1) {
-      const property = style.item(index);
-      if (!/^--[\w-]+$/.test(property)) continue;
-      const value = style.getPropertyValue(property).trim().slice(0, limits.valueChars);
-      if (!/^(?:#|(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\(|[a-z]+$)/i.test(value)) continue;
-      variables[property] = value;
-      variableCount += 1;
-    }
-
-    const path: string[] = [];
-    let current: Element | null = element;
-    while (current && path.join(" > ").length < limits.selectorChars - 100) {
-      const siblings = current.parentElement
-        ? Array.from(current.parentElement.children)
-        : [current];
-      path.unshift(`${current.tagName.toLowerCase()}:nth-child(${siblings.indexOf(current) + 1})`);
-      current = current.parentElement;
-    }
-
-    const elementId = element.getAttribute("id");
+    for (const prop of properties)
+      values[prop] = style.getPropertyValue(prop).trim().slice(0, limits.valueChars);
     const directText = Array.from(element.childNodes)
-      .filter((node) => node.nodeType === Node.TEXT_NODE)
-      .map((node) => node.textContent ?? "")
+      .filter((n) => n.nodeType === Node.TEXT_NODE)
+      .map((n) => n.textContent ?? "")
       .join("")
       .replace(/\s+/g, " ")
       .slice(0, 120);
@@ -248,61 +324,10 @@ export function collectEvidenceInPage({
     } else {
       text = (element.textContent ?? "").replace(/\s+/g, " ").slice(0, 120);
     }
-
-    const nodeId = nodeIds.get(element);
-    if (nodeId === undefined) continue;
-    const states: Record<string, string> = {};
-    for (const name of [
-      "aria-selected",
-      "aria-expanded",
-      "aria-pressed",
-      "aria-checked",
-      "aria-disabled",
-      "aria-current",
-      "aria-busy",
-    ]) {
-      const value = element.getAttribute(name);
-      if (value && /^(true|false|mixed|page|step|location|date|time)$/.test(value))
-        states[name] = value;
-    }
-    if (element.matches(":disabled")) states.disabled = "true";
-    if (element.matches(":checked")) states.checked = "true";
-    if (
-      ["cta", "tab", "input", "select", "selection", "a", "nav-link", "menu-item"].includes(role)
-    ) {
-      for (const [state, selector] of [
-        ["hovered", ":hover"],
-        ["focused", ":focus"],
-        ["focus-visible", ":focus-visible"],
-        ["active", ":active"],
-      ]) {
-        if (element.matches(selector)) states[state] = "true";
-      }
-    }
-    const pseudo: NonNullable<
-      NonNullable<ValidatedVisualEvidence["elements"][number]["context"]>["pseudo"]
-    > = {};
-    for (const part of ["before", "after"] as const) {
-      const computed = getComputedStyle(element, `::${part}`);
-      if (computed.content === "none" || computed.content === "normal") continue;
-      pseudo[part] = Object.fromEntries(
-        [
-          "display",
-          "width",
-          "height",
-          "background-color",
-          "color",
-          "border-radius",
-          "position",
-        ].map((property) => [
-          property,
-          computed.getPropertyValue(property).slice(0, limits.valueChars),
-        ]),
-      );
-    }
+    const elementId = element.getAttribute("id");
     const observation: ValidatedVisualEvidence["elements"][number] = {
-      selector: path.join(" > "),
-      role,
+      selector: rolesHelp.buildSelector(element),
+      role: roles.get(element) ?? "element",
       text,
       directText,
       ...(elementId &&
@@ -319,54 +344,53 @@ export function collectEvidenceInPage({
           : {}),
         x: rect.x + window.scrollX,
         y: rect.y + window.scrollY,
-        states,
-        ...(Object.keys(pseudo).length ? { pseudo } : {}),
-        ...(element instanceof HTMLImageElement && element.naturalWidth && element.naturalHeight
-          ? { intrinsicWidth: element.naturalWidth, intrinsicHeight: element.naturalHeight }
-          : {}),
+        states: {},
+        documentOrder: docOrderByEl.get(element) ?? 0,
+        ...(shadowDepth > 0 ? { shadowDepth } : {}),
+        ...(decorativeIcon ? { decorative: true } : {}),
       },
       width: rect.width,
       height: rect.height,
       properties: values,
-      variables,
     };
     elements.push(observation);
     sampled.set(element, observation);
   }
   for (const [element, observation] of sampled) {
-    let parent = element.parentElement;
-    while (parent && !sampled.has(parent)) parent = parent.parentElement;
+    let parent = h.parentOf(element);
+    while (parent && !sampled.has(parent)) parent = h.parentOf(parent);
     const parentId = parent ? sampled.get(parent)?.context?.nodeId : undefined;
     if (parentId !== undefined && observation.context) observation.context.parentId = parentId;
   }
 
-  const fonts: CollectedFont[] = [];
-  for (const font of document.fonts) {
-    if (fonts.length >= limits.fonts) break;
-    const status: CollectedFont["status"] =
-      font.status === "loaded" || font.status === "loading" || font.status === "error"
-        ? font.status
-        : "unloaded";
-    fonts.push({ family: font.family, weight: font.weight, status });
-  }
-
-  const limitations = [
-    "Only selected viewport sizes are measured; intermediate widths and interaction states are not verified.",
-    "Computed font-family is a declared stack; available platform glyph evidence is collected separately for representative elements.",
-    "Generated before/after pseudo-element styles are sampled; third-party overlays are not verified.",
-    "Motion properties describe computed declarations; playback, interaction states and visual asset style are not established.",
-    ...(scanned >= limits.scanElements || elements.length >= limits.elements
-      ? [
-          "Only the sampled portion of the DOM was measured; content beyond the sampling limit may contain styles this document does not describe.",
-        ]
-      : []),
-  ];
-
+  const truncated = scanned >= limits.scanElements || elements.length >= limits.elements;
   return {
     viewport: { width: window.innerWidth, height: window.innerHeight },
     elements,
-    fonts,
-    limitations,
-    truncated: scanned >= limits.scanElements || elements.length >= limits.elements,
+    limitations: [
+      "Only selected viewport sizes are measured; intermediate widths and interaction states are not verified.",
+      "Computed font-family is a declared stack; available platform glyph evidence is collected separately for representative elements.",
+      "Generated before/after pseudo-element styles are sampled; third-party overlays are not verified.",
+      "Motion properties describe computed declarations; playback, interaction states and visual asset style are not established.",
+      ...(truncated
+        ? [
+            "Only the sampled portion of the DOM was measured; content beyond the sampling limit may contain styles this document does not describe.",
+          ]
+        : []),
+    ],
+    truncated,
+    sampling: {
+      scannedElements: scanned,
+      candidateElements: candidates.length,
+      totalRoleGroups: groups.size,
+      representedRoles: [...new Set(elements.map((el) => el.role))].slice(0, 60),
+      uniqueTreatmentCount,
+      repeatedSkipped,
+      hiddenSkipped,
+      a11yOnlyCount,
+      offscreenRetained,
+      decorativeIconsRetained,
+      shadowElementsSampled,
+    },
   };
 }

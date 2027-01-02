@@ -4,12 +4,24 @@ import type {
   ValidatedVisualEvidence,
 } from "~/features/scrape/types/design-evidence";
 import { parseVisualEvidence } from "~/features/scrape/types/design-evidence";
+import type {
+  CaptureFailureCategory,
+  ReadinessReport,
+} from "~/features/scrape/types/design-evidence-context";
 import { normalizeColor } from "~/features/scrape/utils/design/color-parse";
 import { ExtractionError } from "~/lib/errors";
 
-import { collectStyleDeclarations } from "./evidence-declarations";
+import { collectCdpEvidence } from "./cdp-snapshot";
+import {
+  type CollectedStyleDeclarationsResult,
+  collectStyleDeclarations,
+} from "./evidence-declarations";
+import { deriveElementContextMetadata } from "./evidence-derive";
+import { buildCompactObservations } from "./evidence-observations";
 import { collectEvidenceInPage, type RawEvidence } from "./evidence-page";
-import { collectPlatformFonts } from "./platform-fonts";
+import { collectElementExtrasInPage, collectPageRuntimeMeta } from "./evidence-page-meta";
+import { buildStructuralAnalysis } from "./evidence-structure";
+import { classifyCaptureFailureCategory, compactEvidenceToBudget } from "./evidence-validate";
 
 export const CAPTURE_STYLE_PROPERTIES = [
   "background-color",
@@ -21,6 +33,10 @@ export const CAPTURE_STYLE_PROPERTIES = [
   ...["right", "bottom", "left"].flatMap((side) =>
     ["color", "width", "style"].map((property) => `border-${side}-${property}`),
   ),
+  "outline-color",
+  "outline-width",
+  "outline-style",
+  "z-index",
   "font-feature-settings",
   "font-variation-settings",
   "min-width",
@@ -51,7 +67,15 @@ export const CAPTURE_STYLE_PROPERTIES = [
   "font-style",
   "text-transform",
   "padding",
+  "padding-top",
+  "padding-right",
+  "padding-bottom",
+  "padding-left",
   "margin",
+  "margin-top",
+  "margin-right",
+  "margin-bottom",
+  "margin-left",
   "gap",
   "border-radius",
   "box-shadow",
@@ -84,15 +108,43 @@ export interface CollectedEvidence {
   truncated: boolean;
 }
 
-const PAINT_PROPERTIES = ["background-color", "color", "border-top-color"];
+export interface CollectVisualEvidenceOptions {
+  provider?: "local" | "cloudflare" | "unknown";
+  readiness?: Partial<ReadinessReport>;
+  disableCdp?: boolean;
+}
 
-// Drops custom properties that no painted colour of the element resolves to.
-// Keeping every variable on every element repeated the same values hundreds of
-// times and made up most of the persisted evidence.
+// Covers all painted properties across all 4 border sides, SVG fill/stroke, and outlines (RC-04).
+const PAINT_PROPERTIES = [
+  "background-color",
+  "color",
+  "border-top-color",
+  "border-right-color",
+  "border-bottom-color",
+  "border-left-color",
+  "fill",
+  "stroke",
+  "outline-color",
+];
+
+// Keeps only custom properties resolving to a colour this element actually paints.
 function keepPaintVariables(element: RawEvidence["elements"][number]): void {
   if (!element.variables) return;
   const painted = new Set<string>();
   for (const property of PAINT_PROPERTIES) {
+    if ((property === "fill" || property === "stroke") && element.role !== "svg") continue;
+    if (property.startsWith("border-")) {
+      const width = Number.parseFloat(
+        element.properties[property.replace("color", "width")] ?? "0",
+      );
+      const style = element.properties[property.replace("color", "style")] ?? "none";
+      if (!(width > 0) || style === "none" || style === "hidden") continue;
+    }
+    if (property === "outline-color") {
+      const width = Number.parseFloat(element.properties["outline-width"] ?? "0");
+      const style = element.properties["outline-style"] ?? "none";
+      if (!(width > 0) || style === "none" || style === "hidden") continue;
+    }
     const color = normalizeColor(element.properties[property] ?? "");
     if (color && !color.isNoOp) painted.add(color.key);
   }
@@ -104,47 +156,210 @@ function keepPaintVariables(element: RawEvidence["elements"][number]): void {
   else delete element.variables;
 }
 
+const EMPTY_CSSOM: CollectedStyleDeclarationsResult = {
+  elements: [],
+  mediaQueries: [],
+  keyframes: [],
+  reducedMotionQueries: [],
+  customProperties: [],
+  stateSelectors: [],
+  visitedRules: 0,
+  visitedSheets: 0,
+  crossOriginSheetsSkipped: 0,
+  truncated: false,
+};
+
 /**
- * Collects validated computed-style evidence from the current rendered page.
- * The raw browser data passes the strict visual-evidence schema before it can
- * leave the capture boundary.
+ * Collects validated, context-rich structural and computed-style evidence from
+ * the rendered page. Optional CDP inspection is capability-gated and never
+ * fails valid baseline extractions.
  */
 export async function collectVisualEvidence(
   page: Page,
   limits: DesignEvidenceLimits,
   colorScheme: "auto" | "light" | "dark" = "auto",
+  options: CollectVisualEvidenceOptions = {},
 ): Promise<CollectedEvidence> {
+  const startedAt = Date.now();
+  const diagErrors: { stage: string; category: CaptureFailureCategory; message: string }[] = [];
   const raw = await page.evaluate(collectEvidenceInPage, {
     limits,
     properties: CAPTURE_STYLE_PROPERTIES,
   });
-  const declarations = await page
+  const runtimeMeta = await page.evaluate(collectPageRuntimeMeta, { limits });
+  const extras = await page
+    .evaluate(collectElementExtrasInPage, {
+      targets: raw.elements.flatMap((element) =>
+        element.context
+          ? [{ nodeId: element.context.nodeId, selector: element.selector, role: element.role }]
+          : [],
+      ),
+      valueChars: limits.valueChars,
+      maxVariables: limits.variables,
+    })
+    .catch(() => []);
+  const extrasById = new Map(extras.map((entry) => [entry.nodeId, entry]));
+  for (const element of raw.elements) {
+    const ctx = element.context;
+    if (!ctx) continue;
+    const extra = extrasById.get(ctx.nodeId);
+    if (!extra) continue;
+    ctx.states = extra.states;
+    if (Object.keys(extra.variables).length) element.variables = extra.variables;
+    if (extra.idRefs) ctx.idRefs = extra.idRefs;
+    if (extra.svgMeta) ctx.svgMeta = extra.svgMeta;
+    if (extra.assetMeta) ctx.assetMeta = extra.assetMeta;
+    if (extra.pseudo) ctx.pseudo = extra.pseudo;
+    if (extra.hasInlineStyle) ctx.originHints = { ...ctx.originHints, hasInlineStyle: true };
+    if (extra.intrinsicWidth) ctx.intrinsicWidth = extra.intrinsicWidth;
+    if (extra.intrinsicHeight) ctx.intrinsicHeight = extra.intrinsicHeight;
+  }
+  deriveElementContextMetadata(raw.elements, raw.viewport);
+
+  const cssom = await page
     .evaluate(
       collectStyleDeclarations,
       raw.elements.flatMap((element) =>
-        element.context ? [{ selector: element.selector, nodeId: element.context.nodeId }] : [],
+        element.context && (element.context.shadowDepth ?? 0) === 0
+          ? [{ selector: element.selector, nodeId: element.context.nodeId }]
+          : [],
       ),
     )
-    .catch(() => []);
-  const declaredById = new Map(declarations.map((entry) => [entry.nodeId, entry.declarations]));
-  const platformFonts = await collectPlatformFonts(page, raw.elements);
+    .catch((error: unknown) => {
+      diagErrors.push({
+        stage: "cssom",
+        category: classifyCaptureFailureCategory(error),
+        message: error instanceof Error ? error.message.slice(0, 200) : "CSSOM collection failed",
+      });
+      return EMPTY_CSSOM;
+    });
+  const declaredById = new Map(cssom.elements.map((entry) => [entry.nodeId, entry.declarations]));
+
+  const cdp = await collectCdpEvidence(page, raw.elements, {
+    ...(options.disableCdp === undefined ? {} : { disabled: options.disableCdp }),
+  });
+  for (const err of cdp.errors.slice(0, 10)) {
+    diagErrors.push({
+      stage: err.stage,
+      category: "optional-inspection-unsupported",
+      message: err.message.slice(0, 300),
+    });
+  }
+
+  const authoredGridByNodeId = new Map<number, string>();
   for (const element of raw.elements) {
     keepPaintVariables(element);
-    if (element.context) {
-      element.context.declarations = declaredById.get(element.context.nodeId);
-      element.context.platformFonts = platformFonts.get(element.context.nodeId);
+    const ctx = element.context;
+    if (!ctx) continue;
+    const decls = declaredById.get(ctx.nodeId);
+    if (decls) ctx.declarations = decls;
+    const cdpData = cdp.elementsByNodeId.get(ctx.nodeId);
+    if (cdpData) {
+      if (cdpData.platformFonts) ctx.platformFonts = cdpData.platformFonts;
+      if (cdpData.blendedBackground !== undefined) {
+        ctx.blendedBackground = cdpData.blendedBackground;
+      }
+      if (cdpData.textColorOpacity !== undefined) {
+        ctx.textColorOpacity = cdpData.textColorOpacity;
+      }
+      if (cdpData.paintOrder !== undefined) ctx.paintOrder = cdpData.paintOrder;
+      if (cdpData.accessibility) ctx.accessibility = cdpData.accessibility;
+      if (cdpData.authoredGridColumns) {
+        authoredGridByNodeId.set(ctx.nodeId, cdpData.authoredGridColumns);
+      }
+      if (cdpData.matchedAuthorRuleCount !== undefined || cdpData.hasUaRuleOnly !== undefined) {
+        ctx.originHints = {
+          ...ctx.originHints,
+          ...(cdpData.matchedAuthorRuleCount !== undefined
+            ? { matchedAuthorRuleCount: cdpData.matchedAuthorRuleCount }
+            : {}),
+          ...(cdpData.hasUaRuleOnly !== undefined ? { hasUaRuleOnly: cdpData.hasUaRuleOnly } : {}),
+        };
+      }
+    }
+    if (!authoredGridByNodeId.has(ctx.nodeId) && decls) {
+      for (const decl of decls) {
+        const gtc = decl.properties["grid-template-columns"];
+        if (gtc && !decl.condition && !decl.state && gtc !== "none") {
+          authoredGridByNodeId.set(ctx.nodeId, gtc);
+        }
+      }
     }
   }
-  const parsed = parseVisualEvidence({
+
+  const structure = buildStructuralAnalysis(raw.elements, authoredGridByNodeId);
+  const observations = buildCompactObservations({
+    elements: raw.elements,
+    viewport: raw.viewport,
+    colorScheme,
+    cssom,
+    cdpMediaQueries: cdp.mediaQueries,
+    activeAnimations: runtimeMeta.activeAnimations,
+  });
+
+  const readiness: ReadinessReport = {
+    domContentLoaded: options.readiness?.domContentLoaded ?? true,
+    networkIdleTimedOut: options.readiness?.networkIdleTimedOut ?? false,
+    lazyScrollSteps: options.readiness?.lazyScrollSteps ?? 0,
+    innerScrollContainersScrolled: options.readiness?.innerScrollContainersScrolled ?? 0,
+    mutationWaitMs: options.readiness?.mutationWaitMs ?? 0,
+    fontsReady: options.readiness?.fontsReady ?? false,
+    stylesheetsPending: options.readiness?.stylesheetsPending ?? 0,
+    imagesPending: options.readiness?.imagesPending ?? 0,
+    layoutStable: options.readiness?.layoutStable ?? false,
+    readinessDurationMs: options.readiness?.readinessDurationMs ?? 0,
+  };
+
+  const candidate: Record<string, unknown> & Partial<ValidatedVisualEvidence> = {
     version: 2,
     sourceUrl: page.url(),
     capturedAt: new Date().toISOString(),
     viewport: raw.viewport,
     colorScheme,
     elements: raw.elements,
-    fonts: raw.fonts,
+    fonts: runtimeMeta.fonts,
     limitations: raw.limitations,
-  });
+    captureContext: {
+      requestedViewport: raw.viewport,
+      requestedColorScheme: colorScheme,
+      devicePixelRatio: runtimeMeta.devicePixelRatio,
+      documentScrollWidth: runtimeMeta.documentScrollWidth,
+      documentScrollHeight: runtimeMeta.documentScrollHeight,
+      provider: options.provider ?? "unknown",
+      captureDurationMs: Date.now() - startedAt,
+    },
+    documentStructure: structure.documentStructure,
+    layoutRelationships: structure.layoutRelationships,
+    typographyObservations: observations.typographyObservations,
+    fontResources: runtimeMeta.fontResources,
+    colorObservations: observations.colorObservations,
+    motionObservations: observations.motionObservations,
+    cssEvidence: observations.cssEvidence,
+    componentCandidates: structure.componentCandidates,
+  };
+
+  const validation = compactEvidenceToBudget(candidate, limits);
+  candidate.internalDiagnostics = {
+    schemaVersion: 2,
+    sampling: {
+      ...raw.sampling,
+      sampledElements: raw.elements.length,
+      truncated: raw.truncated,
+    },
+    compaction: {
+      ...observations.compaction,
+      serializedBytes: validation.serializedBytes,
+    },
+    capabilities: cdp.capabilities,
+    readiness,
+    validation: {
+      valid: validation.valid,
+      issues: validation.issues,
+    },
+    errors: diagErrors.slice(0, 20),
+  };
+
+  const parsed = parseVisualEvidence(candidate);
   if (!parsed) {
     throw new ExtractionError(
       "CAPTURE_FAILED",
