@@ -150,7 +150,11 @@ describe("AdminTemplatesView", () => {
     if (!newButton) throw new Error("Expected New template button");
     fireEvent.click(newButton);
     const dialog = await screen.findByRole("dialog", { name: "New template" });
-    expect(within(dialog).getByRole("button", { name: /DESIGN\.md/i })).toBeDefined();
+    expect(within(dialog).getByRole("button", { name: /Upload files/i })).toBeDefined();
+    expect(within(dialog).getByRole("button", { name: /From extraction/i })).toBeDefined();
+    expect(within(dialog).getByRole("button", { name: /Extract from URL/i })).toBeDefined();
+    fireEvent.click(within(dialog).getByRole("button", { name: /Upload files/i }));
+    expect(await within(dialog).findByRole("button", { name: /DESIGN\.md/i })).toBeDefined();
     expect(within(dialog).getByRole("button", { name: /HTML/i })).toBeDefined();
   });
 

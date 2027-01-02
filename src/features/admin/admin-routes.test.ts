@@ -15,6 +15,7 @@ describe("admin route hierarchy", () => {
     ["/admin/jobs", "/admin/jobs"],
     ["/admin/templates", "/admin/templates/"],
     ["/admin/templates/new", "/admin/templates/new"],
+    ["/admin/templates/creating/i1", "/admin/templates/creating/$intentId"],
     ["/admin/templates/t1/edit", "/admin/templates/$templateId/edit"],
     ["/admin/templates/t1/review", "/admin/templates/$templateId/review"],
     ["/admin/templates/t1/preview", "/admin/templates/$templateId/preview"],
