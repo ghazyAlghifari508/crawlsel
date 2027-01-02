@@ -11,30 +11,19 @@ import {
   type TemplateDesignDataV2,
   templateDesignDataV2Schema,
 } from "~/features/templates/types/design-data-v2";
+import {
+  classifyCanonicalTokenCategory,
+  mapCanonicalArtDirection,
+  mapCanonicalComponents,
+  mapCanonicalLayouts,
+  mapCanonicalMotion,
+  mapCanonicalResponsive,
+} from "./design-canonical-sections";
 import { DESIGN_MD_PARSER_VERSION, sha256Hex, truncate, uniqueId } from "./design-parser/constants";
 
 type ColorEntry = NonNullable<TemplateDesignDataV2["colors"]>["entries"][number];
 type FontEntry = NonNullable<TemplateDesignDataV2["typography"]>["fonts"][number];
 type ScaleEntry = NonNullable<TemplateDesignDataV2["typography"]>["scale"][number];
-type ComponentSpec = NonNullable<TemplateDesignDataV2["components"]>[number];
-type AnatomyRole = NonNullable<ComponentSpec["anatomy"]>[number]["role"];
-
-function mapAnatomyRole(role: string): AnatomyRole {
-  const map: Record<string, AnatomyRole> = {
-    root: "container",
-    label: "label",
-    "leading-icon": "leading-content",
-    "trailing-icon": "trailing-content",
-    icon: "icon",
-    media: "media",
-    heading: "heading",
-    "supporting-text": "supporting-text",
-    control: "control",
-    separator: "separator",
-    container: "nested-surface",
-  };
-  return map[role] ?? "container";
-}
 
 function colorGroupForRole(role: string): string {
   if (role.includes("text") || role === "action-label") return "text";
@@ -231,32 +220,7 @@ export function adaptCanonicalDesignLanguage(input: {
     authoredValue: truncate(item.value, 1_000),
   }));
 
-  const compIds = new Set<string>();
-  const components: ComponentSpec[] = view.components.slice(0, 120).map((family) => {
-    const id = uniqueId("comp", family.role, compIds);
-    const firstVariant = family.variants[0];
-    return {
-      id,
-      name: truncate(family.role === "cta" ? "Action controls" : family.role, 120),
-      family: truncate(family.role, 120),
-      ...(family.sharedRootStyles ? { containerProperties: family.sharedRootStyles } : {}),
-      ...(firstVariant
-        ? {
-            anatomy: firstVariant.parts.slice(0, 40).map((part) => ({
-              id: truncate(part.id, 120),
-              role: mapAnatomyRole(part.role),
-              ...(part.parent ? { parent: truncate(part.parent, 120) } : {}),
-              ...(Object.keys(part.styles).length > 0 ? { properties: part.styles } : {}),
-            })),
-          }
-        : {}),
-      variants: family.variants.slice(0, 30).map((variant, idx) => ({
-        name: `Variant ${idx + 1}`,
-        kind: idx === 0 ? ("base" as const) : ("variant" as const),
-        ...(variant.parts[0]?.styles ? { properties: variant.parts[0].styles } : {}),
-      })),
-    };
-  });
+  const components = mapCanonicalComponents(view);
 
   const cssTokens = registries.tokens.slice(0, 600).map((tok) => ({
     name: truncate(tok.name, 120),
@@ -264,11 +228,16 @@ export function adaptCanonicalDesignLanguage(input: {
     ...(tok.reference
       ? { resolvedValue: truncate(tok.value, 1_000), reference: `var(${tok.reference})` }
       : {}),
-    category: "other" as const,
+    category: classifyCanonicalTokenCategory(tok.name),
     scope: tok.theme ? "@theme" : ":root",
     isCustomProperty: true,
     resolutionStatus: tok.reference ? ("resolved" as const) : ("literal" as const),
   }));
+
+  const layouts = mapCanonicalLayouts(view);
+  const motionTokens = mapCanonicalMotion(view);
+  const responsiveGuidance = mapCanonicalResponsive(validatedLanguage);
+  const artDirection = mapCanonicalArtDirection(view);
 
   const guidelines = [
     ...(view.interpretation?.principles ?? []).map((text) => ({
@@ -278,6 +247,11 @@ export function adaptCanonicalDesignLanguage(input: {
     ...(view.interpretation?.recommendations ?? []).map((text) => ({
       kind: "note" as const,
       text: truncate(text, 4_000),
+    })),
+    ...(view.interpretation?.componentPatterns ?? []).map((pattern) => ({
+      kind: "note" as const,
+      context: truncate(pattern.name, 120),
+      text: truncate(pattern.description, 4_000),
     })),
   ].slice(0, 200);
 
@@ -292,6 +266,9 @@ export function adaptCanonicalDesignLanguage(input: {
             : {}),
           ...(view.interpretation?.identity
             ? { visualIdentity: truncate(view.interpretation.identity, 4_000) }
+            : {}),
+          ...(view.interpretation?.overview
+            ? { philosophy: truncate(view.interpretation.overview, 4_000) }
             : {}),
           ...(view.appearance ? { appearance: view.appearance } : {}),
         }
@@ -323,7 +300,13 @@ export function adaptCanonicalDesignLanguage(input: {
       : {}),
     ...(radii.length > 0 || borders.length > 0 ? { shapes: { radii, borders } } : {}),
     ...(surfaces.length > 0 || elevation.length > 0 ? { surfaces: { surfaces, elevation } } : {}),
+    ...(layouts.length > 0 ? { layout: layouts } : {}),
     ...(components.length > 0 ? { components } : {}),
+    ...(motionTokens.length > 0 ? { motion: { tokens: motionTokens } } : {}),
+    ...(responsiveGuidance.length > 0
+      ? { responsive: { breakpoints: [], guidance: responsiveGuidance } }
+      : {}),
+    ...(artDirection ? { artDirection } : {}),
     ...(guidelines.length > 0 ? { guidelines } : {}),
     ...(cssTokens.length > 0
       ? { tokenDefinitions: { css: cssTokens, tailwindTheme: [], json: [] } }
@@ -352,7 +335,11 @@ export function adaptCanonicalDesignLanguage(input: {
           ...(spacingScale.length > 0 ? ["spacing"] : []),
           ...(radii.length > 0 || borders.length > 0 ? ["shapes"] : []),
           ...(surfaces.length > 0 || elevation.length > 0 ? ["surfaces"] : []),
+          ...(layouts.length > 0 ? ["layout"] : []),
           ...(components.length > 0 ? ["components"] : []),
+          ...(motionTokens.length > 0 ? ["motion"] : []),
+          ...(responsiveGuidance.length > 0 ? ["responsive"] : []),
+          ...(artDirection ? ["artDirection"] : []),
         ],
         unclassifiedSections: [],
       },

@@ -46,6 +46,7 @@ export type TemplateResourceInput =
       kind: "html_source";
       body: Uint8Array;
       contentType: string;
+      previewBody?: Uint8Array;
       expectedUpdatedAt?: string;
     }
   | {
@@ -112,6 +113,7 @@ export async function ingestTemplateResource(
     const result = await ingestHtmlSource(deps, viewer, templateId, {
       body: input.body,
       contentType: input.contentType,
+      ...(input.previewBody ? { previewBody: input.previewBody } : {}),
       expectedUpdatedAt: input.expectedUpdatedAt,
     });
     return { kind: "html_source", ...result };

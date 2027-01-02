@@ -96,7 +96,13 @@ export async function ingestHtmlSource(
   deps: TemplateStorageDeps,
   viewer: TemplateViewer,
   templateId: string,
-  input: { body: Uint8Array; contentType: string; expectedUpdatedAt?: string },
+  input: {
+    body: Uint8Array;
+    contentType: string;
+    /** Optional pre-built self-contained preview bytes from an authorized extraction. */
+    previewBody?: Uint8Array;
+    expectedUpdatedAt?: string;
+  },
 ): Promise<IngestHtmlSourceResult> {
   requireTemplateAdmin(viewer);
   const template = await loadEditableHtmlTemplate(deps, templateId);
@@ -116,7 +122,28 @@ export async function ingestHtmlSource(
   if (!/<(?:!doctype\s+html|html\b|body\b)/i.test(html)) {
     throw new TemplateError("ARTIFACT_INVALID", "Upload a complete HTML document.");
   }
-  prepareTemplatePreview(input.body);
+
+  let previewBytes = input.body;
+  if (input.previewBody) {
+    validateTemplateArtifact("html", {
+      kind: "html_preview",
+      contentType: "text/html",
+      body: input.previewBody,
+    });
+    let previewText: string;
+    try {
+      previewText = utf8Fatal.decode(input.previewBody);
+    } catch {
+      throw new TemplateError("ARTIFACT_INVALID", "The HTML preview must be valid UTF-8 text.");
+    }
+    if (!/<(?:!doctype\s+html|html\b|body\b)/i.test(previewText)) {
+      throw new TemplateError("ARTIFACT_INVALID", "The HTML preview is not a complete document.");
+    }
+    prepareTemplatePreview(input.previewBody);
+    previewBytes = input.previewBody;
+  } else {
+    prepareTemplatePreview(input.body);
+  }
 
   const artifacts = await listActiveArtifacts(deps.db, [templateId]);
   const prevSource = artifacts.find((a) => a.kind === "html_source") ?? null;
@@ -133,7 +160,7 @@ export async function ingestHtmlSource(
     previewArtifact = await storeTemplateArtifact(deps, viewer, templateId, {
       kind: "html_preview",
       contentType: "text/html",
-      body: input.body,
+      body: previewBytes,
     });
   } catch (error) {
     await restoreArtifactRow(deps, templateId, sourceArtifact.id, prevSource?.id ?? null);
