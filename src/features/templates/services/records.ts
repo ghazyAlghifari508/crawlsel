@@ -25,6 +25,21 @@ export function assertEditable(template: TemplateRow): void {
   }
 }
 
+/** Optimistic concurrency guard: rejects stale form submissions. */
+export function assertExpectedUpdatedAt(
+  template: Pick<TemplateRow, "updatedAt">,
+  expectedUpdatedAt?: string,
+): void {
+  if (!expectedUpdatedAt) return;
+  const expectedMs = Date.parse(expectedUpdatedAt);
+  if (!Number.isFinite(expectedMs) || template.updatedAt.getTime() !== expectedMs) {
+    throw new TemplateError(
+      "INVALID_STATE",
+      "This template was updated elsewhere. Reload before saving again.",
+    );
+  }
+}
+
 export async function listActiveArtifacts(
   db: Database | DbTransaction,
   templateIds: string[],

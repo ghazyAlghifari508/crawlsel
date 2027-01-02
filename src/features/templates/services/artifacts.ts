@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
-import { and, eq } from "drizzle-orm";
+import { and, count, eq, ne } from "drizzle-orm";
 import type { Database } from "~/db/index.server";
 import { type TemplateArtifactRow, templateArtifacts, templates } from "~/db/schema";
 import { requireTemplateAdmin, type TemplateViewer } from "~/features/templates/services/access";
@@ -130,15 +130,30 @@ async function activate(
   });
 }
 
-/** Bytes are removed only once the row is proven never to have been activated. */
+/** Confirms an object key strictly belongs to this template's storage prefix. */
+export function isTemplateOwnedStorageKey(templateId: string, storageKey: string): boolean {
+  return storageKey.startsWith(`templates/${templateId}/`);
+}
+
+/** Bytes are removed only once proven uncommitted, template-owned, and unreferenced elsewhere. */
 async function discardPending(deps: TemplateStorageDeps, pending: TemplateArtifactRow) {
   try {
     const [failed] = await deps.db
       .update(templateArtifacts)
       .set({ status: "failed" })
       .where(and(eq(templateArtifacts.id, pending.id), eq(templateArtifacts.status, "pending")))
-      .returning({ id: templateArtifacts.id });
-    if (failed) await deps.store.delete(pending.storageKey);
+      .returning({ id: templateArtifacts.id, storageKey: templateArtifacts.storageKey });
+    if (!failed || !isTemplateOwnedStorageKey(pending.templateId, failed.storageKey)) return;
+    const [refs] = await deps.db
+      .select({ total: count() })
+      .from(templateArtifacts)
+      .where(
+        and(
+          eq(templateArtifacts.storageKey, failed.storageKey),
+          ne(templateArtifacts.id, failed.id),
+        ),
+      );
+    if ((refs?.total ?? 0) === 0) await deps.store.delete(failed.storageKey);
   } catch {
     logger.warn("templates.artifact_cleanup_failed", {
       templateId: pending.templateId,
