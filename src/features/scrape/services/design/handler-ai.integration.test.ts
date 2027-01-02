@@ -1,4 +1,5 @@
 ﻿import { describe, expect, it } from "vitest";
+import { LocalChromiumProvider } from "~/features/scrape/services/capture/local-provider";
 import type {
   CaptureSessionOptions,
   CaptureSessionResult,
@@ -226,5 +227,55 @@ describe("Generate DESIGN.md AI integration in the worker lifecycle", () => {
     });
     const detail = await readScrapeDetail(connection.db, { scrapeId: submitted.id, userId });
     expect(validateDesignMd(detail.document?.designMd ?? "")).toEqual([]);
+  }, 30_000);
+
+  it("releases the browser lease immediately after capture and before AI synthesis (RC-21)", async () => {
+    const userId = await fixture.owner();
+    const fs = await fixture.store();
+    const events: string[] = [];
+    const chat: AiChatCompletion = async (_config, request) => {
+      events.push("ai-chat");
+      return { text: validResponse(request), finishReason: "stop" };
+    };
+    const handler = createDesignExtractionHandler({
+      capture: async (_browser, options) => {
+        events.push("capture");
+        return viewFor(options);
+      },
+      generate: { aiConfig: CONFIGURED, chat },
+    });
+    const submitted = await submitScrapeJob({
+      db: connection.db,
+      registry: createHandlerRegistry({ design: handler }),
+      userId,
+      body: designBody("https://sample.example/lease-release"),
+    });
+    const provider = new LocalChromiumProvider();
+    try {
+      const { loop, controller } = await fixture.startLoop({
+        handlers: { design: handler },
+        store: fs,
+        acquireBrowser: async () => {
+          const real = await provider.acquire();
+          return {
+            provider: "cloudflare",
+            browser: real.browser,
+            release: async () => {
+              events.push("lease-release");
+              await real.release();
+            },
+          };
+        },
+      });
+      await waitFor(async () => (await fixture.readJob(submitted.id)).status === "completed", {
+        timeoutMs: 20_000,
+      });
+      controller.abort();
+      await loop.done;
+    } finally {
+      await provider.close();
+    }
+
+    expect(events).toEqual(["capture", "lease-release", "ai-chat"]);
   }, 30_000);
 });

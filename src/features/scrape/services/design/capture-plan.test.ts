@@ -90,4 +90,14 @@ describe("design capture plan", () => {
       expect.objectContaining({ code: "CAPTURE_FAILED" }),
     );
   });
+
+  it("compares light/dark styles non-positionally so sampling-order shifts do not create false diffs", () => {
+    const light = view({ colorScheme: "light", viewport: { width: 1440, height: 900 } });
+    const darkReordered = view({ colorScheme: "dark", viewport: { width: 1440, height: 900 } });
+    darkReordered.elements = [...darkReordered.elements].reverse();
+    const merged = mergeDesignEvidence([light, darkReordered], settings({ theme: "both" }));
+    expect(merged.limitations.some((note) => /unchanged between light and dark/i.test(note))).toBe(
+      true,
+    );
+  });
 });
