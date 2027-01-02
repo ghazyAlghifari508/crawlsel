@@ -15,13 +15,20 @@ import {
   handleDetailRequest,
   handleDownloadRequest,
 } from "~/features/templates/services/http";
-import { DEV_DESIGN_MD, DEV_HTML_SOURCE } from "~/features/templates/tests/template-fixtures";
+import {
+  DEV_DESIGN_MD,
+  DEV_HTML_SOURCE,
+  DEV_HTML_ZIP,
+} from "~/features/templates/tests/template-fixtures";
 import {
   createTemplateHarness,
   getRequest,
   type TemplateHarness,
 } from "~/features/templates/tests/template-harness";
 import { createAuth } from "~/lib/auth.server";
+import { handleTemplatePreviewRequest } from "./html-preview-http";
+import { changeTemplateStatus } from "./lifecycle";
+import { PUBLICATION_VALIDATORS } from "./publication";
 
 let harness: TemplateHarness;
 
@@ -244,5 +251,63 @@ describe("sessions and credits", () => {
         harness.db.select().from(table).where(eq(table.userId, harness.memberUser.id)),
       ).resolves.toEqual([]);
     }
+  });
+});
+
+describe("HTML preview delivery", () => {
+  it("publishes original HTML with the real validator and protects preview and standalone resources", async () => {
+    const draft = await harness.complete("html");
+    const source = await activeArtifact(draft.id, "html_source");
+    const archive = await harness.upload(draft.id, "html_package", "application/zip", DEV_HTML_ZIP);
+    const original = await handleDownloadRequest(
+      draft.slug,
+      source.id,
+      getRequest("/download"),
+      harness.viewAs(harness.admin),
+    );
+    expect(await original.text()).toBe(DEV_HTML_SOURCE);
+    const preview = (viewer: TemplateViewer, standalone = false) =>
+      handleTemplatePreviewRequest(
+        draft.slug,
+        getRequest(standalone ? "/preview?standalone=1" : "/preview"),
+        harness.viewAs(viewer),
+      );
+    expect((await preview(harness.guest)).status).toBe(401);
+    expect((await preview(harness.guest, true)).status).toBe(401);
+    expect((await preview(harness.member)).status).toBe(404);
+    expect((await preview(harness.admin)).status).toBe(200);
+    await changeTemplateStatus(
+      { ...harness.deps, validators: PUBLICATION_VALIDATORS },
+      harness.admin,
+      draft.id,
+      { action: "publish" },
+    );
+    const zip = await handleDownloadRequest(
+      draft.slug,
+      archive.id,
+      getRequest("/download"),
+      harness.viewAs(harness.member),
+    );
+    expect(zip.headers.get("content-disposition")).toContain(".zip");
+    expect(new Uint8Array(await zip.arrayBuffer())).toEqual(DEV_HTML_ZIP);
+    const response = await preview(harness.member);
+    expect(response.headers.get("content-type")).toContain("text/plain");
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
+    expect(await response.text()).toContain("Paper Lantern");
+    const standalone = await preview(harness.member, true);
+    expect(standalone.status).toBe(200);
+    expect(standalone.headers.get("content-type")).toContain("text/html");
+    expect(await standalone.text()).toContain('sandbox=""');
+    await harness.store.delete((await activeArtifact(draft.id, "html_preview")).storageKey);
+    expect((await preview(harness.member)).status).toBe(500);
+    const downloaded = await handleDownloadRequest(
+      draft.slug,
+      source.id,
+      getRequest("/download"),
+      harness.viewAs(harness.member),
+    );
+    expect(await downloaded.text()).toBe(DEV_HTML_SOURCE);
+    await harness.unpublish(draft.id);
+    expect((await preview(harness.member, true)).status).toBe(404);
   });
 });

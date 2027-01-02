@@ -66,10 +66,54 @@ export const TEMPLATE_ARTIFACT_RULES: Record<TemplateArtifactKind, ArtifactRule>
 };
 
 const BINARY_SIGNATURES: Readonly<Record<string, readonly number[]>> = {
-  "application/zip": [0x50, 0x4b, 0x03, 0x04],
   "font/woff2": [0x77, 0x4f, 0x46, 0x32],
   "font/woff": [0x77, 0x4f, 0x46, 0x46],
 };
+
+/** Checks an ordinary ZIP container without expanding or executing any entry. */
+export function isZipArchive(body: Uint8Array): boolean {
+  const data = Buffer.from(body.buffer, body.byteOffset, body.byteLength);
+  const localHeader = 0x04034b50;
+  const centralHeader = 0x02014b50;
+  const endHeader = 0x06054b50;
+  if (data.length < 22 || data.readUInt32LE(0) !== localHeader) return false;
+  const earliestEnd = Math.max(0, data.length - 22 - 65535);
+  for (let end = data.length - 22; end >= earliestEnd; end -= 1) {
+    if (
+      data.readUInt32LE(end) !== endHeader ||
+      end + 22 + data.readUInt16LE(end + 20) !== data.length
+    )
+      continue;
+    const entries = data.readUInt16LE(end + 10);
+    const size = data.readUInt32LE(end + 12);
+    const start = data.readUInt32LE(end + 16);
+    if (
+      data.readUInt16LE(end + 4) !== 0 ||
+      data.readUInt16LE(end + 6) !== 0 ||
+      data.readUInt16LE(end + 8) !== entries ||
+      entries === 0 ||
+      start + size !== end
+    )
+      return false;
+    let cursor = start;
+    for (let entry = 0; entry < entries; entry += 1) {
+      if (cursor + 46 > end || data.readUInt32LE(cursor) !== centralHeader) return false;
+      const offset = data.readUInt32LE(cursor + 42);
+      const compressedSize = data.readUInt32LE(cursor + 20);
+      if (offset + 30 > start || data.readUInt32LE(offset) !== localHeader) return false;
+      const contentStart =
+        offset + 30 + data.readUInt16LE(offset + 26) + data.readUInt16LE(offset + 28);
+      if (contentStart + compressedSize > start) return false;
+      cursor +=
+        46 +
+        data.readUInt16LE(cursor + 28) +
+        data.readUInt16LE(cursor + 30) +
+        data.readUInt16LE(cursor + 32);
+    }
+    return cursor === end;
+  }
+  return false;
+}
 
 export interface TemplateArtifactUpload {
   kind: TemplateArtifactKind;
@@ -164,6 +208,8 @@ export function validateTemplateArtifact(
     const dimensions = readImageDimensions(body, contentType);
     width = dimensions?.width ?? null;
     height = dimensions?.height ?? null;
+  } else if (contentType === "application/zip") {
+    if (!isZipArchive(upload.body)) throw invalid("The ZIP archive is invalid.");
   } else if (signature) {
     if (!signature.every((byte, index) => upload.body[index] === byte)) {
       throw invalid("The file does not match its declared type.");

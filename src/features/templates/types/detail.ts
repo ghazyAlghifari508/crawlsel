@@ -9,7 +9,7 @@ import type {
 
 /**
  * Authenticated detail contract. It never carries storage keys or internal
- * review notes, and it links no preview document: TPL-05 owns preview delivery.
+ * review notes. HTML preview delivery uses an independently authorized endpoint.
  */
 
 export interface TemplateFileLink {

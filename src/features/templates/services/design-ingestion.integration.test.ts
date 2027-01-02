@@ -167,7 +167,7 @@ describe("DESIGN.md ingestion pipeline integration", () => {
     }
   });
 
-  it("blocks stale, unparsed, conflicting, and HTML-without-validator publications", async () => {
+  it("blocks stale, unparsed, and conflicting design publications", async () => {
     const unparsed = await harness.complete("design_md");
     await expect(
       changeTemplateStatus(

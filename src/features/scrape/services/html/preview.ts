@@ -1,5 +1,10 @@
 import { SCRAPE_PREVIEW_META_CSP } from "~/lib/security-headers";
-import { parseAttributes, rebuildStartTag, sanitizeCss } from "./preview-policy";
+import {
+  type PreviewResourceResolver,
+  parseAttributes,
+  rebuildStartTag,
+  sanitizeCss,
+} from "./preview-policy";
 
 /**
  * Safe visual-preview preparation.
@@ -77,7 +82,13 @@ function skipElement(html: string, name: string, start: number): number {
  * Converts extracted page HTML into a safe, self-contained preview document.
  * The source HTML is never mutated; the sanitized copy is a separate artifact.
  */
-export function sanitizePreviewHtml(html: string): string {
+export function sanitizePreviewHtml(
+  html: string,
+  resources?: {
+    resolve: PreviewResourceResolver;
+    stylesheet: (path: string, condition?: string) => string | null;
+  },
+): string {
   let output = "";
   let cursor = 0;
   // Inside SVG/MathML, `<style>` text is parsed as markup rather than raw text.
@@ -133,7 +144,11 @@ export function sanitizePreviewHtml(html: string): string {
       // The browser ends raw text at `</style` followed by space, `/` or `>`.
       const closeMatch = /<\/style(?=[\s/>])/i.exec(html.slice(cursor));
       const cssEnd = closeMatch ? cursor + closeMatch.index : html.length;
-      let css = sanitizeCss(html.slice(cursor, cssEnd));
+      let css = sanitizeCss(
+        html.slice(cursor, cssEnd),
+        resources?.resolve,
+        resources ? (path, condition) => resources.stylesheet(path, condition) ?? "" : undefined,
+      );
       if (foreignDepth > 0) css = css.replace(/</g, "&lt;");
       output += `${rebuildStartTag("style", body)}${css}</style>`;
       cursor = closeMatch ? Math.min(findTagEnd(html, cssEnd) + 1, html.length) : html.length;
@@ -145,6 +160,21 @@ export function sanitizePreviewHtml(html: string): string {
         continue;
       }
       output += rebuildStartTag("meta", body);
+      continue;
+    }
+    if (name === "link" && resources) {
+      const attributes = parseAttributes(body);
+      const get = (key: string) =>
+        attributes.find((attribute) => attribute.name.toLowerCase() === key)?.value;
+      const href = get("href");
+      if (href && get("rel")?.toLowerCase().split(/\s+/).includes("stylesheet")) {
+        const css = resources.stylesheet(href);
+        if (css !== null) {
+          const media = get("media");
+          const sheet = media ? `@media ${sanitizeCss(media)}{${css}}` : css;
+          output += `<style>${sheet.replace(/<\/style/gi, "<\\/style")}</style>`;
+        }
+      }
       continue;
     }
     const retargets =
@@ -159,7 +189,7 @@ export function sanitizePreviewHtml(html: string): string {
       continue;
     }
     if ((name === "svg" || name === "math") && !selfClosing) foreignDepth += 1;
-    output += rebuildStartTag(name, body);
+    output += rebuildStartTag(name, body, resources?.resolve);
     if (
       selfClosing &&
       !/^(?:area|br|col|embed|hr|img|input|link|meta|param|source|track|wbr)$/.test(name)

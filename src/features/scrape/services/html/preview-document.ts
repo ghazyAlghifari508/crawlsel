@@ -17,8 +17,8 @@ function capturedColorScheme(scheme: "light" | "dark"): string {
   return scheme === "light" ? "(min-width:0px)" : "(min-width:999999px)";
 }
 
-/** Splits `layer(…) supports(…) media` and nests the imported CSS accordingly. */
-function wrapImport(css: string, condition: string): string {
+/** Splits `layer(â€¦) supports(â€¦) media` and nests the imported CSS accordingly. */
+export function wrapCssImport(css: string, condition: string): string {
   let rest = condition;
   let layer: string | null = null;
   let supports: string | null = null;
@@ -107,7 +107,7 @@ export function buildPreviewDocument(
         }
         if (!admit(source)) return "";
         const inner = embed(source, target, [...ancestors, target]);
-        return wrapImport(
+        return wrapCssImport(
           inner,
           rewriteCss(condition, { url: cssUrl, colorScheme: capturedColorScheme }),
         );

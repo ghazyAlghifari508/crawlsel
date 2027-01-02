@@ -24,6 +24,9 @@ export const SCRAPE_PREVIEW_META_CSP =
 
 export const SCRAPE_PREVIEW_HEADER_CSP = `sandbox; ${SCRAPE_PREVIEW_META_CSP}`;
 
+export const TEMPLATE_PREVIEW_HOST_CSP =
+  "default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; media-src data:; frame-src 'self' about:; base-uri 'none'; form-action 'none'";
+
 export const SCRAPE_ARTIFACT_HEADER_CSP = "sandbox; default-src 'none'";
 
 const SCRAPE_PREVIEW_PATH = /^\/api\/scrape\/[^/]+\/preview$/;
@@ -66,6 +69,15 @@ export function scrapeRouteSecurityPolicies(pathname: string): RouteSecurityPoli
 }
 
 export function templateRouteSecurityPolicies(pathname: string): RouteSecurityPolicy[] {
+  if (/^\/api\/templates\/[^/]+\/preview\/?$/i.test(pathname)) {
+    return [
+      {
+        pathPrefix: pathname,
+        contentSecurityPolicy: TEMPLATE_PREVIEW_HOST_CSP,
+        referrerPolicy: "no-referrer",
+      },
+    ];
+  }
   return TEMPLATE_DOWNLOAD_PATH.test(pathname) ? [downloadPolicy(pathname)] : [];
 }
 

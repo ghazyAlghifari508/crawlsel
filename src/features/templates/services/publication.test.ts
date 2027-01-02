@@ -91,7 +91,7 @@ describe("publication requirements", () => {
     ).resolves.toEqual([]);
   });
 
-  it("fails closed while no content validator is registered", async () => {
+  it("fails closed without a validator and rejects invalid HTML with the registered validator", async () => {
     await expect(codes({ validators: {} })).resolves.toEqual(["VALIDATOR_UNAVAILABLE"]);
     await expect(
       codes({
@@ -99,7 +99,7 @@ describe("publication requirements", () => {
         present: HTML_KINDS,
         validators: PUBLICATION_VALIDATORS,
       }),
-    ).resolves.toEqual(["VALIDATOR_UNAVAILABLE"]);
+    ).resolves.toEqual(["HTML_SOURCE_INVALID"]);
     await expect(codes({ validators: PUBLICATION_VALIDATORS })).resolves.toEqual([
       "DESIGN_DATA_UNPARSED",
     ]);

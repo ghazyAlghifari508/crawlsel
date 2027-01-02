@@ -7,6 +7,8 @@ import type {
   TemplateStatus,
   TemplateType,
 } from "~/features/templates/types/template";
+import { isZipArchive } from "./artifact-rules";
+import { validateHtmlTemplate } from "./html-preview";
 
 export type PublicationAction = "publish" | "unpublish" | "delete";
 
@@ -44,10 +46,11 @@ export type PublicationValidators = Partial<Record<TemplateType, TemplateContent
 
 /**
  * Content validators by template type. TPL-03 registers `design_md` (Markdown
- * parsing and source-hash freshness). HTML remains fail closed until TPL-05.
+ * parsing and source-hash freshness); HTML validates the stored preview.
  */
 export const PUBLICATION_VALIDATORS: PublicationValidators = {
   design_md: validateDesignMdTemplate,
+  html: validateHtmlTemplate,
 };
 
 function issue(code: string, message: string): PublicationIssue {
@@ -118,6 +121,11 @@ export async function evaluatePublication<T extends { kind: TemplateArtifactKind
   try {
     for (const file of files) {
       const body = await input.read(file);
+      if (file.kind === "html_package" && !isZipArchive(body))
+        return [
+          ...issues,
+          issue("HTML_PACKAGE_INVALID", "The downloadable ZIP archive is invalid."),
+        ];
       if (required.includes(file.kind)) artifacts.set(file.kind, body);
     }
   } catch {

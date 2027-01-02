@@ -30,7 +30,7 @@ const DOWNLOADABLE: readonly TemplateArtifactKind[] = [
   "asset",
 ];
 
-async function findBySlug(db: Database, slug: string): Promise<TemplateRow | null> {
+export async function findBySlug(db: Database, slug: string): Promise<TemplateRow | null> {
   const [row] = await db.select().from(templates).where(eq(templates.slug, slug)).limit(1);
   return row ?? null;
 }
@@ -71,6 +71,14 @@ export async function getTemplateDetail(
 
   const source = find(template.type === "design_md" ? "design_md" : "html_source");
   const inline = source && source.byteLength <= TEMPLATE_LIMITS.inlineSourceBytes;
+  const sourceContent = inline
+    ? await read(source)
+        .then(decode)
+        .catch((error: unknown) => {
+          if (template.type === "design_md" || signal?.aborted) throw error;
+          return null;
+        })
+    : null;
   const base = {
     id: template.id,
     slug: template.slug,
@@ -93,7 +101,7 @@ export async function getTemplateDetail(
     source: source
       ? {
           ...fileLink(template.slug, source),
-          content: inline ? decode(await read(source)) : null,
+          content: sourceContent,
         }
       : null,
     assets: artifacts

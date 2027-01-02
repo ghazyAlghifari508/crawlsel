@@ -4,12 +4,12 @@ import {
   DEV_DESIGN_DATA,
   DEV_DESIGN_MD,
   DEV_HTML_SOURCE,
+  DEV_HTML_ZIP,
   DEV_THUMBNAIL_PNG,
 } from "~/features/templates/tests/template-fixtures";
 import type { TemplateArtifactKind, TemplateType } from "~/features/templates/types/template";
 
 const bytes = (value: string) => new TextEncoder().encode(value);
-const zip = new Uint8Array([0x50, 0x4b, 0x03, 0x04, 0x14, 0x00]);
 
 function validate(
   type: TemplateType,
@@ -44,7 +44,7 @@ describe("template artifact rules", () => {
     expect(validate("html", "html_source", "text/html", bytes(DEV_HTML_SOURCE))).toMatchObject({
       extension: "html",
     });
-    expect(validate("html", "html_package", "application/zip", zip)).toMatchObject({
+    expect(validate("html", "html_package", "application/zip", DEV_HTML_ZIP)).toMatchObject({
       extension: "zip",
     });
     expect(validate("html", "thumbnail", "image/png", DEV_THUMBNAIL_PNG)).toMatchObject({
@@ -71,6 +71,12 @@ describe("template artifact rules", () => {
       ["html", "html_source", "application/javascript", bytes("alert(1)")],
       ["html", "html_source", "text/html", new Uint8Array([0xff, 0xfe, 0x00])],
       ["html", "html_package", "application/zip", bytes("not a zip")],
+      [
+        "html",
+        "html_package",
+        "application/zip",
+        new Uint8Array([0x50, 0x4b, 0x03, 0x04, 0x14, 0x00]),
+      ],
       ["html", "thumbnail", "image/jpeg", DEV_THUMBNAIL_PNG],
       [
         "html",

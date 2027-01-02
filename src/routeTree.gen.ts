@@ -45,6 +45,7 @@ import { Route as ApiScrapeIdPagesRouteImport } from './routes/api/scrape/$id.pa
 import { Route as ApiScrapeIdPreviewRouteImport } from './routes/api/scrape/$id.preview'
 import { Route as ApiScrapeIdRetryRouteImport } from './routes/api/scrape/$id.retry'
 import { Route as ApiTemplatesSlugFaviconRouteImport } from './routes/api/templates/$slug.favicon'
+import { Route as ApiTemplatesSlugPreviewRouteImport } from './routes/api/templates/$slug.preview'
 import { Route as ApiTemplatesSlugThumbnailRouteImport } from './routes/api/templates/$slug.thumbnail'
 import { Route as ApiAdminPaymentsOrderIdReconcileRouteImport } from './routes/api/admin/payments/$orderId.reconcile'
 import { Route as ApiAdminTemplatesTemplateIdArtifactsRouteImport } from './routes/api/admin/templates/$templateId.artifacts'
@@ -235,6 +236,11 @@ const ApiTemplatesSlugFaviconRoute = ApiTemplatesSlugFaviconRouteImport.update({
   path: '/favicon',
   getParentRoute: () => ApiTemplatesSlugRoute,
 } as any)
+const ApiTemplatesSlugPreviewRoute = ApiTemplatesSlugPreviewRouteImport.update({
+  id: '/preview',
+  path: '/preview',
+  getParentRoute: () => ApiTemplatesSlugRoute,
+} as any)
 const ApiTemplatesSlugThumbnailRoute =
   ApiTemplatesSlugThumbnailRouteImport.update({
     id: '/thumbnail',
@@ -323,6 +329,7 @@ export interface FileRoutesByFullPath {
   '/api/scrape/$id/preview': typeof ApiScrapeIdPreviewRoute
   '/api/scrape/$id/retry': typeof ApiScrapeIdRetryRoute
   '/api/templates/$slug/favicon': typeof ApiTemplatesSlugFaviconRoute
+  '/api/templates/$slug/preview': typeof ApiTemplatesSlugPreviewRoute
   '/api/templates/$slug/thumbnail': typeof ApiTemplatesSlugThumbnailRoute
   '/api/admin/templates/': typeof ApiAdminTemplatesIndexRoute
   '/api/admin/payments/$orderId/reconcile': typeof ApiAdminPaymentsOrderIdReconcileRoute
@@ -367,6 +374,7 @@ export interface FileRoutesByTo {
   '/api/scrape/$id/preview': typeof ApiScrapeIdPreviewRoute
   '/api/scrape/$id/retry': typeof ApiScrapeIdRetryRoute
   '/api/templates/$slug/favicon': typeof ApiTemplatesSlugFaviconRoute
+  '/api/templates/$slug/preview': typeof ApiTemplatesSlugPreviewRoute
   '/api/templates/$slug/thumbnail': typeof ApiTemplatesSlugThumbnailRoute
   '/api/admin/templates': typeof ApiAdminTemplatesIndexRoute
   '/api/admin/payments/$orderId/reconcile': typeof ApiAdminPaymentsOrderIdReconcileRoute
@@ -415,6 +423,7 @@ export interface FileRoutesById {
   '/api/scrape/$id/preview': typeof ApiScrapeIdPreviewRoute
   '/api/scrape/$id/retry': typeof ApiScrapeIdRetryRoute
   '/api/templates/$slug/favicon': typeof ApiTemplatesSlugFaviconRoute
+  '/api/templates/$slug/preview': typeof ApiTemplatesSlugPreviewRoute
   '/api/templates/$slug/thumbnail': typeof ApiTemplatesSlugThumbnailRoute
   '/api/admin/templates/': typeof ApiAdminTemplatesIndexRoute
   '/api/admin/payments/$orderId/reconcile': typeof ApiAdminPaymentsOrderIdReconcileRoute
@@ -462,6 +471,7 @@ export interface FileRouteTypes {
     | '/api/scrape/$id/preview'
     | '/api/scrape/$id/retry'
     | '/api/templates/$slug/favicon'
+    | '/api/templates/$slug/preview'
     | '/api/templates/$slug/thumbnail'
     | '/api/admin/templates/'
     | '/api/admin/payments/$orderId/reconcile'
@@ -506,6 +516,7 @@ export interface FileRouteTypes {
     | '/api/scrape/$id/preview'
     | '/api/scrape/$id/retry'
     | '/api/templates/$slug/favicon'
+    | '/api/templates/$slug/preview'
     | '/api/templates/$slug/thumbnail'
     | '/api/admin/templates'
     | '/api/admin/payments/$orderId/reconcile'
@@ -553,6 +564,7 @@ export interface FileRouteTypes {
     | '/api/scrape/$id/preview'
     | '/api/scrape/$id/retry'
     | '/api/templates/$slug/favicon'
+    | '/api/templates/$slug/preview'
     | '/api/templates/$slug/thumbnail'
     | '/api/admin/templates/'
     | '/api/admin/payments/$orderId/reconcile'
@@ -839,6 +851,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiTemplatesSlugFaviconRouteImport
       parentRoute: typeof ApiTemplatesSlugRoute
     }
+    '/api/templates/$slug/preview': {
+      id: '/api/templates/$slug/preview'
+      path: '/preview'
+      fullPath: '/api/templates/$slug/preview'
+      preLoaderRoute: typeof ApiTemplatesSlugPreviewRouteImport
+      parentRoute: typeof ApiTemplatesSlugRoute
+    }
     '/api/templates/$slug/thumbnail': {
       id: '/api/templates/$slug/thumbnail'
       path: '/thumbnail'
@@ -988,12 +1007,14 @@ const ApiScrapeIdRouteWithChildren = ApiScrapeIdRoute._addFileChildren(
 
 interface ApiTemplatesSlugRouteChildren {
   ApiTemplatesSlugFaviconRoute: typeof ApiTemplatesSlugFaviconRoute
+  ApiTemplatesSlugPreviewRoute: typeof ApiTemplatesSlugPreviewRoute
   ApiTemplatesSlugThumbnailRoute: typeof ApiTemplatesSlugThumbnailRoute
   ApiTemplatesSlugArtifactsArtifactIdRoute: typeof ApiTemplatesSlugArtifactsArtifactIdRoute
 }
 
 const ApiTemplatesSlugRouteChildren: ApiTemplatesSlugRouteChildren = {
   ApiTemplatesSlugFaviconRoute: ApiTemplatesSlugFaviconRoute,
+  ApiTemplatesSlugPreviewRoute: ApiTemplatesSlugPreviewRoute,
   ApiTemplatesSlugThumbnailRoute: ApiTemplatesSlugThumbnailRoute,
   ApiTemplatesSlugArtifactsArtifactIdRoute:
     ApiTemplatesSlugArtifactsArtifactIdRoute,

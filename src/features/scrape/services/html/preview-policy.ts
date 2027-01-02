@@ -21,13 +21,19 @@ function decodeEntities(value: string): string {
     .replace(/&(amp|#38|#x26);/gi, "&");
 }
 
-export function sanitizeCss(css: string): string {
+export type PreviewResourceResolver = (value: string) => string | null;
+
+export function sanitizeCss(
+  css: string,
+  resolve?: PreviewResourceResolver,
+  importRule?: (value: string, condition: string) => string,
+): string {
   return rewriteCss(css, {
     url: (value) => {
-      const trimmed = value.trim();
+      const trimmed = resolve?.(value) ?? value.trim();
       return DATA_URL.test(trimmed) || trimmed.startsWith("#") ? cssUrl(trimmed) : "none";
     },
-    importRule: () => "",
+    importRule: importRule ?? (() => ""),
   }).replace(/expression\s*\(/gi, "(");
 }
 
@@ -52,6 +58,23 @@ function isEmbeddedSrcset(value: string): boolean {
     rest = rest.replace(/^[\s,]+/, "");
   }
   return true;
+}
+
+function resolveSrcset(value: string, resolve: PreviewResourceResolver): string {
+  let rest = value.replace(/^[\s,]+/, "");
+  const candidates: string[] = [];
+  while (rest) {
+    const token = /^\S+/.exec(rest)?.[0] ?? "";
+    rest = rest.slice(token.length);
+    const separated = token.endsWith(",");
+    const url = separated ? token.slice(0, -1) : token;
+    const descriptor = separated ? "" : (/^[^,]*/.exec(rest)?.[0] ?? "");
+    if (!separated) rest = rest.slice(descriptor.length);
+    const embedded = resolve(url) ?? url;
+    if (DATA_IMAGE_URL.test(embedded)) candidates.push(`${embedded}${descriptor}`);
+    rest = rest.replace(/^[\s,]+/, "");
+  }
+  return candidates.join(", ");
 }
 
 interface ParsedAttribute {
@@ -140,17 +163,29 @@ function isAllowedAttribute(tagName: string, name: string, value: string | null)
   return true;
 }
 
-export function rebuildStartTag(tagName: string, body: string): string {
+export function rebuildStartTag(
+  tagName: string,
+  body: string,
+  resolve?: PreviewResourceResolver,
+): string {
   const kept: string[] = [];
   for (const attribute of parseAttributes(body)) {
-    if (!isAllowedAttribute(tagName, attribute.name, attribute.value)) continue;
-    if (attribute.value === null) {
+    const lower = attribute.name.toLowerCase();
+    const resolved =
+      attribute.value !== null && /^(src|poster|background|href|xlink:href)$/.test(lower)
+        ? (resolve?.(attribute.value) ?? attribute.value)
+        : attribute.value;
+    const valueWithSrcset =
+      lower === "srcset" && resolved !== null && resolve
+        ? resolveSrcset(resolved, resolve)
+        : resolved;
+    if (!isAllowedAttribute(tagName, attribute.name, valueWithSrcset)) continue;
+    if (valueWithSrcset === null) {
       kept.push(attribute.name);
       continue;
     }
-    const lower = attribute.name.toLowerCase();
-    let value = attribute.value;
-    if (lower === "style") value = sanitizeCss(value);
+    let value = valueWithSrcset;
+    if (lower === "style") value = sanitizeCss(value, resolve);
     else if ((tagName === "a" || tagName === "area") && /(^|:)href$/.test(lower)) {
       value = inertHref(value);
     }
