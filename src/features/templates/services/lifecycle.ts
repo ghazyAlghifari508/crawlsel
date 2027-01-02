@@ -13,6 +13,7 @@ import {
   type PublicationValidators,
 } from "~/features/templates/services/publication";
 import {
+  assertExpectedUpdatedAt,
   listActiveArtifacts,
   lockTemplate,
   withArtifacts,
@@ -92,6 +93,7 @@ export async function changeTemplateStatus(
 
   const row = await deps.db.transaction(async (tx) => {
     const current = await lockTemplate(tx, templateId);
+    assertExpectedUpdatedAt(current, input.expectedUpdatedAt);
     const next = requireTransition(current, input.action);
     if (
       validated &&
@@ -101,7 +103,7 @@ export async function changeTemplateStatus(
     }
     const [updated] = await tx
       .update(templates)
-      .set({ ...changesFor(next), updatedBy: actor.userId })
+      .set({ ...changesFor(next), updatedBy: actor.userId, updatedAt: new Date() })
       .where(eq(templates.id, templateId))
       .returning();
     await tx.insert(adminAuditLogs).values({

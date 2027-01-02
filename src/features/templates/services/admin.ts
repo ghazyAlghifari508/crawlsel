@@ -1,9 +1,14 @@
-import { and, count, desc, eq, isNull } from "drizzle-orm";
+import { and, count, desc, eq, ilike, isNull, or } from "drizzle-orm";
 import type { Database } from "~/db/index.server";
 import { scrapes, templates } from "~/db/schema";
 import { requireTemplateAdmin, type TemplateViewer } from "~/features/templates/services/access";
 import { TemplateError } from "~/features/templates/services/errors";
-import { assertEditable, lockTemplate, withArtifacts } from "~/features/templates/services/records";
+import {
+  assertEditable,
+  assertExpectedUpdatedAt,
+  lockTemplate,
+  withArtifacts,
+} from "~/features/templates/services/records";
 import type {
   AdminTemplate,
   AdminTemplatePage,
@@ -44,6 +49,11 @@ async function assertOwnedExtraction(db: Database, ownerId: string, scrapeId: st
   if (!owned) throw new TemplateError("INVALID_REQUEST", "That extraction cannot be used.");
 }
 
+function matchesSearch(search: string) {
+  const pattern = `%${search.replace(/[\\%_]/g, "\\$&")}%`;
+  return or(ilike(templates.name, pattern), ilike(templates.slug, pattern));
+}
+
 export async function createTemplateDraft(
   db: Database,
   viewer: TemplateViewer,
@@ -67,16 +77,18 @@ export async function updateTemplate(
   input: TemplateUpdateInput,
 ): Promise<AdminTemplate> {
   const actor = requireTemplateAdmin(viewer);
+  const { expectedUpdatedAt, ...fields } = input;
   try {
     const row = await db.transaction(async (tx) => {
       const current = await lockTemplate(tx, templateId);
       assertEditable(current);
-      if (input.slug && input.slug !== current.slug && current.status !== "draft") {
+      assertExpectedUpdatedAt(current, expectedUpdatedAt);
+      if (fields.slug && fields.slug !== current.slug && current.status !== "draft") {
         throw new TemplateError("INVALID_STATE", "A published address cannot change.");
       }
       const [updated] = await tx
         .update(templates)
-        .set({ ...input, updatedBy: actor.userId })
+        .set({ ...fields, updatedBy: actor.userId, updatedAt: new Date() })
         .where(eq(templates.id, templateId))
         .returning();
       return updated;
@@ -96,11 +108,19 @@ export async function listTemplatesForAdmin(
   query: TemplateAdminListQuery,
 ): Promise<AdminTemplatePage> {
   requireTemplateAdmin(viewer);
+  const cleanSearch = query.search?.trim() ?? "";
   const where = and(
     isNull(templates.deletedAt),
     query.type ? eq(templates.type, query.type) : undefined,
     query.status ? eq(templates.status, query.status) : undefined,
+    query.category ? eq(templates.category, query.category) : undefined,
+    cleanSearch ? matchesSearch(cleanSearch) : undefined,
   );
+  const [anyRow] = await db
+    .select({ id: templates.id })
+    .from(templates)
+    .where(isNull(templates.deletedAt))
+    .limit(1);
   const [totals] = await db.select({ total: count() }).from(templates).where(where);
   const rows = await db
     .select()
@@ -116,5 +136,6 @@ export async function listTemplatesForAdmin(
     page: query.page,
     pageSize: query.pageSize,
     pageCount: Math.ceil(total / query.pageSize),
+    hasAny: Boolean(anyRow),
   };
 }

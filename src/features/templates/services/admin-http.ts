@@ -6,16 +6,28 @@ import {
   listTemplatesForAdmin,
   updateTemplate,
 } from "~/features/templates/services/admin";
+import { getTemplateForAdmin } from "~/features/templates/services/admin-workspace";
 import { TEMPLATE_ARTIFACT_RULES } from "~/features/templates/services/artifact-rules";
-import { storeTemplateArtifact } from "~/features/templates/services/artifacts";
-import { ingestDesignMarkdown } from "~/features/templates/services/design-ingestion";
+import {
+  reprocessTemplateDesign,
+  saveTemplateDesignReview,
+} from "~/features/templates/services/design-ingestion";
 import { TemplateError } from "~/features/templates/services/errors";
+import { selectHtmlArchiveEntry } from "~/features/templates/services/html-ingestion";
 import { type TemplateHttpDeps, templateErrorResponse } from "~/features/templates/services/http";
+import {
+  ingestTemplateResource,
+  removeTemplateArtifact,
+  type TemplateResourceInput,
+} from "~/features/templates/services/ingestion";
 import {
   changeTemplateStatus,
   type TemplateLifecycleDeps,
 } from "~/features/templates/services/lifecycle";
 import {
+  artifactRemoveSchema,
+  designReviewActionSchema,
+  htmlEntrySelectSchema,
   parseAdminListQuery,
   templateDraftSchema,
   templateStatusSchema,
@@ -27,10 +39,13 @@ import { TEMPLATE_ARTIFACT_KINDS, TEMPLATE_LIMITS } from "~/features/templates/t
 export type TemplateAdminHttpDeps = TemplateHttpDeps & TemplateLifecycleDeps;
 
 const JSON_BODY_BYTES = 32 * 1024;
+const REVIEW_JSON_BODY_BYTES = 256 * 1024;
 
 const uploadQuerySchema = z.strictObject({
   kind: z.enum(TEMPLATE_ARTIFACT_KINDS),
   path: z.string().max(TEMPLATE_LIMITS.assetPathChars).optional(),
+  entryPath: z.string().trim().min(1).max(TEMPLATE_LIMITS.assetPathChars).optional(),
+  expectedUpdatedAt: z.iso.datetime().optional(),
 });
 
 function parse<T>(schema: z.ZodType<T>, raw: unknown): T {
@@ -79,6 +94,12 @@ export function handleAdminListRequest(request: Request, deps: TemplateAdminHttp
   });
 }
 
+export function handleAdminGetRequest(templateId: string, deps: TemplateAdminHttpDeps) {
+  return asAdmin(deps, async (viewer) =>
+    apiJsonResponse(await getTemplateForAdmin(deps, viewer, templateId)),
+  );
+}
+
 export function handleAdminCreateRequest(request: Request, deps: TemplateAdminHttpDeps) {
   return asAdmin(deps, async (viewer) => {
     const input = parse(templateDraftSchema, await readJsonBody(request, JSON_BODY_BYTES));
@@ -108,6 +129,107 @@ export function handleAdminStatusRequest(
   });
 }
 
+export function handleAdminRemoveArtifactRequest(
+  templateId: string,
+  request: Request,
+  deps: TemplateAdminHttpDeps,
+) {
+  return asAdmin(deps, async (viewer) => {
+    const input = parse(artifactRemoveSchema, await readJsonBody(request, JSON_BODY_BYTES));
+    return apiJsonResponse(await removeTemplateArtifact(deps, viewer, templateId, input));
+  });
+}
+
+export function handleAdminHtmlEntryRequest(
+  templateId: string,
+  request: Request,
+  deps: TemplateAdminHttpDeps,
+) {
+  return asAdmin(deps, async (viewer) => {
+    const input = parse(htmlEntrySelectSchema, await readJsonBody(request, JSON_BODY_BYTES));
+    return apiJsonResponse(
+      await selectHtmlArchiveEntry(
+        deps,
+        viewer,
+        templateId,
+        input.entryPath,
+        input.expectedUpdatedAt,
+      ),
+    );
+  });
+}
+
+export function handleAdminDesignReviewRequest(
+  templateId: string,
+  request: Request,
+  deps: TemplateAdminHttpDeps,
+) {
+  return asAdmin(deps, async (viewer) => {
+    const input = parse(
+      designReviewActionSchema,
+      await readJsonBody(request, REVIEW_JSON_BODY_BYTES),
+    );
+    if (input.action === "reprocess") {
+      return apiJsonResponse(
+        await reprocessTemplateDesign(deps, viewer, templateId, { force: input.force ?? true }),
+      );
+    }
+    return apiJsonResponse(
+      await saveTemplateDesignReview(deps, viewer, templateId, {
+        overrides: input.overrides,
+        notes: input.notes,
+        preservedAcrossReprocess: input.preservedAcrossReprocess,
+      }),
+    );
+  });
+}
+
+function buildResourceInput(
+  query: z.infer<typeof uploadQuerySchema>,
+  body: Uint8Array,
+  contentType: string,
+): TemplateResourceInput {
+  if (query.kind === "design_md") {
+    if (query.path) {
+      throw new TemplateError("ARTIFACT_INVALID", "Only supporting assets take a path.");
+    }
+    return { kind: "design_md", body, contentType };
+  }
+  if (query.kind === "html_source") {
+    if (query.path) {
+      throw new TemplateError("ARTIFACT_INVALID", "Only supporting assets take a path.");
+    }
+    return {
+      kind: "html_source",
+      body,
+      contentType,
+      ...(query.expectedUpdatedAt ? { expectedUpdatedAt: query.expectedUpdatedAt } : {}),
+    };
+  }
+  if (query.kind === "html_package") {
+    if (query.path) {
+      throw new TemplateError("ARTIFACT_INVALID", "Only supporting assets take a path.");
+    }
+    return {
+      kind: "html_package",
+      body,
+      contentType,
+      ...(query.entryPath ? { entryPath: query.entryPath } : {}),
+      ...(query.expectedUpdatedAt ? { expectedUpdatedAt: query.expectedUpdatedAt } : {}),
+    };
+  }
+  if (query.kind === "asset") {
+    if (!query.path) {
+      throw new TemplateError("ARTIFACT_INVALID", "Supporting assets require a safe path.");
+    }
+    return { kind: "asset", body, contentType, path: query.path };
+  }
+  if (query.path) {
+    throw new TemplateError("ARTIFACT_INVALID", "Only supporting assets take a path.");
+  }
+  return { kind: query.kind, body, contentType };
+}
+
 /** One file per request as the raw body; `Content-Type` declares its format. */
 export function handleAdminUploadRequest(
   templateId: string,
@@ -116,22 +238,21 @@ export function handleAdminUploadRequest(
 ) {
   return asAdmin(deps, async (viewer) => {
     const params = new URL(request.url).searchParams;
-    const { kind, path } = parse(uploadQuerySchema, searchParamsRecord(params));
-    const body = await readCappedBody(request, TEMPLATE_ARTIFACT_RULES[kind].maxBytes);
+    const query = parse(uploadQuerySchema, searchParamsRecord(params));
+    const body = await readCappedBody(request, TEMPLATE_ARTIFACT_RULES[query.kind].maxBytes);
     const contentType = request.headers.get("content-type") ?? "";
-    if (kind === "design_md" && path) {
-      throw new TemplateError("ARTIFACT_INVALID", "Only supporting assets take a path.");
-    }
+    const result = await ingestTemplateResource(
+      deps,
+      viewer,
+      templateId,
+      buildResourceInput(query, body, contentType),
+    );
     const artifact =
-      kind === "design_md"
-        ? (await ingestDesignMarkdown(deps, viewer, templateId, { body, contentType }))
-            .sourceArtifact
-        : await storeTemplateArtifact(deps, viewer, templateId, {
-            kind,
-            body,
-            contentType,
-            ...(path === undefined ? {} : { path }),
-          });
+      result.kind === "design_md" || result.kind === "html_source"
+        ? result.sourceArtifact
+        : result.kind === "html_package"
+          ? result.packageArtifact
+          : result.artifact;
     return apiJsonResponse(artifact, 201);
   });
 }

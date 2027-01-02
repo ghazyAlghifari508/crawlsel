@@ -2,7 +2,9 @@ import { z } from "zod";
 import type { TemplateArtifactRow, TemplateRow } from "~/db/schema";
 import { TemplateError } from "~/features/templates/services/errors";
 import { searchParamsRecord } from "~/features/templates/types/catalog";
+import { designReviewOverridesSchema } from "~/features/templates/types/design-review";
 import {
+  TEMPLATE_ARTIFACT_KINDS,
   TEMPLATE_CATEGORIES,
   TEMPLATE_LIMITS,
   TEMPLATE_REDISTRIBUTION,
@@ -75,13 +77,39 @@ export const templateDraftSchema = z.strictObject({
 export const templateUpdateSchema = z.strictObject({
   slug: slug.optional(),
   name: name.optional(),
+  expectedUpdatedAt: z.iso.datetime().optional(),
   ...editableFields,
 });
 
 export const templateStatusSchema = z.strictObject({
   action: z.enum(["publish", "unpublish", "delete"]),
   reason: text(500).optional(),
+  expectedUpdatedAt: z.iso.datetime().optional(),
 });
+
+export const artifactRemoveSchema = z.strictObject({
+  kind: z.enum(TEMPLATE_ARTIFACT_KINDS),
+  path: z.string().max(TEMPLATE_LIMITS.assetPathChars).optional(),
+  expectedUpdatedAt: z.iso.datetime().optional(),
+});
+
+export const htmlEntrySelectSchema = z.strictObject({
+  entryPath: z.string().trim().min(1).max(TEMPLATE_LIMITS.assetPathChars),
+  expectedUpdatedAt: z.iso.datetime().optional(),
+});
+
+export const designReviewActionSchema = z.discriminatedUnion("action", [
+  z.strictObject({
+    action: z.literal("reprocess"),
+    force: z.boolean().optional(),
+  }),
+  z.strictObject({
+    action: z.literal("save"),
+    overrides: designReviewOverridesSchema,
+    notes: z.string().trim().min(1).max(4_000).optional(),
+    preservedAcrossReprocess: z.boolean().default(true),
+  }),
+]);
 
 /** Stored file metadata for administrators; storage keys stay server-side. */
 export type AdminTemplateArtifact = Pick<
@@ -106,17 +134,20 @@ export interface AdminTemplatePage {
   page: number;
   pageSize: number;
   pageCount: number;
+  hasAny: boolean;
 }
 
 export type TemplateDraftInput = z.infer<typeof templateDraftSchema>;
 export type TemplateUpdateInput = z.infer<typeof templateUpdateSchema>;
 export type TemplateStatusInput = z.infer<typeof templateStatusSchema>;
 
-const adminListQuerySchema = z.strictObject({
+export const adminListQuerySchema = z.strictObject({
   type: z.enum(TEMPLATE_TYPES).optional(),
   status: z.enum(TEMPLATE_STATUSES).optional(),
+  category: z.enum(TEMPLATE_CATEGORIES).optional(),
+  search: z.string().trim().max(120).optional(),
   page: z.coerce.number().int().min(1).max(1_000).default(1),
-  pageSize: z.coerce.number().int().min(1).max(50).default(20),
+  pageSize: z.coerce.number().int().min(1).max(50).default(10),
 });
 
 export type TemplateAdminListQuery = z.infer<typeof adminListQuerySchema>;
