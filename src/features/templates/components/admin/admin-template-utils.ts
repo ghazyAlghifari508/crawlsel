@@ -119,6 +119,7 @@ export function buildPublicationChecklist(
           "MISSING_HTML_PREVIEW",
           "ARTIFACT_UNREADABLE",
           "HTML_PACKAGE_INVALID",
+          "HTML_PACKAGE_MISMATCH",
         ];
   const resourceMsgs = pick(resourceCodes);
   const screenshotMsgs = pick(["MISSING_THUMBNAIL"]);

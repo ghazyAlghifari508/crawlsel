@@ -88,6 +88,26 @@ async function restoreArtifactRow(
 }
 
 /**
+ * Retires an archive whose entry document is no longer the active source, so
+ * the detail never offers a ZIP that does not contain the served document.
+ */
+async function retireStalePackage(deps: TemplateStorageDeps, templateId: string): Promise<void> {
+  await deps.db.transaction(async (tx) => {
+    await lockTemplate(tx, templateId);
+    await tx
+      .update(templateArtifacts)
+      .set({ status: "superseded" })
+      .where(
+        and(
+          eq(templateArtifacts.templateId, templateId),
+          eq(templateArtifacts.kind, "html_package"),
+          eq(templateArtifacts.status, "active"),
+        ),
+      );
+  });
+}
+
+/**
  * Validates and ingests a self-contained HTML document without mutating the
  * original bytes. Stores `html_source` and `html_preview` together with
  * compensating rollback on mid-write failure.
@@ -165,6 +185,12 @@ export async function ingestHtmlSource(
   } catch (error) {
     await restoreArtifactRow(deps, templateId, sourceArtifact.id, prevSource?.id ?? null);
     throw error;
+  }
+
+  const previousPackage = artifacts.find((a) => a.kind === "html_package") ?? null;
+  if (previousPackage && prevSource?.sha256 !== sourceArtifact.sha256) {
+    // The archive entry and the served source must stay the same document.
+    await retireStalePackage(deps, templateId);
   }
 
   return {

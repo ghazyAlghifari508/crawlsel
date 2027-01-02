@@ -1,9 +1,11 @@
+import { createHash } from "node:crypto";
 import { sanitizePreviewHtml } from "~/features/scrape/services/html/preview";
 import { wrapCssImport } from "~/features/scrape/services/html/preview-document";
 import { sanitizeCss } from "~/features/scrape/services/html/preview-policy";
 import { SCRAPE_ARTIFACT_LIMITS, SCRAPE_CSS_LIMITS } from "~/features/scrape/types/limits";
 import { SCRAPE_PREVIEW_META_CSP } from "~/lib/security-headers";
 import { type PublicationIssue, TemplateError } from "./errors";
+import { inspectHtmlArchive } from "./html-archive";
 
 export interface PreviewResource {
   path: string;
@@ -88,6 +90,21 @@ export function prepareTemplatePreview(
   return result;
 }
 
+/**
+ * A downloadable archive must contain the document that is actually served, so
+ * a replaced source can never publish next to an unrelated ZIP.
+ */
+function archiveContainsSource(archive: Uint8Array, source: Uint8Array): boolean {
+  try {
+    const sourceSha = createHash("sha256").update(source).digest("hex");
+    return inspectHtmlArchive(archive).entries.some(
+      (entry) => entry.kind === "html" && entry.sha256 === sourceSha,
+    );
+  } catch {
+    return false;
+  }
+}
+
 /** Publication checks the same bounded preview preparation used for delivery. */
 export async function validateHtmlTemplate({
   artifacts,
@@ -96,6 +113,7 @@ export async function validateHtmlTemplate({
 }): Promise<PublicationIssue[]> {
   const source = artifacts.get("html_source");
   const preview = artifacts.get("html_preview");
+  const archive = artifacts.get("html_package");
   try {
     if (!source || !preview || !/<(?:!doctype\s+html|html\b|body\b)/i.test(decode(source))) {
       return [{ code: "HTML_SOURCE_INVALID", message: "Upload a complete HTML document." }];
@@ -104,8 +122,16 @@ export async function validateHtmlTemplate({
       return [{ code: "HTML_PREVIEW_INVALID", message: "Upload a complete HTML preview." }];
     }
     prepareTemplatePreview(preview);
-    return [];
   } catch {
     return [{ code: "HTML_PREVIEW_INVALID", message: "The HTML preview could not be prepared." }];
   }
+  if (archive && !archiveContainsSource(archive, source)) {
+    return [
+      {
+        code: "HTML_PACKAGE_MISMATCH",
+        message: "The ZIP archive does not contain the document this template serves.",
+      },
+    ];
+  }
+  return [];
 }
