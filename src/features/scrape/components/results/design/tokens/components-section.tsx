@@ -17,7 +17,7 @@ import {
   isSafeSpacingShorthand,
   isSafeTextTransform,
   parseBorderStyle,
-} from "./token-css";
+} from "~/lib/css-safety";
 
 function buildStaticSpecimenStyle(properties: Record<string, string>): {
   style: CSSProperties;

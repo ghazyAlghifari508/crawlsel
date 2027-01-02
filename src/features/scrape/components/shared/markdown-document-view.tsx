@@ -1,7 +1,7 @@
 import { CheckIcon, CopyIcon } from "@phosphor-icons/react";
 import { type CSSProperties, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { copy } from "~/config/copy";
-import { copyText } from "~/features/scrape/utils/design/file-actions";
+import { copyText } from "~/lib/clipboard";
 import { safeHttpUrl } from "~/lib/safe-url";
 import {
   isAtomicTableCell,

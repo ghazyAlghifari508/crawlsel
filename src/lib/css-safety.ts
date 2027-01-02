@@ -1,6 +1,12 @@
 import type { CSSProperties } from "react";
 import { isValidCssColor } from "~/features/scrape/utils/design/md-css";
 
+/**
+ * Validators for applying untrusted design values as inline CSS on visual
+ * specimens. Every value that reaches a style attribute passes through one of
+ * these checks; anything else stays visible as authored text only.
+ */
+
 const CSS_LENGTH = /^(-?(?:\d+(?:\.\d+)?|\.\d+)(?:[eE][+-]?\d+)?)(px|rem|em|%|vw|vh|ch)$/;
 const SAFE_DECLARATION_CHARS = /^[^;{}<>\\]+$/;
 const UNSAFE_CSS_VALUE = /url\s*\(|expression\s*\(|javascript:|@import/i;
@@ -115,4 +121,26 @@ export function parseSinglePx(value: string): number {
     return Number.isFinite(parsed) ? parsed : Number.NaN;
   }
   return value.trim() === "0" ? 0 : Number.NaN;
+}
+
+/** Numeric part of a single length token, preserving its authored unit. */
+export function parseScalarLength(
+  value: string,
+): { number: number; unit: string; raw: string } | null {
+  const trimmed = value.trim();
+  if (trimmed === "0") return { number: 0, unit: "", raw: trimmed };
+  const match = trimmed.match(
+    /^(-?(?:\d+(?:\.\d+)?|\.\d+)(?:[eE][+-]?\d+)?)(px|rem|em|%|vw|vh|ch)$/,
+  );
+  if (!match?.[1] || match[2] === undefined) return null;
+  const parsed = Number.parseFloat(match[1]);
+  if (!Number.isFinite(parsed)) return null;
+  return { number: parsed, unit: match[2], raw: trimmed };
+}
+
+/** First safe CSS length token in a shorthand, e.g. `10px 16px` -> `10px`. */
+export function firstCssLengthToken(value: string): string | null {
+  if (!isSafeSpacingShorthand(value)) return null;
+  const first = value.trim().split(/\s+/)[0];
+  return first && isCssLength(first) ? first : null;
 }

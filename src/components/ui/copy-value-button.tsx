@@ -2,7 +2,7 @@ import { CheckIcon, CopyIcon } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
 import { Tooltip } from "~/components/ui/knowns/tooltip";
 import { copy } from "~/config/copy";
-import { copyText } from "~/features/scrape/utils/design/file-actions";
+import { copyText } from "~/lib/clipboard";
 
 export interface CopyValueButtonProps {
   value: string;

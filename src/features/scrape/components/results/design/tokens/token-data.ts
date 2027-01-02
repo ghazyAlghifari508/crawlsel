@@ -11,7 +11,7 @@ import type {
   ModelTypeEntry,
 } from "~/features/scrape/types/design-model";
 import type { PaletteGroupKey } from "~/features/scrape/utils/design/normalize-color";
-import { parseSinglePx } from "./token-css";
+import { parseSinglePx } from "~/lib/css-safety";
 
 export const TOKEN_PREVIEW_LIMIT = 12;
 

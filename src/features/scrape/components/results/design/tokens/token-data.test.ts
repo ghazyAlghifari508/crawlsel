@@ -9,10 +9,10 @@ import {
   isSafeRadius,
   parseBorderStyle,
   parseSinglePx,
-} from "./token-css";
+} from "~/lib/css-safety";
 import { dedupeRadii, groupMeasuredColors, groupSpacing, resolveScopedTokens } from "./token-data";
 
-describe("token-css validators", () => {
+describe("css-safety validators", () => {
   it("accepts safe values and rejects CSS injection vectors", () => {
     expect(isSafeColor("#155eef")).toBe(true);
     expect(isSafeColor("rgba(10, 20, 30, 0.5)")).toBe(true);

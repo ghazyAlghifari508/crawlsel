@@ -1,6 +1,6 @@
 ﻿import { useMemo, useState } from "react";
 import { copy } from "~/config/copy";
-import { copyText } from "~/features/scrape/utils/design/file-actions";
+import { copyText } from "~/lib/clipboard";
 
 interface DesignAgentPromptInput {
   siteName: string;

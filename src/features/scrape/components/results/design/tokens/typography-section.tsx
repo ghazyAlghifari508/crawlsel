@@ -9,7 +9,7 @@ import {
   isSafeFontWeight,
   isSafeLineHeight,
   isSafeTextTransform,
-} from "./token-css";
+} from "~/lib/css-safety";
 
 const SPECIMEN_MAX_PX = 48;
 

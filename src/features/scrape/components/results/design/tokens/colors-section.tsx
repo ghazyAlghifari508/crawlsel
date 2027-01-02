@@ -1,9 +1,9 @@
 import { CheckIcon, CopyIcon } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
 import { copy } from "~/config/copy";
-import { copyText } from "~/features/scrape/utils/design/file-actions";
 import type { PaletteGroupKey } from "~/features/scrape/utils/design/normalize-color";
-import { isSafeColor } from "./token-css";
+import { copyText } from "~/lib/clipboard";
+import { isSafeColor } from "~/lib/css-safety";
 import { groupMeasuredColors, TOKEN_PREVIEW_LIMIT, type TokenColorItem } from "./token-data";
 
 const GROUP_LABELS: Record<PaletteGroupKey, string> = {

@@ -1,10 +1,10 @@
 ﻿import { useState } from "react";
+import { CopyValueButton } from "~/components/ui/copy-value-button";
 import { copy } from "~/config/copy";
 import type { ModelRadiusToken, ModelSpacingToken } from "~/features/scrape/types/design-model";
 import { clampedShapeRadius } from "~/features/scrape/utils/design/implementation-tokens";
 import { radiusShapeLabel } from "~/features/scrape/utils/design/radius-geometry";
-import { CopyValueButton } from "./copy-value-button";
-import { isSafeRadius, parseSinglePx } from "./token-css";
+import { isSafeRadius, parseSinglePx } from "~/lib/css-safety";
 import { groupSpacing, TOKEN_PREVIEW_LIMIT, type TokenSpacingGroup } from "./token-data";
 
 const SPACING_GROUP_LABELS: Record<TokenSpacingGroup["property"], string> = {

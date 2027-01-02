@@ -4,7 +4,7 @@ import { EmptyState, EmptyStateDescription } from "~/components/ui/empty-state";
 import { Tooltip, TooltipGroup } from "~/components/ui/knowns/tooltip";
 import { nextTabTarget } from "~/components/ui/tab-navigation";
 import { copy } from "~/config/copy";
-import { copyText, downloadTextFile } from "~/features/scrape/utils/design/file-actions";
+import { copyText, downloadTextFile } from "~/lib/clipboard";
 import { MarkdownDocumentView } from "./markdown-document-view";
 import { MarkdownSourceView } from "./markdown-source-view";
 import { Notice } from "./notice";

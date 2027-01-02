@@ -1,11 +1,11 @@
+import { CopyValueButton } from "~/components/ui/copy-value-button";
 import { copy } from "~/config/copy";
 import type {
   ModelBorderToken,
   ModelElevationToken,
   ModelSurface,
 } from "~/features/scrape/types/design-model";
-import { CopyValueButton } from "./copy-value-button";
-import { isCssLength, isSafeBoxShadow, isSafeColor, parseBorderStyle } from "./token-css";
+import { isCssLength, isSafeBoxShadow, isSafeColor, parseBorderStyle } from "~/lib/css-safety";
 
 export function BordersSurfacesSection({
   borders,
