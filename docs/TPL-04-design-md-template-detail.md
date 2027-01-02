@@ -424,14 +424,12 @@ Fidelitas data:
 
 ## 31. Atomic commit hashes
 
-Commit dibuat setelah laporan ini; hash diisi pada commit berikutnya di branch `main`. Tidak ada push otomatis sesuai instruksi fase.
+Tidak ada push otomatis sesuai instruksi fase; commit hanya ada di `main` lokal.
 
 | Commit | Scope |
 | --- | --- |
-| `feat(templates): implement split-panel design template detail` | route publik, detail view, source viewer/toolbar, styles, guard |
-| `feat(templates): render structured visual design documentation` | helper presentasi, seluruh section visual, related |
-| `feat(templates): share clipboard and CSS safety primitives` | `src/lib/clipboard.ts`, `src/lib/css-safety.ts`, `CopyValueButton`, migrasi consumer |
-| `test(templates): cover detail copy, download, and large source` | `detail-view.test.tsx`, pembersihan entry test |
-| `docs(templates): document design template detail implementation` | laporan ini |
+| `6d3c28e` `refactor(shared): extract clipboard and CSS safety primitives` | `src/lib/clipboard.ts`, `src/lib/css-safety.ts`, `CopyValueButton` di `src/components/ui`, migrasi seluruh consumer scrape |
+| `6925daa` `feat(templates): implement split-panel design template detail` | route publik `_public.templates.$slug`, detail view, state loading/error/not-found, visual documentation, source viewer/toolbar, copy prompt, related, stylesheet, server function, hapus entry TPL-02 |
+| `7b2587f` `docs(templates): document design template detail implementation` | laporan ini |
 
-Hash aktual: lihat `git log --oneline` setelah commit; laporan ini tidak mengklaim hash yang belum ada.
+Commit dipecah sesuai perubahan koheren yang benar-benar ada. Suggested commit `feat(templates): render structured visual design documentation`, `test(templates): ...`, dan `fix(templates): ...` pada prompt tidak dibuat terpisah karena dokumentasi visual, source viewer, dan test-nya merupakan satu unit implementasi detail yang tidak dapat dipisah tanpa commit perantara yang gagal build/test.
