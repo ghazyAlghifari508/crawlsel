@@ -187,10 +187,13 @@ export class CloudflareBrowserProvider implements BrowserProvider {
     } finally {
       clearTimeout(timer);
     }
+    let released = false;
     return {
       provider: "cloudflare",
       browser,
       release: async () => {
+        if (released) return;
+        released = true;
         await browser.close().catch(() => undefined);
         await this.releaseSession(session.sessionId);
       },

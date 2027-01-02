@@ -109,8 +109,20 @@ export function startWorkerLoop(options: WorkerLoopOptions): WorkerLoopHandle {
 
     let browserLease: BrowserLease | null = null;
     const acquireBrowser: AcquireBrowser = async () => {
-      browserLease = await options.acquireBrowser();
-      return browserLease;
+      const rawLease = await options.acquireBrowser();
+      let released = false;
+      const wrapped: BrowserLease = {
+        provider: rawLease.provider,
+        browser: rawLease.browser,
+        release: async () => {
+          if (released) return;
+          released = true;
+          if (browserLease === wrapped) browserLease = null;
+          await rawLease.release();
+        },
+      };
+      browserLease = wrapped;
+      return wrapped;
     };
 
     try {

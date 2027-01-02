@@ -93,46 +93,61 @@ export function createDesignExtractionHandler(
     const lease = await context.acquireBrowser();
     const views: ValidatedVisualEvidence[] = [];
     const captures: CaptureSessionResult[] = [];
+    const releaseBrowser = async () => {
+      await lease.release().catch(() => undefined);
+    };
     try {
-      for (const [index, view] of plan.entries()) {
-        abortCheck(signal);
-        if (index > 0) {
-          await updater({
-            metadata: activityPatch(`Capturing ${view.label} (${index + 1}/${plan.length})`),
-          });
-        }
-        let captured: CaptureSessionResult;
-        try {
-          captured = await capture(lease.browser, {
-            url: request.url,
-            signal,
-            viewport: view.viewport,
-            ...(view.colorScheme ? { colorScheme: view.colorScheme } : {}),
-            evidence: settings.depth,
-            ...(allowVisual && !captures.some((capture) => capture.designVisual)
-              ? { designVisual: true }
-              : {}),
-          });
-        } catch (error) {
+      const captureStartedAt = Date.now();
+      try {
+        for (const [index, view] of plan.entries()) {
           abortCheck(signal);
-          throw error;
+          if (index > 0) {
+            await updater({
+              metadata: activityPatch(`Capturing ${view.label} (${index + 1}/${plan.length})`),
+            });
+          }
+          let captured: CaptureSessionResult;
+          try {
+            captured = await capture(lease.browser, {
+              url: request.url,
+              signal,
+              viewport: view.viewport,
+              ...(view.colorScheme ? { colorScheme: view.colorScheme } : {}),
+              evidence: settings.depth,
+              provider: lease.provider,
+              ...(allowVisual && !captures.some((capture) => capture.designVisual)
+                ? { designVisual: true }
+                : {}),
+            });
+          } catch (error) {
+            abortCheck(signal);
+            throw error;
+          }
+          abortCheck(signal);
+          if (!captured.evidence || captured.evidence.elements.length === 0) {
+            throw new ExtractionError(
+              "NO_ANALYZABLE_CONTENT",
+              "Visual evidence was not available for one of the requested captures.",
+            );
+          }
+          const parsedEvidence = parseVisualEvidence(captured.evidence);
+          if (!parsedEvidence) {
+            throw new ExtractionError(
+              "CAPTURE_FAILED",
+              "Visual evidence did not match the validated contract.",
+            );
+          }
+          views.push(parsedEvidence);
+          captures.push(captured);
         }
-        abortCheck(signal);
-        if (!captured.evidence || captured.evidence.elements.length === 0) {
-          throw new ExtractionError(
-            "NO_ANALYZABLE_CONTENT",
-            "Visual evidence was not available for one of the requested captures.",
-          );
-        }
-        const parsedEvidence = parseVisualEvidence(captured.evidence);
-        if (!parsedEvidence) {
-          throw new ExtractionError(
-            "CAPTURE_FAILED",
-            "Visual evidence did not match the validated contract.",
-          );
-        }
-        views.push(parsedEvidence);
-        captures.push(captured);
+      } finally {
+        await releaseBrowser();
+        log("design browser lease released", {
+          scrapeId: scrape.id,
+          provider: lease.provider,
+          viewsCaptured: captures.length,
+          captureDurationMs: Date.now() - captureStartedAt,
+        });
       }
 
       const first = captures[0];
