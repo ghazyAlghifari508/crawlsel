@@ -5,7 +5,6 @@ import type {
   ExtractTemplateInput,
   ImportFromExtractionInput,
   TemplateCreationIntentDetail,
-  TemplateCreationIntentSummary,
   TemplateCreationMeta,
 } from "~/features/templates/types/creation";
 import { TemplateAdminApiError } from "./admin-template-api";
@@ -87,14 +86,6 @@ export async function apiStartTemplateExtraction(
     body: JSON.stringify(input),
   });
   return readCreationJson<TemplateCreationIntentDetail>(response);
-}
-
-export async function apiListActiveTemplateCreations(): Promise<TemplateCreationIntentSummary[]> {
-  const response = await fetch("/api/admin/templates/creation/intents", {
-    credentials: "same-origin",
-  });
-  const data = await readCreationJson<{ items: TemplateCreationIntentSummary[] }>(response);
-  return data.items;
 }
 
 export async function apiGetTemplateCreationIntent(
