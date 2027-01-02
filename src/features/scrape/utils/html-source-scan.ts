@@ -80,13 +80,21 @@ function findTagClose(source: string, start: number, limit: number): number {
   return -1;
 }
 
+/** Search only the current indexed line, even when the next tag is far away. */
+function indexOfWithin(source: string, needle: string, start: number, end: number): number {
+  for (let offset = start; offset <= end - needle.length; offset += 1) {
+    if (source.startsWith(needle, offset)) return offset;
+  }
+  return -1;
+}
+
 function findRawClose(source: string, start: number, limit: number, state: HtmlLineState): number {
   const tagName = RAW_TAG_NAME[state];
   if (!tagName) return -1;
   const tagLen = tagName.length;
   let cursor = start;
   while (cursor + 2 + tagLen < limit) {
-    const lt = source.indexOf("<", cursor);
+    const lt = indexOfWithin(source, "<", cursor, limit);
     if (lt === -1 || lt + 2 + tagLen >= limit) return -1;
     if (source.charCodeAt(lt + 1) === 47) {
       const candidate = source.slice(lt + 2, lt + 2 + tagLen).toLowerCase();
@@ -203,7 +211,7 @@ export function scanHtmlRange(
 
   while (cursor < rangeEnd) {
     if (state === HTML_LINE_STATE.COMMENT) {
-      const end = source.indexOf("-->", cursor);
+      const end = indexOfWithin(source, "-->", cursor, rangeEnd);
       if (end === -1 || end >= rangeEnd) {
         if (emit) push(tokens, source.slice(cursor, rangeEnd), "comment");
         return { state, tokens };
@@ -215,7 +223,7 @@ export function scanHtmlRange(
     }
 
     if (state === HTML_LINE_STATE.CDATA) {
-      const end = source.indexOf("]]>", cursor);
+      const end = indexOfWithin(source, "]]>", cursor, rangeEnd);
       if (end === -1 || end >= rangeEnd) {
         if (emit) push(tokens, source.slice(cursor, rangeEnd), "doctype");
         return { state, tokens };
@@ -255,7 +263,7 @@ export function scanHtmlRange(
       continue;
     }
 
-    const lt = source.indexOf("<", cursor);
+    const lt = indexOfWithin(source, "<", cursor, rangeEnd);
     if (lt === -1 || lt >= rangeEnd) {
       if (emit) tokenizeTextEntities(source.slice(cursor, rangeEnd), tokens);
       return { state, tokens };
@@ -264,7 +272,7 @@ export function scanHtmlRange(
     cursor = lt;
 
     if (matchesAt(source, cursor, rangeEnd, "<!--")) {
-      const end = source.indexOf("-->", cursor + 4);
+      const end = indexOfWithin(source, "-->", cursor + 4, rangeEnd);
       if (end === -1 || end >= rangeEnd) {
         if (emit) push(tokens, source.slice(cursor, rangeEnd), "comment");
         return { state: HTML_LINE_STATE.COMMENT, tokens };
@@ -275,7 +283,7 @@ export function scanHtmlRange(
     }
 
     if (matchesAt(source, cursor, rangeEnd, "<![CDATA[")) {
-      const end = source.indexOf("]]>", cursor + 9);
+      const end = indexOfWithin(source, "]]>", cursor + 9, rangeEnd);
       if (end === -1 || end >= rangeEnd) {
         if (emit) push(tokens, source.slice(cursor, rangeEnd), "doctype");
         return { state: HTML_LINE_STATE.CDATA, tokens };

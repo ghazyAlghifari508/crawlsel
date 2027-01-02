@@ -17,6 +17,8 @@ export interface HtmlSourcePanelProps {
   sourceHtml: string | null;
   sourceError: string | null;
   onRetry: () => void;
+  fill?: boolean;
+  complete?: boolean;
 }
 
 type SourceRepresentation = "formatted" | "original";
@@ -48,8 +50,11 @@ export function HtmlSourcePanel({
   sourceHtml,
   sourceError,
   onRetry,
+  fill = false,
+  complete = false,
 }: HtmlSourcePanelProps) {
   const formatted = useFormattedHtmlSource(sourceHtml, active);
+  const [sourcePage, setSourcePage] = useState<{ content: string; offset: number } | null>(null);
   const [preference, setPreference] = useState<{
     forSource: string | null;
     mode: SourceRepresentation;
@@ -133,6 +138,8 @@ export function HtmlSourcePanel({
   const activeIndex =
     activeRepresentation === "formatted" && formattedIndex ? formattedIndex : originalIndex;
   const stats = getHtmlSourceDisplayStats(activeIndex);
+  const offset = complete && sourcePage?.content === activeContent ? sourcePage.offset : 0;
+  const lastLine = Math.min(offset + stats.displayLines, stats.totalLines);
   const waitingForDefaultFormat = userPreference === null && formatPending;
   const fallbackMessage = formatUnavailable
     ? formatFallbackMessage(formatted.status === "skipped" ? "skipped" : "failed", formatted.reason)
@@ -155,7 +162,7 @@ export function HtmlSourcePanel({
         </div>
 
         <div className="html-source-panel__controls">
-          {stats.isPartial ? (
+          {stats.isPartial && !complete ? (
             <Popover
               open={infoOpen}
               onOpenChange={(open) => setInfoState({ forSource: sourceHtml, open })}
@@ -220,6 +227,34 @@ export function HtmlSourcePanel({
         </div>
       </div>
 
+      {complete && stats.isPartial && (
+        <div className="html-source-panel__pages">
+          <button
+            type="button"
+            className="button-secondary button--small"
+            disabled={offset === 0}
+            onClick={() =>
+              setSourcePage({
+                content: activeContent,
+                offset: Math.max(0, offset - stats.displayLines),
+              })
+            }
+          >
+            Previous lines
+          </button>
+          <output>
+            Lines {(offset + 1).toLocaleString("en-US")}â€“{lastLine.toLocaleString("en-US")}
+          </output>
+          <button
+            type="button"
+            className="button-secondary button--small"
+            disabled={lastLine === stats.totalLines}
+            onClick={() => setSourcePage({ content: activeContent, offset: lastLine })}
+          >
+            Next lines
+          </button>
+        </div>
+      )}
       {waitingForDefaultFormat ? (
         <div className="html-preview__state" role="status">
           <CircleNotchIcon size={18} weight="bold" aria-hidden="true" className="spin" />
@@ -227,7 +262,9 @@ export function HtmlSourcePanel({
         </div>
       ) : (
         <HtmlSourceViewport
-          key={`${activeRepresentation}:${activeContent.length}`}
+          fill={fill}
+          offset={offset}
+          key={`${activeRepresentation}:${activeContent.length}:${offset}`}
           index={activeIndex}
           ariaLabel={
             activeRepresentation === "formatted"

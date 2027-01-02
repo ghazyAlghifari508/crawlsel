@@ -2,7 +2,11 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { HtmlSourcePanel } from "~/features/scrape/components/results/html/html-source-panel";
-import { SCRAPE_HTML_FORMAT_MAX_BYTES } from "~/features/scrape/types/limits";
+import {
+  SCRAPE_HTML_FORMAT_MAX_BYTES,
+  SCRAPE_HTML_SOURCE_MAX_DOM_HEIGHT,
+  SCRAPE_HTML_SOURCE_ROW_HEIGHT,
+} from "~/features/scrape/types/limits";
 
 afterEach(() => {
   cleanup();
@@ -11,6 +15,28 @@ afterEach(() => {
 });
 
 describe("HtmlSourcePanel", () => {
+  it("allows template readers to reach the final original line beyond the bounded scroll canvas", async () => {
+    const pageSize = Math.floor(SCRAPE_HTML_SOURCE_MAX_DOM_HEIGHT / SCRAPE_HTML_SOURCE_ROW_HEIGHT);
+    const original = `<!doctype html><html><body>\n${"\n".repeat(pageSize - 1)}<p>Last line</p></body></html>`;
+    render(
+      <HtmlSourcePanel
+        hasSourceArtifact
+        active
+        complete
+        fill
+        sourceState="ready"
+        sourceHtml={original}
+        sourceError={null}
+        onRetry={() => undefined}
+      />,
+    );
+    fireEvent.click(await screen.findByRole("button", { name: "Next lines" }));
+    expect(screen.getByText("Last line")).toBeDefined();
+    expect(screen.getByTestId("html-source-row").getAttribute("data-line")).toBe(
+      String(pageSize + 1),
+    );
+    expect(screen.getByRole("button", { name: "Next lines" }).hasAttribute("disabled")).toBe(true);
+  });
   it("skips auto-formatting above SCRAPE_HTML_FORMAT_MAX_BYTES and keeps Original accessible", async () => {
     const oversized = `<!DOCTYPE html><html><body>${"a".repeat(SCRAPE_HTML_FORMAT_MAX_BYTES + 16)}</body></html>`;
     render(

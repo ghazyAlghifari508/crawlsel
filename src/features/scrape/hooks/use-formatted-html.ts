@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import {
   SCRAPE_HTML_FORMAT_MAX_BYTES,
   SCRAPE_HTML_FORMAT_TIMEOUT_MS,
+  SCRAPE_HTML_VIRTUALIZE_CHAR_THRESHOLD,
 } from "~/features/scrape/types/limits";
 import type {
   HtmlFormatFailureReason,
@@ -82,7 +83,7 @@ function createFormatterWorker(): Worker | null {
 /**
  * Formats extracted HTML source off the main thread when Web Workers are
  * available (same-origin module worker), falling back to a lazy dynamic import
- * when workers are unavailable. Results stay cached per `sourceHtml` value so
+ * for smaller sources when workers are unavailable. Results stay cached per `sourceHtml` value so
  * sidebar toggles, window resizes, and tab switches never reformat.
  */
 export function useFormattedHtmlSource(
@@ -156,6 +157,12 @@ export function useFormattedHtmlSource(
     });
 
     const fallbackToMainThread = () => {
+      // Large synchronous beautification cannot be interrupted by the worker
+      // timeout. Keep the original readable when a worker is unavailable.
+      if (sourceHtml.length > SCRAPE_HTML_VIRTUALIZE_CHAR_THRESHOLD) {
+        finish({ status: "failed", reason: "unavailable", originalBytes });
+        return;
+      }
       void import("~/features/scrape/utils/html-format")
         .then(({ formatHtmlSource }) => {
           if (cancelled || requestIdRef.current !== requestId) return;

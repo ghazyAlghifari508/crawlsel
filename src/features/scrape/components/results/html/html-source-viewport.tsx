@@ -25,8 +25,11 @@ export interface HtmlSourceDisplayStats {
   virtualized: boolean;
 }
 
-export function getHtmlSourceDisplayStats(index: HtmlSourceIndex): HtmlSourceDisplayStats {
-  const displayLines = Math.min(index.lineCount, MAX_DISPLAY_ROWS);
+export function getHtmlSourceDisplayStats(
+  index: HtmlSourceIndex,
+  offset = 0,
+): HtmlSourceDisplayStats {
+  const displayLines = Math.min(index.lineCount - offset, MAX_DISPLAY_ROWS);
   const virtualized =
     index.lineCount > SCRAPE_HTML_VIRTUALIZE_LINE_THRESHOLD ||
     index.content.length > SCRAPE_HTML_VIRTUALIZE_CHAR_THRESHOLD ||
@@ -89,6 +92,8 @@ const SourceLineRow = memo(function SourceLineRow({
 export interface HtmlSourceViewportProps {
   index: HtmlSourceIndex;
   ariaLabel: string;
+  fill?: boolean;
+  offset?: number;
 }
 
 /**
@@ -97,13 +102,18 @@ export interface HtmlSourceViewportProps {
  * row viewport virtualization (uniform 21px rows with sticky gutter numbers)
  * so thousands of formatted lines stay responsive without truncating content.
  */
-export function HtmlSourceViewport({ index, ariaLabel }: HtmlSourceViewportProps) {
+export function HtmlSourceViewport({
+  index,
+  ariaLabel,
+  fill = false,
+  offset = 0,
+}: HtmlSourceViewportProps) {
   const scrollerRef = useRef<HTMLElement>(null);
   const frameRef = useRef<number | null>(null);
-  const stats = useMemo(() => getHtmlSourceDisplayStats(index), [index]);
+  const stats = useMemo(() => getHtmlSourceDisplayStats(index, offset), [index, offset]);
   const [scrollTop, setScrollTop] = useState(0);
   const [viewportHeight, setViewportHeight] = useState(SCRAPE_SOURCE_PREVIEW_MAX_HEIGHT);
-  const gutterWidth = `${Math.max(3, String(stats.displayLines).length) + 2}ch`;
+  const gutterWidth = `${Math.max(3, String(stats.totalLines).length) + 2}ch`;
 
   useEffect(() => {
     const scroller = scrollerRef.current;
@@ -146,7 +156,7 @@ export function HtmlSourceViewport({ index, ariaLabel }: HtmlSourceViewportProps
 
   const lineNumbers: number[] = [];
   for (let i = startIndex; i < endIndex; i += 1) {
-    lineNumbers.push(i + 1);
+    lineNumbers.push(offset + i + 1);
   }
 
   const canvasMinWidth =
@@ -156,7 +166,7 @@ export function HtmlSourceViewport({ index, ariaLabel }: HtmlSourceViewportProps
     <section
       ref={scrollerRef}
       className="html-source-panel__body"
-      style={{ maxHeight: SCRAPE_SOURCE_PREVIEW_MAX_HEIGHT }}
+      style={fill ? undefined : { maxHeight: SCRAPE_SOURCE_PREVIEW_MAX_HEIGHT }}
       aria-label={ariaLabel}
       onScroll={handleScroll}
       data-testid="html-source-body"
@@ -173,7 +183,7 @@ export function HtmlSourceViewport({ index, ariaLabel }: HtmlSourceViewportProps
               index={index}
               lineNumber={lineNumber}
               gutterWidth={gutterWidth}
-              top={(lineNumber - 1) * SCRAPE_HTML_SOURCE_ROW_HEIGHT}
+              top={(lineNumber - offset - 1) * SCRAPE_HTML_SOURCE_ROW_HEIGHT}
             />
           ))}
         </div>
