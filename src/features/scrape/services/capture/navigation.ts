@@ -20,10 +20,17 @@ export interface NavigationOptions {
   scrollForLazyContent?: boolean;
 }
 
+export interface LazyScrollSummary {
+  lazyScrollSteps: number;
+  innerScrollContainersScrolled: number;
+  mutationWaitMs: number;
+}
+
 export interface NavigationResult {
   finalUrl: string;
   httpStatus: number;
   resourceLoadTimedOut: boolean;
+  scrollSummary?: LazyScrollSummary;
 }
 
 function abortIfNeeded(signal?: AbortSignal): void {
@@ -64,25 +71,120 @@ async function boundedIdleWait(
   }
 }
 
-async function scrollForLazyContent(page: Page, signal?: AbortSignal): Promise<void> {
+async function scrollForLazyContent(page: Page, signal?: AbortSignal): Promise<LazyScrollSummary> {
+  const empty: LazyScrollSummary = {
+    lazyScrollSteps: 0,
+    innerScrollContainersScrolled: 0,
+    mutationWaitMs: 0,
+  };
   try {
-    await page.evaluate(async () => {
-      const step = Math.max(320, Math.floor(window.innerHeight * 0.8));
-      const maxScrolls = 24;
-      let scrolled = 0;
-      while (scrolled < maxScrolls) {
-        const before = window.scrollY;
-        window.scrollBy(0, step);
-        await new Promise((resolve) => setTimeout(resolve, 60));
-        scrolled += 1;
-        if (window.scrollY === before) break;
+    const summary = await page.evaluate(async () => {
+      // Bounded inner-scroll + MutationObserver idle backoff (clean-room
+      // adaptation of SingleFile's lazy-loading technique; max 24 steps, 2.5s cap).
+      const maxSteps = 24;
+      const deadline = performance.now() + 2500;
+      const viewportH = window.innerHeight;
+      const viewportW = window.innerWidth;
+      let lazyScrollSteps = 0;
+      let mutationWaitMs = 0;
+      let mutatedSinceCheck = false;
+      let observer: MutationObserver | undefined;
+      try {
+        observer = new MutationObserver(() => {
+          mutatedSinceCheck = true;
+        });
+        observer.observe(document.documentElement, {
+          childList: true,
+          subtree: true,
+          attributes: true,
+          attributeFilter: ["src", "srcset", "data-src", "loading", "style", "class"],
+        });
+      } catch {
+        observer = undefined;
       }
-      window.scrollTo(0, 0);
+
+      const settle = {
+        async wait(baseDelayMs: number) {
+          const started = performance.now();
+          let delay = baseDelayMs;
+          for (let backoff = 0; backoff < 3; backoff += 1) {
+            mutatedSinceCheck = false;
+            const remaining = deadline - performance.now();
+            if (remaining <= 0) break;
+            await new Promise((resolve) => setTimeout(resolve, Math.min(delay, remaining)));
+            if (!mutatedSinceCheck) break;
+            delay = Math.max(40, Math.floor(delay / 2));
+          }
+          mutationWaitMs += performance.now() - started;
+        },
+      };
+
+      const innerContainers: Array<{ el: HTMLElement; originalTop: number }> = [];
+      const seen = new Set<Element>();
+      const walker = document.createTreeWalker(document.documentElement, NodeFilter.SHOW_ELEMENT);
+      let checked = 0;
+      while (walker.nextNode() && checked < 1500 && innerContainers.length < 4) {
+        checked += 1;
+        const node = walker.currentNode;
+        if (!(node instanceof HTMLElement)) continue;
+        if (node === document.body || node === document.documentElement) continue;
+        if (seen.has(node)) continue;
+        const style = getComputedStyle(node);
+        const overflowY = style.overflowY;
+        if (overflowY !== "auto" && overflowY !== "scroll" && overflowY !== "overlay") continue;
+        const rect = node.getBoundingClientRect();
+        if (rect.height < viewportH / 3 || rect.width < viewportW / 3) continue;
+        if (node.scrollHeight <= node.clientHeight + 2) continue;
+        seen.add(node);
+        innerContainers.push({ el: node, originalTop: node.scrollTop });
+      }
+
+      const originalWindowY = window.scrollY;
+      let innerScrollContainersScrolled = 0;
+      try {
+        const docStep = Math.max(320, Math.floor(viewportH * 0.8));
+        while (lazyScrollSteps < maxSteps && performance.now() < deadline) {
+          const before = window.scrollY;
+          window.scrollBy(0, docStep);
+          lazyScrollSteps += 1;
+          await settle.wait(60);
+          if (window.scrollY === before && !mutatedSinceCheck) break;
+        }
+        for (const container of innerContainers) {
+          if (lazyScrollSteps >= maxSteps || performance.now() >= deadline) break;
+          const step = Math.max(240, Math.floor(container.el.clientHeight * 0.8));
+          let advanced = false;
+          for (
+            let i = 0;
+            i < 6 && lazyScrollSteps < maxSteps && performance.now() < deadline;
+            i += 1
+          ) {
+            const before = container.el.scrollTop;
+            container.el.scrollTop = Math.min(container.el.scrollHeight, before + step);
+            lazyScrollSteps += 1;
+            await settle.wait(50);
+            if (container.el.scrollTop === before && !mutatedSinceCheck) break;
+            advanced = true;
+          }
+          if (advanced) innerScrollContainersScrolled += 1;
+        }
+      } finally {
+        observer?.disconnect();
+        window.scrollTo(0, originalWindowY);
+        for (const container of innerContainers) container.el.scrollTop = container.originalTop;
+      }
+      return {
+        lazyScrollSteps,
+        innerScrollContainersScrolled,
+        mutationWaitMs: Math.round(mutationWaitMs),
+      };
     });
+    abortIfNeeded(signal);
+    return summary;
   } catch {
     if (signal?.aborted) throw new ExtractionError("JOB_TIMEOUT");
+    return empty;
   }
-  abortIfNeeded(signal);
 }
 
 const BROWSER_DISCONNECT_PATTERN =
@@ -140,8 +242,9 @@ export async function navigateAndSettle(
   );
   abortIfNeeded(options.signal);
 
+  let scrollSummary: LazyScrollSummary | undefined;
   if (options.scrollForLazyContent ?? true) {
-    await scrollForLazyContent(page, options.signal);
+    scrollSummary = await scrollForLazyContent(page, options.signal);
     const scrolledTimeout = await boundedIdleWait(
       page,
       SCRAPE_POST_SCROLL_IDLE_TIMEOUT_MS,
@@ -158,5 +261,6 @@ export async function navigateAndSettle(
     finalUrl: page.url(),
     httpStatus: status,
     resourceLoadTimedOut,
+    ...(scrollSummary ? { scrollSummary } : {}),
   };
 }

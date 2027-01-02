@@ -1,9 +1,51 @@
 ﻿import type { Page } from "playwright";
-import type { VisualEvidence } from "~/features/scrape/types/design-evidence";
+import {
+  DESIGN_DETAILED_EVIDENCE_LIMITS,
+  DESIGN_EVIDENCE_LIMITS,
+  type ValidatedVisualEvidence,
+  type VisualEvidence,
+} from "~/features/scrape/types/design-evidence";
+import {
+  type ReadinessReport,
+  visualEvidenceMetaSchema,
+} from "~/features/scrape/types/design-evidence-context";
 import {
   DESIGN_VISUAL_MAX_BYTES,
   type DesignVisualCapture,
 } from "~/features/scrape/types/design-visual";
+import { collectVisualEvidence } from "./evidence";
+
+export function attachVisualEvidenceMeta(
+  evidence: VisualEvidence,
+  colorScheme: "auto" | "light" | "dark",
+  capture?: DesignVisualCapture,
+): VisualEvidence {
+  const meta = visualEvidenceMetaSchema.safeParse(
+    capture
+      ? {
+          captured: true,
+          reason: "eligible-media-regions",
+          viewport: capture.viewport,
+          colorScheme,
+          regions: capture.regions.map((region) => ({
+            x: region.x,
+            y: region.y,
+            width: region.width,
+            height: region.height,
+            role: "media",
+          })),
+          byteLength: capture.image.byteLength,
+        }
+      : {
+          captured: false,
+          reason: "no-eligible-region-or-size-cap",
+          viewport: evidence.viewport,
+          colorScheme,
+          regions: [],
+        },
+  );
+  return meta.success ? { ...evidence, visualEvidenceMeta: meta.data } : evidence;
+}
 
 /** Capture one viewport only when a substantial media region is visible. */
 export async function captureDesignVisual(
@@ -34,9 +76,36 @@ export async function captureDesignVisual(
     quality: 60,
     scale: "css",
     fullPage: false,
+    animations: "disabled",
+    caret: "hide",
     timeout: 5000,
     mask: [page.locator('input[type="password"], input[autocomplete^="cc-"]')],
   });
   if (!image.byteLength || image.byteLength > DESIGN_VISUAL_MAX_BYTES) return undefined;
   return { image, viewport, regions };
+}
+
+export async function captureDesignSessionEvidence(
+  page: Page,
+  options: {
+    depth: "standard" | "detailed";
+    colorScheme: "auto" | "light" | "dark";
+    provider?: "local" | "cloudflare" | "unknown";
+    designVisual?: boolean;
+    readiness: Partial<ReadinessReport>;
+  },
+): Promise<{ evidence: ValidatedVisualEvidence; designVisual?: DesignVisualCapture }> {
+  const limits =
+    options.depth === "detailed" ? DESIGN_DETAILED_EVIDENCE_LIMITS : DESIGN_EVIDENCE_LIMITS;
+  const { visualEvidence } = await collectVisualEvidence(page, limits, options.colorScheme, {
+    ...(options.provider ? { provider: options.provider } : {}),
+    readiness: options.readiness,
+  });
+  const designVisual = options.designVisual
+    ? await captureDesignVisual(page, visualEvidence).catch(() => undefined)
+    : undefined;
+  const evidence = options.designVisual
+    ? attachVisualEvidenceMeta(visualEvidence, options.colorScheme, designVisual)
+    : visualEvidence;
+  return { evidence, ...(designVisual ? { designVisual } : {}) };
 }
